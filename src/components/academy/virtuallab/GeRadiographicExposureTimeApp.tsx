@@ -36,7 +36,9 @@ import {
   Eye,
   EyeOff,
   Search,
-  Waves
+  Waves,
+  FileJson,
+  BarChart3
 } from 'lucide-react';
 import {
   DEFAULT_UNIT_SYSTEM_CHANGE_EVENT,
@@ -487,6 +489,132 @@ export const buildConversionLogCsv = (entries: GeConversionLogEntry[]): string =
   return [headers, ...rows]
     .map((row) => row.map(escapeCsvField).join(','))
     .join('\n');
+};
+
+export interface GeConversionLogJsonPayload {
+  entries: GeConversionLogEntry[];
+  activeUnitSystem: GeUnitSystem;
+  source: {
+    sourceType: GeSourceType;
+    name: string;
+    category: 'gamma' | 'xray';
+    chemicalSymbol: string;
+    focalSpotMm: number;
+    initialActivityCi?: number;
+    initialCalibrationDate?: string;
+    measurementDate?: string;
+    decayDaysElapsed?: number;
+    currentLiveActivityCi?: number;
+    tubeKv?: number;
+    tubeMa?: number;
+  };
+  material: {
+    materialId: GeMaterialId;
+    name: string;
+    densityGcm3: number;
+    nominalThicknessMm: number;
+    weldReinforcementMm: number;
+    effectiveSteelThicknessMm: number;
+    halfValueLayersCount: number;
+  };
+  technique: {
+    techniqueId: GeTechniqueGeometry;
+    name: string;
+    wallsPenetrated: 1 | 2;
+    sfdCm: number;
+    pipeOuterDiameterMm?: number;
+    hasLeadScreens: boolean;
+    hasCollimator: boolean;
+  };
+  filmLoading: {
+    mode: GeFilmLoadingMode;
+    primaryFilmId: GeFilmId;
+    primaryFilmCode: string;
+    secondaryFilmId?: GeFilmId;
+    secondaryFilmCode?: string;
+    hasInterleafLeadScreen: boolean;
+    wideLatitudeGoverning: GeWideLatitudeGoverning;
+    targetOpticalDensity: number;
+    isMultiFilm: boolean;
+    film1PredictedDensity: number;
+    film2PredictedDensity?: number;
+    compositeSuperimposedDensity?: number;
+    multiFilmTimeFactor: number;
+    speedRatioDescription?: string;
+  };
+  exposureAndCompliance: {
+    calculatedExposureSeconds: number;
+    formattedExposureDuration: string;
+    exposureInCurieMinutes: number;
+    calculatedUgMm: number;
+    maxAllowedUgMm: number;
+    passesAsmeUg: boolean;
+    essentialWireIdentity: string;
+    essentialWireDiameterMm: number;
+    iqiSetDesignation: string;
+    controlledAreaPerimeter2mR_Meters: number;
+    publicBarricadePerimeter075mR_Meters: number;
+  };
+  exportedAt?: string;
+}
+
+export interface GeConversionLogJsonExport {
+  schemaVersion: string;
+  exportFormat: string;
+  exportedAt: string;
+  standard: string;
+  activeUnitSystem: GeUnitSystem;
+  radiographicContext: {
+    source: GeConversionLogJsonPayload['source'];
+    material: GeConversionLogJsonPayload['material'];
+    technique: GeConversionLogJsonPayload['technique'];
+    filmLoading: GeConversionLogJsonPayload['filmLoading'];
+    exposureAndCompliance: GeConversionLogJsonPayload['exposureAndCompliance'];
+  };
+  entryCount: number;
+  entries: GeConversionLogEntry[];
+}
+
+export const buildConversionLogJson = (payload: GeConversionLogJsonPayload): string => {
+  const doc: GeConversionLogJsonExport = {
+    schemaVersion: '1.0',
+    exportFormat: 'insco-ge-conversion-log-json',
+    exportedAt: payload.exportedAt ?? new Date().toISOString(),
+    standard: 'ASME Section V Article 2',
+    activeUnitSystem: payload.activeUnitSystem,
+    radiographicContext: {
+      source: payload.source,
+      material: payload.material,
+      technique: payload.technique,
+      filmLoading: payload.filmLoading,
+      exposureAndCompliance: payload.exposureAndCompliance,
+    },
+    entryCount: payload.entries.length,
+    entries: payload.entries,
+  };
+  return JSON.stringify(doc, null, 2);
+};
+
+export interface GeStandaloneConversionLogJsonExport {
+  schemaVersion: string;
+  exportFormat: string;
+  exportedAt: string;
+  entryCount: number;
+  entries: GeConversionLogEntry[];
+}
+
+export const buildStandaloneConversionLogJson = (
+  entries: GeConversionLogEntry[],
+  exportedAt?: string
+): string => {
+  const doc: GeStandaloneConversionLogJsonExport = {
+    schemaVersion: '1.0',
+    exportFormat: 'insco-ge-conversion-log-entries-json',
+    exportedAt: exportedAt ?? new Date().toISOString(),
+    entryCount: entries.length,
+    entries,
+  };
+  return JSON.stringify(doc, null, 2);
 };
 
 export interface BeamDecayPoint {
@@ -1517,6 +1645,1190 @@ const UnitConversionSparkline: React.FC<UnitConversionSparklineProps> = ({
   );
 };
 
+export interface UnitConversionDistributionSlot {
+  index: number;
+  entry: GeConversionLogEntry;
+  toUnit: GeUnitSystem;
+  fromUnit: GeUnitSystem;
+  cumulativeMetricPct: number;
+  cumulativeImperialPct: number;
+}
+
+export type UnitConversionWorkflowPattern =
+  | 'metric_leaning'
+  | 'imperial_leaning'
+  | 'balanced'
+  | 'empty';
+
+export interface UnitConversionDistributionSummary {
+  totalEntries: number;
+  metricCount: number;
+  imperialCount: number;
+  metricPct: number;
+  imperialPct: number;
+  dominantPattern: UnitConversionWorkflowPattern;
+  alternationRatePct: number;
+  longestMetricStreak: number;
+  longestImperialStreak: number;
+  slots: UnitConversionDistributionSlot[];
+}
+
+export function computeUnitConversionDistribution(
+  entries: GeConversionLogEntry[],
+  maxEntries: number = 20
+): UnitConversionDistributionSummary {
+  const recentChronological = [...entries.slice(0, maxEntries)].reverse();
+  const totalEntries = recentChronological.length;
+
+  if (totalEntries === 0) {
+    return {
+      totalEntries: 0,
+      metricCount: 0,
+      imperialCount: 0,
+      metricPct: 0,
+      imperialPct: 0,
+      dominantPattern: 'empty',
+      alternationRatePct: 0,
+      longestMetricStreak: 0,
+      longestImperialStreak: 0,
+      slots: []
+    };
+  }
+
+  let runningMetric = 0;
+  let runningImperial = 0;
+  let metricStreak = 0;
+  let imperialStreak = 0;
+  let longestMetricStreak = 0;
+  let longestImperialStreak = 0;
+  let alternations = 0;
+
+  const slots: UnitConversionDistributionSlot[] = recentChronological.map((entry, idx) => {
+    if (entry.toUnit === 'metric') {
+      runningMetric += 1;
+      metricStreak += 1;
+      imperialStreak = 0;
+      if (metricStreak > longestMetricStreak) longestMetricStreak = metricStreak;
+    } else {
+      runningImperial += 1;
+      imperialStreak += 1;
+      metricStreak = 0;
+      if (imperialStreak > longestImperialStreak) longestImperialStreak = imperialStreak;
+    }
+
+    if (idx > 0 && recentChronological[idx - 1].toUnit !== entry.toUnit) {
+      alternations += 1;
+    }
+
+    const countSoFar = idx + 1;
+    const cumMetricPct = Math.round((runningMetric / countSoFar) * 100);
+    return {
+      index: idx + 1,
+      entry,
+      toUnit: entry.toUnit,
+      fromUnit: entry.fromUnit,
+      cumulativeMetricPct: cumMetricPct,
+      cumulativeImperialPct: 100 - cumMetricPct
+    };
+  });
+
+  const metricPct = Math.round((runningMetric / totalEntries) * 100);
+  const imperialPct = 100 - metricPct;
+  const alternationRatePct =
+    totalEntries > 1 ? Math.round((alternations / (totalEntries - 1)) * 100) : 0;
+
+  let dominantPattern: UnitConversionWorkflowPattern = 'balanced';
+  if (metricPct >= 60) {
+    dominantPattern = 'metric_leaning';
+  } else if (imperialPct >= 60) {
+    dominantPattern = 'imperial_leaning';
+  }
+
+  return {
+    totalEntries,
+    metricCount: runningMetric,
+    imperialCount: runningImperial,
+    metricPct,
+    imperialPct,
+    dominantPattern,
+    alternationRatePct,
+    longestMetricStreak,
+    longestImperialStreak,
+    slots
+  };
+}
+
+interface UnitConversionDistributionD3ChartProps {
+  entries: GeConversionLogEntry[];
+  unitSystem: GeUnitSystem;
+  isAr: boolean;
+}
+
+const UnitConversionDistributionD3Chart: React.FC<UnitConversionDistributionD3ChartProps> = ({
+  entries,
+  unitSystem,
+  isAr
+}) => {
+  const [hoveredSlotIdx, setHoveredSlotIdx] = useState<number | null>(null);
+  const maxWindow = 20;
+  const svgWidth = 720;
+  const svgHeight = 176;
+
+  const summary = useMemo(
+    () => computeUnitConversionDistribution(entries, maxWindow),
+    [entries]
+  );
+
+  const {
+    donutArcs,
+    bandScale,
+    yPercentScale,
+    yMid,
+    yMetricTop,
+    yImperialBottom,
+    trendLinePath,
+    slotItems
+  } = useMemo(() => {
+    const pieData: Array<{ key: 'metric' | 'imperial'; value: number }> = [
+      { key: 'metric', value: summary.metricCount },
+      { key: 'imperial', value: summary.imperialCount }
+    ];
+
+    const pieGen = d3
+      .pie<{ key: 'metric' | 'imperial'; value: number }>()
+      .value((d) => d.value)
+      .sort(null)
+      .padAngle(summary.metricCount > 0 && summary.imperialCount > 0 ? 0.04 : 0);
+
+    const arcGen = d3
+      .arc<d3.PieArcDatum<{ key: 'metric' | 'imperial'; value: number }>>()
+      .innerRadius(34)
+      .outerRadius(52)
+      .cornerRadius(3);
+
+    const arcs =
+      summary.totalEntries > 0
+        ? pieGen(pieData)
+            .filter((d) => d.data.value > 0)
+            .map((d) => ({
+              key: d.data.key,
+              value: d.data.value,
+              path: arcGen(d) || ''
+            }))
+        : [];
+
+    const timelineLeft = 204;
+    const timelineRight = svgWidth - 20;
+    const topY = 24;
+    const bottomY = svgHeight - 28;
+    const midY = (topY + bottomY) / 2;
+
+    const xBand = d3
+      .scaleBand<number>()
+      .domain(d3.range(maxWindow))
+      .range([timelineLeft, timelineRight])
+      .padding(0.24);
+
+    const yScale = d3.scaleLinear().domain([0, 100]).range([bottomY, topY]);
+
+    const mappedSlots = summary.slots.map((slot, idx) => {
+      const x = xBand(idx) ?? timelineLeft;
+      const bw = xBand.bandwidth();
+      const centerX = x + bw / 2;
+      const trendY = yScale(slot.cumulativeMetricPct);
+      return {
+        slot,
+        idx,
+        x,
+        width: bw,
+        centerX,
+        trendY
+      };
+    });
+
+    const lineGen = d3
+      .line<{ centerX: number; trendY: number }>()
+      .x((d) => d.centerX)
+      .y((d) => d.trendY)
+      .curve(d3.curveMonotoneX);
+
+    return {
+      donutArcs: arcs,
+      bandScale: xBand,
+      yPercentScale: yScale,
+      yMid: midY,
+      yMetricTop: topY + 6,
+      yImperialBottom: bottomY - 6,
+      trendLinePath: mappedSlots.length > 1 ? lineGen(mappedSlots) || '' : '',
+      slotItems: mappedSlots
+    };
+  }, [summary]);
+
+  const patternBadgeText = (() => {
+    switch (summary.dominantPattern) {
+      case 'metric_leaning':
+        return isAr ? 'نمط عمل متري سائد' : 'Metric-Leaning Workflow';
+      case 'imperial_leaning':
+        return isAr ? 'نمط عمل إمبراطوري سائد' : 'Imperial-Leaning Workflow';
+      case 'balanced':
+        return isAr ? 'نمط عمل متوازن ثنائي الوحدات' : 'Balanced Dual-Unit Workflow';
+      default:
+        return isAr ? 'في انتظار تسجيل التحويلات' : 'Awaiting Unit Switches';
+    }
+  })();
+
+  const patternBadgeClass = (() => {
+    switch (summary.dominantPattern) {
+      case 'metric_leaning':
+        return 'bg-sky-500/15 border-sky-500/50 text-sky-700 dark:text-sky-300';
+      case 'imperial_leaning':
+        return 'bg-amber-500/15 border-amber-500/50 text-amber-700 dark:text-amber-300';
+      case 'balanced':
+        return 'bg-emerald-500/15 border-emerald-500/50 text-emerald-700 dark:text-emerald-300';
+      default:
+        return 'bg-slate-200/60 dark:bg-slate-800/80 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400';
+    }
+  })();
+
+  const hoveredItem =
+    hoveredSlotIdx !== null && hoveredSlotIdx >= 0 && hoveredSlotIdx < slotItems.length
+      ? slotItems[hoveredSlotIdx]
+      : null;
+
+  return (
+    <section
+      data-testid="ge-conversion-dist-d3-chart"
+      aria-label={
+        isAr
+          ? 'مخطط D3 الثانوي لتوزيع تحويلات الوحدات خلال آخر 20 عملية'
+          : 'Secondary D3 Unit Conversion Distribution Chart over Last 20 Entries'
+      }
+      className={`rounded-2xl border p-4 space-y-3 transition-colors duration-300 ${
+        unitSystem === 'imperial'
+          ? 'border-amber-500/30 bg-amber-500/[0.03] dark:bg-slate-950/75'
+          : 'border-sky-500/30 bg-sky-500/[0.03] dark:bg-slate-950/75'
+      }`}
+    >
+      {/* Header Row */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <BarChart3
+            className="w-4 h-4 shrink-0 text-sky-500"
+            aria-hidden="true"
+          />
+          <h3 className="text-xs font-black tracking-wide text-slate-900 dark:text-white">
+            {isAr
+              ? 'توزيع تحويلات الوحدات وأنماط سير العمل (آخر 20 عملية · D3)'
+              : 'Unit Conversion Distribution & Workflow Patterns (Last 20 Entries · D3)'}
+          </h3>
+          <span
+            data-testid="ge-conversion-dist-d3-count"
+            className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold tabular-nums bg-white/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200"
+          >
+            {summary.totalEntries} / {maxWindow} {isAr ? 'مسجلة' : 'Logged'}
+          </span>
+          <span
+            data-testid="ge-conversion-dist-d3-pattern"
+            className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold border ${patternBadgeClass}`}
+          >
+            {patternBadgeText}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono font-bold tabular-nums">
+          <span
+            data-testid="ge-conversion-dist-d3-metric-stat"
+            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-sky-500/15 border border-sky-500/40 text-sky-700 dark:text-sky-300"
+          >
+            <span className="w-2 h-2 rounded-full bg-sky-500 shrink-0" aria-hidden="true" />
+            <span>
+              {isAr
+                ? `متري: ${summary.metricCount} (${summary.metricPct}%)`
+                : `Metric: ${summary.metricCount} (${summary.metricPct}%)`}
+            </span>
+          </span>
+          <span
+            data-testid="ge-conversion-dist-d3-imperial-stat"
+            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300"
+          >
+            <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" aria-hidden="true" />
+            <span>
+              {isAr
+                ? `إمبراطوري: ${summary.imperialCount} (${summary.imperialPct}%)`
+                : `Imperial: ${summary.imperialCount} (${summary.imperialPct}%)`}
+            </span>
+          </span>
+        </div>
+      </div>
+
+      {/* D3 Dual Donut + 20-Entry Sequence Plot */}
+      <div className="rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-2.5 overflow-x-auto">
+        <svg
+          data-testid="ge-conversion-dist-d3-svg"
+          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+          className="w-full h-auto min-w-[460px] select-none"
+          role="img"
+          aria-label={
+            isAr
+              ? `مخطط D3 لتوزيع تحويلات الوحدات: متري ${summary.metricCount} مقابل إمبراطوري ${summary.imperialCount}`
+              : `D3 unit conversion distribution chart: Metric ${summary.metricCount} vs Imperial ${summary.imperialCount}`
+          }
+          onMouseLeave={() => setHoveredSlotIdx(null)}
+        >
+          {/* Left Panel: D3 Donut Breakdown */}
+          <g transform="translate(88, 86)">
+            <circle
+              r={43}
+              fill="none"
+              stroke="currentColor"
+              strokeOpacity={0.1}
+              strokeWidth={16}
+            />
+            {donutArcs.map((arc) => (
+              <path
+                key={arc.key}
+                data-testid={`ge-conversion-dist-d3-arc-${arc.key}`}
+                d={arc.path}
+                fill={arc.key === 'metric' ? '#0ea5e9' : '#f59e0b'}
+                stroke="#0f172a"
+                strokeOpacity={0.18}
+                strokeWidth={1}
+              />
+            ))}
+            <text
+              data-testid="ge-conversion-dist-d3-donut-center"
+              x={0}
+              y={-2}
+              textAnchor="middle"
+              fontSize={13}
+              fontFamily="monospace"
+              fontWeight="bold"
+              fill="currentColor"
+              className="text-slate-900 dark:text-white"
+            >
+              {summary.totalEntries}/{maxWindow}
+            </text>
+            <text
+              x={0}
+              y={13}
+              textAnchor="middle"
+              fontSize={9}
+              fontFamily="monospace"
+              fill="#64748b"
+            >
+              {summary.totalEntries > 0
+                ? `${summary.metricPct}% M / ${summary.imperialPct}% I`
+                : (isAr ? 'لا توجد بيانات' : 'No switches')}
+            </text>
+          </g>
+
+          <text
+            x={88}
+            y={svgHeight - 10}
+            textAnchor="middle"
+            fontSize={9.5}
+            fontFamily="monospace"
+            fontWeight="bold"
+            fill="#64748b"
+          >
+            {isAr ? 'نسبة التوزيع الإجمالية' : 'Metric vs Imperial Share'}
+          </text>
+
+          {/* Divider */}
+          <line
+            x1={164}
+            x2={164}
+            y1={16}
+            y2={svgHeight - 16}
+            stroke="currentColor"
+            strokeOpacity={0.12}
+          />
+
+          {/* Right Panel Labels & Midline */}
+          <text
+            x={198}
+            y={yMetricTop + 4}
+            textAnchor="end"
+            fontSize={9.5}
+            fontFamily="monospace"
+            fontWeight="bold"
+            fill="#0ea5e9"
+          >
+            → mm
+          </text>
+          <text
+            x={198}
+            y={yMid + 3}
+            textAnchor="end"
+            fontSize={9}
+            fontFamily="monospace"
+            fill="#64748b"
+          >
+            50%
+          </text>
+          <text
+            x={198}
+            y={yImperialBottom}
+            textAnchor="end"
+            fontSize={9.5}
+            fontFamily="monospace"
+            fontWeight="bold"
+            fill="#f59e0b"
+          >
+            → in
+          </text>
+
+          {/* Reference Guidelines (0%, 50%, 100%) */}
+          {[100, 50, 0].map((pct) => (
+            <line
+              key={pct}
+              x1={204}
+              x2={svgWidth - 20}
+              y1={yPercentScale(pct)}
+              y2={yPercentScale(pct)}
+              stroke="currentColor"
+              strokeOpacity={pct === 50 ? 0.28 : 0.12}
+              strokeDasharray={pct === 50 ? '4 3' : '2 3'}
+            />
+          ))}
+
+          {/* Empty / Capacity Slots (1..20) */}
+          {d3.range(maxWindow).map((slotIndex) => {
+            const x = bandScale(slotIndex) ?? 204;
+            const bw = bandScale.bandwidth();
+            return (
+              <rect
+                key={`slot-bg-${slotIndex}`}
+                x={x}
+                y={yMetricTop}
+                width={bw}
+                height={yImperialBottom - yMetricTop}
+                rx={3}
+                fill="currentColor"
+                fillOpacity={0.04}
+              />
+            );
+          })}
+
+          {/* Logged Conversion Bars (up to last 20 entries) */}
+          {slotItems.map(({ slot, idx, x, width }) => {
+            const isMetric = slot.toUnit === 'metric';
+            const isHovered = hoveredSlotIdx === idx;
+            const barY = isMetric ? yMetricTop + 4 : yMid + 2;
+            const barHeight = Math.max(8, (yImperialBottom - yMetricTop) / 2 - 8);
+            return (
+              <g key={slot.entry.id}>
+                <rect
+                  data-testid={`ge-conversion-dist-d3-bar-${idx}`}
+                  x={x}
+                  y={barY}
+                  width={width}
+                  height={barHeight}
+                  rx={3.5}
+                  fill={isMetric ? '#0ea5e9' : '#f59e0b'}
+                  fillOpacity={isHovered ? 1 : 0.82}
+                  stroke={isHovered ? '#ffffff' : '#0f172a'}
+                  strokeWidth={isHovered ? 1.5 : 0.6}
+                  className="cursor-pointer transition-opacity"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`#${slot.index}: ${slot.fromUnit} to ${slot.toUnit} (${slot.entry.thicknessMm} mm)`}
+                  onMouseEnter={() => setHoveredSlotIdx(idx)}
+                  onFocus={() => setHoveredSlotIdx(idx)}
+                >
+                  <title>
+                    {`#${slot.index} (${slot.entry.timestamp}): ${
+                      slot.fromUnit === 'metric' ? 'mm/cm' : 'in/ft'
+                    } → ${slot.toUnit === 'metric' ? 'mm/cm' : 'in/ft'} · ${slot.entry.thicknessMm} mm (${slot.entry.thicknessInches} in) · Running Metric ${slot.cumulativeMetricPct}%`}
+                  </title>
+                </rect>
+              </g>
+            );
+          })}
+
+          {/* Cumulative Metric Share Trend Overlay (D3 curveMonotoneX) */}
+          {trendLinePath && (
+            <path
+              data-testid="ge-conversion-dist-d3-trend-line"
+              d={trendLinePath}
+              fill="none"
+              stroke="#10b981"
+              strokeWidth={2}
+              strokeLinecap="round"
+            />
+          )}
+          {slotItems.map(({ slot, idx, centerX, trendY }) => (
+            <circle
+              key={`pt-${slot.entry.id}`}
+              cx={centerX}
+              cy={trendY}
+              r={hoveredSlotIdx === idx ? 4.2 : 2.5}
+              fill="#10b981"
+              stroke="#0f172a"
+              strokeWidth={1}
+              pointerEvents="none"
+            />
+          ))}
+
+          {/* Timeline Footer Axis Label */}
+          <text
+            x={204}
+            y={svgHeight - 10}
+            textAnchor="start"
+            fontSize={9.5}
+            fontFamily="monospace"
+            fill="#64748b"
+          >
+            {isAr ? 'الأقدم (#1)' : 'Oldest (#1)'}
+          </text>
+          <text
+            x={(204 + svgWidth - 20) / 2}
+            y={svgHeight - 10}
+            textAnchor="middle"
+            fontSize={9.5}
+            fontFamily="monospace"
+            fontWeight="bold"
+            fill="#10b981"
+          >
+            {isAr
+              ? '— خط الاتجاه التراكمي لنسبة المتري (%) عبر آخر 20 تحويلاً'
+              : '— Cumulative Metric Share (%) Across Last 20 Switches'}
+          </text>
+          <text
+            x={svgWidth - 20}
+            y={svgHeight - 10}
+            textAnchor="end"
+            fontSize={9.5}
+            fontFamily="monospace"
+            fill="#64748b"
+          >
+            {isAr ? 'الأحدث (#20)' : 'Newest (#20)'}
+          </text>
+        </svg>
+      </div>
+
+      {/* Workflow Insights / Hover Probe Footer */}
+      <div
+        data-testid="ge-conversion-dist-d3-probe"
+        className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-600 dark:text-slate-300"
+      >
+        {hoveredItem ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <ArrowLeftRight className="w-3.5 h-3.5 shrink-0 text-sky-500" aria-hidden="true" />
+            <span>
+              {isAr ? `التحويل #${hoveredItem.slot.index}:` : `Entry #${hoveredItem.slot.index}:`}
+            </span>
+            <strong className="text-slate-900 dark:text-white">
+              {hoveredItem.slot.fromUnit === 'metric' ? 'mm/cm' : 'in/ft'} →{' '}
+              {hoveredItem.slot.toUnit === 'metric' ? 'mm/cm' : 'in/ft'}
+            </strong>
+            <span className="text-slate-400">·</span>
+            <span className="tabular-nums">
+              {hoveredItem.slot.entry.thicknessMm} mm ({hoveredItem.slot.entry.thicknessInches} in)
+            </span>
+            <span className="text-slate-400">·</span>
+            <span className="text-emerald-600 dark:text-emerald-400 font-bold tabular-nums">
+              {isAr
+                ? `تراكمي متري: ${hoveredItem.slot.cumulativeMetricPct}%`
+                : `Cumulative Metric: ${hoveredItem.slot.cumulativeMetricPct}%`}
+            </span>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3 tabular-nums">
+            <span>
+              {isAr ? 'معدل التناوب:' : 'Alternation Rate:'}{' '}
+              <strong className="text-slate-900 dark:text-white">
+                {summary.alternationRatePct}%
+              </strong>
+            </span>
+            <span className="text-slate-400">·</span>
+            <span>
+              {isAr ? 'أطول سلسلة متري:' : 'Max Metric Streak:'}{' '}
+              <strong className="text-sky-600 dark:text-sky-400">
+                {summary.longestMetricStreak}
+              </strong>
+            </span>
+            <span className="text-slate-400">·</span>
+            <span>
+              {isAr ? 'أطول سلسلة إمبراطوري:' : 'Max Imperial Streak:'}{' '}
+              <strong className="text-amber-600 dark:text-amber-400">
+                {summary.longestImperialStreak}
+              </strong>
+            </span>
+          </div>
+        )}
+
+        <span className="text-[10px] text-slate-500 dark:text-slate-400">
+          {isAr
+            ? 'يتابع توزيع آخر 20 تبديلاً للوحدات مع الحفاظ على قائمة السجل السريع لآخر 5 عمليات'
+            : 'Tracks distribution over last 20 unit switches while quick log keeps last 5 entries'}
+        </span>
+      </div>
+    </section>
+  );
+};
+
+export interface ThicknessExposureTrendPoint {
+  thicknessMm: number;
+  thicknessInches: number;
+  exposureSeconds: number;
+  formattedDuration: string;
+  effectiveSteelMm: number;
+  passesAsmeUg: boolean;
+}
+
+export interface ThicknessExposureTrendResult {
+  points: ThicknessExposureTrendPoint[];
+  minThicknessMm: number;
+  maxThicknessMm: number;
+  minSeconds: number;
+  maxSeconds: number;
+  activePoint: ThicknessExposureTrendPoint;
+  wallsPenetrated: 1 | 2;
+}
+
+export function computeThicknessExposureTrendSeries(
+  input: GeExposureInput,
+  opts?: { minMm?: number; maxMm?: number; steps?: number }
+): ThicknessExposureTrendResult {
+  const isotope = GE_ISOTOPES[input.sourceType];
+  const techniqueSpec = GE_TECHNIQUES[input.technique];
+  const wallsPenetrated = techniqueSpec.wallsPenetrated;
+  const [recMin, recMax] = isotope.recommendedThicknessMm;
+
+  const currentThickness = Math.max(1.0, input.materialThicknessMm);
+  const rawMaxBase =
+    wallsPenetrated === 2
+      ? Math.max(recMin * 1.4, recMax * 0.5)
+      : recMax;
+
+  const minThicknessMm = Number(
+    (
+      opts?.minMm ??
+      Math.max(1.5, Math.min(recMin, currentThickness * 0.45))
+    ).toFixed(2)
+  );
+  const maxThicknessMm = Number(
+    (
+      opts?.maxMm ??
+      Math.max(minThicknessMm + 8, rawMaxBase, currentThickness * 1.35)
+    ).toFixed(2)
+  );
+
+  const steps = Math.max(5, Math.min(30, opts?.steps ?? 15));
+  const points: ThicknessExposureTrendPoint[] = [];
+
+  for (let i = 0; i < steps; i++) {
+    const tMm = Number(
+      (minThicknessMm + ((maxThicknessMm - minThicknessMm) * i) / (steps - 1)).toFixed(2)
+    );
+    const res = calculateGeRadiographicExposure({
+      ...input,
+      materialThicknessMm: tMm
+    });
+    points.push({
+      thicknessMm: tMm,
+      thicknessInches: Number((tMm / 25.4).toFixed(3)),
+      exposureSeconds: res.calculatedTotalSeconds,
+      formattedDuration: res.formattedDuration,
+      effectiveSteelMm: res.effectiveSteelThicknessMm,
+      passesAsmeUg: res.passesAsmeUg
+    });
+  }
+
+  const activeRes = calculateGeRadiographicExposure(input);
+  const activePoint: ThicknessExposureTrendPoint = {
+    thicknessMm: Number(currentThickness.toFixed(2)),
+    thicknessInches: Number((currentThickness / 25.4).toFixed(3)),
+    exposureSeconds: activeRes.calculatedTotalSeconds,
+    formattedDuration: activeRes.formattedDuration,
+    effectiveSteelMm: activeRes.effectiveSteelThicknessMm,
+    passesAsmeUg: activeRes.passesAsmeUg
+  };
+
+  const allSeconds = [...points.map((p) => p.exposureSeconds), activePoint.exposureSeconds];
+  const minSeconds = Math.min(...allSeconds);
+  const maxSeconds = Math.max(...allSeconds);
+
+  return {
+    points,
+    minThicknessMm,
+    maxThicknessMm,
+    minSeconds,
+    maxSeconds,
+    activePoint,
+    wallsPenetrated
+  };
+}
+
+const formatCompactChartSeconds = (seconds: number): string => {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '0s';
+  if (seconds < 60) return `${Math.round(seconds)}s`;
+  if (seconds < 3600) {
+    const mins = seconds / 60;
+    return mins >= 10 ? `${Math.round(mins)}m` : `${mins.toFixed(1)}m`;
+  }
+  const hrs = seconds / 3600;
+  return `${hrs.toFixed(1)}h`;
+};
+
+interface RealTimeThicknessExposureD3ChartProps {
+  exposureInput: GeExposureInput;
+  unitSystem: GeUnitSystem;
+  isAr: boolean;
+  onSelectThicknessMm: (thicknessMm: number) => void;
+}
+
+const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3ChartProps> = ({
+  exposureInput,
+  unitSystem,
+  isAr,
+  onSelectThicknessMm
+}) => {
+  const [scaleMode, setScaleMode] = useState<'linear' | 'log'>('linear');
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  const svgWidth = 720;
+  const svgHeight = 200;
+  const margin = { top: 20, right: 24, bottom: 36, left: 58 };
+
+  const trend = useMemo(
+    () => computeThicknessExposureTrendSeries(exposureInput, { steps: 15 }),
+    [exposureInput]
+  );
+
+  const isotope = GE_ISOTOPES[exposureInput.sourceType];
+  const techniqueSpec = GE_TECHNIQUES[exposureInput.technique];
+  const materialSpec = GE_MATERIALS[exposureInput.materialId];
+
+  const {
+    mappedPoints,
+    activeMapped,
+    linePath,
+    areaPath,
+    xTicks,
+    yTicks
+  } = useMemo(() => {
+    const getXVal = (pt: ThicknessExposureTrendPoint) =>
+      unitSystem === 'imperial' ? pt.thicknessInches : pt.thicknessMm;
+
+    const minX = getXVal(trend.points[0] ?? trend.activePoint);
+    const maxX = getXVal(trend.points[trend.points.length - 1] ?? trend.activePoint);
+    const xDomainMin = Math.min(minX, getXVal(trend.activePoint));
+    const xDomainMax = Math.max(maxX, getXVal(trend.activePoint), xDomainMin + 0.1);
+
+    const xScale = d3
+      .scaleLinear()
+      .domain([xDomainMin, xDomainMax])
+      .range([margin.left, svgWidth - margin.right]);
+
+    const safeMinSec = Math.max(0.5, trend.minSeconds * 0.85);
+    const safeMaxSec = Math.max(safeMinSec * 2, trend.maxSeconds * 1.12);
+
+    const yScale =
+      scaleMode === 'log'
+        ? d3
+            .scaleLog()
+            .domain([safeMinSec, safeMaxSec])
+            .range([svgHeight - margin.bottom, margin.top])
+            .clamp(true)
+        : d3
+            .scaleLinear()
+            .domain([0, safeMaxSec])
+            .nice()
+            .range([svgHeight - margin.bottom, margin.top]);
+
+    const mapped = trend.points.map((pt) => ({
+      point: pt,
+      xVal: getXVal(pt),
+      x: xScale(getXVal(pt)),
+      y: yScale(Math.max(0.5, pt.exposureSeconds))
+    }));
+
+    const activeXVal = getXVal(trend.activePoint);
+    const activeCoord = {
+      point: trend.activePoint,
+      xVal: activeXVal,
+      x: xScale(activeXVal),
+      y: yScale(Math.max(0.5, trend.activePoint.exposureSeconds))
+    };
+
+    const lineGenerator = d3
+      .line<{ x: number; y: number }>()
+      .x((d) => d.x)
+      .y((d) => d.y)
+      .curve(d3.curveMonotoneX);
+
+    const areaGenerator = d3
+      .area<{ x: number; y: number }>()
+      .x((d) => d.x)
+      .y0(svgHeight - margin.bottom)
+      .y1((d) => d.y)
+      .curve(d3.curveMonotoneX);
+
+    const xTickValues = xScale.ticks(6).map((val) => ({
+      value: val,
+      pos: xScale(val)
+    }));
+
+    const rawYTicks = scaleMode === 'log' ? yScale.ticks(4) : yScale.ticks(4);
+    const yTickValues = rawYTicks.map((val) => ({
+      value: val,
+      pos: yScale(val)
+    }));
+
+    return {
+      mappedPoints: mapped,
+      activeMapped: activeCoord,
+      linePath: mapped.length > 1 ? lineGenerator(mapped) || '' : '',
+      areaPath: mapped.length > 1 ? areaGenerator(mapped) || '' : '',
+      xTicks: xTickValues,
+      yTicks: yTickValues
+    };
+  }, [trend, unitSystem, scaleMode]);
+
+  const hoveredItem =
+    hoveredIdx !== null && hoveredIdx >= 0 && hoveredIdx < mappedPoints.length
+      ? mappedPoints[hoveredIdx]
+      : null;
+
+  const inspectPoint = hoveredItem ? hoveredItem.point : trend.activePoint;
+  const accentStroke = unitSystem === 'imperial' ? '#f59e0b' : '#0ea5e9';
+  const accentFill = unitSystem === 'imperial' ? '#f59e0b' : '#38bdf8';
+
+  const formatThicknessValue = (pt: ThicknessExposureTrendPoint) =>
+    unitSystem === 'imperial'
+      ? `${pt.thicknessInches.toFixed(2)} in`
+      : `${pt.thicknessMm.toFixed(1)} mm`;
+
+  return (
+    <section
+      data-testid="ge-quick-units-d3-trend-chart"
+      aria-label={
+        isAr
+          ? 'مخطط D3 الفوري للعلاقة بين السُمك وزمن التعريض'
+          : 'Real-time D3 Material Thickness vs. Exposure Time Trend Chart'
+      }
+      className={`rounded-2xl border p-4 space-y-3 transition-colors duration-300 ${
+        unitSystem === 'imperial'
+          ? 'border-amber-500/35 bg-amber-500/5 dark:bg-slate-950/80'
+          : 'border-sky-500/35 bg-sky-500/5 dark:bg-slate-950/80'
+      }`}
+    >
+      {/* Chart Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <TrendingUp
+            className={`w-4 h-4 shrink-0 ${
+              unitSystem === 'imperial' ? 'text-amber-500' : 'text-sky-500'
+            }`}
+            aria-hidden="true"
+          />
+          <h3 className="text-xs font-black tracking-wide text-slate-900 dark:text-white">
+            {isAr
+              ? 'منحنى السُمك مقابل زمن التعريض الفوري (D3)'
+              : 'Real-Time Material Thickness vs. Exposure Time (D3)'}
+          </h3>
+          <span
+            data-testid="ge-quick-units-d3-context-source"
+            className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-white/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200"
+          >
+            {isotope.chemicalSymbol} · {isotope.id.toUpperCase()}
+          </span>
+          <span
+            data-testid="ge-quick-units-d3-context-technique"
+            className="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-white/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300"
+          >
+            {techniqueSpec.id.toUpperCase()} ({trend.wallsPenetrated === 2 ? (isAr ? 'جداران' : '2 Walls') : (isAr ? 'جدار واحد' : '1 Wall')})
+          </span>
+          <span className="px-2 py-0.5 rounded-md text-[11px] font-mono bg-white/70 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400">
+            {isAr ? materialSpec.nameAr.split('(')[0].trim() : materialSpec.nameEn.split('(')[0].trim()}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            data-testid="ge-quick-units-d3-active-badge"
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold tabular-nums border ${
+              unitSystem === 'imperial'
+                ? 'bg-amber-500/15 border-amber-500/50 text-amber-700 dark:text-amber-300'
+                : 'bg-sky-500/15 border-sky-500/50 text-sky-700 dark:text-sky-300'
+            }`}
+          >
+            {formatThicknessValue(trend.activePoint)} → {trend.activePoint.formattedDuration} ({trend.activePoint.exposureSeconds.toFixed(1)}s)
+          </span>
+
+          <button
+            type="button"
+            data-testid="ge-quick-units-d3-scale-toggle"
+            onClick={() => setScaleMode((prev) => (prev === 'linear' ? 'log' : 'linear'))}
+            className="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-sky-500/60 transition cursor-pointer"
+          >
+            {scaleMode === 'linear'
+              ? (isAr ? 'مقياس خطي (Linear)' : 'Scale: Linear')
+              : (isAr ? 'مقياس لوغاريتمي (Log)' : 'Scale: Log')}
+          </button>
+        </div>
+      </div>
+
+      {/* D3 SVG Plot */}
+      <div className="rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-2.5 overflow-x-auto">
+        <svg
+          data-testid="ge-quick-units-d3-trend-svg"
+          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+          className="w-full h-auto min-w-[460px] select-none"
+          role="img"
+          aria-label={
+            isAr
+              ? `مخطط خطي D3 للسُمك مقابل زمن التعريض للمصدر ${isotope.nameEn} وتقنية ${techniqueSpec.id}`
+              : `D3 thickness vs exposure time line chart for ${isotope.nameEn} with ${techniqueSpec.id}`
+          }
+          onMouseLeave={() => setHoveredIdx(null)}
+        >
+          <defs>
+            <linearGradient id="ge-d3-thickness-area-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={accentFill} stopOpacity={0.32} />
+              <stop offset="100%" stopColor={accentFill} stopOpacity={0.02} />
+            </linearGradient>
+          </defs>
+
+          {/* Horizontal Gridlines & Y Ticks */}
+          {yTicks.map((tick, idx) => (
+            <g key={`y-${idx}`}>
+              <line
+                x1={margin.left}
+                x2={svgWidth - margin.right}
+                y1={tick.pos}
+                y2={tick.pos}
+                stroke="currentColor"
+                strokeOpacity={0.14}
+                strokeDasharray="3 3"
+              />
+              <text
+                x={margin.left - 8}
+                y={tick.pos + 3}
+                textAnchor="end"
+                fontSize={10}
+                fontFamily="monospace"
+                fill="#64748b"
+              >
+                {formatCompactChartSeconds(tick.value)}
+              </text>
+            </g>
+          ))}
+
+          {/* Vertical Gridlines & X Ticks */}
+          {xTicks.map((tick, idx) => (
+            <g key={`x-${idx}`}>
+              <line
+                x1={tick.pos}
+                x2={tick.pos}
+                y1={margin.top}
+                y2={svgHeight - margin.bottom}
+                stroke="currentColor"
+                strokeOpacity={0.1}
+                strokeDasharray="3 3"
+              />
+              <text
+                x={tick.pos}
+                y={svgHeight - margin.bottom + 14}
+                textAnchor="middle"
+                fontSize={10}
+                fontFamily="monospace"
+                fill="#64748b"
+              >
+                {unitSystem === 'imperial'
+                  ? `${tick.value.toFixed(2)}"`
+                  : `${tick.value.toFixed(0)}`}
+              </text>
+            </g>
+          ))}
+
+          {/* Main Axes */}
+          <line
+            x1={margin.left}
+            x2={svgWidth - margin.right}
+            y1={svgHeight - margin.bottom}
+            y2={svgHeight - margin.bottom}
+            stroke="#475569"
+            strokeWidth={1.25}
+          />
+          <line
+            x1={margin.left}
+            x2={margin.left}
+            y1={margin.top}
+            y2={svgHeight - margin.bottom}
+            stroke="#475569"
+            strokeWidth={1.25}
+          />
+
+          {/* Axis Unit Labels */}
+          <text
+            x={margin.left + 6}
+            y={margin.top + 8}
+            fontSize={10}
+            fontFamily="monospace"
+            fontWeight="bold"
+            fill="#64748b"
+          >
+            {isAr ? '↑ الزمن (s / m)' : '↑ Exposure Time'}
+          </text>
+          <text
+            data-testid="ge-quick-units-d3-xaxis-label"
+            x={svgWidth - margin.right}
+            y={svgHeight - 6}
+            textAnchor="end"
+            fontSize={10}
+            fontFamily="monospace"
+            fontWeight="bold"
+            fill="#64748b"
+          >
+            {unitSystem === 'imperial'
+              ? (isAr ? 'السُمك (in) →' : 'Thickness (in) →')
+              : (isAr ? 'السُمك (mm) →' : 'Thickness (mm) →')}
+          </text>
+
+          {/* D3 Area & Trend Line */}
+          {areaPath && (
+            <path
+              data-testid="ge-quick-units-d3-trend-area"
+              d={areaPath}
+              fill="url(#ge-d3-thickness-area-grad)"
+            />
+          )}
+          {linePath && (
+            <path
+              data-testid="ge-quick-units-d3-trend-line"
+              d={linePath}
+              fill="none"
+              stroke={accentStroke}
+              strokeWidth={2.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+
+          {/* Active Operating Point Crosshairs */}
+          <line
+            x1={activeMapped.x}
+            x2={activeMapped.x}
+            y1={margin.top}
+            y2={svgHeight - margin.bottom}
+            stroke="#f59e0b"
+            strokeWidth={1}
+            strokeDasharray="4 3"
+            strokeOpacity={0.7}
+          />
+          <line
+            x1={margin.left}
+            x2={activeMapped.x}
+            y1={activeMapped.y}
+            y2={activeMapped.y}
+            stroke="#f59e0b"
+            strokeWidth={1}
+            strokeDasharray="4 3"
+            strokeOpacity={0.7}
+          />
+
+          {/* Interactive Sample Points */}
+          {mappedPoints.map((item, idx) => {
+            const isHovered = hoveredIdx === idx;
+            return (
+              <circle
+                key={`${item.point.thicknessMm}-${idx}`}
+                data-testid={`ge-quick-units-d3-point-${idx}`}
+                cx={item.x}
+                cy={item.y}
+                r={isHovered ? 5.5 : 3.25}
+                fill={isHovered ? '#f59e0b' : accentStroke}
+                stroke="#0f172a"
+                strokeWidth={isHovered ? 1.5 : 1}
+                className="cursor-pointer transition-all"
+                role="button"
+                tabIndex={0}
+                aria-label={`${formatThicknessValue(item.point)} — ${item.point.formattedDuration}`}
+                onMouseEnter={() => setHoveredIdx(idx)}
+                onFocus={() => setHoveredIdx(idx)}
+                onClick={() => onSelectThicknessMm(item.point.thicknessMm)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectThicknessMm(item.point.thicknessMm);
+                  }
+                }}
+              >
+                <title>
+                  {`${formatThicknessValue(item.point)} → ${item.point.formattedDuration} (${item.point.exposureSeconds.toFixed(1)}s)`}
+                </title>
+              </circle>
+            );
+          })}
+
+          {/* Highlighted Active Operating Point */}
+          <circle
+            data-testid="ge-quick-units-d3-active-point"
+            cx={activeMapped.x}
+            cy={activeMapped.y}
+            r={6}
+            fill="#f59e0b"
+            stroke="#ffffff"
+            strokeWidth={2}
+          />
+          <text
+            data-testid="ge-quick-units-d3-active-label"
+            x={activeMapped.x > svgWidth - 180 ? activeMapped.x - 10 : activeMapped.x + 10}
+            y={Math.max(margin.top + 12, activeMapped.y - 8)}
+            textAnchor={activeMapped.x > svgWidth - 180 ? 'end' : 'start'}
+            fontSize={10}
+            fontFamily="monospace"
+            fontWeight="bold"
+            fill="#f59e0b"
+          >
+            {`${formatThicknessValue(trend.activePoint)} · ${trend.activePoint.formattedDuration}`}
+          </text>
+        </svg>
+      </div>
+
+      {/* Live Probe / Footer Readout */}
+      <div
+        data-testid="ge-quick-units-d3-hover-readout"
+        className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-600 dark:text-slate-300"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <Crosshair
+            className={`w-3.5 h-3.5 shrink-0 ${
+              hoveredItem ? 'text-amber-500' : 'text-sky-500'
+            }`}
+            aria-hidden="true"
+          />
+          <span>
+            {hoveredItem
+              ? (isAr ? 'نقطة المعاينة:' : 'Probed Point:')
+              : (isAr ? 'نقطة التشغيل الحالية:' : 'Active Operating Point:')}
+          </span>
+          <strong className="text-slate-900 dark:text-white tabular-nums">
+            {formatThicknessValue(inspectPoint)}
+          </strong>
+          <span className="text-slate-400">·</span>
+          <span className="tabular-nums">
+            {isAr ? 'الصلب المكافئ:' : 'Eff. Steel:'} {inspectPoint.effectiveSteelMm.toFixed(1)} mm
+          </span>
+          <span className="text-slate-400">·</span>
+          <strong className="text-amber-600 dark:text-amber-400 tabular-nums">
+            {inspectPoint.formattedDuration} ({inspectPoint.exposureSeconds.toFixed(1)}s)
+          </strong>
+        </div>
+
+        <span className="text-[10px] text-slate-500 dark:text-slate-400">
+          {isAr
+            ? 'مرّر للمعاينة أو انقر على أي نقطة على المنحنى لتطبيق السُمك مباشرة'
+            : 'Hover to inspect or click any point on the curve to apply wall thickness'}
+        </span>
+      </div>
+    </section>
+  );
+};
+
 interface GeRadiographicExposureTimeAppProps {
   language: Language;
   onApplyTimeToLab?: (seconds: number) => void;
@@ -1568,14 +2880,14 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     };
   }, []);
 
-  // Conversion Log (records the last 5 conversions when switching Metric <-> Imperial)
-  const [conversionLog, setConversionLog] = useState<GeConversionLogEntry[]>(() => {
+  // Conversion Log (retains up to 20 entries for workflow distribution D3 analytics; top 5 shown in quick logs)
+  const [fullConversionLog, setFullConversionLog] = useState<GeConversionLogEntry[]>(() => {
     try {
       const stored = localStorage.getItem('ge_app_conversion_log');
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) {
-          return parsed.slice(0, 5);
+          return parsed.slice(0, 20);
         }
       }
     } catch {
@@ -1583,7 +2895,9 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     }
     return [];
   });
+  const conversionLog = useMemo(() => fullConversionLog.slice(0, 5), [fullConversionLog]);
   const [showConversionLog, setShowConversionLog] = useState<boolean>(false);
+  const [showClearLogConfirm, setShowClearLogConfirm] = useState<boolean>(false);
   const [showQuickUnitsHistory, setShowQuickUnitsHistory] = useState<boolean>(false);
   const unitTogglerRef = useRef<HTMLDivElement | null>(null);
   const quickUnitsHistoryRef = useRef<HTMLDivElement | null>(null);
@@ -2038,8 +3352,8 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
         formattedDuration: calcResult.formattedDuration
       };
 
-      setConversionLog((prev) => {
-        const updated = [entry, ...prev].slice(0, 5);
+      setFullConversionLog((prev) => {
+        const updated = [entry, ...prev].slice(0, 20);
         try {
           localStorage.setItem('ge_app_conversion_log', JSON.stringify(updated));
         } catch {
@@ -2053,7 +3367,8 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   };
 
   const handleClearConversionLog = () => {
-    setConversionLog([]);
+    setFullConversionLog([]);
+    setShowClearLogConfirm(false);
     try {
       localStorage.removeItem('ge_app_conversion_log');
     } catch {
@@ -2072,11 +3387,15 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   const [resetConfirmed, setResetConfirmed] = useState<boolean>(false);
   const [unitsResetConfirmed, setUnitsResetConfirmed] = useState<boolean>(false);
   const [csvExportedConfirmed, setCsvExportedConfirmed] = useState<boolean>(false);
+  const [jsonExportedConfirmed, setJsonExportedConfirmed] = useState<boolean>(false);
+  const [standaloneJsonExportedConfirmed, setStandaloneJsonExportedConfirmed] = useState<boolean>(false);
   const [conversionPdfExportedConfirmed, setConversionPdfExportedConfirmed] = useState<boolean>(false);
   const [copiedUnitsConfirmed, setCopiedUnitsConfirmed] = useState<boolean>(false);
   const [unitTransitionPulse, setUnitTransitionPulse] = useState<boolean>(false);
   const unitsResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const csvExportTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const jsonExportTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const standaloneJsonExportTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const conversionPdfExportTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copyUnitsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const unitTransitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -2100,6 +3419,12 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
       }
       if (csvExportTimeoutRef.current) {
         clearTimeout(csvExportTimeoutRef.current);
+      }
+      if (jsonExportTimeoutRef.current) {
+        clearTimeout(jsonExportTimeoutRef.current);
+      }
+      if (standaloneJsonExportTimeoutRef.current) {
+        clearTimeout(standaloneJsonExportTimeoutRef.current);
       }
       if (conversionPdfExportTimeoutRef.current) {
         clearTimeout(conversionPdfExportTimeoutRef.current);
@@ -2175,6 +3500,147 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
       clearTimeout(csvExportTimeoutRef.current);
     }
     csvExportTimeoutRef.current = setTimeout(() => setCsvExportedConfirmed(false), 2000);
+  };
+
+  const handleExportConversionLogJson = () => {
+    if (conversionLog.length === 0) return;
+    const isXray = sourceType.startsWith('xray');
+    const jsonContent = buildConversionLogJson({
+      entries: conversionLog,
+      activeUnitSystem: unitSystem,
+      source: {
+        sourceType,
+        name: selectedIsotope.nameEn,
+        category: selectedIsotope.category,
+        chemicalSymbol: selectedIsotope.chemicalSymbol,
+        focalSpotMm: selectedIsotope.focalSpotMm,
+        ...(isXray
+          ? { tubeKv, tubeMa }
+          : {
+              initialActivityCi,
+              initialCalibrationDate,
+              measurementDate,
+              decayDaysElapsed: calcResult.decayDaysElapsed,
+              currentLiveActivityCi: calcResult.currentLiveActivityCi,
+            }),
+      },
+      material: {
+        materialId,
+        name: selectedMaterial.nameEn,
+        densityGcm3: selectedMaterial.densityGcm3,
+        nominalThicknessMm: materialThicknessMm,
+        weldReinforcementMm,
+        effectiveSteelThicknessMm: calcResult.effectiveSteelThicknessMm,
+        halfValueLayersCount: calcResult.halfValueLayersCount,
+      },
+      technique: {
+        techniqueId: technique,
+        name: selectedTechnique.nameEn,
+        wallsPenetrated: selectedTechnique.wallsPenetrated,
+        sfdCm,
+        ...(technique.includes('dw') || technique === 'swsi_panoramic' ? { pipeOuterDiameterMm } : {}),
+        hasLeadScreens,
+        hasCollimator,
+      },
+      filmLoading: {
+        mode: filmLoadingMode,
+        primaryFilmId: filmId,
+        primaryFilmCode: calcResult.primaryFilmSpec.code,
+        ...(calcResult.secondaryFilmSpec
+          ? {
+              secondaryFilmId: calcResult.secondaryFilmSpec.id,
+              secondaryFilmCode: calcResult.secondaryFilmSpec.code,
+            }
+          : {}),
+        hasInterleafLeadScreen: Boolean(calcResult.hasInterleafLeadScreen),
+        wideLatitudeGoverning: wideLatitudeGov,
+        targetOpticalDensity,
+        isMultiFilm: Boolean(calcResult.isMultiFilm),
+        film1PredictedDensity: calcResult.film1PredictedDensity,
+        ...(calcResult.film2PredictedDensity !== undefined ? { film2PredictedDensity: calcResult.film2PredictedDensity } : {}),
+        ...(calcResult.compositeSuperimposedDensity !== undefined
+          ? { compositeSuperimposedDensity: calcResult.compositeSuperimposedDensity }
+          : {}),
+        multiFilmTimeFactor: calcResult.multiFilmTimeFactor,
+        ...(calcResult.speedRatioDescription ? { speedRatioDescription: calcResult.speedRatioDescription } : {}),
+      },
+      exposureAndCompliance: {
+        calculatedExposureSeconds: calcResult.calculatedTotalSeconds,
+        formattedExposureDuration: calcResult.formattedDuration,
+        exposureInCurieMinutes: calcResult.exposureInCurieMinutes,
+        calculatedUgMm: calcResult.calculatedUgMm,
+        maxAllowedUgMm: calcResult.maxAllowedUgMm,
+        passesAsmeUg: calcResult.passesAsmeUg,
+        essentialWireIdentity: calcResult.essentialWireIdentity,
+        essentialWireDiameterMm: calcResult.essentialWireDiameterMm,
+        iqiSetDesignation: calcResult.iqiSetDesignation,
+        controlledAreaPerimeter2mR_Meters: calcResult.controlledAreaPerimeter2mR_Meters,
+        publicBarricadePerimeter075mR_Meters: calcResult.publicBarricadePerimeter075mR_Meters,
+      },
+    });
+    const filename = `ge-conversion-log-${new Date().toISOString().slice(0, 10)}.json`;
+
+    try {
+      const blob = new Blob([jsonContent], { type: 'application/json;charset=utf-8;' });
+      const url = typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
+        ? URL.createObjectURL(blob)
+        : `data:application/json;charset=utf-8,${encodeURIComponent(jsonContent)}`;
+
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', filename);
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function' && url.startsWith('blob:')) {
+        URL.revokeObjectURL(url);
+      }
+    } catch {
+      // ignore in restricted environments
+    }
+
+    setJsonExportedConfirmed(true);
+    if (jsonExportTimeoutRef.current) {
+      clearTimeout(jsonExportTimeoutRef.current);
+    }
+    jsonExportTimeoutRef.current = setTimeout(() => setJsonExportedConfirmed(false), 2000);
+  };
+
+  const handleExportStandaloneConversionLogJson = () => {
+    if (conversionLog.length === 0) return;
+    const nowIso = new Date().toISOString();
+    const jsonContent = buildStandaloneConversionLogJson(conversionLog, nowIso);
+    const timestampSlug = nowIso.replace(/[:.]/g, '-');
+    const filename = `ge-conversion-log-entries-${timestampSlug}.json`;
+
+    try {
+      const blob = new Blob([jsonContent], { type: 'application/json;charset=utf-8;' });
+      const url = typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
+        ? URL.createObjectURL(blob)
+        : `data:application/json;charset=utf-8,${encodeURIComponent(jsonContent)}`;
+
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', filename);
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function' && url.startsWith('blob:')) {
+        URL.revokeObjectURL(url);
+      }
+    } catch {
+      // ignore in restricted environments
+    }
+
+    setStandaloneJsonExportedConfirmed(true);
+    if (standaloneJsonExportTimeoutRef.current) {
+      clearTimeout(standaloneJsonExportTimeoutRef.current);
+    }
+    standaloneJsonExportTimeoutRef.current = setTimeout(() => setStandaloneJsonExportedConfirmed(false), 2000);
   };
 
   const handleResetUnitsOnly = () => {
@@ -2747,6 +4213,42 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                         <>
                           <button
                             type="button"
+                            data-testid="ge-conversion-log-export-entries-json-btn"
+                            onClick={handleExportStandaloneConversionLogJson}
+                            className={`px-2 py-1 rounded-lg text-[10px] font-bold transition flex items-center gap-1 cursor-pointer ${
+                              standaloneJsonExportedConfirmed
+                                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                                : 'text-sky-600 dark:text-sky-400 hover:bg-sky-500/10'
+                            }`}
+                            title={isAr ? 'تصدير قيود السجل فقط بصيغة JSON مستقلة مع طابع زمني' : 'Export standalone conversion log entries as timestamped JSON'}
+                          >
+                            <FileJson className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span>
+                              {standaloneJsonExportedConfirmed
+                                ? (isAr ? 'تم السجل' : 'Entries Saved')
+                                : (isAr ? 'سجل JSON' : 'Entries JSON')}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            data-testid="ge-conversion-log-export-json-btn"
+                            onClick={handleExportConversionLogJson}
+                            className={`px-2 py-1 rounded-lg text-[10px] font-bold transition flex items-center gap-1 cursor-pointer ${
+                              jsonExportedConfirmed
+                                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                                : 'text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/10'
+                            }`}
+                            title={isAr ? 'تصدير السجل بصيغة JSON المدمجة لقواعد البيانات' : 'Export combined conversion log as JSON for external databases'}
+                          >
+                            <FileJson className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            <span>
+                              {jsonExportedConfirmed
+                                ? (isAr ? 'تم JSON' : 'JSON Exported')
+                                : (isAr ? 'تصدير JSON' : 'Export JSON')}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
                             data-testid="ge-conversion-log-export-pdf-btn"
                             onClick={handleExportConversionLogPdf}
                             className={`px-2 py-1 rounded-lg text-[10px] font-bold transition flex items-center gap-1 cursor-pointer ${
@@ -2766,7 +4268,8 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                           <button
                             type="button"
                             data-testid="ge-conversion-log-clear-btn"
-                            onClick={handleClearConversionLog}
+                            onClick={() => setShowClearLogConfirm(true)}
+                            aria-expanded={showClearLogConfirm}
                             className="px-2 py-1 rounded-lg text-[10px] text-red-500 hover:bg-red-500/10 transition flex items-center gap-1 cursor-pointer"
                             title={isAr ? 'مسح السجل' : 'Clear Conversion Log'}
                           >
@@ -2778,7 +4281,10 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                       <button
                         type="button"
                         data-testid="ge-conversion-log-close-btn"
-                        onClick={() => setShowConversionLog(false)}
+                        onClick={() => {
+                          setShowClearLogConfirm(false);
+                          setShowConversionLog(false);
+                        }}
                         className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
                         aria-label={isAr ? 'إغلاق السجل' : 'Close Conversion Log'}
                       >
@@ -2786,6 +4292,57 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                       </button>
                     </div>
                   </div>
+
+                  {/* Confirmation Dialog to Prevent Accidental Deletion */}
+                  {showClearLogConfirm && conversionLog.length > 0 && (
+                    <div
+                      role="alertdialog"
+                      aria-modal="false"
+                      aria-labelledby="ge-conversion-log-clear-title"
+                      aria-describedby="ge-conversion-log-clear-desc"
+                      data-testid="ge-conversion-log-clear-confirm-dialog"
+                      className="rounded-xl border border-red-500/40 bg-red-500/10 p-3 space-y-2.5 text-[11px]"
+                    >
+                      <div className="flex items-start gap-2">
+                        <AlertTriangle className="w-4 h-4 shrink-0 text-red-500 mt-0.5" aria-hidden="true" />
+                        <div className="space-y-0.5">
+                          <div
+                            id="ge-conversion-log-clear-title"
+                            className="font-bold text-red-700 dark:text-red-300"
+                          >
+                            {isAr ? 'تأكيد مسح سجل التحويلات؟' : 'Clear Conversion History?'}
+                          </div>
+                          <p
+                            id="ge-conversion-log-clear-desc"
+                            className="text-slate-700 dark:text-slate-300 leading-relaxed"
+                          >
+                            {isAr
+                              ? `سيتم حذف جميع السجلات المحفوظة (${conversionLog.length}) نهائياً ولا يمكن التراجع عن ذلك.`
+                              : `This will permanently delete all ${conversionLog.length} saved conversion records.`}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          data-testid="ge-conversion-log-clear-cancel-btn"
+                          onClick={() => setShowClearLogConfirm(false)}
+                          className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer"
+                        >
+                          {isAr ? 'إلغاء' : 'Cancel'}
+                        </button>
+                        <button
+                          type="button"
+                          data-testid="ge-conversion-log-clear-confirm-btn"
+                          onClick={handleClearConversionLog}
+                          className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold transition flex items-center gap-1 cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          <span>{isAr ? 'تأكيد المسح' : 'Confirm Clear'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {conversionLog.length === 0 ? (
                     <div
@@ -4176,6 +5733,60 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
             </span>
           </button>
 
+          {/* Export Conversion Log Combined JSON Button inside #ge-quick-units-bar */}
+          <button
+            type="button"
+            data-testid="ge-quick-units-export-json-btn"
+            onClick={handleExportConversionLogJson}
+            disabled={conversionLog.length === 0}
+            title={
+              conversionLog.length === 0
+                ? (isAr ? 'بدّل الوحدات أولاً لتصدير سجل التحويلات كملف JSON مدمج' : 'Switch units at least once to export combined conversion log JSON')
+                : (isAr ? 'تصدير سجل التحويلات الحالي بصيغة JSON مدمجة لقواعد بيانات الفحص' : 'Export current conversion log as a combined JSON file for external databases')
+            }
+            className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold border transition-colors duration-300 ease-in-out flex items-center gap-1.5 ${
+              conversionLog.length === 0
+                ? 'bg-slate-100 dark:bg-slate-900/40 text-slate-400 dark:text-slate-600 border-slate-200 dark:border-slate-800 cursor-not-allowed opacity-60'
+                : jsonExportedConfirmed
+                  ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 cursor-pointer'
+                  : 'bg-white/70 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-cyan-500/10 hover:border-cyan-500/50 hover:text-cyan-600 dark:hover:text-cyan-400 cursor-pointer'
+            }`}
+          >
+            <FileJson className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {jsonExportedConfirmed
+                ? (isAr ? 'تم تصدير JSON' : 'JSON Exported')
+                : (isAr ? 'تصدير JSON' : 'Export JSON')}
+            </span>
+          </button>
+
+          {/* Export Standalone Conversion Log Entries JSON Button inside #ge-quick-units-bar */}
+          <button
+            type="button"
+            data-testid="ge-quick-units-export-entries-json-btn"
+            onClick={handleExportStandaloneConversionLogJson}
+            disabled={conversionLog.length === 0}
+            title={
+              conversionLog.length === 0
+                ? (isAr ? 'بدّل الوحدات أولاً لتصدير قيود السجل كملف JSON مستقل' : 'Switch units at least once to export standalone log entries JSON')
+                : (isAr ? 'تصدير قيود سجل التحويلات فقط كملف JSON مستقل باسم مؤرخ' : 'Export standalone conversion log entries JSON with timestamped filename')
+            }
+            className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold border transition-colors duration-300 ease-in-out flex items-center gap-1.5 ${
+              conversionLog.length === 0
+                ? 'bg-slate-100 dark:bg-slate-900/40 text-slate-400 dark:text-slate-600 border-slate-200 dark:border-slate-800 cursor-not-allowed opacity-60'
+                : standaloneJsonExportedConfirmed
+                  ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 cursor-pointer'
+                  : 'bg-white/70 dark:bg-slate-900/70 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-sky-500/10 hover:border-sky-500/50 hover:text-sky-600 dark:hover:text-sky-400 cursor-pointer'
+            }`}
+          >
+            <FileJson className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {standaloneJsonExportedConfirmed
+                ? (isAr ? 'تم سجل JSON' : 'Entries JSON Exported')
+                : (isAr ? 'سجل JSON' : 'Entries JSON')}
+            </span>
+          </button>
+
           {/* Reset Units Only Button inside #ge-quick-units-bar */}
           <button
             type="button"
@@ -4201,6 +5812,25 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
           </button>
         </div>
       </div>
+
+      {/* -------------------------------------------------------------------
+          REAL-TIME D3 MATERIAL THICKNESS vs. EXPOSURE TIME TREND CHART
+      ------------------------------------------------------------------- */}
+      <RealTimeThicknessExposureD3Chart
+        exposureInput={exposureInput}
+        unitSystem={unitSystem}
+        isAr={isAr}
+        onSelectThicknessMm={(nextMm) => setMaterialThicknessMm(Number(nextMm.toFixed(1)))}
+      />
+
+      {/* -------------------------------------------------------------------
+          SECONDARY D3 CHART: UNIT CONVERSION DISTRIBUTION (LAST 20 ENTRIES)
+      ------------------------------------------------------------------- */}
+      <UnitConversionDistributionD3Chart
+        entries={fullConversionLog}
+        unitSystem={unitSystem}
+        isAr={isAr}
+      />
 
       {/* -------------------------------------------------------------------
           INPUT CONFIGURATION SECTIONS (STEP 1, STEP 2, STEP 3)
@@ -7079,6 +8709,67 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
           </svg>
         </div>
       </div>
+
+      {/* -------------------------------------------------------------------
+          PERSISTENT UNIT CONVERSION FORMULA LEGEND (BOTTOM FOOTER)
+      ------------------------------------------------------------------- */}
+      <aside
+        data-testid="ge-unit-conversion-legend"
+        aria-label={isAr ? 'دليل معادلات تحويل الوحدات' : 'Unit conversion formula legend'}
+        className={`rounded-2xl border px-4 py-3 text-[11px] font-mono transition-colors duration-300 ${
+          unitSystem === 'imperial'
+            ? 'border-amber-500/40 bg-amber-500/5 text-slate-700 dark:text-slate-300'
+            : 'border-sky-500/35 bg-sky-500/5 text-slate-700 dark:text-slate-300'
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex items-center gap-2 font-bold">
+            <ArrowLeftRight
+              className={`w-3.5 h-3.5 shrink-0 ${
+                unitSystem === 'imperial' ? 'text-amber-500' : 'text-sky-500'
+              }`}
+              aria-hidden="true"
+            />
+            <span className="text-slate-900 dark:text-white">
+              {isAr ? 'معادلات التحويل النشطة (متري ⇄ إمبراطوري):' : 'Active Unit Conversion Formulas (Metric ⇄ Imperial):'}
+            </span>
+            <span
+              data-testid="ge-unit-conversion-legend-mode"
+              className={`px-2 py-0.5 rounded-md text-[10px] font-black ${
+                unitSystem === 'imperial'
+                  ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                  : 'bg-sky-500/20 text-sky-700 dark:text-sky-300'
+              }`}
+            >
+              {unitSystem === 'imperial'
+                ? (isAr ? 'إمبراطوري ← متري (in/ft → mm/cm)' : 'Imperial → Metric (in/ft → mm/cm)')
+                : (isAr ? 'متري ← إمبراطوري (mm/cm → in/ft)' : 'Metric → Imperial (mm/cm → in/ft)')}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
+            <span data-testid="ge-unit-conversion-legend-thickness">
+              <strong className="text-slate-900 dark:text-white">
+                {isAr ? 'السُمك/القطر:' : 'Thickness/OD:'}
+              </strong>{' '}
+              1 in = 25.4 mm ·{' '}
+              {unitSystem === 'imperial'
+                ? `${thicknessInches} in × 25.4 = ${materialThicknessMm.toFixed(1)} mm`
+                : `${materialThicknessMm.toFixed(1)} mm ÷ 25.4 = ${thicknessInches} in`}
+            </span>
+            <span className="text-slate-400 dark:text-slate-600" aria-hidden="true">|</span>
+            <span data-testid="ge-unit-conversion-legend-sfd">
+              <strong className="text-slate-900 dark:text-white">
+                {isAr ? 'المسافة SFD:' : 'SFD Distance:'}
+              </strong>{' '}
+              1 in = 2.54 cm · 1 ft = 30.48 cm ·{' '}
+              {unitSystem === 'imperial'
+                ? `${sfdInches} in × 2.54 = ${sfdCm} cm (${sfdFeet} ft)`
+                : `${sfdCm} cm ÷ 2.54 = ${sfdInches} in (${sfdFeet} ft)`}
+            </span>
+          </div>
+        </div>
+      </aside>
 
       {/* -------------------------------------------------------------------
           PRINTABLE TECHNIQUE SHEET MODAL (ASME SECTION V ARTICLE 2)

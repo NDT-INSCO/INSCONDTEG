@@ -32,7 +32,11 @@ Object.assign(globalThis, {
 });
 
 if (!globalThis.requestAnimationFrame) {
-  const raf = (cb: FrameRequestCallback) => setTimeout(() => cb(performance.now()), 16) as unknown as number;
+  const raf = (cb: FrameRequestCallback) => {
+    const handle = setTimeout(() => cb(performance.now()), 16) as unknown as { unref?: () => void };
+    handle.unref?.();
+    return handle as unknown as number;
+  };
   const caf = (id: number) => clearTimeout(id);
   globalThis.requestAnimationFrame = raf;
   globalThis.cancelAnimationFrame = caf;
@@ -55,10 +59,14 @@ const {
   getPbGhostTrailAnimationConfig,
   computePbGhostTrailEndpoint,
   buildConversionLogCsv,
+  buildConversionLogJson,
+  buildStandaloneConversionLogJson,
   getUnitConversionFormula,
   computeBeamDecayProfile,
   interpolateBeamDecayAtNorm,
-  compute4dDecayShiftSnapshot
+  compute4dDecayShiftSnapshot,
+  computeThicknessExposureTrendSeries,
+  computeUnitConversionDistribution
 } = await import('../src/components/academy/virtuallab/GeRadiographicExposureTimeApp');
 const { computeLongitudinalPenetrationModel } = await import(
   '../src/components/academy/virtuallab/LongitudinalWavePenetrationSim'
@@ -673,9 +681,22 @@ test('GeRadiographicExposureTimeApp records up to 5 conversions in the Conversio
   const restoredThickness = ui.getByTestId('ge-thickness-number-input') as HTMLInputElement;
   assert.equal(restoredThickness.value, '25.4');
 
-  // 5. Re-open and clear conversion history
+  // 5. Re-open and test Clear History confirmation dialog (Cancel preserves, Confirm deletes)
   fireEvent.click(logToggleBtn);
   fireEvent.click(ui.getByTestId('ge-conversion-log-clear-btn'));
+  const confirmDialog = ui.getByTestId('ge-conversion-log-clear-confirm-dialog');
+  assert.ok(confirmDialog);
+  assert.equal(logCountBadge.textContent, '5', 'Records must NOT be deleted before confirming');
+
+  // Cancel preserves records
+  fireEvent.click(ui.getByTestId('ge-conversion-log-clear-cancel-btn'));
+  assert.equal(ui.queryByTestId('ge-conversion-log-clear-confirm-dialog'), null);
+  assert.equal(logCountBadge.textContent, '5');
+
+  // Confirm permanently deletes records
+  fireEvent.click(ui.getByTestId('ge-conversion-log-clear-btn'));
+  fireEvent.click(ui.getByTestId('ge-conversion-log-clear-confirm-btn'));
+  assert.equal(ui.queryByTestId('ge-conversion-log-clear-confirm-dialog'), null);
   assert.equal(logCountBadge.textContent, '0');
   assert.ok(ui.getByTestId('ge-conversion-log-empty'));
 });
@@ -2731,4 +2752,548 @@ test('GeRadiographicExposureTimeApp exposes Longitudinal Waves option inside #ge
   fireEvent.click(uiAr.getByTestId('ge-longitudinal-step-btn'));
   assert.ok(uiAr.getByTestId('ge-longitudinal-waveform-path').getAttribute('d'));
 });
+
+test('GeRadiographicExposureTimeApp exports combined conversion log as valid JSON from #ge-quick-units-bar and conversion log panel (EN & AR)', async () => {
+  localStorage.removeItem('ge_app_unit_system');
+  localStorage.removeItem('ge_app_conversion_log');
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const quickBar = ui.container.querySelector('#ge-quick-units-bar') as HTMLElement;
+  const exportJsonBtn = ui.getByTestId('ge-quick-units-export-json-btn') as HTMLButtonElement;
+  assert.ok(quickBar.contains(exportJsonBtn), 'Expected Export JSON button inside #ge-quick-units-bar');
+  assert.equal(exportJsonBtn.disabled, true);
+
+  // Record 2 conversions with distinct thickness values
+  fireEvent.change(ui.getByTestId('ge-thickness-number-input'), { target: { value: '22' } });
+  fireEvent.click(ui.getByTestId('ge-quick-units-switch')); // metric -> imperial
+  fireEvent.click(ui.getByTestId('ge-quick-units-switch')); // imperial -> metric
+
+  assert.equal(exportJsonBtn.disabled, false);
+
+  let capturedBlob: Blob | null = null;
+  let downloadedFilename: string | null = null;
+  const origCreateObjectURL = globalThis.URL.createObjectURL;
+  const origCreateElement = document.createElement.bind(document);
+
+  globalThis.URL.createObjectURL = ((obj: Blob) => {
+    capturedBlob = obj;
+    return 'blob:mock-json-url';
+  }) as any;
+
+  (document as any).createElement = (tagName: string, options?: any) => {
+    const el = origCreateElement(tagName, options);
+    if (tagName.toLowerCase() === 'a') {
+      const origSetAttr = el.setAttribute.bind(el);
+      el.setAttribute = (name: string, value: string) => {
+        if (name === 'download') {
+          downloadedFilename = value;
+        }
+        return origSetAttr(name, value);
+      };
+      el.click = () => {};
+    }
+    return el;
+  };
+
+  try {
+    // 1. Export from #ge-quick-units-bar
+    fireEvent.click(exportJsonBtn);
+    assert.ok(exportJsonBtn.textContent?.includes('JSON Exported'));
+    assert.ok(downloadedFilename?.startsWith('ge-conversion-log-') && downloadedFilename?.endsWith('.json'));
+    assert.ok(capturedBlob, 'Expected a Blob to be created for JSON download');
+
+    const jsonText = await (capturedBlob as Blob).text();
+    const parsed = JSON.parse(jsonText);
+    assert.equal(parsed.schemaVersion, '1.0');
+    assert.equal(parsed.exportFormat, 'insco-ge-conversion-log-json');
+    assert.equal(parsed.standard, 'ASME Section V Article 2');
+    assert.equal(parsed.entryCount, 2);
+    assert.equal(parsed.entries.length, 2);
+    assert.equal(parsed.radiographicContext.source.sourceType, 'ir192');
+    assert.equal(parsed.radiographicContext.material.nominalThicknessMm, 22);
+    assert.equal(parsed.radiographicContext.technique.techniqueId, 'dwsi_contact');
+    assert.equal(parsed.radiographicContext.filmLoading.mode, 'single');
+    assert.equal(parsed.radiographicContext.filmLoading.primaryFilmId, 'd7');
+    assert.equal(typeof parsed.radiographicContext.exposureAndCompliance.passesAsmeUg, 'boolean');
+    assert.equal(parsed.entries[0].thicknessMm, 22);
+
+    // 2. Export from Conversion Log panel header
+    capturedBlob = null;
+    downloadedFilename = null;
+    fireEvent.click(ui.getByTestId('ge-conversion-log-toggle'));
+    const panel = ui.getByTestId('ge-conversion-log-panel');
+    const panelJsonBtn = ui.getByTestId('ge-conversion-log-export-json-btn') as HTMLButtonElement;
+    assert.ok(panel.contains(panelJsonBtn));
+    fireEvent.click(panelJsonBtn);
+    assert.ok(panelJsonBtn.textContent?.includes('JSON Exported'));
+    assert.ok(capturedBlob, 'Expected JSON download from conversion log panel');
+
+    // 3. Arabic localization check
+    cleanup();
+    const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+    const arJsonBtn = uiAr.getByTestId('ge-quick-units-export-json-btn') as HTMLButtonElement;
+    assert.equal(arJsonBtn.disabled, false);
+    assert.ok(arJsonBtn.textContent?.includes('تصدير JSON'));
+    fireEvent.click(arJsonBtn);
+    assert.ok(arJsonBtn.textContent?.includes('تم تصدير JSON'));
+  } finally {
+    globalThis.URL.createObjectURL = origCreateObjectURL;
+    (document as any).createElement = origCreateElement;
+  }
+
+  // Direct unit check on buildConversionLogJson helper
+  const rawJson = buildConversionLogJson({
+    entries: [
+      {
+        id: 'conv-1',
+        timestamp: '11:50:00 AM',
+        fromUnit: 'metric',
+        toUnit: 'imperial',
+        thicknessMm: 16,
+        thicknessInches: 0.63,
+        sfdCm: 70,
+        sfdInches: 27.6,
+        sfdFeet: 2.3,
+        sourceType: 'ir192',
+        sourceLabel: '¹⁹²Ir',
+        calculatedTotalSeconds: 185,
+        formattedDuration: '3m 05s',
+      },
+    ],
+    activeUnitSystem: 'imperial',
+    source: {
+      sourceType: 'ir192',
+      name: 'Iridium-192 (Ir-192)',
+      category: 'gamma',
+      chemicalSymbol: '¹⁹²Ir',
+      focalSpotMm: 3.0,
+      initialActivityCi: 45,
+      initialCalibrationDate: '2026-10-06',
+      measurementDate: '2026-11-05',
+      decayDaysElapsed: 30,
+      currentLiveActivityCi: 33.94,
+    },
+    material: {
+      materialId: 'carbon_steel',
+      name: 'Carbon Steel / Low-Alloy (P1 / P3)',
+      densityGcm3: 7.85,
+      nominalThicknessMm: 16,
+      weldReinforcementMm: 2.5,
+      effectiveSteelThicknessMm: 34.5,
+      halfValueLayersCount: 2.72,
+    },
+    technique: {
+      techniqueId: 'dwsi_contact',
+      name: 'DWSI Contact',
+      wallsPenetrated: 2,
+      sfdCm: 70,
+      pipeOuterDiameterMm: 114.3,
+      hasLeadScreens: true,
+      hasCollimator: false,
+    },
+    filmLoading: {
+      mode: 'wide_latitude_dual_speed',
+      primaryFilmId: 'd4',
+      primaryFilmCode: 'Structurix D4',
+      secondaryFilmId: 'd7',
+      secondaryFilmCode: 'Structurix D7',
+      hasInterleafLeadScreen: true,
+      wideLatitudeGoverning: 'primary_film',
+      targetOpticalDensity: 2.5,
+      isMultiFilm: true,
+      film1PredictedDensity: 2.5,
+      film2PredictedDensity: 3.4,
+      compositeSuperimposedDensity: 3.7,
+      multiFilmTimeFactor: 0.85,
+      speedRatioDescription: '2.31x D7 vs D4',
+    },
+    exposureAndCompliance: {
+      calculatedExposureSeconds: 185,
+      formattedExposureDuration: '3m 05s',
+      exposureInCurieMinutes: 138.75,
+      calculatedUgMm: 0.28,
+      maxAllowedUgMm: 0.51,
+      passesAsmeUg: true,
+      essentialWireIdentity: '1B Wire 8',
+      essentialWireDiameterMm: 0.32,
+      iqiSetDesignation: 'ASTM E747 Set B',
+      controlledAreaPerimeter2mR_Meters: 28.5,
+      publicBarricadePerimeter075mR_Meters: 46.5,
+    },
+    exportedAt: '2026-11-26T11:50:00.000Z',
+  });
+  const parsedHelper = JSON.parse(rawJson);
+  assert.equal(parsedHelper.exportedAt, '2026-11-26T11:50:00.000Z');
+  assert.equal(parsedHelper.radiographicContext.source.currentLiveActivityCi, 33.94);
+  assert.equal(parsedHelper.radiographicContext.material.halfValueLayersCount, 2.72);
+  assert.equal(parsedHelper.radiographicContext.technique.hasLeadScreens, true);
+  assert.equal(parsedHelper.radiographicContext.filmLoading.secondaryFilmId, 'd7');
+  assert.equal(parsedHelper.radiographicContext.exposureAndCompliance.passesAsmeUg, true);
+  assert.equal(parsedHelper.entries[0].id, 'conv-1');
+});
+
+test('GeRadiographicExposureTimeApp exports standalone conversion log entries JSON with timestamped filename separate from combined export (EN & AR)', async () => {
+  localStorage.removeItem('ge_app_unit_system');
+  localStorage.removeItem('ge_app_conversion_log');
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const quickBar = ui.container.querySelector('#ge-quick-units-bar') as HTMLElement;
+  const standaloneBtn = ui.getByTestId('ge-quick-units-export-entries-json-btn') as HTMLButtonElement;
+  assert.ok(quickBar.contains(standaloneBtn));
+  assert.equal(standaloneBtn.disabled, true);
+
+  fireEvent.change(ui.getByTestId('ge-thickness-number-input'), { target: { value: '19' } });
+  fireEvent.click(ui.getByTestId('ge-quick-units-switch'));
+
+  assert.equal(standaloneBtn.disabled, false);
+
+  let capturedBlob: Blob | null = null;
+  let downloadedFilename: string | null = null;
+  const origCreateObjectURL = globalThis.URL.createObjectURL;
+  const origCreateElement = document.createElement.bind(document);
+
+  globalThis.URL.createObjectURL = ((obj: Blob) => {
+    capturedBlob = obj;
+    return 'blob:mock-standalone-json-url';
+  }) as any;
+
+  (document as any).createElement = (tagName: string, options?: any) => {
+    const el = origCreateElement(tagName, options);
+    if (tagName.toLowerCase() === 'a') {
+      const origSetAttr = el.setAttribute.bind(el);
+      el.setAttribute = (name: string, value: string) => {
+        if (name === 'download') {
+          downloadedFilename = value;
+        }
+        return origSetAttr(name, value);
+      };
+      el.click = () => {};
+    }
+    return el;
+  };
+
+  try {
+    // 1. Standalone export from #ge-quick-units-bar
+    fireEvent.click(standaloneBtn);
+    assert.ok(standaloneBtn.textContent?.includes('Entries JSON Exported'));
+    assert.match(
+      downloadedFilename ?? '',
+      /^ge-conversion-log-entries-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.json$/
+    );
+    assert.ok(capturedBlob);
+
+    const parsed = JSON.parse(await (capturedBlob as Blob).text());
+    assert.equal(parsed.schemaVersion, '1.0');
+    assert.equal(parsed.exportFormat, 'insco-ge-conversion-log-entries-json');
+    assert.equal(parsed.radiographicContext, undefined);
+    assert.equal(parsed.entryCount, 1);
+    assert.equal(parsed.entries.length, 1);
+    assert.equal(parsed.entries[0].thicknessMm, 19);
+
+    // 2. Standalone export from Conversion Log panel header
+    capturedBlob = null;
+    downloadedFilename = null;
+    fireEvent.click(ui.getByTestId('ge-conversion-log-toggle'));
+    const panel = ui.getByTestId('ge-conversion-log-panel');
+    const panelStandaloneBtn = ui.getByTestId('ge-conversion-log-export-entries-json-btn') as HTMLButtonElement;
+    assert.ok(panel.contains(panelStandaloneBtn));
+    fireEvent.click(panelStandaloneBtn);
+    assert.ok(panelStandaloneBtn.textContent?.includes('Entries Saved'));
+    assert.match(
+      downloadedFilename ?? '',
+      /^ge-conversion-log-entries-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.json$/
+    );
+
+    // 3. Arabic localization check
+    cleanup();
+    const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+    const arBtn = uiAr.getByTestId('ge-quick-units-export-entries-json-btn') as HTMLButtonElement;
+    assert.ok(arBtn.textContent?.includes('سجل JSON'));
+    fireEvent.click(arBtn);
+    assert.ok(arBtn.textContent?.includes('تم سجل JSON'));
+  } finally {
+    globalThis.URL.createObjectURL = origCreateObjectURL;
+    (document as any).createElement = origCreateElement;
+  }
+
+  // Direct unit check on buildStandaloneConversionLogJson
+  const standaloneRaw = buildStandaloneConversionLogJson(
+    [
+      {
+        id: 'standalone-1',
+        timestamp: '12:03:00 PM',
+        fromUnit: 'metric',
+        toUnit: 'imperial',
+        thicknessMm: 19,
+        thicknessInches: 0.748,
+        sfdCm: 70,
+        sfdInches: 27.6,
+        sfdFeet: 2.3,
+        sourceType: 'ir192',
+        sourceLabel: '¹⁹²Ir',
+        calculatedTotalSeconds: 210,
+        formattedDuration: '3m 30s',
+      },
+    ],
+    '2026-11-26T12:03:00.000Z'
+  );
+  const parsedStandalone = JSON.parse(standaloneRaw);
+  assert.equal(parsedStandalone.exportFormat, 'insco-ge-conversion-log-entries-json');
+  assert.equal(parsedStandalone.exportedAt, '2026-11-26T12:03:00.000Z');
+  assert.equal('radiographicContext' in parsedStandalone, false);
+  assert.equal(parsedStandalone.entries[0].id, 'standalone-1');
+});
+
+test('GeRadiographicExposureTimeApp renders persistent bottom unit conversion formula legend synced with Metric and Imperial toggles (EN & AR)', () => {
+  localStorage.removeItem('ge_app_unit_system');
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const appRoot = ui.container.querySelector('#ge-exposure-calculator-app') as HTMLElement;
+  const legend = ui.getByTestId('ge-unit-conversion-legend');
+  assert.ok(appRoot.contains(legend));
+  assert.ok(ui.getByTestId('ge-unit-conversion-legend-mode').textContent?.includes('Metric → Imperial'));
+  assert.ok(ui.getByTestId('ge-unit-conversion-legend-thickness').textContent?.includes('1 in = 25.4 mm'));
+  assert.ok(ui.getByTestId('ge-unit-conversion-legend-thickness').textContent?.includes('÷ 25.4'));
+  assert.ok(ui.getByTestId('ge-unit-conversion-legend-sfd').textContent?.includes('1 ft = 30.48 cm'));
+
+  // Toggle to Imperial and verify legend updates formula direction
+  fireEvent.click(ui.getByTestId('ge-quick-units-switch'));
+  assert.ok(ui.getByTestId('ge-unit-conversion-legend-mode').textContent?.includes('Imperial → Metric'));
+  assert.ok(ui.getByTestId('ge-unit-conversion-legend-thickness').textContent?.includes('× 25.4'));
+  assert.ok(ui.getByTestId('ge-unit-conversion-legend-sfd').textContent?.includes('× 2.54'));
+
+  // Arabic localization check
+  cleanup();
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok(uiAr.getByTestId('ge-unit-conversion-legend').textContent?.includes('معادلات التحويل النشطة'));
+});
+
+test('computeThicknessExposureTrendSeries computes monotonic thickness vs exposure curves sensitive to source and technique', () => {
+  const baseInput = {
+    sourceType: 'ir192' as const,
+    materialId: 'carbon_steel' as const,
+    filmId: 'd7' as const,
+    technique: 'swsi_plate' as const,
+    materialThicknessMm: 18,
+    weldReinforcementMm: 2.5,
+    sfdCm: 70,
+    initialActivityCi: 45,
+    initialCalibrationDate: '2026-10-06',
+    measurementDate: '2026-10-06',
+    tubeKv: 220,
+    tubeMa: 4.0,
+    targetOpticalDensity: 2.5,
+    hasLeadScreens: true,
+    hasCollimator: false
+  };
+
+  const swsiSeries = computeThicknessExposureTrendSeries(baseInput, { minMm: 8, maxMm: 40, steps: 9 });
+  assert.equal(swsiSeries.points.length, 9);
+  assert.equal(swsiSeries.wallsPenetrated, 1);
+  for (let i = 1; i < swsiSeries.points.length; i++) {
+    assert.ok(
+      swsiSeries.points[i].exposureSeconds > swsiSeries.points[i - 1].exposureSeconds,
+      'Exposure time must strictly increase with wall thickness'
+    );
+  }
+
+  // Switching technique from SWSI (1 wall) to DWSI (2 walls) must double effective thickness & raise exposure time
+  const dwsiSeries = computeThicknessExposureTrendSeries(
+    { ...baseInput, technique: 'dwsi_contact' },
+    { minMm: 8, maxMm: 40, steps: 9 }
+  );
+  assert.equal(dwsiSeries.wallsPenetrated, 2);
+  assert.ok(dwsiSeries.activePoint.exposureSeconds > swsiSeries.activePoint.exposureSeconds);
+  assert.ok(dwsiSeries.points[4].exposureSeconds > swsiSeries.points[4].exposureSeconds);
+
+  // Switching source from Ir-192 to Co-60 (higher HVL) changes trend domain and lowers exposure at 40mm
+  const co60Series = computeThicknessExposureTrendSeries({ ...baseInput, sourceType: 'co60' });
+  const irAutoSeries = computeThicknessExposureTrendSeries(baseInput);
+  assert.ok(co60Series.maxThicknessMm > irAutoSeries.maxThicknessMm);
+});
+
+test('GeRadiographicExposureTimeApp renders real-time D3 thickness vs exposure line chart directly below #ge-quick-units-bar (EN & AR)', () => {
+  localStorage.removeItem('ge_app_unit_system');
+  localStorage.removeItem('ge_app_unit_override');
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const quickBar = ui.getByTestId('ge-quick-units-bar');
+  const d3Chart = ui.getByTestId('ge-quick-units-d3-trend-chart');
+  const d3Svg = ui.getByTestId('ge-quick-units-d3-trend-svg');
+  const d3Line = ui.getByTestId('ge-quick-units-d3-trend-line');
+  const d3Area = ui.getByTestId('ge-quick-units-d3-trend-area');
+
+  // Verify D3 chart sits directly after #ge-quick-units-bar in DOM order
+  const relation = quickBar.compareDocumentPosition(d3Chart);
+  assert.ok((relation & Node.DOCUMENT_POSITION_FOLLOWING) !== 0, 'D3 chart must follow #ge-quick-units-bar');
+  assert.ok(d3Svg.contains(d3Line));
+  assert.ok(d3Svg.contains(d3Area));
+
+  const initialPath = d3Line.getAttribute('d') ?? '';
+  assert.ok(initialPath.startsWith('M') && initialPath.includes('C'), `Expected valid D3 monotone path, got: ${initialPath}`);
+  assert.ok(ui.getByTestId('ge-quick-units-d3-context-source').textContent?.includes('IR192'));
+  assert.ok(ui.getByTestId('ge-quick-units-d3-xaxis-label').textContent?.includes('mm'));
+
+  // 1. Change radiation source to Co-60 -> verify D3 chart updates in real time
+  const sourceSelect = ui.getByTestId('ge-select-source-type') as HTMLSelectElement;
+  fireEvent.change(sourceSelect, { target: { value: 'co60' } });
+  assert.ok(ui.getByTestId('ge-quick-units-d3-context-source').textContent?.includes('CO60'));
+  const co60Path = ui.getByTestId('ge-quick-units-d3-trend-line').getAttribute('d') ?? '';
+  assert.notEqual(co60Path, initialPath);
+
+  // 2. Change shooting technique to SWSI Plate (1 Wall) -> verify curve & badge update in real time
+  const techSelect = ui.getByTestId('ge-select-technique') as HTMLSelectElement;
+  fireEvent.change(techSelect, { target: { value: 'swsi_plate' } });
+  assert.ok(ui.getByTestId('ge-quick-units-d3-context-technique').textContent?.includes('SWSI_PLATE'));
+  assert.ok(ui.getByTestId('ge-quick-units-d3-context-technique').textContent?.includes('1 Wall'));
+  const swsiPath = ui.getByTestId('ge-quick-units-d3-trend-line').getAttribute('d') ?? '';
+  assert.notEqual(swsiPath, co60Path);
+
+  // 3. Toggle Log scale -> verify D3 curve switches scale cleanly
+  const scaleBtn = ui.getByTestId('ge-quick-units-d3-scale-toggle');
+  fireEvent.click(scaleBtn);
+  assert.ok(scaleBtn.textContent?.includes('Scale: Log'));
+  const logPath = ui.getByTestId('ge-quick-units-d3-trend-line').getAttribute('d') ?? '';
+  assert.notEqual(logPath, swsiPath);
+  fireEvent.click(scaleBtn);
+  assert.ok(scaleBtn.textContent?.includes('Scale: Linear'));
+
+  // 4. Click a sample point on the D3 curve -> verify active thickness updates
+  const samplePt = ui.getByTestId('ge-quick-units-d3-point-10');
+  const prevThicknessVal = (ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value;
+  fireEvent.click(samplePt);
+  const nextThicknessVal = (ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value;
+  assert.notEqual(nextThicknessVal, prevThicknessVal);
+
+  // 5. Toggle Quick Units to Imperial -> verify chart X-axis switches to inches (in)
+  fireEvent.click(ui.getByTestId('ge-quick-units-switch'));
+  assert.ok(ui.getByTestId('ge-quick-units-d3-xaxis-label').textContent?.includes('in'));
+  assert.ok(ui.getByTestId('ge-quick-units-d3-active-badge').textContent?.includes('in'));
+
+  // 6. Arabic localization check
+  cleanup();
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok(uiAr.getByTestId('ge-quick-units-d3-trend-chart').textContent?.includes('منحنى السُمك مقابل زمن التعريض الفوري'));
+  assert.ok(uiAr.getByTestId('ge-quick-units-d3-xaxis-label').textContent?.includes('السُمك'));
+});
+
+test('computeUnitConversionDistribution analyzes Metric vs Imperial distribution and workflow patterns across up to 20 entries', () => {
+  const emptySummary = computeUnitConversionDistribution([]);
+  assert.equal(emptySummary.totalEntries, 0);
+  assert.equal(emptySummary.dominantPattern, 'empty');
+
+  const makeEntry = (idx: number, toUnit: 'metric' | 'imperial') => ({
+    id: `dist-${idx}`,
+    timestamp: `12:${String(idx).padStart(2, '0')}:00 PM`,
+    fromUnit: (toUnit === 'metric' ? 'imperial' : 'metric') as 'metric' | 'imperial',
+    toUnit,
+    thicknessMm: 12 + idx,
+    thicknessInches: Number(((12 + idx) / 25.4).toFixed(3)),
+    sfdCm: 70,
+    sfdInches: 27.6,
+    sfdFeet: 2.3,
+    sourceType: 'ir192' as const,
+    sourceLabel: '¹⁹²Ir',
+    calculatedTotalSeconds: 180,
+    formattedDuration: '3m 00s',
+  });
+
+  // Pass 24 entries (most recent 20: 14 metric, 6 imperial -> 70% metric_leaning; oldest 4 imperial should roll off)
+  const newest20MetricLeaning = [
+    ...Array.from({ length: 14 }, (_, i) => makeEntry(i, 'metric')),
+    ...Array.from({ length: 6 }, (_, i) => makeEntry(14 + i, 'imperial')),
+    ...Array.from({ length: 4 }, (_, i) => makeEntry(20 + i, 'imperial')),
+  ];
+  const metricLeaning = computeUnitConversionDistribution(newest20MetricLeaning, 20);
+  assert.equal(metricLeaning.totalEntries, 20);
+  assert.equal(metricLeaning.metricCount, 14);
+  assert.equal(metricLeaning.imperialCount, 6);
+  assert.equal(metricLeaning.metricPct, 70);
+  assert.equal(metricLeaning.imperialPct, 30);
+  assert.equal(metricLeaning.dominantPattern, 'metric_leaning');
+  assert.equal(metricLeaning.longestMetricStreak, 14);
+  assert.equal(metricLeaning.longestImperialStreak, 6);
+  assert.equal(metricLeaning.slots.length, 20);
+
+  // Balanced alternating workflow (10 metric, 10 imperial alternating) -> 100% alternation rate
+  const balancedEntries = Array.from({ length: 20 }, (_, i) =>
+    makeEntry(i, i % 2 === 0 ? 'metric' : 'imperial')
+  );
+  const balanced = computeUnitConversionDistribution(balancedEntries, 20);
+  assert.equal(balanced.dominantPattern, 'balanced');
+  assert.equal(balanced.alternationRatePct, 100);
+  assert.equal(balanced.metricPct, 50);
+  assert.equal(balanced.imperialPct, 50);
+
+  // Imperial-leaning workflow (16 imperial, 4 metric -> 80% imperial_leaning)
+  const imperialEntries = [
+    ...Array.from({ length: 16 }, (_, i) => makeEntry(i, 'imperial')),
+    ...Array.from({ length: 4 }, (_, i) => makeEntry(16 + i, 'metric')),
+  ];
+  const imperialLeaning = computeUnitConversionDistribution(imperialEntries, 20);
+  assert.equal(imperialLeaning.dominantPattern, 'imperial_leaning');
+  assert.equal(imperialLeaning.imperialPct, 80);
+});
+
+test('GeRadiographicExposureTimeApp renders secondary D3 distribution chart visualizing last 20 unit conversions while preserving last-5 quick logs (EN & AR)', () => {
+  localStorage.removeItem('ge_app_conversion_log');
+  localStorage.removeItem('ge_app_unit_system');
+  localStorage.removeItem('ge_app_unit_override');
+
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const primaryD3Chart = ui.getByTestId('ge-quick-units-d3-trend-chart');
+  const distChart = ui.getByTestId('ge-conversion-dist-d3-chart');
+  const distSvg = ui.getByTestId('ge-conversion-dist-d3-svg');
+
+  // Verify secondary D3 chart sits below primary D3 chart
+  const rel = primaryD3Chart.compareDocumentPosition(distChart);
+  assert.ok((rel & Node.DOCUMENT_POSITION_FOLLOWING) !== 0, 'Secondary D3 chart must follow primary D3 chart');
+  assert.ok(distSvg);
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-count').textContent?.includes('0 / 20'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-pattern').textContent?.includes('Awaiting Unit Switches'));
+
+  // Toggle Metric <-> Imperial 22 times to verify 20-entry cap on distribution chart and 5-entry cap on quick log
+  const switchBtn = ui.getByTestId('ge-quick-units-switch');
+  for (let i = 0; i < 22; i++) {
+    fireEvent.click(switchBtn);
+  }
+
+  // Quick logs remain capped at 5
+  assert.equal(ui.getByTestId('ge-conversion-log-count').textContent, '5');
+  assert.equal(ui.getByTestId('ge-quick-units-history-count').textContent, '5');
+
+  // Secondary D3 chart tracks last 20 logged entries (10 Metric, 10 Imperial = 50%/50% Balanced)
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-count').textContent?.includes('20 / 20'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-metric-stat').textContent?.includes('Metric: 10 (50%)'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-imperial-stat').textContent?.includes('Imperial: 10 (50%)'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-pattern').textContent?.includes('Balanced Dual-Unit Workflow'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-donut-center').textContent?.includes('20/20'));
+
+  // D3 donut arcs, 20 bars, and cumulative trend line are rendered
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-arc-metric').getAttribute('d'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-arc-imperial').getAttribute('d'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-bar-0'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-bar-19'));
+  assert.equal(ui.queryByTestId('ge-conversion-dist-d3-bar-20'), null);
+  const trendPath = ui.getByTestId('ge-conversion-dist-d3-trend-line').getAttribute('d') ?? '';
+  assert.ok(trendPath.startsWith('M') && trendPath.includes('C'));
+
+  // Hovering a bar displays per-entry inspection details in footer probe
+  fireEvent.mouseEnter(ui.getByTestId('ge-conversion-dist-d3-bar-0'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-probe').textContent?.includes('Entry #1:'));
+
+  // Clear history resets both quick log (5) and distribution chart (20) back to 0
+  fireEvent.click(ui.getByTestId('ge-quick-units-history-toggle'));
+  fireEvent.click(ui.getByTestId('ge-quick-units-history-clear'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-count').textContent?.includes('0 / 20'));
+
+  // Arabic localization check
+  cleanup();
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok(uiAr.getByTestId('ge-conversion-dist-d3-chart').textContent?.includes('توزيع تحويلات الوحدات وأنماط سير العمل'));
+  assert.ok(uiAr.getByTestId('ge-conversion-dist-d3-pattern').textContent?.includes('في انتظار تسجيل التحويلات'));
+});
+
+
 

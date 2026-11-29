@@ -868,7 +868,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
                     {currentPage.pageNumber} / {totalPages}
                   </span>
                   <div className="w-28 sm:w-36 bg-[#12163b] h-2 rounded-full overflow-hidden border border-[#202758]">
-                    <div 
+                    <div
                       className="bg-gradient-to-r from-amber-500 to-amber-300 h-full rounded-full transition-all duration-300"
                       style={{ width: `${(currentPage.pageNumber / totalPages) * 100}%` }}
                     />

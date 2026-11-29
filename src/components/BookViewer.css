@@ -231,9 +231,6 @@
     font-size: 1rem;
     line-height: 2;
   }
-  .insco-book-reader .insco-book-page .flex.flex-col.sm\\:flex-row {
-    gap: .75rem;
-  }
 }
 @media print {
   .insco-book-toolbar,

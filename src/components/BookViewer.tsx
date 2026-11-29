@@ -643,13 +643,13 @@ export const BookViewer: React.FC<BookViewerProps> = ({
       {/* ========================================================================= */}
       {/* 3. PHYSICAL 3D BOOK DESK & 3D PAGE-FLIP CONTAINER */}
       {/* ========================================================================= */}
-      <div 
-insco-book-stage relative mx-auto my-4
+      <div
+        className="insco-book-stage relative mx-auto my-4"
         style={{ perspective: '2600px' }}
       >
         {/* Hardcover Outer Frame with Leatherette Edge & Metal Corners */}
-        <div 
-insco-book-frame relative
+        <div
+          className="insco-book-frame relative"
           style={{ transformStyle: 'preserve-3d' }}
         >
           {/* Metal Corner Protectors (Top-Right, Top-Left, Bottom-Right, Bottom-Left) */}
@@ -670,7 +670,7 @@ insco-book-frame relative
           </div>
 
           {/* ================= THE OPEN BOOK SPREAD ================= */}
-insco-book-spread relative rounded-[24px]
+          <div className="insco-book-spread relative rounded-[24px]">
             {/* Page Stack Thickness Layer (Multi-border depth) */}
             <div 
               className="absolute inset-0 pointer-events-none z-20"
@@ -847,7 +847,7 @@ insco-book-spread relative rounded-[24px]
               </div>
 
               {/* ================= BOTTOM FLIPPING ACTION FOOTER ================= */}
-insco-book-page-controls border-t pt-5 mt-8 flex flex-col sm:flex-row items-center justify-between gap-4
+              <div className="insco-book-page-controls border-t pt-5 mt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
                 {/* Previous Page Turn Button */}
                 <button
                   onClick={flipToPrevPage}

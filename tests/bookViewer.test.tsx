@@ -46,7 +46,7 @@ if (!dom.window.HTMLCanvasElement.prototype.getContext) {
   })) as any;
 }
 
-const { render, fireEvent, cleanup } = await import('@testing-library/react');
+const { render, fireEvent, cleanup, within } = await import('@testing-library/react');
 afterEach(() => { cleanup(); localStorage.clear(); });
 
 test('knowledge check generator produces valid bilingual questions for every textbook page', () => {
@@ -67,31 +67,38 @@ test('knowledge check generator produces valid bilingual questions for every tex
   }
 });
 
-test('BookViewer renders initial page and simulates 3D book navigation', () => {
+test('BookViewer preserves the paper layout and turns to the next page', async () => {
   const ui = render(<BookViewer language="en" initialBookId="book-ut" />);
-  
-  // Confirms the textbook title and page title appear
+  const page = ui.container.querySelector<HTMLElement>(
+    '.insco-book-reader > .insco-book-stage > .insco-book-frame > .insco-book-spread > .insco-book-page',
+  );
+  assert.ok(page);
+  const controls = page.querySelector<HTMLElement>(':scope > .insco-book-page-controls');
+  assert.ok(controls);
+  const spread = page.parentElement;
+  assert.ok(spread);
+
   assert.ok(ui.getByText(NDT_TEXTBOOKS[0].titleEn));
-  assert.ok(ui.getByText(NDT_TEXTBOOKS[0].pages[0].pageTitleEn));
+  assert.ok(within(page).getByRole('heading', { name: NDT_TEXTBOOKS[0].pages[0].pageTitleEn }));
+  assert.ok(within(spread).getByLabelText('Book opening'));
+
   // Formulas are rendered as mathematical notation, not raw LaTeX commands.
   if (NDT_TEXTBOOKS[0].pages[0].formula) {
-    const formula = ui.container.querySelector('.insco-math-display');
+    const formula = page.querySelector('.insco-math-display');
     assert.ok(formula);
-    assert.ok(formula?.querySelector('.insco-math-frac'));
-    assert.equal(formula?.textContent?.includes('\\frac'), false);
+    assert.ok(formula.querySelector('.insco-math-frac'));
+    assert.equal(formula.textContent?.includes('\\frac'), false);
   }
-  assert.ok(ui.container.querySelector('.insco-book-page'));
-  assert.ok(ui.getByLabelText('Book opening'));
 
-  // Confirms Knowledge Check section is rendered for current page
-  assert.ok(ui.getByText('Knowledge Check Quiz'));
-  // Interactive learning content must stay outside the printed reading leaf.
-  assert.equal(ui.getByText('Knowledge Check Quiz').closest('.insco-book-page'), null);
+  const tools = ui.getByRole('region', { name: 'Learning tools for the current page' });
+  assert.ok(within(tools).getByText('Knowledge Check Quiz'));
+  assert.equal(tools.closest('.insco-book-stage'), null);
 
-  // Test page turn forward
-  const nextBtn = ui.getByRole('button', { name: /Flip to Next Page/i });
-  assert.ok(nextBtn);
+  const nextBtn = within(controls).getByRole('button', { name: /Flip to Next Page/i });
   fireEvent.click(nextBtn);
+  assert.ok(spread.querySelector('.insco-page-turn-leaf'));
+  await within(page).findByRole('heading', { name: NDT_TEXTBOOKS[0].pages[1].pageTitleEn }, { timeout: 2000 });
+  assert.equal(spread.querySelector('.insco-page-turn-leaf'), null);
 });
 
 test('BookViewer allows direct page navigation and exposes reading progress', () => {

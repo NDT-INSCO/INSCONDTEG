@@ -22,6 +22,7 @@ export const VirtualEngineer3D: React.FC<Props> = ({ speaking, thinking, lesson 
     let resizeObserver: ResizeObserver | undefined;
     let usesWindowResize = false;
     let disposeScene: (() => void) | undefined;
+    let resizeHandler: (() => void) | undefined;
 
     try {
       const scene = new THREE.Scene();
@@ -179,6 +180,7 @@ export const VirtualEngineer3D: React.FC<Props> = ({ speaking, thinking, lesson 
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
       };
+      resizeHandler = resize;
       resize();
       if (typeof ResizeObserver !== 'undefined') {
         resizeObserver = new ResizeObserver(resize);
@@ -224,7 +226,7 @@ export const VirtualEngineer3D: React.FC<Props> = ({ speaking, thinking, lesson 
     return () => {
       window.cancelAnimationFrame(frame);
       resizeObserver?.disconnect();
-      if (usesWindowResize) window.removeEventListener('resize', resize);
+      if (usesWindowResize && resizeHandler) window.removeEventListener('resize', resizeHandler);
       disposeScene?.();
       renderer?.dispose();
       renderer?.domElement.remove();

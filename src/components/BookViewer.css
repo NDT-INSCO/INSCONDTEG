@@ -486,52 +486,103 @@
   font-size: .68em;
   line-height: 0;
 }
-.insco-book-reader .insco-page-turn-leaf {
-  z-index: 50;
-  overflow: hidden;
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
-  border: 1px solid #e5d8c5;
-  background:
-    linear-gradient(90deg, rgba(93,65,35,.18), transparent 7%, rgba(255,255,255,.8) 48%, rgba(113,78,42,.12)),
-    repeating-linear-gradient(0deg, rgba(128,102,69,.025) 0 1px, transparent 1px 5px),
-    #fffdf7 !important;
-  box-shadow: inset 0 0 22px rgba(119,88,52,.1), 0 14px 30px rgba(26,18,10,.2);
-  will-change: transform, filter;
+/* Both faces share the current paper's bounds and a single 3D scene. */
+.insco-page-turn-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  overflow: clip;
+  border-radius: inherit;
+  pointer-events: none;
+  perspective: 2600px;
 }
-.insco-book-reader .insco-page-turn-leaf::before {
+.insco-page-turn-leaf {
+  --insco-turn-angle: -1deg;
+  --insco-turn-travel: 1%;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  animation: insco-leaf-turn var(--insco-turn-duration) cubic-bezier(.35,.02,.22,1) both;
+}
+.insco-page-turn-leaf[data-hinge="right"] {
+  --insco-turn-angle: 1deg;
+  --insco-turn-travel: -1%;
+  transform-origin: right center;
+}
+.insco-page-turn-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  place-content: center;
+  align-items: center;
+  gap: 1.2rem;
+  padding: clamp(1.25rem, 6vw, 5rem);
+  overflow: hidden;
+  border: 1px solid var(--reader-paper-edge);
+  border-radius: inherit;
+  color: var(--reader-ink);
+  text-align: center;
+  background:
+    linear-gradient(90deg, rgba(143,105,62,.09), transparent 8%, transparent 92%, rgba(143,105,62,.045)),
+    repeating-linear-gradient(0deg, transparent 0 34px, rgba(160,139,108,.045) 35px),
+    var(--reader-paper);
+  backface-visibility: hidden;
+}
+.insco-page-turn-front {
+  transform: translateZ(1px);
+  box-shadow: inset 9px 0 18px rgba(110,78,43,.06);
+}
+.insco-page-turn-back {
+  transform: rotateY(180deg) translateZ(1px);
+  background-color: #faf5eb;
+  box-shadow: inset -10px 0 20px rgba(110,78,43,.07);
+}
+.insco-page-turn-face::after {
   content: "";
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg, rgba(75,48,22,.2), transparent 14%, transparent 82%, rgba(255,255,255,.62)),
-    linear-gradient(180deg, rgba(255,255,255,.8), transparent 18%, transparent 84%, rgba(113,83,49,.1));
-  opacity: .8;
+  background: linear-gradient(90deg, rgba(65,43,22,.28), transparent 32%, rgba(255,255,255,.42) 60%, rgba(65,43,22,.17));
+  animation: insco-leaf-light var(--insco-turn-duration) ease-in-out both;
 }
-.insco-book-reader .insco-page-turn-leaf::after {
-  content: "";
+.insco-page-turn-back::after { transform: scaleX(-1); }
+.insco-page-turn-face strong {
+  max-width: 24ch;
+  color: #49331f;
+  font-family: "Noto Naskh Arabic", "Amiri", Georgia, serif;
+  font-size: clamp(1.2rem, 3vw, 2.25rem);
+  line-height: 1.55;
+  text-wrap: balance;
+}
+.insco-page-turn-kicker {
+  color: var(--reader-muted);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.insco-page-turn-number {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 16px;
-  background: linear-gradient(90deg, rgba(72,48,25,.22), rgba(255,255,255,.55), transparent);
-  opacity: .55;
-  inset-inline-end: 0;
+  bottom: 1.6rem;
+  color: var(--reader-muted);
+  font-family: Georgia, serif;
+  font-size: .85rem;
 }
-@keyframes insco-leaf-forward {
-  0% { transform: rotateY(0deg) translateZ(1px) scaleX(1); filter: brightness(1); }
-  22% { filter: brightness(.96); }
-  48% { transform: rotateY(-88deg) translateZ(16px) scaleX(1.015); filter: brightness(.82); }
-  72% { filter: brightness(.94); }
-  100% { transform: rotateY(-178deg) translateZ(1px) scaleX(1); filter: brightness(1); }
+/* Settle the reverse face inside the single-page reader, not beyond the viewport. */
+@keyframes insco-leaf-turn {
+  0% { transform: translateX(0) translateZ(0) rotateY(0deg) scaleX(1); }
+  18% { transform: translateX(calc(6 * var(--insco-turn-travel))) translateZ(9px) rotateY(calc(28 * var(--insco-turn-angle))) scaleX(.985); }
+  42% { transform: translateX(calc(42 * var(--insco-turn-travel))) translateZ(22px) rotateY(calc(82 * var(--insco-turn-angle))) scaleX(.94); }
+  58% { transform: translateX(calc(67 * var(--insco-turn-travel))) translateZ(19px) rotateY(calc(112 * var(--insco-turn-angle))) scaleX(.95); }
+  78% { transform: translateX(calc(93 * var(--insco-turn-travel))) translateZ(8px) rotateY(calc(151 * var(--insco-turn-angle))) scaleX(.985); }
+  100% { transform: translateX(calc(100 * var(--insco-turn-travel))) translateZ(0) rotateY(calc(180 * var(--insco-turn-angle))) scaleX(1); }
 }
-@keyframes insco-leaf-backward {
-  0% { transform: rotateY(0deg) translateZ(1px) scaleX(1); filter: brightness(1); }
-  22% { filter: brightness(.96); }
-  48% { transform: rotateY(88deg) translateZ(16px) scaleX(1.015); filter: brightness(.82); }
-  72% { filter: brightness(.94); }
-  100% { transform: rotateY(178deg) translateZ(1px) scaleX(1); filter: brightness(1); }
+/* Shade the faces instead of filtering the leaf, which would flatten the 3D scene. */
+@keyframes insco-leaf-light {
+  0%, 100% { opacity: .15; }
+  48% { opacity: .7; }
 }
 .insco-book-reader .insco-book-ribbon {
   display: block;
@@ -551,8 +602,8 @@
   .insco-book-page-controls button { width: 100%; justify-content: center; }
   .insco-math-display { font-size: 1.08rem; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .insco-book-reader .insco-page-turn-leaf { animation-duration: 1ms !important; }
+@media print, (prefers-reduced-motion: reduce) {
+  .insco-page-turn-layer { display: none; }
 }
 
 

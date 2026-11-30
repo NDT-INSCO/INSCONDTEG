@@ -44,6 +44,9 @@ export interface BookViewerProps {
   className?: string;
 }
 
+const PAGE_TURN_DURATION_MS = 720;
+type PageTurn = { direction: 'forward' | 'backward'; targetIndex: number };
+
 // Reusable Web Audio engine for a soft, layered paper-rustle page turn.
 let pageFlipAudioContext: AudioContext | null = null;
 let pageFlipNoiseBuffer: AudioBuffer | null = null;
@@ -128,7 +131,22 @@ export const BookViewer: React.FC<BookViewerProps> = ({
     }
   });
 
-  // Deep-link support from the NDE-Ed courses and Quick Knowledge Check citations.
+  const [pageTurn, setPageTurn] = useState<PageTurn | null>(null);
+  const isFlipping = pageTurn !== null;
+  const pageTurnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearPageTurnTimer = useCallback(() => {
+    if (pageTurnTimer.current === null) return;
+    clearTimeout(pageTurnTimer.current);
+    pageTurnTimer.current = null;
+  }, []);
+  const jumpToPage = useCallback((index: number) => {
+    clearPageTurnTimer();
+    setPageTurn(null);
+    setCurrentPageIndex(index);
+  }, [clearPageTurnTimer]);
+  useEffect(() => clearPageTurnTimer, [clearPageTurnTimer]);
+
+  // Deep links cancel a pending turn before opening the requested page.
   useEffect(() => {
     if (!initialBookId) return;
     const target = NDT_TEXTBOOKS.find(book => book.id === initialBookId);
@@ -136,22 +154,17 @@ export const BookViewer: React.FC<BookViewerProps> = ({
     setSelectedBookId(target.id);
     if (Number.isInteger(initialPageNumber) && (initialPageNumber || 0) > 0) {
       const index = Math.min(Math.max((initialPageNumber as number) - 1, 0), target.pages.length - 1);
-      setCurrentPageIndex(index);
+      jumpToPage(index);
       return;
     }
     try {
       const saved = JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}');
       const savedPage = Number(saved[target.id]);
-      setCurrentPageIndex(Number.isInteger(savedPage) && savedPage >= 1 && savedPage <= target.pages.length ? savedPage - 1 : 0);
+      jumpToPage(Number.isInteger(savedPage) && savedPage >= 1 && savedPage <= target.pages.length ? savedPage - 1 : 0);
     } catch {
-      setCurrentPageIndex(0);
+      jumpToPage(0);
     }
-  }, [initialBookId, initialPageNumber, navigationNonce]);
-
-  // 3D Flip animation state
-  const [isFlipping, setIsFlipping] = useState<boolean>(false);
-  const [flipDirection, setFlipDirection] = useState<'forward' | 'backward'>('forward');
-  const [targetPageIndex, setTargetPageIndex] = useState<number>(0);
+  }, [initialBookId, initialPageNumber, navigationNonce, jumpToPage]);
 
   // Sound effect enabled
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
@@ -279,40 +292,28 @@ export const BookViewer: React.FC<BookViewerProps> = ({
   // =========================================================================
   // 3D PAGE TURNING LOGIC
   // =========================================================================
-  const flipToNextPage = useCallback(() => {
-    if (isFlipping || currentPageIndex >= totalPages - 1) return;
-    
-    if (soundEnabled) playPageFlipSound();
-    setFlipDirection('forward');
-    setTargetPageIndex(currentPageIndex + 1);
-    setIsFlipping(true);
-
-    setTimeout(() => {
-      setCurrentPageIndex(prev => prev + 1);
-      setIsFlipping(false);
-    }, 720);
-  }, [isFlipping, currentPageIndex, totalPages, soundEnabled]);
-
-  const flipToPrevPage = useCallback(() => {
-    if (isFlipping || currentPageIndex <= 0) return;
+  const turnPage = useCallback((direction: PageTurn['direction']) => {
+    const targetIndex = currentPageIndex + (direction === 'forward' ? 1 : -1);
+    if (pageTurnTimer.current !== null || targetIndex < 0 || targetIndex >= totalPages) return;
 
     if (soundEnabled) playPageFlipSound();
-    setFlipDirection('backward');
-    setTargetPageIndex(currentPageIndex - 1);
-    setIsFlipping(true);
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      jumpToPage(targetIndex);
+      return;
+    }
 
-    setTimeout(() => {
-      setCurrentPageIndex(prev => prev - 1);
-      setIsFlipping(false);
-    }, 720);
-  }, [isFlipping, currentPageIndex, soundEnabled]);
+    setPageTurn({ direction, targetIndex });
+    pageTurnTimer.current = setTimeout(() => jumpToPage(targetIndex), PAGE_TURN_DURATION_MS);
+  }, [currentPageIndex, totalPages, soundEnabled, jumpToPage]);
+  const flipToNextPage = useCallback(() => turnPage('forward'), [turnPage]);
+  const flipToPrevPage = useCallback(() => turnPage('backward'), [turnPage]);
 
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isTocOpen || isBookSelectorOpen) return;
-      const target = e.target as HTMLElement | null;
-      if (target?.isContentEditable || target?.matches('input, textarea, select, [role="textbox"]')) return;
+      const target = e.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select, [role="textbox"]'))) return;
       if (e.key === 'ArrowRight') {
         if (isAr) flipToPrevPage();
         else flipToNextPage();
@@ -378,10 +379,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
   const leftStackThickness = Math.max(3, Math.round(((currentPageIndex + 1) / totalPages) * 14));
   const rightStackThickness = Math.max(3, Math.round(((totalPages - currentPageIndex) / totalPages) * 14));
 
-  // The destination page for the 3D flipping leaf
-  const nextTargetPage = flipDirection === 'forward'
-    ? activeBook.pages[currentPageIndex + 1]
-    : activeBook.pages[currentPageIndex - 1];
+  const turningToPage = pageTurn ? activeBook.pages[pageTurn.targetIndex] : null;
 
   return (
     <div 
@@ -421,9 +419,9 @@ export const BookViewer: React.FC<BookViewerProps> = ({
                       try {
                         const saved = JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}');
                         const savedPage = Number(saved[b.id]);
-                        setCurrentPageIndex(Number.isInteger(savedPage) && savedPage >= 1 && savedPage <= b.pages.length ? savedPage - 1 : 0);
+                        jumpToPage(Number.isInteger(savedPage) && savedPage >= 1 && savedPage <= b.pages.length ? savedPage - 1 : 0);
                       } catch {
-                        setCurrentPageIndex(0);
+                        jumpToPage(0);
                       }
                       setIsBookSelectorOpen(false);
                       if (soundEnabled) playPageFlipSound();
@@ -471,7 +469,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
               onChange={(event) => {
                 const requestedPage = Number(event.target.value);
                 if (Number.isInteger(requestedPage) && requestedPage >= 1 && requestedPage <= totalPages) {
-                  setCurrentPageIndex(requestedPage - 1);
+                  jumpToPage(requestedPage - 1);
                 }
               }}
               className="insco-page-jump w-12 rounded-lg border border-amber-500/30 bg-[#090d22] px-1.5 py-1 text-center text-amber-300 outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
@@ -604,7 +602,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
                 <button
                   key={p.pageNumber}
                   onClick={() => {
-                    setCurrentPageIndex(idx);
+                    jumpToPage(idx);
                     setIsTocOpen(false);
                     if (soundEnabled) playPageFlipSound();
                   }}
@@ -742,36 +740,6 @@ export const BookViewer: React.FC<BookViewerProps> = ({
               )}
             </article>
 
-            {/* ================= 3D FLIPPING LEAF SIMULATION LAYER ================= */}
-            {isFlipping && nextTargetPage && (
-              <div 
-                className="absolute inset-0 z-30 pointer-events-none"
-                style={{
-                  perspective: '2200px',
-                  transformStyle: 'preserve-3d'
-                }}
-              >
-                <div
-                  className={`insco-page-turn-leaf absolute inset-0 rounded-[22px] ${themeStyles.pagePaper}`}
-                  style={{
-                    transformOrigin: isAr ? (flipDirection === 'forward' ? '0% 50%' : '100% 50%') : (flipDirection === 'forward' ? '100% 50%' : '0% 50%'),
-                    animation: `insco-leaf-${flipDirection} 720ms cubic-bezier(.35,.02,.22,1) both`,
-                    boxShadow: '0 20px 50px rgba(0,0,0,0.6)'
-                  }}
-                >
-                  {/* Dynamic Light/Shadow gradient sweeping over the turning leaf */}
-                  <div 
-                    className="absolute inset-0 rounded-[22px]"
-                    style={{
-                      background: flipDirection === 'forward'
-                        ? 'linear-gradient(to right, rgba(0,0,0,0.35), transparent 40%, rgba(255,255,255,0.06) 80%, rgba(0,0,0,0.25))'
-                        : 'linear-gradient(to left, rgba(0,0,0,0.35), transparent 40%, rgba(255,255,255,0.06) 80%, rgba(0,0,0,0.25))'
-                    }}
-                  />
-                </div>
-              </div>
-            )}
-
             {/* ================= ACTIVE PAGE SURFACE ================= */}
             <div
               className={`insco-book-page relative z-10 ${themeStyles.pagePaper} ${activePageColumn}`}
@@ -900,6 +868,27 @@ export const BookViewer: React.FC<BookViewerProps> = ({
               >
                 <div className="w-full h-full border-b-2 border-e-2 border-amber-400/80 rounded-br-lg transform rotate-0 hover:scale-110 transition-transform" />
               </div>
+
+              {pageTurn && turningToPage && (
+                <div
+                  className="insco-page-turn-layer"
+                  aria-hidden="true"
+                  style={{ '--insco-turn-duration': `${PAGE_TURN_DURATION_MS}ms` } as React.CSSProperties}
+                >
+                  <div
+                    className="insco-page-turn-leaf"
+                    data-hinge={(pageTurn.direction === 'forward') === isAr ? 'right' : 'left'}
+                  >
+                    {([['front', currentPage], ['back', turningToPage]] as const).map(([face, page]) => (
+                      <div key={face} className={`insco-page-turn-face insco-page-turn-${face}`}>
+                        <span className="insco-page-turn-kicker">{isAr ? activeBook.titleAr : activeBook.titleEn}</span>
+                        <strong>{isAr ? page.pageTitleAr : page.pageTitleEn}</strong>
+                        <span className="insco-page-turn-number">{page.pageNumber}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

@@ -759,15 +759,17 @@ insco-book-spread relative rounded-[24px]
                     boxShadow: '0 20px 50px rgba(0,0,0,0.6)'
                   }}
                 >
-                  {/* Dynamic Light/Shadow gradient sweeping over the turning leaf */}
-                  <div 
-                    className="absolute inset-0 rounded-[22px]"
-                    style={{
-                      background: flipDirection === 'forward'
-                        ? 'linear-gradient(to right, rgba(0,0,0,0.35), transparent 40%, rgba(255,255,255,0.06) 80%, rgba(0,0,0,0.25))'
-                        : 'linear-gradient(to left, rgba(0,0,0,0.35), transparent 40%, rgba(255,255,255,0.06) 80%, rgba(0,0,0,0.25))'
-                    }}
-                  />
+                  <div className="insco-page-turn-face insco-page-turn-front" aria-hidden="true">
+                    <span className="insco-page-turn-kicker">{isAr ? activeBook.titleAr : activeBook.titleEn}</span>
+                    <strong>{isAr ? currentPage.pageTitleAr : currentPage.pageTitleEn}</strong>
+                    <span className="insco-page-turn-number">{currentPage.pageNumber}</span>
+                  </div>
+                  <div className="insco-page-turn-face insco-page-turn-back" aria-hidden="true">
+                    <span className="insco-page-turn-kicker">{isAr ? activeBook.titleAr : activeBook.titleEn}</span>
+                    <strong>{isAr ? nextTargetPage.pageTitleAr : nextTargetPage.pageTitleEn}</strong>
+                    <span className="insco-page-turn-number">{nextTargetPage.pageNumber}</span>
+                  </div>
+                  <div className="insco-page-turn-light" aria-hidden="true" />
                 </div>
               </div>
             )}

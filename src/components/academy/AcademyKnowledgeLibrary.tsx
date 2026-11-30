@@ -148,7 +148,7 @@ export function AcademyKnowledgeLibrary({ language, onCurriculum, onOpenLeaderbo
       {filteredDriveBooks.length > 0 && (
         <section className="rounded-2xl border border-amber-500/35 bg-[#10132b] p-4 space-y-3" data-testid="knowledge-vocational-modules">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-amber-300 font-black text-sm sm:text-base">{isAr ? 'مناهج Google Drive ووحدات التعليم المهني داخل المنصة' : 'Drive Curricula & In-Platform Vocational Modules'}</h4>
+            <h4 className="text-amber-300 font-black text-sm sm:text-base">{isAr ? 'مناهج ومواد التعليم المهني داخل منصة إنسكو' : 'INSCO Curricula & In-Platform Vocational Modules'}</h4>
             <span className="text-xs font-mono text-slate-300">{filteredDriveBooks.length}</span>
           </div>
           <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">

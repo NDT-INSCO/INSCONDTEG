@@ -301,8 +301,8 @@ export const EdbLibraryView: React.FC<EdbLibraryViewProps> = ({ language, initia
               <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>
                 {isAr
-                  ? 'مسار التعليم المهني المستورد من Google Drive'
-                  : 'Vocational Education Track (Imported from Google Drive)'}
+                  ? 'مسار التعليم المهني — مكتبة إنسكو'
+                  : 'Vocational Education Track — INSCO Library'}
               </span>
             </h3>
             <span className="text-xs font-mono text-slate-300">

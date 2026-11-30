@@ -82,12 +82,31 @@ export const VirtualEngineer3D: React.FC<Props> = ({ speaking, thinking, lesson 
       face.castShadow = true;
       head.add(face);
 
-      const eyeGeo = new THREE.SphereGeometry(0.035, 10, 8);
+      const eyeWhite = new THREE.MeshStandardMaterial({ color: 0xf8f5ec, roughness: 0.55 });
+      const pupils: THREE.Mesh[] = [];
+      const eyelids: THREE.Mesh[] = [];
       for (const x of [-0.16, 0.16]) {
-        const eye = new THREE.Mesh(eyeGeo, dark);
-        eye.position.set(x, 0.06, 0.365);
-        head.add(eye);
+        const whiteEye = new THREE.Mesh(new THREE.SphereGeometry(0.064, 14, 10), eyeWhite);
+        whiteEye.position.set(x, 0.06, 0.357);
+        head.add(whiteEye);
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.027, 12, 8), dark);
+        pupil.position.set(x, 0.06, 0.414);
+        head.add(pupil);
+        pupils.push(pupil);
+        const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.105, 3, 6), dark);
+        brow.position.set(x, 0.145, 0.365);
+        brow.rotation.z = x < 0 ? -0.12 : 0.12;
+        head.add(brow);
+        const lid = new THREE.Mesh(new THREE.SphereGeometry(0.067, 12, 8), skin);
+        lid.position.set(x, 0.06, 0.423);
+        lid.scale.set(1, 0.025, 0.18);
+        head.add(lid);
+        eyelids.push(lid);
       }
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), skin);
+      nose.position.set(0, -0.055, 0.39);
+      nose.scale.set(0.72, 1.05, 0.82);
+      head.add(nose);
       const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 8), dark);
       mouth.position.set(0, -0.19, 0.365);
       mouth.scale.set(0.8, 0.22, 0.28);
@@ -163,12 +182,22 @@ export const VirtualEngineer3D: React.FC<Props> = ({ speaking, thinking, lesson 
       const animate = () => {
         frame = window.requestAnimationFrame(animate);
         const time = clock.getElapsedTime();
+        const speakingNow = speakingRef.current;
+        const thinkingNow = thinkingRef.current;
         engineer.position.y = Math.sin(time * 1.4) * 0.025;
-        head.rotation.y = thinkingRef.current ? Math.sin(time * 2) * 0.09 : Math.sin(time * 0.55) * 0.025;
-        const targetAngle = lessonRef.current === 'dac' ? -0.16 : lessonRef.current === 'ut' ? 0.12 : 0;
-        leftArm.rotation.z += (targetAngle - leftArm.rotation.z) * 0.055;
-        leftArm.rotation.z += Math.sin(time * (speakingRef.current ? 3.2 : 0.8)) * (speakingRef.current ? 0.012 : 0.004);
-        mouth.scale.y = speakingRef.current ? 0.18 + Math.abs(Math.sin(time * 10)) * 0.75 : 0.12;
+        torso.rotation.z = Math.sin(time * 0.72) * 0.012;
+        head.rotation.y = thinkingNow ? Math.sin(time * 2) * 0.09 : speakingNow ? -0.055 + Math.sin(time * 1.15) * 0.045 : Math.sin(time * 0.55) * 0.025;
+        head.rotation.x = thinkingNow ? -0.035 : Math.sin(time * 0.9) * 0.012;
+        const targetAngle = lessonRef.current === 'dac' ? -0.16 : lessonRef.current === 'ut' ? 0.12 : -0.08;
+        const gesture = speakingNow ? Math.sin(time * 2.6) * 0.045 : Math.sin(time * 0.8) * 0.012;
+        leftArm.rotation.z += (targetAngle + gesture - leftArm.rotation.z) * 0.055;
+        leftArm.rotation.x = speakingNow ? Math.sin(time * 2.1) * 0.035 : 0;
+        rightArm.rotation.z += ((speakingNow ? 0.08 + Math.sin(time * 2.3) * 0.07 : 0) - rightArm.rotation.z) * 0.045;
+        rightArm.rotation.x = speakingNow ? Math.sin(time * 2.3) * 0.06 : 0;
+        mouth.scale.y = speakingNow ? 0.18 + Math.abs(Math.sin(time * 10)) * 0.75 : 0.12;
+        const blink = Math.pow(Math.max(0, Math.cos(time * 0.72 + 0.8)), 38);
+        eyelids.forEach((lid, index) => { lid.scale.y = 0.025 + blink * 0.92; lid.position.z = 0.423 + (index ? 0.001 : 0); });
+        pupils.forEach((pupil, index) => { pupil.position.x = (index === 0 ? -0.16 : 0.16) + Math.sin(time * 0.45) * 0.006; });
         activeRenderer.render(scene, camera);
       };
       animate();

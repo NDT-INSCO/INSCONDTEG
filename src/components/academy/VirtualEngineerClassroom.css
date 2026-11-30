@@ -19,3 +19,5 @@
 .ve-board-tabs button:focus-visible,.ve-board-toggles button:focus-visible,.ve-board-controls input:focus-visible{outline:2px solid #c48628;outline-offset:2px}
 @media(max-width:560px){.ve-smart-board{padding:8px;border-width:6px}.ve-board-stage{min-height:145px}.ve-board-diagram{max-height:125px}.ve-board-controls{gap:6px}}
 @media(prefers-reduced-motion:reduce){.ve-smart-board *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+.ve-board-explain{grid-column:1/-1;border:1px solid #087e70;border-radius:8px;background:#087e70;color:#fff;padding:7px 10px;font:inherit;font-size:10px;font-weight:850;cursor:pointer}.ve-board-explain:hover{background:#06695e}.ve-board-explain:focus-visible{outline:2px solid #c48628;outline-offset:2px}

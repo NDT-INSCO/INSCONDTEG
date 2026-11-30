@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useCallback, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import { 
   BookOpen, 
   Search, 
@@ -47,6 +47,8 @@ import { VirtualLab } from './VirtualLab';
 import { QuickKnowledgeCheckQuiz } from './QuickKnowledgeCheckQuiz';
 import { useDefaultUnitSystem, type GlobalUnitSystem } from '../../utils/unitSystemStore';
 
+const DriveReferenceLibrary = lazy(() => import('./DriveReferenceLibrary'));
+
 interface NdeEncyclopediaViewProps {
   language: Language;
   initialBookId?: string;
@@ -65,7 +67,7 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
   const isAr = language === 'ar';
 
   // Navigation modes
-  type MainTab = 'textbooks' | 'quick_check' | 'virtual_lab' | 'syllabus' | 'calculators' | 'defect_atlas' | 'tables';
+  type MainTab = 'textbooks' | 'drive' | 'quick_check' | 'virtual_lab' | 'syllabus' | 'calculators' | 'defect_atlas' | 'tables';
   const [activeTab, setActiveTab] = useState<MainTab>('textbooks');
 
   // Synchronized Loaded Textbook & Active Page state for Quick Knowledge Check
@@ -84,6 +86,7 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
 
   useEffect(() => {
     if (!initialBookId) return;
+    setActiveTab('textbooks');
     setLoadedBookId(initialBookId);
     setLoadedPageNumber(initialPageNumber || 1);
     setReaderJumpTarget(prev => ({
@@ -397,6 +400,18 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
             <span>{isAr ? `الكتب الدراسية والتجارب (${NDT_TEXTBOOKS.length} مراجع)` : `Textbooks & 3D Reader (${NDT_TEXTBOOKS.length})`}</span>
           </button>
 
+          <button
+            type="button"
+            aria-pressed={activeTab === 'drive'}
+            onClick={() => setActiveTab('drive')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-300 ${
+              activeTab === 'drive' ? 'bg-sky-300 text-slate-950' : 'text-slate-300 hover:text-white hover:bg-[#161a3f]'
+            }`}
+          >
+            <BookOpen className="w-4 h-4" aria-hidden="true" />
+            <span>{isAr ? 'مكتبة مراجع Drive' : 'Drive reference library'}</span>
+          </button>
+
           {/* Tab 0B: Quick Knowledge Check for Loaded Textbook */}
           <button
             type="button"
@@ -525,6 +540,12 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
             />
           </div>
         </div>
+      )}
+
+      {activeTab === 'drive' && (
+        <Suspense fallback={<p role="status" className="text-sm text-slate-300">{isAr ? 'جارٍ تجهيز مكتبة Drive…' : 'Preparing the Drive library…'}</p>}>
+          <DriveReferenceLibrary language={language} />
+        </Suspense>
       )}
 
       {/* ========================================================================= */}

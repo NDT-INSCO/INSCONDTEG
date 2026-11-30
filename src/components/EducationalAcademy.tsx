@@ -81,6 +81,8 @@ import { NDE_ED_COURSES } from '../data/ndeEd';
 import { LEARNING_PATHS } from '../data/learningPaths';
 import { NDT_TEXTBOOKS } from '../data/ndeTextbooksData';
 import { EdbLibraryView } from './academy/EdbLibraryView';
+import { DriveLearnCurriculaHub } from './academy/DriveLearnCurriculaHub';
+import { useDriveAcademyLibrary } from '../utils/driveAcademyStore';
 import { PautInspectorController } from './academy/PautInspectorController';
 import { ComprehensiveWeldUtSimulator } from './academy/virtuallab/ComprehensiveWeldUtSimulator';
 import { DacCalibrationBuilder } from './academy/virtuallab/DacCalibrationBuilder';
@@ -462,6 +464,14 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
   // The tutor answers from the library when there is no model on the server.
   const libraryOnly = Boolean(aiStatus && !aiStatus.configured && aiStatus.reason !== 'unreachable');
   const ndeEdProgress = section === 'progress' ? overallNdeEdProgress() : null;
+  const driveLibrary = useDriveAcademyLibrary();
+  const isLearnContext =
+    section === 'learn' ||
+    activeSubTab === 'encyclopedia' ||
+    activeSubTab === 'knowledge' ||
+    activeSubTab === 'edb' ||
+    activeSubTab === 'flashcards' ||
+    activeSubTab === 'standards';
 
   return (
     <section
@@ -496,6 +506,20 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               ? 'أدوات محاكاة تفاعلية لفحص عيوب اللحام، محاكي منحنيات المعالجة الحرارية PWHT، بنك أسئلة وتأهيل لاختبارات ASNT، ومستشار أكاديمي مدعوم بالذكاء الاصطناعي.'
               : 'Interactive weld defect simulator, PWHT thermal curve calculator, ASNT practice exams, and ASME/API code explorer.'}
           </p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <a
+              href="#network/feed"
+              onClick={e => {
+                e.preventDefault();
+                window.location.hash = '#network/feed';
+              }}
+              data-testid="academy-open-network"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-violet-400/40 bg-violet-500/15 px-4 py-2 text-xs font-bold text-violet-200 transition hover:border-violet-300 hover:bg-violet-500/25"
+            >
+              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {isAr ? 'ناقش وشارك إنجازك في مجتمع إنسكو' : 'Discuss & share in INSCO Network'}
+            </a>
+          </div>
         </div>
 
         )}
@@ -564,6 +588,15 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
           />
         </div>
 
+        )}
+
+        {isLearnContext && (
+          <DriveLearnCurriculaHub
+            language={language}
+            compact={activeSubTab === 'edb'}
+            onOpenLab={tab => setActiveSubTab(tab)}
+            onOpenEdbTab={activeSubTab !== 'edb' ? () => setActiveSubTab('edb') : undefined}
+          />
         )}
 
         {/* Sub-Tab 0A: All Disciplines & Career Roadmaps Curriculum */}
@@ -1280,6 +1313,38 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
                 </div>
               ))}
             </div>
+
+            {driveLibrary.books.length > 0 && (
+              <div className="pt-4 border-t border-[#232958] space-y-3" data-testid="standards-drive-curricula">
+                <h4 className="text-sm font-black text-sky-300">
+                  {isAr ? 'مناهج ومراجع الأكواد المضافة من Google Drive' : 'Google Drive Standards & Curriculum References'}
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {driveLibrary.books.map(entry => (
+                    <button
+                      key={entry.indexEntry.id}
+                      type="button"
+                      onClick={() => {
+                        setEdbTarget(entry.indexEntry.id);
+                        setEdbTargetPage(1);
+                        setActiveSubTab('edb');
+                      }}
+                      className="text-start bg-[#0b0d1e] hover:border-amber-400 p-4 rounded-xl border border-[#202652] space-y-1.5 transition cursor-pointer"
+                    >
+                      <div className="text-[11px] font-mono text-amber-400">
+                        {(entry.indexEntry.standards ?? []).join(' · ') || entry.discipline}
+                      </div>
+                      <div className="text-sm font-bold text-white line-clamp-2">
+                        {entry.book.metadata.title[language]}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        {entry.folderPath && entry.folderPath !== '/' ? entry.folderPath : entry.discipline} · {entry.indexEntry.pages} {isAr ? 'صفحة' : 'pp'}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

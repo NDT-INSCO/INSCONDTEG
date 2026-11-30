@@ -27,6 +27,7 @@ import {
 import { Language } from '../types';
 import { NDT_TEXTBOOKS, NdtTextbook, BookPage } from '../data/ndeTextbooksData';
 import { InteractiveBookExperiment } from './academy/InteractiveBookExperiment';
+import { FormulaDisplay } from './FormulaDisplay';
 import { 
   generateKnowledgeCheckQuestions, 
   KnowledgeCheckQuestion 
@@ -43,41 +44,57 @@ export interface BookViewerProps {
   className?: string;
 }
 
-// Synthesized Realistic Paper Page-Flip Sound via Web Audio API
+const PAGE_TURN_DURATION_MS = 720;
+type PageTurn = { direction: 'forward' | 'backward'; targetIndex: number };
+
+// Reusable Web Audio engine for a soft, layered paper-rustle page turn.
+let pageFlipAudioContext: AudioContext | null = null;
+let pageFlipNoiseBuffer: AudioBuffer | null = null;
+
 const playPageFlipSound = () => {
   try {
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioContextClass) return;
-    const ctx = new AudioContextClass();
-    
-    // Generate gentle white noise burst for paper rustle
-    const bufferSize = ctx.sampleRate * 0.16;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.045));
+    const ctx: AudioContext = pageFlipAudioContext || (pageFlipAudioContext = new AudioContextClass());
+    if (ctx.state === 'suspended') void ctx.resume();
+    if (!pageFlipNoiseBuffer) {
+      const length = Math.ceil(ctx.sampleRate * 0.42);
+      pageFlipNoiseBuffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const samples = pageFlipNoiseBuffer.getChannelData(0);
+      let previous = 0;
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        previous = previous * 0.72 + white * 0.28;
+        samples[i] = previous;
+      }
     }
 
-    const noise = ctx.createBufferSource();
-    noise.buffer = buffer;
+    const now = ctx.currentTime + 0.012;
+    const playRustle = (delay: number, duration: number, frequency: number, q: number, volume: number, sweep = 0) => {
+      const source = ctx.createBufferSource();
+      source.buffer = pageFlipNoiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(frequency, now + delay);
+      if (sweep) filter.frequency.exponentialRampToValueAtTime(Math.max(250, frequency + sweep), now + delay + duration);
+      filter.Q.value = q;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now + delay);
+      gain.gain.linearRampToValueAtTime(volume, now + delay + Math.min(0.035, duration * 0.22));
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + duration);
+      source.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      source.start(now + delay);
+      source.stop(now + delay + duration + 0.015);
+    };
 
-    // Filter to sound like natural paper movement
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = 1750;
-    filter.Q.value = 1.3;
-
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.22, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.15);
-
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-
-    noise.start();
+    // Broad soft swish, a crisp paper edge flick, then a short settling flutter.
+    playRustle(0, 0.34, 1050, 0.65, 0.16, 1250);
+    playRustle(0.055, 0.13, 2850, 1.1, 0.075, -850);
+    playRustle(0.22, 0.17, 1650, 0.85, 0.055, -500);
   } catch {
-    // Fail silently if audio context is blocked
+    // Audio is optional; never interrupt page navigation if the browser blocks it.
   }
 };
 
@@ -99,23 +116,55 @@ export const BookViewer: React.FC<BookViewerProps> = ({
     return NDT_TEXTBOOKS.find(b => b.id === selectedBookId) || NDT_TEXTBOOKS[0];
   }, [selectedBookId]);
 
-  // Current page index (0 to activeBook.pages.length - 1)
-  const [currentPageIndex, setCurrentPageIndex] = useState<number>(0);
+  // Resume the last page for this book unless a deep link explicitly requests a page.
+  const [currentPageIndex, setCurrentPageIndex] = useState<number>(() => {
+    const initialBook = NDT_TEXTBOOKS.find(book => book.id === (initialBookId || NDT_TEXTBOOKS[0].id)) || NDT_TEXTBOOKS[0];
+    if (Number.isInteger(initialPageNumber) && (initialPageNumber || 0) > 0) {
+      return Math.min((initialPageNumber as number) - 1, initialBook.pages.length - 1);
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}');
+      const savedPage = Number(saved[initialBook.id]);
+      return Number.isInteger(savedPage) && savedPage >= 1 && savedPage <= initialBook.pages.length ? savedPage - 1 : 0;
+    } catch {
+      return 0;
+    }
+  });
 
-  // Deep-link support from the NDE-Ed courses and Quick Knowledge Check citations.
+  const [pageTurn, setPageTurn] = useState<PageTurn | null>(null);
+  const isFlipping = pageTurn !== null;
+  const pageTurnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearPageTurnTimer = useCallback(() => {
+    if (pageTurnTimer.current === null) return;
+    clearTimeout(pageTurnTimer.current);
+    pageTurnTimer.current = null;
+  }, []);
+  const jumpToPage = useCallback((index: number) => {
+    clearPageTurnTimer();
+    setPageTurn(null);
+    setCurrentPageIndex(index);
+  }, [clearPageTurnTimer]);
+  useEffect(() => clearPageTurnTimer, [clearPageTurnTimer]);
+
+  // Deep links cancel a pending turn before opening the requested page.
   useEffect(() => {
     if (!initialBookId) return;
     const target = NDT_TEXTBOOKS.find(book => book.id === initialBookId);
     if (!target) return;
     setSelectedBookId(target.id);
-    const index = Math.min(Math.max((initialPageNumber || 1) - 1, 0), target.pages.length - 1);
-    setCurrentPageIndex(index);
-  }, [initialBookId, initialPageNumber, navigationNonce]);
-
-  // 3D Flip animation state
-  const [isFlipping, setIsFlipping] = useState<boolean>(false);
-  const [flipDirection, setFlipDirection] = useState<'forward' | 'backward'>('forward');
-  const [targetPageIndex, setTargetPageIndex] = useState<number>(0);
+    if (Number.isInteger(initialPageNumber) && (initialPageNumber || 0) > 0) {
+      const index = Math.min(Math.max((initialPageNumber as number) - 1, 0), target.pages.length - 1);
+      jumpToPage(index);
+      return;
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}');
+      const savedPage = Number(saved[target.id]);
+      jumpToPage(Number.isInteger(savedPage) && savedPage >= 1 && savedPage <= target.pages.length ? savedPage - 1 : 0);
+    } catch {
+      jumpToPage(0);
+    }
+  }, [initialBookId, initialPageNumber, navigationNonce, jumpToPage]);
 
   // Sound effect enabled
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
@@ -132,7 +181,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
 
   // Paper Appearance Theme
   type PaperTheme = 'dark-engineering' | 'parchment' | 'midnight-slate';
-  const [paperTheme, setPaperTheme] = useState<PaperTheme>('dark-engineering');
+  const [paperTheme, setPaperTheme] = useState<PaperTheme>('parchment');
 
   // Bookmarks in localStorage: Record<bookId, pageNumber[]>
   const BOOKMARK_KEY = 'insco_3d_book_bookmarks';
@@ -168,9 +217,31 @@ export const BookViewer: React.FC<BookViewerProps> = ({
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   // Mastered questions tracking
   const [masteredPages, setMasteredPages] = useState<Record<number, boolean>>({});
+  // Keep interactive learning tools outside the printed reading leaf.
+  const [activeLearningPanel, setActiveLearningPanel] = useState<'quiz' | 'lab'>('quiz');
 
   const currentPage = activeBook.pages[currentPageIndex] || activeBook.pages[0];
+
+  useEffect(() => {
+    if (!currentPage.experimentId && activeLearningPanel === 'lab') {
+      setActiveLearningPanel('quiz');
+    }
+  }, [currentPage.experimentId, activeLearningPanel]);
   const totalPages = activeBook.pages.length;
+  const facingPage = currentPageIndex > 0 ? activeBook.pages[currentPageIndex - 1] : null;
+  const activePageColumn = isAr
+    ? (currentPageIndex % 2 === 0 ? 'col-start-1' : 'col-start-2')
+    : (currentPageIndex % 2 === 0 ? 'col-start-2' : 'col-start-1');
+
+  // Persist reading position independently for each textbook.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}');
+      localStorage.setItem('insco_book_reading_progress', JSON.stringify({ ...saved, [activeBook.id]: currentPage.pageNumber }));
+    } catch {
+      // Reading remains available when browser storage is disabled or full.
+    }
+  }, [activeBook.id, currentPage.pageNumber]);
 
   useEffect(() => {
     onBookStateChange?.(activeBook, currentPage.pageNumber);
@@ -221,38 +292,28 @@ export const BookViewer: React.FC<BookViewerProps> = ({
   // =========================================================================
   // 3D PAGE TURNING LOGIC
   // =========================================================================
-  const flipToNextPage = useCallback(() => {
-    if (isFlipping || currentPageIndex >= totalPages - 1) return;
-    
-    if (soundEnabled) playPageFlipSound();
-    setFlipDirection('forward');
-    setTargetPageIndex(currentPageIndex + 1);
-    setIsFlipping(true);
-
-    setTimeout(() => {
-      setCurrentPageIndex(prev => prev + 1);
-      setIsFlipping(false);
-    }, 550);
-  }, [isFlipping, currentPageIndex, totalPages, soundEnabled]);
-
-  const flipToPrevPage = useCallback(() => {
-    if (isFlipping || currentPageIndex <= 0) return;
+  const turnPage = useCallback((direction: PageTurn['direction']) => {
+    const targetIndex = currentPageIndex + (direction === 'forward' ? 1 : -1);
+    if (pageTurnTimer.current !== null || targetIndex < 0 || targetIndex >= totalPages) return;
 
     if (soundEnabled) playPageFlipSound();
-    setFlipDirection('backward');
-    setTargetPageIndex(currentPageIndex - 1);
-    setIsFlipping(true);
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      jumpToPage(targetIndex);
+      return;
+    }
 
-    setTimeout(() => {
-      setCurrentPageIndex(prev => prev - 1);
-      setIsFlipping(false);
-    }, 550);
-  }, [isFlipping, currentPageIndex, soundEnabled]);
+    setPageTurn({ direction, targetIndex });
+    pageTurnTimer.current = setTimeout(() => jumpToPage(targetIndex), PAGE_TURN_DURATION_MS);
+  }, [currentPageIndex, totalPages, soundEnabled, jumpToPage]);
+  const flipToNextPage = useCallback(() => turnPage('forward'), [turnPage]);
+  const flipToPrevPage = useCallback(() => turnPage('backward'), [turnPage]);
 
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isTocOpen || isBookSelectorOpen) return;
+      const target = e.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select, [role="textbox"]'))) return;
       if (e.key === 'ArrowRight') {
         if (isAr) flipToPrevPage();
         else flipToNextPage();
@@ -318,21 +379,18 @@ export const BookViewer: React.FC<BookViewerProps> = ({
   const leftStackThickness = Math.max(3, Math.round(((currentPageIndex + 1) / totalPages) * 14));
   const rightStackThickness = Math.max(3, Math.round(((totalPages - currentPageIndex) / totalPages) * 14));
 
-  // The destination page for the 3D flipping leaf
-  const nextTargetPage = flipDirection === 'forward'
-    ? activeBook.pages[currentPageIndex + 1]
-    : activeBook.pages[currentPageIndex - 1];
+  const turningToPage = pageTurn ? activeBook.pages[pageTurn.targetIndex] : null;
 
   return (
     <div 
       ref={containerRef}
       dir={isAr ? 'rtl' : 'ltr'} 
-      className={`relative select-none font-sans text-slate-100 ${isFullscreen ? 'fixed inset-0 z-50 bg-[#04050d] p-4 sm:p-8 overflow-y-auto' : ''} ${className}`}
+      className={`insco-book-reader relative font-sans text-slate-100 ${isFullscreen ? 'fixed inset-0 z-50 bg-[#04050d] p-4 sm:p-8 overflow-y-auto' : ''} ${className}`}
     >
       {/* ========================================================================= */}
       {/* 1. TOP BOOK CONTROLLER & TOOLBAR */}
       {/* ========================================================================= */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0a0d24] border-2 border-[#1f275c] p-3 sm:p-4 rounded-3xl shadow-2xl mb-6">
+      <div className="insco-book-toolbar flex flex-wrap items-center justify-between gap-3 bg-[#0a0d24] border-2 border-[#1f275c] p-3 sm:p-4 rounded-3xl shadow-2xl mb-6">
         {/* Book Selector Trigger */}
         <div className="relative">
           <button
@@ -358,7 +416,13 @@ export const BookViewer: React.FC<BookViewerProps> = ({
                     key={b.id}
                     onClick={() => {
                       setSelectedBookId(b.id);
-                      setCurrentPageIndex(0);
+                      try {
+                        const saved = JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}');
+                        const savedPage = Number(saved[b.id]);
+                        jumpToPage(Number.isInteger(savedPage) && savedPage >= 1 && savedPage <= b.pages.length ? savedPage - 1 : 0);
+                      } catch {
+                        jumpToPage(0);
+                      }
                       setIsBookSelectorOpen(false);
                       if (soundEnabled) playPageFlipSound();
                     }}
@@ -392,9 +456,26 @@ export const BookViewer: React.FC<BookViewerProps> = ({
             <ChevronLeft className={`w-4 h-4 ${isAr ? 'rotate-180' : ''}`} />
           </button>
 
-          <span className="text-xs font-mono font-bold text-amber-400 px-2 min-w-[70px] text-center">
-            {currentPage.pageNumber} / {totalPages}
-          </span>
+          <label className="flex items-center gap-1.5 text-xs font-mono font-bold text-amber-400 px-1">
+            <span className="sr-only">{isAr ? 'الانتقال إلى الصفحة' : 'Go to page'}</span>
+            <input
+              aria-label={isAr ? 'الانتقال إلى الصفحة' : 'Go to page'}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={totalPages}
+              value={currentPage.pageNumber}
+              disabled={isFlipping}
+              onChange={(event) => {
+                const requestedPage = Number(event.target.value);
+                if (Number.isInteger(requestedPage) && requestedPage >= 1 && requestedPage <= totalPages) {
+                  jumpToPage(requestedPage - 1);
+                }
+              }}
+              className="insco-page-jump w-12 rounded-lg border border-amber-500/30 bg-[#090d22] px-1.5 py-1 text-center text-amber-300 outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            />
+            <span className="text-slate-400">/ {totalPages}</span>
+          </label>
 
           <button
             onClick={flipToNextPage}
@@ -406,6 +487,10 @@ export const BookViewer: React.FC<BookViewerProps> = ({
           >
             <ChevronRight className={`w-4 h-4 ${isAr ? 'rotate-180' : ''}`} />
           </button>
+        </div>
+
+        <div className="insco-reading-progress" role="progressbar" aria-label={isAr ? 'تقدم القراءة' : 'Reading progress'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(((currentPageIndex + 1) / totalPages) * 100)}>
+          <span style={{ width: `${((currentPageIndex + 1) / totalPages) * 100}%` }} />
         </div>
 
         {/* Toolbar Utilities (Sound, Bookmark, Theme, TOC, Fullscreen) */}
@@ -517,7 +602,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
                 <button
                   key={p.pageNumber}
                   onClick={() => {
-                    setCurrentPageIndex(idx);
+                    jumpToPage(idx);
                     setIsTocOpen(false);
                     if (soundEnabled) playPageFlipSound();
                   }}
@@ -556,13 +641,13 @@ export const BookViewer: React.FC<BookViewerProps> = ({
       {/* ========================================================================= */}
       {/* 3. PHYSICAL 3D BOOK DESK & 3D PAGE-FLIP CONTAINER */}
       {/* ========================================================================= */}
-      <div 
-        className="relative mx-auto my-4 transition-all duration-300"
+      <div
+        className="insco-book-stage relative mx-auto my-4"
         style={{ perspective: '2600px' }}
       >
         {/* Hardcover Outer Frame with Leatherette Edge & Metal Corners */}
-        <div 
-          className={`relative rounded-[32px] p-2.5 sm:p-5 border-4 ${themeStyles.bookCover} shadow-[0_30px_70px_-15px_rgba(0,0,0,0.85)]`}
+        <div
+          className="insco-book-frame relative"
           style={{ transformStyle: 'preserve-3d' }}
         >
           {/* Metal Corner Protectors (Top-Right, Top-Left, Bottom-Right, Bottom-Left) */}
@@ -583,7 +668,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
           </div>
 
           {/* ================= THE OPEN BOOK SPREAD ================= */}
-          <div className="relative rounded-[24px] overflow-hidden min-h-[660px]">
+          <div className="insco-book-spread relative rounded-[24px]">
             {/* Page Stack Thickness Layer (Multi-border depth) */}
             <div 
               className="absolute inset-0 pointer-events-none z-20"
@@ -595,56 +680,69 @@ export const BookViewer: React.FC<BookViewerProps> = ({
             />
 
             {/* Central Book Spine Fold & Seam */}
-            <div 
-              className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-8 z-30 pointer-events-none"
+            <div
+              className="insco-book-spine absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-8 z-30 pointer-events-none"
               style={{ background: themeStyles.spineShadow }}
+              aria-hidden="true"
             />
 
-            {/* ================= 3D FLIPPING LEAF SIMULATION LAYER ================= */}
-            {isFlipping && nextTargetPage && (
-              <div 
-                className="absolute inset-0 z-30 pointer-events-none"
-                style={{
-                  perspective: '2200px',
-                  transformStyle: 'preserve-3d'
-                }}
-              >
-                <div 
-                  className={`absolute inset-0 rounded-[22px] transition-transform duration-500 ease-in-out ${themeStyles.pagePaper}`}
-                  style={{
-                    transformOrigin: isAr
-                      ? (flipDirection === 'forward' ? '0% 50%' : '100% 50%')
-                      : (flipDirection === 'forward' ? '100% 50%' : '0% 50%'),
-                    transform: flipDirection === 'forward'
-                      ? (isAr ? 'rotateY(75deg)' : 'rotateY(-75deg)')
-                      : (isAr ? 'rotateY(-75deg)' : 'rotateY(75deg)'),
-                    boxShadow: '0 20px 50px rgba(0,0,0,0.6)'
-                  }}
-                >
-                  {/* Dynamic Light/Shadow gradient sweeping over the turning leaf */}
-                  <div 
-                    className="absolute inset-0 rounded-[22px]"
-                    style={{
-                      background: flipDirection === 'forward'
-                        ? 'linear-gradient(to right, rgba(0,0,0,0.35), transparent 40%, rgba(255,255,255,0.06) 80%, rgba(0,0,0,0.25))'
-                        : 'linear-gradient(to left, rgba(0,0,0,0.35), transparent 40%, rgba(255,255,255,0.06) 80%, rgba(0,0,0,0.25))'
-                    }}
-                  />
+            {/* ================= FACING PAGE / PREVIOUS LEAF ================= */}
+            <article
+              className={`insco-book-facing-page relative z-10 p-6 sm:p-9 border-2 rounded-[22px] ${themeStyles.pagePaper}`}
+              aria-label={facingPage ? (isAr ? `الصفحة السابقة: ${facingPage.pageTitleAr}` : `Previous page: ${facingPage.pageTitleEn}`) : (isAr ? 'بداية الكتاب' : 'Book opening')}
+            >
+              {facingPage ? (
+                <>
+                  <div className={`flex items-center justify-between gap-2 border-b pb-3 mb-5 ${themeStyles.pageHeaderBorder}`}>
+                    <span className={`text-[10px] font-mono font-bold ${themeStyles.headingColor}`}>
+                      {isAr ? facingPage.chapterTitleAr : facingPage.chapterTitleEn}
+                    </span>
+                    <span className={`text-[10px] font-mono ${themeStyles.pageNumberColor}`}>
+                      {facingPage.pageNumber}
+                    </span>
+                  </div>
+                  <h3 className={`text-lg sm:text-xl font-black leading-snug mb-5 ${themeStyles.headingColor}`}>
+                    {isAr ? facingPage.pageTitleAr : facingPage.pageTitleEn}
+                  </h3>
+                  <p className={`text-sm leading-8 whitespace-pre-line text-justify ${themeStyles.textColor}`}>
+                    {isAr ? facingPage.contentAr : facingPage.contentEn}
+                  </p>
+                  {facingPage.formula && (
+                    <div className={`mt-5 p-3 rounded-xl border text-center ${themeStyles.formulaBg}`}>
+                      <FormulaDisplay latex={facingPage.formula.latex} />
+                      <p className="text-[10px] mt-2">{isAr ? facingPage.formula.descriptionAr : facingPage.formula.descriptionEn}</p>
+                    </div>
+                  )}
+                  {(isAr ? facingPage.keyPointsAr : facingPage.keyPointsEn || facingPage.keyPointsAr) && (
+                    <ul className="mt-5 space-y-2 text-xs leading-6">
+                      {(isAr ? (facingPage.keyPointsAr || []) : (facingPage.keyPointsEn || facingPage.keyPointsAr || [])).map((point, index) => (
+                        <li key={index} className="flex gap-2">
+                          <span className="text-emerald-500">◆</span><span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className={`mt-8 pt-3 border-t text-[10px] text-center ${themeStyles.pageNumberColor} ${themeStyles.pageHeaderBorder}`}>
+                    INSCO NDT EGY · {isAr ? `صفحة ${facingPage.pageNumber}` : `Page ${facingPage.pageNumber}`}
+                  </div>
+                </>
+              ) : (
+                <div className="h-full min-h-[520px] flex flex-col items-center justify-center text-center opacity-80">
+                  <BookOpen className={`w-14 h-14 mb-5 ${themeStyles.pageNumberColor}`} />
+                  <span className={`text-xs font-mono tracking-[.25em] ${themeStyles.pageNumberColor}`}>INSCO NDT EGY</span>
+                  <h3 className={`text-2xl font-black mt-4 ${themeStyles.headingColor}`}>
+                    {isAr ? 'المكتبة الفنية' : 'Technical Library'}
+                  </h3>
+                  <p className={`text-sm mt-3 ${themeStyles.textColor}`}>
+                    {isAr ? 'مرجعك الهندسي المتخصص' : 'Your Engineering Reference'}
+                  </p>
                 </div>
-              </div>
-            )}
+              )}
+            </article>
 
             {/* ================= ACTIVE PAGE SURFACE ================= */}
-            <div 
-              className={`relative z-10 p-6 sm:p-12 border-2 rounded-[22px] min-h-[660px] flex flex-col justify-between transition-all duration-300 ${themeStyles.pagePaper}`}
-              style={{
-                transformStyle: 'preserve-3d',
-                transform: isFlipping 
-                  ? (flipDirection === 'forward' 
-                      ? (isAr ? 'rotateY(4deg) translateZ(8px)' : 'rotateY(-4deg) translateZ(8px)') 
-                      : (isAr ? 'rotateY(-4deg) translateZ(8px)' : 'rotateY(4deg) translateZ(8px)'))
-                  : 'rotateY(0deg) translateZ(0)'
-              }}
+            <div
+              className={`insco-book-page relative z-10 ${themeStyles.pagePaper} ${activePageColumn}`}
             >
               {/* Top Page Header & Breadcrumb */}
               <div>
@@ -690,9 +788,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
                       <span className="text-[11px] opacity-80 block font-sans">
                         {isAr ? currentPage.formula.descriptionAr : currentPage.formula.descriptionEn}
                       </span>
-                      <div className="text-base sm:text-xl font-mono font-black tracking-wide">
-                        {currentPage.formula.latex}
-                      </div>
+                       <FormulaDisplay latex={currentPage.formula.latex} />
                     </div>
                   )}
 
@@ -714,16 +810,117 @@ export const BookViewer: React.FC<BookViewerProps> = ({
                     </div>
                   )}
 
-                  {/* ================= EMBEDDED LIVE VIRTUAL LABORATORY ================= */}
-                  {currentPage.experimentId && (
-                    <div className="my-6">
-                      <InteractiveBookExperiment
-                        experimentId={currentPage.experimentId}
-                        language={language}
-                      />
-                    </div>
-                  )}
 
+                </div>
+              </div>
+
+              {/* ================= BOTTOM FLIPPING ACTION FOOTER ================= */}
+              <div className="insco-book-page-controls border-t pt-5 mt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+                {/* Previous Page Turn Button */}
+                <button
+                  onClick={flipToPrevPage}
+                  disabled={currentPageIndex === 0 || isFlipping}
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-bold transition-all shadow-md cursor-pointer ${
+                    currentPageIndex === 0
+                      ? 'bg-[#12163b] text-slate-600 border border-transparent cursor-not-allowed opacity-40'
+                      : 'bg-[#141a47] hover:bg-[#1e2666] border border-[#27347a] text-slate-200 hover:scale-[1.02]'
+                  }`}
+                >
+                  <ArrowLeft className={`w-3.5 h-3.5 text-amber-400 ${isAr ? 'rotate-180' : ''}`} />
+                  <span>{isAr ? '← اقلب للصفحة السابقة' : '← Flip to Previous Page'}</span>
+                </button>
+
+                {/* Page Number & Slider */}
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-mono font-bold text-amber-400">
+                    {currentPage.pageNumber} / {totalPages}
+                  </span>
+                  <div className="w-28 sm:w-36 bg-[#12163b] h-2 rounded-full overflow-hidden border border-[#202758]">
+                    <div
+                      className="bg-gradient-to-r from-amber-500 to-amber-300 h-full rounded-full transition-all duration-300"
+                      style={{ width: `${(currentPage.pageNumber / totalPages) * 100}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* Next Page Turn Button */}
+                <button
+                  onClick={flipToNextPage}
+                  disabled={currentPageIndex >= totalPages - 1 || isFlipping}
+                  className={`flex items-center gap-2 px-6 py-2.5 rounded-2xl text-xs font-black transition-all shadow-lg cursor-pointer ${
+                    currentPageIndex >= totalPages - 1
+                      ? 'bg-[#12163b] text-slate-600 border border-transparent cursor-not-allowed opacity-40'
+                      : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/25 hover:scale-[1.02]'
+                  }`}
+                >
+                  <span>{isAr ? 'اقلب للصفحة التالية →' : 'Flip to Next Page →'}</span>
+                  <ArrowRight className={`w-3.5 h-3.5 ${isAr ? 'rotate-180' : ''}`} />
+                </button>
+              </div>
+
+              {/* Interactive Corner Curl Cue */}
+              <div
+                {...(currentPageIndex < totalPages - 1
+                  ? clickable(flipToNextPage, isAr ? 'حافة الصفحة: تقليب للأمام' : 'Page corner: turn forward')
+                  : {})}
+                className="absolute bottom-2 end-2 w-10 h-10 cursor-pointer overflow-hidden opacity-60 hover:opacity-100 transition-opacity pointer-events-auto"
+                title={isAr ? 'انقر على حافة الصفحة للتقليب' : 'Click corner to flip page'}
+              >
+                <div className="w-full h-full border-b-2 border-e-2 border-amber-400/80 rounded-br-lg transform rotate-0 hover:scale-110 transition-transform" />
+              </div>
+
+              {pageTurn && turningToPage && (
+                <div
+                  className="insco-page-turn-layer"
+                  aria-hidden="true"
+                  style={{ '--insco-turn-duration': `${PAGE_TURN_DURATION_MS}ms` } as React.CSSProperties}
+                >
+                  <div
+                    className="insco-page-turn-leaf"
+                    data-hinge={(pageTurn.direction === 'forward') === isAr ? 'right' : 'left'}
+                  >
+                    {([['front', currentPage], ['back', turningToPage]] as const).map(([face, page]) => (
+                      <div key={face} className={`insco-page-turn-face insco-page-turn-${face}`}>
+                        <span className="insco-page-turn-kicker">{isAr ? activeBook.titleAr : activeBook.titleEn}</span>
+                        <strong>{isAr ? page.pageTitleAr : page.pageTitleEn}</strong>
+                        <span className="insco-page-turn-number">{page.pageNumber}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Learning tools live below the paper, never inside the reading page. */}
+      <section className="insco-book-learning-tools mt-6 rounded-2xl border border-slate-700/70 bg-[#0b1022] p-4 sm:p-6" aria-label={isAr ? 'أدوات التعلم للصفحة الحالية' : 'Learning tools for the current page'}>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <p className="text-[10px] font-bold tracking-[.18em] uppercase text-amber-400">{isAr ? 'مساحة التطبيق والتقييم' : 'APPLICATION & ASSESSMENT'}</p>
+            <h3 className="text-lg font-black text-white mt-1">{isAr ? 'تعلّم وطبّق' : 'Learn & Apply'}</h3>
+            <p className="text-xs text-slate-400 mt-1">{isAr ? 'انتهِ من القراءة أولاً، ثم انتقل إلى المعمل أو اختبر فهمك.' : 'Finish the reading first, then open the lab or check your understanding.'}</p>
+          </div>
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label={isAr ? 'أدوات التعلم' : 'Learning tools'}>
+            {currentPage.experimentId && (
+              <button type="button" role="tab" aria-selected={activeLearningPanel === 'lab'} onClick={() => setActiveLearningPanel('lab')} className={`rounded-xl px-4 py-2 text-xs font-bold border transition ${activeLearningPanel === 'lab' ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-[#141b31] text-slate-300 border-slate-700 hover:border-amber-400'}`}>
+                {isAr ? 'المعمل الافتراضي' : 'Virtual Lab'}
+              </button>
+            )}
+            <button type="button" role="tab" aria-selected={activeLearningPanel === 'quiz'} onClick={() => setActiveLearningPanel('quiz')} className={`rounded-xl px-4 py-2 text-xs font-bold border transition ${activeLearningPanel === 'quiz' ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-[#141b31] text-slate-300 border-slate-700 hover:border-amber-400'}`}>
+              {isAr ? 'اختبر فهمك' : 'Knowledge Check'}
+            </button>
+          </div>
+        </div>
+        {activeLearningPanel === 'lab' && currentPage.experimentId && (
+          <div role="tabpanel" className="rounded-xl border border-slate-700/70 bg-[#10182b] p-3 sm:p-5">
+            <h4 className="text-sm font-bold text-amber-300 mb-4">{isAr ? 'المعمل الافتراضي المرتبط بالدرس' : 'Lesson virtual laboratory'}</h4>
+            <InteractiveBookExperiment experimentId={currentPage.experimentId} language={language} />
+          </div>
+        )}
+        {activeLearningPanel === 'quiz' && (
+          <div role="tabpanel" className="insco-book-quiz-panel">
                   {/* ========================================================================= */}
                   {/* KNOWLEDGE CHECK QUIZ FEATURE (GENERATED FROM CURRENT PAGE CONTENT) */}
                   {/* ========================================================================= */}
@@ -861,68 +1058,9 @@ export const BookViewer: React.FC<BookViewerProps> = ({
                       </div>
                     )}
                   </div>
-                </div>
-              </div>
-
-              {/* ================= BOTTOM FLIPPING ACTION FOOTER ================= */}
-              <div className={`border-t pt-5 mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 ${themeStyles.pageHeaderBorder}`}>
-                {/* Previous Page Turn Button */}
-                <button
-                  onClick={flipToPrevPage}
-                  disabled={currentPageIndex === 0 || isFlipping}
-                  className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-bold transition-all shadow-md cursor-pointer ${
-                    currentPageIndex === 0
-                      ? 'bg-[#12163b] text-slate-600 border border-transparent cursor-not-allowed opacity-40'
-                      : 'bg-[#141a47] hover:bg-[#1e2666] border border-[#27347a] text-slate-200 hover:scale-[1.02]'
-                  }`}
-                >
-                  <ArrowLeft className={`w-3.5 h-3.5 text-amber-400 ${isAr ? 'rotate-180' : ''}`} />
-                  <span>{isAr ? '← اقلب للصفحة السابقة' : '← Flip to Previous Page'}</span>
-                </button>
-
-                {/* Page Number & Slider */}
-                <div className="flex items-center gap-3">
-                  <span className="text-xs font-mono font-bold text-amber-400">
-                    {currentPage.pageNumber} / {totalPages}
-                  </span>
-                  <div className="w-28 sm:w-36 bg-[#12163b] h-2 rounded-full overflow-hidden border border-[#202758]">
-                    <div 
-                      className="bg-gradient-to-r from-amber-500 to-amber-300 h-full rounded-full transition-all duration-300"
-                      style={{ width: `${(currentPage.pageNumber / totalPages) * 100}%` }}
-                    />
-                  </div>
-                </div>
-
-                {/* Next Page Turn Button */}
-                <button
-                  onClick={flipToNextPage}
-                  disabled={currentPageIndex >= totalPages - 1 || isFlipping}
-                  className={`flex items-center gap-2 px-6 py-2.5 rounded-2xl text-xs font-black transition-all shadow-lg cursor-pointer ${
-                    currentPageIndex >= totalPages - 1
-                      ? 'bg-[#12163b] text-slate-600 border border-transparent cursor-not-allowed opacity-40'
-                      : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-amber-500/25 hover:scale-[1.02]'
-                  }`}
-                >
-                  <span>{isAr ? 'اقلب للصفحة التالية →' : 'Flip to Next Page →'}</span>
-                  <ArrowRight className={`w-3.5 h-3.5 ${isAr ? 'rotate-180' : ''}`} />
-                </button>
-              </div>
-
-              {/* Interactive Corner Curl Cue */}
-              <div
-                {...(currentPageIndex < totalPages - 1
-                  ? clickable(flipToNextPage, isAr ? 'حافة الصفحة: تقليب للأمام' : 'Page corner: turn forward')
-                  : {})}
-                className="absolute bottom-2 end-2 w-10 h-10 cursor-pointer overflow-hidden opacity-60 hover:opacity-100 transition-opacity pointer-events-auto"
-                title={isAr ? 'انقر على حافة الصفحة للتقليب' : 'Click corner to flip page'}
-              >
-                <div className="w-full h-full border-b-2 border-e-2 border-amber-400/80 rounded-br-lg transform rotate-0 hover:scale-110 transition-transform" />
-              </div>
-            </div>
           </div>
-        </div>
-      </div>
-
+        )}
+      </section>
       {/* ========================================================================= */}
       {/* 4. KEYBOARD SHORTCUTS & HINTS CUE */}
       {/* ========================================================================= */}

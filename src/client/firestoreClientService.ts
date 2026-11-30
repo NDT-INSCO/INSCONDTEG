@@ -3,6 +3,7 @@ import {
   browserSessionPersistence,
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
+  inMemoryPersistence,
   onAuthStateChanged,
   RecaptchaVerifier,
   sendEmailVerification,
@@ -132,18 +133,23 @@ export function formatFirebaseAuthError(err: unknown, language: 'ar' | 'en'): st
   switch (firebaseErrorCode(err)) {
     case 'auth/operation-not-allowed':
     case 'auth/admin-restricted-operation':
+      // Both sign-in and sign-up fail together when this switch is off, so the message
+      // has to say which switch it is and where it lives — "not enabled" alone sends
+      // the reader to support for a setting only the project owner can change.
       return isAr
-        ? 'طريقة الدخول هذه غير مفعّلة. استخدم طريقة أخرى أو تواصل مع دعم إنسكو.'
-        : 'This sign-in method is not enabled. Use another method or contact INSCO support.';
+        ? 'تسجيل الدخول بالبريد وكلمة المرور مغلق في إعدادات مشروع Firebase (Authentication → Sign-in method → Email/Password). فعّله من لوحة Firebase ثم أعد المحاولة، أو ادخل بحساب Google.'
+        : 'Email/password sign-in is switched off for the Firebase project (Authentication → Sign-in method → Email/Password). Turn it on in the Firebase console, or sign in with Google.';
     case 'auth/app-not-authorized':
     case 'auth/configuration-not-found':
       return isAr
-        ? 'خدمة إنشاء الحساب غير مهيّأة على هذا الموقع. تواصل مع دعم إنسكو.'
-        : 'Account registration is not configured for this website. Contact INSCO support.';
-    case 'auth/unauthorized-domain':
+        ? 'إعداد Firebase لا يطابق هذا الموقع. راجع مفتاح المشروع واسم نطاق قاعدة البيانات مع دعم إنسكو.'
+        : 'The Firebase configuration does not match this site. Check the project key and database name with INSCO support.';
+    case 'auth/unauthorized-domain': {
+      const host = typeof location !== 'undefined' ? location.hostname : '';
       return isAr
-        ? 'عنوان الموقع الحالي غير معتمد لتسجيل الدخول. افتح بوابة إنسكو من رابطها الرسمي أو تواصل مع الدعم.'
-        : 'This website address is not authorized for sign-in. Open the official INSCO site or contact support.';
+        ? `هذا العنوان (${host || 'الموقع الحالي'}) غير مضاف إلى Authentication → Settings → Authorized domains في مشروع Firebase. أضفه من لوحة Firebase ثم أعد المحاولة.`
+        : `This address (${host || 'the current site'}) is not listed under Firebase Authentication → Settings → Authorized domains. Add it in the Firebase console and retry.`;
+    }
     case 'auth/email-already-in-use':
       return isAr
         ? 'هذا البريد مسجّل بالفعل. اختر «تسجيل الدخول»، أو استخدم «نسيت كلمة المرور؟».'
@@ -213,14 +219,46 @@ export function formatFirebaseAuthError(err: unknown, language: 'ar' | 'en'): st
   }
 }
 
+/**
+ * How the current session is being kept, when it is not what the reader asked for.
+ *
+ * `null` means "exactly as requested". Anything else is worth telling the reader: a
+ * browser that refuses storage still lets them in, but only for this tab.
+ */
+let sessionPersistenceNotice: 'denied' | 'memory' | null = null;
+
+export function clientSessionPersistence(): 'denied' | 'memory' | null {
+  return sessionPersistenceNotice;
+}
+
+/**
+ * Sign in even when the browser refuses to store the session.
+ *
+ * This used to be a hard failure: `setPersistence` threw, and the whole sign-in or
+ * sign-up died with "your browser blocked storage" — which is the normal state in
+ * private windows, in-app browsers (WhatsApp/Instagram/Facebook) and Safari with
+ * cookies blocked. Refusing to store a session is not a reason to refuse the login:
+ * fall back to the other browser store, then to memory, and let the reader work in
+ * this tab. Only if even memory fails is there nothing left to do.
+ */
 async function prepareClientSession(rememberMe: boolean) {
   if (!auth) throw new Error('Firebase Auth is not initialized');
-  try {
-    await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
-  } catch {
-    throw Object.assign(new Error('Could not set browser session persistence'), { code: 'auth/web-storage-unsupported' });
+  const wanted = rememberMe ? browserLocalPersistence : browserSessionPersistence;
+  const fallbacks = rememberMe
+    ? [browserSessionPersistence, inMemoryPersistence]
+    : [browserLocalPersistence, inMemoryPersistence];
+  sessionPersistenceNotice = null;
+  let index = 0;
+  for (const persistence of [wanted, ...fallbacks]) {
+    try {
+      await setPersistence(auth, persistence);
+      sessionPersistenceNotice = index === 0 ? null : index === 1 ? 'denied' : 'memory';
+      return auth;
+    } catch {
+      index += 1;
+    }
   }
-  return auth;
+  throw Object.assign(new Error('Could not set browser session persistence'), { code: 'auth/web-storage-unsupported' });
 }
 
 export async function signInClientPortalWithGoogle(rememberMe?: boolean): Promise<User> {
@@ -1455,12 +1493,31 @@ export async function upsertCommunityWorkspace(
     linkedInUrl?: string;
     profileVisibility?: 'public' | 'members';
     skills?: string;
+    professionalRole?: string;
+    relatedFields?: string[] | string;
+    languages?: string[] | string;
+    experienceSummary?: string;
+    educationSummary?: string;
+    projectsSummary?: string;
+    shareAcademyProgress?: boolean;
+    messagePolicy?: 'everyone' | 'connections' | 'none';
   },
   existing: CommunityWorkspaceProfile | null
 ): Promise<void> {
   if (!db) throw new Error('Firestore not initialized');
   const path = `community_workspaces/${user.uid}`;
   const docRef = doc(db, 'community_workspaces', user.uid);
+
+  const relatedFieldsStr = Array.isArray(input.relatedFields)
+    ? input.relatedFields.join(',')
+    : typeof input.relatedFields === 'string'
+      ? input.relatedFields
+      : undefined;
+  const languagesStr = Array.isArray(input.languages)
+    ? input.languages.join(',')
+    : typeof input.languages === 'string'
+      ? input.languages
+      : undefined;
 
   const sharedFields = {
     displayName: clampStr(input.displayName, BLUEPRINT_LIMITS.SHORT_NAME_MAX),
@@ -1503,6 +1560,28 @@ export async function upsertCommunityWorkspace(
         .slice(0, 700)
         .replace(/,+$/, ''),
     }),
+    ...(input.professionalRole !== undefined && input.professionalRole.trim()
+      ? { professionalRole: clampStr(input.professionalRole, 60) }
+      : {}),
+    ...(relatedFieldsStr !== undefined && relatedFieldsStr.trim()
+      ? { relatedFields: clampStr(relatedFieldsStr, 400) }
+      : {}),
+    ...(languagesStr !== undefined && languagesStr.trim()
+      ? { languages: clampStr(languagesStr, 200) }
+      : {}),
+    ...(input.experienceSummary !== undefined && input.experienceSummary.trim()
+      ? { experienceSummary: clampStr(input.experienceSummary, 1200) }
+      : {}),
+    ...(input.educationSummary !== undefined && input.educationSummary.trim()
+      ? { educationSummary: clampStr(input.educationSummary, 600) }
+      : {}),
+    ...(input.projectsSummary !== undefined && input.projectsSummary.trim()
+      ? { projectsSummary: clampStr(input.projectsSummary, 800) }
+      : {}),
+    ...(input.shareAcademyProgress !== undefined
+      ? { shareAcademyProgress: Boolean(input.shareAcademyProgress) }
+      : {}),
+    ...(input.messagePolicy !== undefined ? { messagePolicy: input.messagePolicy } : {}),
     updatedAt: serverTimestamp(),
   };
 
@@ -1672,6 +1751,21 @@ export async function createCommunityPost(
     aiSummary?: string;
     visibility?: 'public' | 'members_only';
     isPinnedAnnouncement?: boolean;
+    postFormat?: string;
+    categoryTag?: string;
+    pollOptions?: string[];
+    mediaUrl?: string;
+    documentUrl?: string;
+    externalLink?: string;
+    linkUrl?: string;
+    academyCourseId?: string;
+    academyLessonTitle?: string;
+    academyCourseTitle?: string;
+    companyId?: string;
+    companyName?: string;
+    groupId?: string;
+    aiGenerated?: boolean;
+    isAiAssisted?: boolean;
   }
 ): Promise<CommunityPost> {
   if (!db) throw new Error('Firestore not initialized');
@@ -1684,6 +1778,21 @@ export async function createCommunityPost(
     .slice(0, BLUEPRINT_LIMITS.COMMUNITY_MAX_TAGS);
 
   const allowPinned = isVerifiedAdminUser(user) && Boolean(input.isPinnedAnnouncement);
+
+  const formatMap: Record<string, string> = {
+    standard: 'general',
+    question: 'question',
+    case_study: 'case_study',
+    poll: 'poll',
+    article: 'article',
+    academy_share: 'academy',
+    company_update: 'company_update',
+    event_share: 'event',
+  };
+  const resolvedCategoryTag =
+    input.categoryTag ?? (input.postFormat ? formatMap[input.postFormat] : undefined);
+  const resolvedLinkUrl = input.linkUrl ?? input.externalLink;
+  const resolvedCourseTitle = input.academyCourseTitle ?? input.academyLessonTitle;
 
   const payload: Omit<CommunityPost, 'id'> = {
     authorUid: user.uid,
@@ -1706,6 +1815,31 @@ export async function createCommunityPost(
     ...(input.aiSummary && {
       aiSummary: clampStr(input.aiSummary, BLUEPRINT_LIMITS.COMMUNITY_AI_SUMMARY_MAX),
     }),
+    ...(resolvedCategoryTag && {
+      categoryTag: resolvedCategoryTag as CommunityPost['categoryTag'],
+    }),
+    ...(input.mediaUrl && /^https:\/\//i.test(input.mediaUrl) && {
+      mediaUrl: clampStr(input.mediaUrl, 500),
+    }),
+    ...(input.documentUrl && /^https:\/\//i.test(input.documentUrl) && {
+      documentUrl: clampStr(input.documentUrl, 500),
+    }),
+    ...(resolvedLinkUrl && /^https:\/\//i.test(resolvedLinkUrl) && {
+      linkUrl: clampStr(resolvedLinkUrl, 500),
+    }),
+    ...(input.academyCourseId && {
+      academyCourseId: clampStr(input.academyCourseId, 80),
+    }),
+    ...(resolvedCourseTitle && {
+      academyCourseTitle: clampStr(resolvedCourseTitle, 180),
+    }),
+    ...(Array.isArray(input.pollOptions) && input.pollOptions.length >= 2 && {
+      pollOptions: input.pollOptions.map(o => clampStr(o, 120)).filter(Boolean).slice(0, 6),
+    }),
+    ...(input.companyId && { companyId: clampStr(input.companyId, 128) }),
+    ...(input.companyName && { companyName: clampStr(input.companyName, 160) }),
+    ...(input.groupId && { groupId: clampStr(input.groupId, 128) }),
+    ...((input.isAiAssisted || input.aiGenerated) && { isAiAssisted: true }),
     likesCount: 0,
     commentsCount: 0,
     visibility: input.visibility ?? 'public',
@@ -1907,6 +2041,7 @@ export async function addCommunityPostComment(
     authorName: string;
     authorHeadline?: string;
     body: string;
+    parentCommentId?: string;
     isAiAssisted?: boolean;
   }
 ): Promise<void> {
@@ -1921,6 +2056,9 @@ export async function addCommunityPostComment(
     authorName: clampStr(input.authorName, BLUEPRINT_LIMITS.SHORT_NAME_MAX),
     ...(input.authorHeadline && {
       authorHeadline: clampStr(input.authorHeadline, BLUEPRINT_LIMITS.COMMUNITY_HEADLINE_MAX),
+    }),
+    ...(input.parentCommentId && {
+      parentCommentId: clampStr(input.parentCommentId, 128),
     }),
     body: clampStr(input.body, BLUEPRINT_LIMITS.COMMUNITY_COMMENT_MAX),
     isAiAssisted: Boolean(input.isAiAssisted),
@@ -2030,6 +2168,9 @@ export async function createCommunityOpportunity(
     authorOrg: string;
     companyCode?: string;
     opportunityType: CommunityOpportunityType;
+    employmentType?: string;
+    experienceLevel?: string;
+    salaryRange?: string;
     title: string;
     location: string;
     methods: string[];
@@ -2051,6 +2192,9 @@ export async function createCommunityOpportunity(
     authorOrg: clampStr(input.authorOrg, 160),
     ...(input.companyCode && { companyCode: sanitizeUpperCode(input.companyCode) }),
     opportunityType: input.opportunityType,
+    ...(input.employmentType && { employmentType: input.employmentType as CommunityOpportunity['employmentType'] }),
+    ...(input.experienceLevel && { experienceLevel: clampStr(input.experienceLevel, 80) as CommunityOpportunity['experienceLevel'] }),
+    ...(input.salaryRange && { salaryRange: clampStr(input.salaryRange, 80) }),
     title: clampStr(input.title, 180),
     location: clampStr(input.location, 140),
     methods,

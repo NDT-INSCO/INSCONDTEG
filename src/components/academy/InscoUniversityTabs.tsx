@@ -55,6 +55,7 @@ import type {
   UniversityOrganizeResponse,
   UniversityStoreBackend,
   UniversitySynthesizeResponse,
+  UniversityTeachResponse,
 } from '../../ai/universityContract';
 
 const DEPT_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -757,12 +758,14 @@ export const LabTab: React.FC<{
   teaching: boolean;
   pack: LabTeachingPack | null;
   origin: 'gateway' | 'local' | null;
+  materials?: UniversityTeachResponse['materials'] | null;
+  runtimeMaterials?: number;
   error: string | null;
   onGenerate: () => void;
   onCopy: () => void;
   copied: boolean;
   onDownload: () => void;
-}> = ({ isAr, departmentId, onSelectDepartment, target, onTargetChange, teaching, pack, origin, error, onGenerate, onCopy, copied, onDownload }) => (
+}> = ({ isAr, departmentId, onSelectDepartment, target, onTargetChange, teaching, pack, origin, materials, runtimeMaterials, error, onGenerate, onCopy, copied, onDownload }) => (
   <div className="grid gap-4 lg:grid-cols-[380px_1fr]">
     <div className={`${cardClass} h-fit`}>
       <h3 className="flex items-center gap-2 text-sm font-black text-white">
@@ -815,6 +818,11 @@ export const LabTab: React.FC<{
             <code dir="ltr" className="rounded-md bg-[#161a35] px-2 py-1 font-mono-code text-[10px] font-bold text-violet-300">{pack.packId}</code>
             <span className="text-[10px] text-slate-400">{isAr ? `${pack.departmentLabel.ar} → ${pack.targetLabel.ar}` : `${pack.departmentLabel.en} → ${pack.targetLabel.en}`}</span>
             {origin === 'local' && <span className="text-[9px] text-slate-500">{isAr ? '(مولّدة محليًا)' : '(built locally)'}</span>}
+            {materials === 'seed_and_runtime' ? (
+              <span className="text-[9px] font-bold text-amber-300">{isAr ? `مواد: بذور معتمدة + ${runtimeMaterials ?? 0} سجلات حية (قيد المراجعة)` : `Materials: reviewed seed + ${runtimeMaterials ?? 0} live pending-review record(s)`}</span>
+            ) : materials === 'seed' ? (
+              <span className="text-[9px] text-slate-500">{isAr ? 'مواد: البذور المعتمدة فقط' : 'Materials: reviewed seed only'}</span>
+            ) : null}
             <span className="ms-auto flex gap-1.5">
               <button type="button" onClick={onCopy} className="inline-flex items-center gap-1.5 rounded-lg border border-[#303961] bg-[#10132b] px-2.5 py-1.5 text-[10px] font-bold text-slate-200 transition hover:border-violet-400/50 hover:text-violet-200 cursor-pointer">
                 {copied ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" /> : <ClipboardCopy className="h-3.5 w-3.5" aria-hidden="true" />}

@@ -52,6 +52,7 @@ import type {
   UniversityOrganizeResponse,
   UniversityStatus,
   UniversitySynthesizeResponse,
+  UniversityTeachResponse,
 } from '../../ai/universityContract';
 import {
   ArchiveTab,
@@ -102,6 +103,8 @@ export const InscoUniversity: React.FC<{ language: Language }> = ({ language }) 
   const [teachTarget, setTeachTarget] = useState<string>('tutor');
   const [pack, setPack] = useState<LabTeachingPack | null>(null);
   const [teachOrigin, setTeachOrigin] = useState<'gateway' | 'local' | null>(null);
+  const [teachMaterials, setTeachMaterials] = useState<UniversityTeachResponse['materials'] | null>(null);
+  const [teachRuntimeMaterials, setTeachRuntimeMaterials] = useState(0);
   const [teachError, setTeachError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -329,12 +332,25 @@ export const InscoUniversity: React.FC<{ language: Language }> = ({ language }) 
     setPack(null);
     setTeachError(null);
     setTeachOrigin(null);
+    setTeachMaterials(null);
+    setTeachRuntimeMaterials(0);
     pushLog(isAr ? `المعمل: توليد حزمة تعليم لـ «${PLATFORM_AGENT_TARGETS.find(t => t.id === teachTarget)?.ar}»` : 'The Lab: building a teaching pack');
     try {
       const result = await buildAgentTeachingPack({ departmentId, targetId: teachTarget, language: isAr ? 'ar' : 'en' });
       setPack(result.pack);
       setTeachOrigin('gateway');
-      pushLog(isAr ? `المعمل: حزمة ${result.pack.packId} جاهزة للمراجعة البشرية` : `The Lab: pack ${result.pack.packId} ready for human review`);
+      // Defensive: an older hosted gateway may not send the provenance fields yet.
+      const materials = result.materials === 'seed_and_runtime' ? 'seed_and_runtime' : 'seed';
+      const runtimeCount = typeof result.runtimeMaterials === 'number' && Number.isFinite(result.runtimeMaterials) ? result.runtimeMaterials : 0;
+      setTeachMaterials(materials);
+      setTeachRuntimeMaterials(materials === 'seed_and_runtime' ? runtimeCount : 0);
+      pushLog(
+        materials === 'seed_and_runtime'
+          ? (isAr
+            ? `المعمل: حزمة ${result.pack.packId} — بذور معتمدة + ${runtimeCount} سجل حي (قيد المراجعة) — للمراجعة البشرية`
+            : `The Lab: pack ${result.pack.packId} — reviewed seed + ${runtimeCount} live pending-review record(s) — for human review`)
+          : (isAr ? `المعمل: حزمة ${result.pack.packId} من البذور المعتمدة — للمراجعة البشرية` : `The Lab: pack ${result.pack.packId} from the reviewed seed — for human review`)
+      );
     } catch (error) {
       if (error instanceof UniversityApiError && (error.code === 'not_configured' || error.status === 503 || error.status === 404)) {
         const built = buildLabTeachingPack(
@@ -343,9 +359,12 @@ export const InscoUniversity: React.FC<{ language: Language }> = ({ language }) 
           allRecords
         );
         if (built) {
+          const runtimeCount = allRecords.filter(record => record.id.includes('-live-')).length;
           setPack(built);
           setTeachOrigin('local');
-          pushLog(isAr ? 'المعمل: حزمة مولّدة محليًا من الأرشيف الموثق' : 'The Lab: pack built locally from the reviewed archive');
+          setTeachMaterials(runtimeCount > 0 ? 'seed_and_runtime' : 'seed');
+          setTeachRuntimeMaterials(runtimeCount);
+          pushLog(isAr ? `المعمل: حزمة مولّدة محليًا (${runtimeCount} سجلات حية)` : `The Lab: pack built locally (${runtimeCount} live record(s) included)`);
         } else {
           setTeachError(isAr ? 'لا توجد مادة كافية في هذا القسم بعد.' : 'Not enough material in this department yet.');
         }
@@ -568,6 +587,8 @@ export const InscoUniversity: React.FC<{ language: Language }> = ({ language }) 
           teaching={teaching}
           pack={pack}
           origin={teachOrigin}
+          materials={teachMaterials}
+          runtimeMaterials={teachRuntimeMaterials}
           error={teachError}
           onGenerate={runTeach}
           onCopy={copyPack}

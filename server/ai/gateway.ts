@@ -49,7 +49,10 @@ import {
 } from '../../src/ai/contract.js';
 import { buildIndex, searchLibrary, type SearchHit } from '../../src/ai/search.js';
 import { composeSelfAnswer } from '../../src/ai/selfAnswer.js';
+import { learnedMemory } from './learnedMemory.js';
 import { searchPrivateKnowledge } from './privateKnowledge.js';
+import { searchPublicWeb, WebSearchError } from './webResearch.js';
+import { createChatGptStreamRouter } from './chatgptStream.js';
 import { buildGoogleGroundingPrompt, extractGoogleGroundingCitations, shouldUseGoogleGrounding } from './googleGrounding.js';
 import { answerCopilot, answerCommunity, copilotSearchQuery } from '../../src/ai/agentBrain.js';
 import { createAiCorsMiddleware } from './cors.js';
@@ -735,6 +738,38 @@ router.get('/api/ai/selftest', async (req: Request, res: Response) => {
     confident: Boolean(composed),
     elapsedMs: Date.now() - started,
   });
+});
+
+router.post(AGENT_ENDPOINTS.webSearch, async (req: Request, res: Response) => {
+  const limit = takeToken(req.ip || req.socket.remoteAddress || 'unknown');
+  if (!limit.allowed) {
+    if (limit.failure.retryAfterSeconds) res.setHeader('Retry-After', String(limit.failure.retryAfterSeconds));
+    res.status(429).json({ error: { code: 'rate_limited', message: 'Web search rate limit reached.' } });
+    return;
+  }
+
+  const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
+  if (query.length < 3 || query.length > 500) {
+    res.status(400).json({ error: { code: 'invalid_query', message: 'Provide a search query between 3 and 500 characters.' } });
+    return;
+  }
+
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const result = await searchPublicWeb(query, {
+      maxResults: typeof req.body?.maxResults === 'number' ? req.body.maxResults : 5,
+    });
+    res.json({ ...result, external: true });
+  } catch (error) {
+    if (error instanceof WebSearchError) {
+      const status = error.code === 'not_configured' ? 503
+        : error.code === 'invalid_query' ? 400
+          : error.code === 'provider_timeout' ? 504 : 502;
+      res.status(status).json({ error: { code: error.code, message: error.message }, external: false });
+      return;
+    }
+    res.status(502).json({ error: { code: 'provider_error', message: 'Web search is temporarily unavailable.' }, external: false });
+  }
 });
 
 router.get(TUTOR_ENDPOINTS.status, async (_req: Request, res: Response) => {
@@ -1474,6 +1509,10 @@ function guardAgentPreconditions(
   return true;
 }
 
+router.get('/api/ai/learned/status', (_req: Request, res: Response) => {
+  res.json(learnedMemory.stats());
+});
+
 router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => {
   const parsed = normaliseUserCopilotRequest(req.body);
   if (!parsed.ok) {
@@ -1617,6 +1656,16 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
       },
     });
 
+    if (data.reply) {
+      learnedMemory.record({
+        query: input.message,
+        answer: data.reply,
+        provider: 'gemini',
+        role: 'user_copilot',
+        citations: citations?.map((c) => ({ title: c.title, url: c.url })),
+      });
+    }
+
     res.json({
       reply: data.reply,
       suggestedActions: Array.isArray(data.suggestedActions) ? data.suggestedActions.slice(0, 4) : [],
@@ -1636,11 +1685,27 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
       controller.signal
     );
     if (completedManusAnswer(fallback)) {
+      learnedMemory.record({
+        query: input.message,
+        answer: fallback.answer,
+        provider: 'manus',
+        role: 'user_copilot',
+      });
       res.json({
         reply: fallback.answer,
         suggestedActions: [],
         model: 'manus',
         elapsedMs: fallback.elapsedMs,
+      } satisfies UserCopilotResponse);
+      return;
+    }
+    const learned = learnedMemory.lookup(input.message, 'user_copilot');
+    if (learned) {
+      res.json({
+        reply: learned.entry.answer,
+        suggestedActions: [],
+        model: 'insco-learned-memory',
+        elapsedMs: Date.now() - started,
       } satisfies UserCopilotResponse);
       return;
     }
@@ -1891,6 +1956,14 @@ router.post(AGENT_ENDPOINTS.communityAssist, async (req: Request, res: Response)
     clearTimeout(timer);
   }
 });
+
+router.use(createChatGptStreamRouter({
+  ai,
+  guardAgentPreconditions,
+  loadAiLibrary,
+  requestTimeoutMs: REQUEST_TIMEOUT_MS,
+}));
+
 
   return router;
 }

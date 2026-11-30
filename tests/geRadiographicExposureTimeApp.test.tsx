@@ -32,7 +32,11 @@ Object.assign(globalThis, {
 });
 
 if (!globalThis.requestAnimationFrame) {
-  const raf = (cb: FrameRequestCallback) => setTimeout(() => cb(performance.now()), 16) as unknown as number;
+  const raf = (cb: FrameRequestCallback) => {
+    const handle = setTimeout(() => cb(performance.now()), 16) as unknown as { unref?: () => void };
+    handle.unref?.();
+    return handle as unknown as number;
+  };
   const caf = (id: number) => clearTimeout(id);
   globalThis.requestAnimationFrame = raf;
   globalThis.cancelAnimationFrame = caf;
@@ -55,11 +59,23 @@ const {
   getPbGhostTrailAnimationConfig,
   computePbGhostTrailEndpoint,
   buildConversionLogCsv,
+  buildConversionLogJson,
+  buildStandaloneConversionLogJson,
   getUnitConversionFormula,
   computeBeamDecayProfile,
   interpolateBeamDecayAtNorm,
-  compute4dDecayShiftSnapshot
+  compute4dDecayShiftSnapshot,
+  computeThicknessExposureTrendSeries,
+  computeUnitConversionDistribution,
+  GE_INDUSTRY_PRESETS,
+  GE_PRESET_COMPLEXITIES,
+  GE_CUSTOM_PRESETS_STORAGE_KEY,
+  readCustomUserPresetsFromStorage,
+  buildCustomPresetsJson
 } = await import('../src/components/academy/virtuallab/GeRadiographicExposureTimeApp');
+const { computeLongitudinalPenetrationModel } = await import(
+  '../src/components/academy/virtuallab/LongitudinalWavePenetrationSim'
+);
 const { NdtVirtualLabWorkbench } = await import('../src/components/academy/virtuallab/NdtVirtualLabWorkbench');
 const { RadiographicTestingLab } = await import('../src/components/academy/virtuallab/RadiographicTestingLab');
 const { InteractiveWorkshops } = await import('../src/components/academy/InteractiveWorkshops');
@@ -69,6 +85,7 @@ afterEach(() => {
   cleanup();
   localStorage.removeItem(GE_PB_PHOTOELECTRON_PATHS_STORAGE_KEY);
   localStorage.removeItem(GE_PB_GHOST_TRAIL_LENGTH_STORAGE_KEY);
+  localStorage.removeItem(GE_CUSTOM_PRESETS_STORAGE_KEY);
 });
 
 test('calculateIsotopeDecay accurately computes radioactive decay for Ir-192 and Se-75', () => {
@@ -610,7 +627,7 @@ test('GeRadiographicExposureTimeApp renders dynamic unit conversion tooltips nex
   assert.ok(sfdTooltipBtn.getAttribute('title')?.includes('1 ft = 12 in = 30.48 cm'));
 });
 
-test('GeRadiographicExposureTimeApp records up to 5 conversions in the Conversion Log inside the unit toggler', () => {
+test('GeRadiographicExposureTimeApp records up to 5 conversions in the Conversion Log inside the unit toggler', async () => {
   localStorage.removeItem('ge_app_unit_system');
   localStorage.removeItem('ge_app_conversion_log');
 
@@ -627,9 +644,11 @@ test('GeRadiographicExposureTimeApp records up to 5 conversions in the Conversio
   assert.ok(ui.getByTestId('ge-conversion-log-panel'));
   assert.ok(ui.getByTestId('ge-conversion-log-empty'));
 
-  // Close panel
+  // Close panel (waits for Framer Motion AnimatePresence slide-out transition)
   fireEvent.click(ui.getByTestId('ge-conversion-log-close-btn'));
-  assert.equal(ui.queryByTestId('ge-conversion-log-panel'), null);
+  await waitFor(() => {
+    assert.equal(ui.queryByTestId('ge-conversion-log-panel'), null);
+  });
 
   // 2. Switch Metric -> Imperial (Conversion #1: 12 mm -> 0.472 in)
   fireEvent.click(imperialBtn);
@@ -662,13 +681,28 @@ test('GeRadiographicExposureTimeApp records up to 5 conversions in the Conversio
 
   // 4. Restore an earlier conversion (entry4: 25.4 mm / metric)
   fireEvent.click(ui.getByTestId('ge-conversion-log-restore-4'));
-  assert.equal(ui.queryByTestId('ge-conversion-log-panel'), null, 'Panel should close after applying snapshot');
+  await waitFor(() => {
+    assert.equal(ui.queryByTestId('ge-conversion-log-panel'), null, 'Panel should close after applying snapshot');
+  });
   const restoredThickness = ui.getByTestId('ge-thickness-number-input') as HTMLInputElement;
   assert.equal(restoredThickness.value, '25.4');
 
-  // 5. Re-open and clear conversion history
+  // 5. Re-open and test Clear History confirmation dialog (Cancel preserves, Confirm deletes)
   fireEvent.click(logToggleBtn);
   fireEvent.click(ui.getByTestId('ge-conversion-log-clear-btn'));
+  const confirmDialog = ui.getByTestId('ge-conversion-log-clear-confirm-dialog');
+  assert.ok(confirmDialog);
+  assert.equal(logCountBadge.textContent, '5', 'Records must NOT be deleted before confirming');
+
+  // Cancel preserves records
+  fireEvent.click(ui.getByTestId('ge-conversion-log-clear-cancel-btn'));
+  assert.equal(ui.queryByTestId('ge-conversion-log-clear-confirm-dialog'), null);
+  assert.equal(logCountBadge.textContent, '5');
+
+  // Confirm permanently deletes records
+  fireEvent.click(ui.getByTestId('ge-conversion-log-clear-btn'));
+  fireEvent.click(ui.getByTestId('ge-conversion-log-clear-confirm-btn'));
+  assert.equal(ui.queryByTestId('ge-conversion-log-clear-confirm-dialog'), null);
   assert.equal(logCountBadge.textContent, '0');
   assert.ok(ui.getByTestId('ge-conversion-log-empty'));
 });
@@ -2513,3 +2547,1109 @@ test('GeRadiographicExposureTimeApp exports the current unit conversion log as a
     removeIfExists();
   }
 });
+
+test('GeRadiographicExposureTimeApp groups quick industry presets into categorized tabs, optgroup dropdown, and filters by name or source type', () => {
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  // Default tab is 'pipe', keeping pipe presets immediately visible while hiding clutter from other categories
+  const pipeTab = ui.getByTestId('ge-preset-tab-pipe');
+  const plateTab = ui.getByTestId('ge-preset-tab-plate');
+  const vesselTab = ui.getByTestId('ge-preset-tab-vessel');
+  const xrayTab = ui.getByTestId('ge-preset-tab-xray');
+
+  assert.equal(pipeTab.getAttribute('aria-selected'), 'true');
+  assert.ok(ui.getByTestId('preset-pipe-2in'));
+  assert.ok(ui.getByTestId('preset-pipe-6in'));
+  assert.equal(ui.queryByTestId('preset-plate-se75'), null);
+  assert.equal(ui.queryByTestId('preset-vessel-co60'), null);
+  assert.equal(ui.queryByTestId('preset-tube-xray'), null);
+
+  // Switch tabs to Plate, Vessel, X-Ray
+  fireEvent.click(plateTab);
+  assert.equal(plateTab.getAttribute('aria-selected'), 'true');
+  assert.ok(ui.getByTestId('preset-plate-se75'));
+  assert.equal(ui.queryByTestId('preset-pipe-2in'), null);
+
+  fireEvent.click(vesselTab);
+  assert.ok(ui.getByTestId('preset-vessel-co60'));
+
+  fireEvent.click(xrayTab);
+  assert.ok(ui.getByTestId('preset-tube-xray'));
+
+  // Categorized <select> optgroups jump directly and load preset
+  const presetSelect = ui.getByTestId('ge-preset-category-select') as HTMLSelectElement;
+  assert.equal(presetSelect.querySelectorAll('optgroup').length, 4);
+  fireEvent.change(presetSelect, { target: { value: 'vessel_co60' } });
+  assert.equal((ui.getByTestId('ge-select-source-type') as HTMLSelectElement).value, 'co60');
+  assert.equal(ui.getByTestId('ge-preset-tab-vessel').getAttribute('aria-selected'), 'true');
+
+  // CSS selector check requested for preset bar search input
+  const bar = ui.container.querySelector(
+    '#ge-exposure-calculator-app .flex-wrap.items-center.gap-2:has(.font-bold.text-slate-600)'
+  );
+  assert.ok(bar, 'Expected categorized preset bar to preserve selector match');
+  const searchInput = ui.getByTestId('ge-preset-search-input') as HTMLInputElement;
+  assert.ok(bar?.contains(searchInput));
+
+  // Filter by source type across categories (Se-75)
+  fireEvent.change(searchInput, { target: { value: 'Se-75' } });
+  assert.ok(ui.getByTestId('preset-plate-se75'));
+  assert.equal(ui.queryByTestId('preset-pipe-2in'), null);
+  assert.equal(ui.queryByTestId('preset-vessel-co60'), null);
+
+  // Filter by name (Vessel)
+  fireEvent.change(searchInput, { target: { value: 'Vessel' } });
+  assert.ok(ui.getByTestId('preset-vessel-co60'));
+  assert.equal(ui.queryByTestId('preset-plate-se75'), null);
+
+  // Empty search state + clear button
+  fireEvent.change(searchInput, { target: { value: 'nonexistent-isotope-999' } });
+  assert.ok(ui.getByTestId('ge-preset-search-empty'));
+  fireEvent.click(ui.getByTestId('ge-preset-search-clear'));
+  assert.equal(searchInput.value, '');
+  assert.ok(ui.getByTestId('preset-vessel-co60'));
+
+  // Arabic localization check
+  cleanup();
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok(uiAr.getByTestId('ge-preset-tab-pipe').textContent?.includes('أنابيب'));
+  assert.ok(uiAr.getByTestId('ge-preset-search-input'));
+});
+
+test('GeRadiographicExposureTimeApp slides the conversion log panel in from the side with Framer Motion on toggle open and close', async () => {
+  localStorage.removeItem('ge_app_conversion_log');
+
+  // LTR: slides in from the right side (x: 32 -> 0)
+  const uiEn = render(<GeRadiographicExposureTimeApp language="en" />);
+  const toggleEn = uiEn.getByTestId('ge-conversion-log-toggle');
+  assert.equal(uiEn.queryByTestId('ge-conversion-log-panel'), null);
+
+  fireEvent.click(toggleEn);
+  const panelEn = uiEn.getByTestId('ge-conversion-log-panel');
+  assert.equal(panelEn.style.opacity, '0');
+  assert.match(panelEn.style.transform, /translateX\(32px\)/);
+
+  await new Promise((resolve) => setTimeout(resolve, 350));
+  assert.equal(Number(panelEn.style.opacity || '0'), 1);
+
+  fireEvent.click(toggleEn);
+  await waitFor(() => {
+    assert.equal(uiEn.queryByTestId('ge-conversion-log-panel'), null);
+  });
+
+  // RTL: slides in from the left side (x: -32 -> 0)
+  cleanup();
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  const toggleAr = uiAr.getByTestId('ge-conversion-log-toggle');
+  fireEvent.click(toggleAr);
+  const panelAr = uiAr.getByTestId('ge-conversion-log-panel');
+  assert.equal(panelAr.style.opacity, '0');
+  assert.match(panelAr.style.transform, /translateX\(-32px\)/);
+
+  await new Promise((resolve) => setTimeout(resolve, 350));
+  assert.equal(Number(panelAr.style.opacity || '0'), 1);
+
+  fireEvent.click(uiAr.getByTestId('ge-conversion-log-close-btn'));
+  await waitFor(() => {
+    assert.equal(uiAr.queryByTestId('ge-conversion-log-panel'), null);
+  });
+});
+
+test('computeLongitudinalPenetrationModel calculates wavelength shift, acoustic impedance mismatch, and density attenuation across penetration', () => {
+  const steelModel = computeLongitudinalPenetrationModel({
+    materialId: 'carbon_steel',
+    thicknessMm: 25,
+    frequencyMhz: 4.0,
+    couplantId: 'glycerin',
+    flawMode: 'none'
+  });
+
+  // 1920 / 4000 = 0.48 mm in glycerin -> 5920 / 4000 = 1.48 mm in carbon steel
+  assert.equal(steelModel.couplantWavelengthMm, 0.48);
+  assert.equal(steelModel.specimenWavelengthMm, 1.48);
+  assert.ok(steelModel.wavelengthExpansionRatio > 3.0);
+  assert.ok(steelModel.transmissionEnergyPct > 15 && steelModel.transmissionEnergyPct < 25);
+  assert.ok(steelModel.backWallEnergyDensityPct < steelModel.transmissionEnergyPct);
+
+  // Air gap without couplant blocks nearly all ultrasonic longitudinal wave transmission
+  const airGapModel = computeLongitudinalPenetrationModel({
+    materialId: 'carbon_steel',
+    thicknessMm: 25,
+    frequencyMhz: 4.0,
+    couplantId: 'air_gap',
+    flawMode: 'none'
+  });
+  assert.ok(airGapModel.reflectionEnergyPct > 99.9);
+  assert.ok(airGapModel.transmissionEnergyPct < 0.1);
+
+  // Perspex (2730 m/s) -> Lead (2160 m/s) compacts wavelength upon penetration
+  const leadModel = computeLongitudinalPenetrationModel({
+    materialId: 'lead',
+    thicknessMm: 25,
+    frequencyMhz: 4.0,
+    couplantId: 'perspex',
+    flawMode: 'none'
+  });
+  assert.ok(leadModel.wavelengthExpansionRatio < 1);
+  assert.ok(leadModel.spatialWavefrontDensityPerCm > steelModel.spatialWavefrontDensityPerCm);
+
+  // Internal crack drops retained exit wave density sharply
+  const crackedSteel = computeLongitudinalPenetrationModel({
+    materialId: 'carbon_steel',
+    thicknessMm: 25,
+    frequencyMhz: 4.0,
+    couplantId: 'glycerin',
+    flawMode: 'planar_crack'
+  });
+  assert.ok(crackedSteel.backWallEnergyDensityPct < steelModel.backWallEnergyDensityPct * 0.1);
+});
+
+test('GeRadiographicExposureTimeApp exposes Longitudinal Waves option inside #ge-exposure-calculator-app with wave shape and penetration density controls (AR & EN)', () => {
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  const appRoot = uiAr.container.querySelector('#ge-exposure-calculator-app') as HTMLElement;
+  assert.ok(appRoot, 'Expected #ge-exposure-calculator-app container');
+
+  const longitudinalOptionBtn = uiAr.getByTestId('ge-longitudinal-wave-option-btn');
+  assert.ok(appRoot.contains(longitudinalOptionBtn));
+  assert.ok(longitudinalOptionBtn.textContent?.includes('الموجات الطولية'));
+  assert.equal(longitudinalOptionBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(uiAr.queryByTestId('ge-longitudinal-wave-simulator'), null);
+
+  // Activate Longitudinal Waves simulator
+  fireEvent.click(longitudinalOptionBtn);
+  assert.equal(longitudinalOptionBtn.getAttribute('aria-pressed'), 'true');
+
+  const sim = uiAr.getByTestId('ge-longitudinal-wave-simulator');
+  assert.ok(appRoot.contains(sim), 'Expected Longitudinal Waves simulator inside #ge-exposure-calculator-app');
+  assert.ok(uiAr.getByTestId('ge-longitudinal-wave-svg'));
+  assert.ok(uiAr.getByTestId('ge-longitudinal-compression-bands').querySelectorAll('rect').length > 20);
+  assert.ok(uiAr.getByTestId('ge-longitudinal-particle-field').querySelectorAll('circle').length > 100);
+  assert.ok(uiAr.getByTestId('ge-longitudinal-waveform-path').getAttribute('d')?.startsWith('M '));
+  assert.ok(uiAr.getByTestId('ge-longitudinal-envelope-upper').getAttribute('d')?.startsWith('M '));
+
+  // Initial Carbon Steel telemetry
+  assert.ok(uiAr.getByTestId('ge-longitudinal-velocity-readout').textContent?.includes('5,920'));
+  assert.ok(uiAr.getByTestId('ge-longitudinal-density-readout').textContent?.includes('7.85'));
+  const initialExitDensity = uiAr.getByTestId('ge-longitudinal-exit-density-readout').textContent ?? '';
+
+  // Changing frequency increases wavefront density & alters wavelength
+  fireEvent.change(uiAr.getByTestId('ge-longitudinal-freq-slider'), { target: { value: '8' } });
+  assert.equal(uiAr.getByTestId('ge-longitudinal-freq-value').textContent, '8.0 MHz');
+  assert.ok(uiAr.getByTestId('ge-longitudinal-wavelength-readout').textContent?.includes('0.74 mm'));
+
+  // Changing material inside simulator syncs with calculator material select
+  fireEvent.change(uiAr.getByTestId('ge-longitudinal-material-select'), { target: { value: 'aluminum' } });
+  assert.equal((uiAr.getByTestId('ge-select-material') as HTMLSelectElement).value, 'aluminum');
+  assert.ok(uiAr.getByTestId('ge-longitudinal-velocity-readout').textContent?.includes('6,320'));
+  assert.ok(uiAr.getByTestId('ge-longitudinal-density-readout').textContent?.includes('2.70'));
+
+  // Enabling internal planar crack adds flaw marker and lowers exit density
+  fireEvent.click(uiAr.getByTestId('ge-longitudinal-flaw-planar_crack'));
+  assert.ok(uiAr.getByTestId('ge-longitudinal-flaw-marker'));
+  const crackedExitDensity = uiAr.getByTestId('ge-longitudinal-exit-density-readout').textContent ?? '';
+  assert.notEqual(crackedExitDensity, initialExitDensity);
+
+  // Switching couplant to dry air_gap shows impedance block status
+  fireEvent.change(uiAr.getByTestId('ge-longitudinal-couplant-select'), { target: { value: 'air_gap' } });
+  assert.ok(uiAr.getByTestId('ge-longitudinal-coupling-status').textContent?.includes('انعكاس شبه كلي'));
+
+  // Playback controls: pause & step phase without throwing
+  fireEvent.click(uiAr.getByTestId('ge-longitudinal-play-pause-btn'));
+  fireEvent.click(uiAr.getByTestId('ge-longitudinal-step-btn'));
+  assert.ok(uiAr.getByTestId('ge-longitudinal-waveform-path').getAttribute('d'));
+});
+
+test('GeRadiographicExposureTimeApp exports combined conversion log as valid JSON from #ge-quick-units-bar and conversion log panel (EN & AR)', async () => {
+  localStorage.removeItem('ge_app_unit_system');
+  localStorage.removeItem('ge_app_conversion_log');
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const quickBar = ui.container.querySelector('#ge-quick-units-bar') as HTMLElement;
+  const exportJsonBtn = ui.getByTestId('ge-quick-units-export-json-btn') as HTMLButtonElement;
+  assert.ok(quickBar.contains(exportJsonBtn), 'Expected Export JSON button inside #ge-quick-units-bar');
+  assert.equal(exportJsonBtn.disabled, true);
+
+  // Record 2 conversions with distinct thickness values
+  fireEvent.change(ui.getByTestId('ge-thickness-number-input'), { target: { value: '22' } });
+  fireEvent.click(ui.getByTestId('ge-quick-units-switch')); // metric -> imperial
+  fireEvent.click(ui.getByTestId('ge-quick-units-switch')); // imperial -> metric
+
+  assert.equal(exportJsonBtn.disabled, false);
+
+  let capturedBlob: Blob | null = null;
+  let downloadedFilename: string | null = null;
+  const origCreateObjectURL = globalThis.URL.createObjectURL;
+  const origCreateElement = document.createElement.bind(document);
+
+  globalThis.URL.createObjectURL = ((obj: Blob) => {
+    capturedBlob = obj;
+    return 'blob:mock-json-url';
+  }) as any;
+
+  (document as any).createElement = (tagName: string, options?: any) => {
+    const el = origCreateElement(tagName, options);
+    if (tagName.toLowerCase() === 'a') {
+      const origSetAttr = el.setAttribute.bind(el);
+      el.setAttribute = (name: string, value: string) => {
+        if (name === 'download') {
+          downloadedFilename = value;
+        }
+        return origSetAttr(name, value);
+      };
+      el.click = () => {};
+    }
+    return el;
+  };
+
+  try {
+    // 1. Export from #ge-quick-units-bar
+    fireEvent.click(exportJsonBtn);
+    assert.ok(exportJsonBtn.textContent?.includes('JSON Exported'));
+    assert.ok(downloadedFilename?.startsWith('ge-conversion-log-') && downloadedFilename?.endsWith('.json'));
+    assert.ok(capturedBlob, 'Expected a Blob to be created for JSON download');
+
+    const jsonText = await (capturedBlob as Blob).text();
+    const parsed = JSON.parse(jsonText);
+    assert.equal(parsed.schemaVersion, '1.0');
+    assert.equal(parsed.exportFormat, 'insco-ge-conversion-log-json');
+    assert.equal(parsed.standard, 'ASME Section V Article 2');
+    assert.equal(parsed.entryCount, 2);
+    assert.equal(parsed.entries.length, 2);
+    assert.equal(parsed.radiographicContext.source.sourceType, 'ir192');
+    assert.equal(parsed.radiographicContext.material.nominalThicknessMm, 22);
+    assert.equal(parsed.radiographicContext.technique.techniqueId, 'dwsi_contact');
+    assert.equal(parsed.radiographicContext.filmLoading.mode, 'single');
+    assert.equal(parsed.radiographicContext.filmLoading.primaryFilmId, 'd7');
+    assert.equal(typeof parsed.radiographicContext.exposureAndCompliance.passesAsmeUg, 'boolean');
+    assert.equal(parsed.entries[0].thicknessMm, 22);
+
+    // 2. Export from Conversion Log panel header
+    capturedBlob = null;
+    downloadedFilename = null;
+    fireEvent.click(ui.getByTestId('ge-conversion-log-toggle'));
+    const panel = ui.getByTestId('ge-conversion-log-panel');
+    const panelJsonBtn = ui.getByTestId('ge-conversion-log-export-json-btn') as HTMLButtonElement;
+    assert.ok(panel.contains(panelJsonBtn));
+    fireEvent.click(panelJsonBtn);
+    assert.ok(panelJsonBtn.textContent?.includes('JSON Exported'));
+    assert.ok(capturedBlob, 'Expected JSON download from conversion log panel');
+
+    // 3. Arabic localization check
+    cleanup();
+    const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+    const arJsonBtn = uiAr.getByTestId('ge-quick-units-export-json-btn') as HTMLButtonElement;
+    assert.equal(arJsonBtn.disabled, false);
+    assert.ok(arJsonBtn.textContent?.includes('تصدير JSON'));
+    fireEvent.click(arJsonBtn);
+    assert.ok(arJsonBtn.textContent?.includes('تم تصدير JSON'));
+  } finally {
+    globalThis.URL.createObjectURL = origCreateObjectURL;
+    (document as any).createElement = origCreateElement;
+  }
+
+  // Direct unit check on buildConversionLogJson helper
+  const rawJson = buildConversionLogJson({
+    entries: [
+      {
+        id: 'conv-1',
+        timestamp: '11:50:00 AM',
+        fromUnit: 'metric',
+        toUnit: 'imperial',
+        thicknessMm: 16,
+        thicknessInches: 0.63,
+        sfdCm: 70,
+        sfdInches: 27.6,
+        sfdFeet: 2.3,
+        sourceType: 'ir192',
+        sourceLabel: '¹⁹²Ir',
+        calculatedTotalSeconds: 185,
+        formattedDuration: '3m 05s',
+      },
+    ],
+    activeUnitSystem: 'imperial',
+    source: {
+      sourceType: 'ir192',
+      name: 'Iridium-192 (Ir-192)',
+      category: 'gamma',
+      chemicalSymbol: '¹⁹²Ir',
+      focalSpotMm: 3.0,
+      initialActivityCi: 45,
+      initialCalibrationDate: '2026-10-06',
+      measurementDate: '2026-11-05',
+      decayDaysElapsed: 30,
+      currentLiveActivityCi: 33.94,
+    },
+    material: {
+      materialId: 'carbon_steel',
+      name: 'Carbon Steel / Low-Alloy (P1 / P3)',
+      densityGcm3: 7.85,
+      nominalThicknessMm: 16,
+      weldReinforcementMm: 2.5,
+      effectiveSteelThicknessMm: 34.5,
+      halfValueLayersCount: 2.72,
+    },
+    technique: {
+      techniqueId: 'dwsi_contact',
+      name: 'DWSI Contact',
+      wallsPenetrated: 2,
+      sfdCm: 70,
+      pipeOuterDiameterMm: 114.3,
+      hasLeadScreens: true,
+      hasCollimator: false,
+    },
+    filmLoading: {
+      mode: 'wide_latitude_dual_speed',
+      primaryFilmId: 'd4',
+      primaryFilmCode: 'Structurix D4',
+      secondaryFilmId: 'd7',
+      secondaryFilmCode: 'Structurix D7',
+      hasInterleafLeadScreen: true,
+      wideLatitudeGoverning: 'primary_film',
+      targetOpticalDensity: 2.5,
+      isMultiFilm: true,
+      film1PredictedDensity: 2.5,
+      film2PredictedDensity: 3.4,
+      compositeSuperimposedDensity: 3.7,
+      multiFilmTimeFactor: 0.85,
+      speedRatioDescription: '2.31x D7 vs D4',
+    },
+    exposureAndCompliance: {
+      calculatedExposureSeconds: 185,
+      formattedExposureDuration: '3m 05s',
+      exposureInCurieMinutes: 138.75,
+      calculatedUgMm: 0.28,
+      maxAllowedUgMm: 0.51,
+      passesAsmeUg: true,
+      essentialWireIdentity: '1B Wire 8',
+      essentialWireDiameterMm: 0.32,
+      iqiSetDesignation: 'ASTM E747 Set B',
+      controlledAreaPerimeter2mR_Meters: 28.5,
+      publicBarricadePerimeter075mR_Meters: 46.5,
+    },
+    exportedAt: '2026-11-26T11:50:00.000Z',
+  });
+  const parsedHelper = JSON.parse(rawJson);
+  assert.equal(parsedHelper.exportedAt, '2026-11-26T11:50:00.000Z');
+  assert.equal(parsedHelper.radiographicContext.source.currentLiveActivityCi, 33.94);
+  assert.equal(parsedHelper.radiographicContext.material.halfValueLayersCount, 2.72);
+  assert.equal(parsedHelper.radiographicContext.technique.hasLeadScreens, true);
+  assert.equal(parsedHelper.radiographicContext.filmLoading.secondaryFilmId, 'd7');
+  assert.equal(parsedHelper.radiographicContext.exposureAndCompliance.passesAsmeUg, true);
+  assert.equal(parsedHelper.entries[0].id, 'conv-1');
+});
+
+test('GeRadiographicExposureTimeApp exports standalone conversion log entries JSON with timestamped filename separate from combined export (EN & AR)', async () => {
+  localStorage.removeItem('ge_app_unit_system');
+  localStorage.removeItem('ge_app_conversion_log');
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const quickBar = ui.container.querySelector('#ge-quick-units-bar') as HTMLElement;
+  const standaloneBtn = ui.getByTestId('ge-quick-units-export-entries-json-btn') as HTMLButtonElement;
+  assert.ok(quickBar.contains(standaloneBtn));
+  assert.equal(standaloneBtn.disabled, true);
+
+  fireEvent.change(ui.getByTestId('ge-thickness-number-input'), { target: { value: '19' } });
+  fireEvent.click(ui.getByTestId('ge-quick-units-switch'));
+
+  assert.equal(standaloneBtn.disabled, false);
+
+  let capturedBlob: Blob | null = null;
+  let downloadedFilename: string | null = null;
+  const origCreateObjectURL = globalThis.URL.createObjectURL;
+  const origCreateElement = document.createElement.bind(document);
+
+  globalThis.URL.createObjectURL = ((obj: Blob) => {
+    capturedBlob = obj;
+    return 'blob:mock-standalone-json-url';
+  }) as any;
+
+  (document as any).createElement = (tagName: string, options?: any) => {
+    const el = origCreateElement(tagName, options);
+    if (tagName.toLowerCase() === 'a') {
+      const origSetAttr = el.setAttribute.bind(el);
+      el.setAttribute = (name: string, value: string) => {
+        if (name === 'download') {
+          downloadedFilename = value;
+        }
+        return origSetAttr(name, value);
+      };
+      el.click = () => {};
+    }
+    return el;
+  };
+
+  try {
+    // 1. Standalone export from #ge-quick-units-bar
+    fireEvent.click(standaloneBtn);
+    assert.ok(standaloneBtn.textContent?.includes('Entries JSON Exported'));
+    assert.match(
+      downloadedFilename ?? '',
+      /^ge-conversion-log-entries-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.json$/
+    );
+    assert.ok(capturedBlob);
+
+    const parsed = JSON.parse(await (capturedBlob as Blob).text());
+    assert.equal(parsed.schemaVersion, '1.0');
+    assert.equal(parsed.exportFormat, 'insco-ge-conversion-log-entries-json');
+    assert.equal(parsed.radiographicContext, undefined);
+    assert.equal(parsed.entryCount, 1);
+    assert.equal(parsed.entries.length, 1);
+    assert.equal(parsed.entries[0].thicknessMm, 19);
+
+    // 2. Standalone export from Conversion Log panel header
+    capturedBlob = null;
+    downloadedFilename = null;
+    fireEvent.click(ui.getByTestId('ge-conversion-log-toggle'));
+    const panel = ui.getByTestId('ge-conversion-log-panel');
+    const panelStandaloneBtn = ui.getByTestId('ge-conversion-log-export-entries-json-btn') as HTMLButtonElement;
+    assert.ok(panel.contains(panelStandaloneBtn));
+    fireEvent.click(panelStandaloneBtn);
+    assert.ok(panelStandaloneBtn.textContent?.includes('Entries Saved'));
+    assert.match(
+      downloadedFilename ?? '',
+      /^ge-conversion-log-entries-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.json$/
+    );
+
+    // 3. Arabic localization check
+    cleanup();
+    const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+    const arBtn = uiAr.getByTestId('ge-quick-units-export-entries-json-btn') as HTMLButtonElement;
+    assert.ok(arBtn.textContent?.includes('سجل JSON'));
+    fireEvent.click(arBtn);
+    assert.ok(arBtn.textContent?.includes('تم سجل JSON'));
+  } finally {
+    globalThis.URL.createObjectURL = origCreateObjectURL;
+    (document as any).createElement = origCreateElement;
+  }
+
+  // Direct unit check on buildStandaloneConversionLogJson
+  const standaloneRaw = buildStandaloneConversionLogJson(
+    [
+      {
+        id: 'standalone-1',
+        timestamp: '12:03:00 PM',
+        fromUnit: 'metric',
+        toUnit: 'imperial',
+        thicknessMm: 19,
+        thicknessInches: 0.748,
+        sfdCm: 70,
+        sfdInches: 27.6,
+        sfdFeet: 2.3,
+        sourceType: 'ir192',
+        sourceLabel: '¹⁹²Ir',
+        calculatedTotalSeconds: 210,
+        formattedDuration: '3m 30s',
+      },
+    ],
+    '2026-11-26T12:03:00.000Z'
+  );
+  const parsedStandalone = JSON.parse(standaloneRaw);
+  assert.equal(parsedStandalone.exportFormat, 'insco-ge-conversion-log-entries-json');
+  assert.equal(parsedStandalone.exportedAt, '2026-11-26T12:03:00.000Z');
+  assert.equal('radiographicContext' in parsedStandalone, false);
+  assert.equal(parsedStandalone.entries[0].id, 'standalone-1');
+});
+
+test('GeRadiographicExposureTimeApp renders persistent bottom unit conversion formula legend synced with Metric and Imperial toggles (EN & AR)', () => {
+  localStorage.removeItem('ge_app_unit_system');
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const appRoot = ui.container.querySelector('#ge-exposure-calculator-app') as HTMLElement;
+  const legend = ui.getByTestId('ge-unit-conversion-legend');
+  assert.ok(appRoot.contains(legend));
+  assert.ok(ui.getByTestId('ge-unit-conversion-legend-mode').textContent?.includes('Metric → Imperial'));
+  assert.ok(ui.getByTestId('ge-unit-conversion-legend-thickness').textContent?.includes('1 in = 25.4 mm'));
+  assert.ok(ui.getByTestId('ge-unit-conversion-legend-thickness').textContent?.includes('÷ 25.4'));
+  assert.ok(ui.getByTestId('ge-unit-conversion-legend-sfd').textContent?.includes('1 ft = 30.48 cm'));
+
+  // Toggle to Imperial and verify legend updates formula direction
+  fireEvent.click(ui.getByTestId('ge-quick-units-switch'));
+  assert.ok(ui.getByTestId('ge-unit-conversion-legend-mode').textContent?.includes('Imperial → Metric'));
+  assert.ok(ui.getByTestId('ge-unit-conversion-legend-thickness').textContent?.includes('× 25.4'));
+  assert.ok(ui.getByTestId('ge-unit-conversion-legend-sfd').textContent?.includes('× 2.54'));
+
+  // Arabic localization check
+  cleanup();
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok(uiAr.getByTestId('ge-unit-conversion-legend').textContent?.includes('معادلات التحويل النشطة'));
+});
+
+test('computeThicknessExposureTrendSeries computes monotonic thickness vs exposure curves sensitive to source and technique', () => {
+  const baseInput = {
+    sourceType: 'ir192' as const,
+    materialId: 'carbon_steel' as const,
+    filmId: 'd7' as const,
+    technique: 'swsi_plate' as const,
+    materialThicknessMm: 18,
+    weldReinforcementMm: 2.5,
+    sfdCm: 70,
+    initialActivityCi: 45,
+    initialCalibrationDate: '2026-10-06',
+    measurementDate: '2026-10-06',
+    tubeKv: 220,
+    tubeMa: 4.0,
+    targetOpticalDensity: 2.5,
+    hasLeadScreens: true,
+    hasCollimator: false
+  };
+
+  const swsiSeries = computeThicknessExposureTrendSeries(baseInput, { minMm: 8, maxMm: 40, steps: 9 });
+  assert.equal(swsiSeries.points.length, 9);
+  assert.equal(swsiSeries.wallsPenetrated, 1);
+  for (let i = 1; i < swsiSeries.points.length; i++) {
+    assert.ok(
+      swsiSeries.points[i].exposureSeconds > swsiSeries.points[i - 1].exposureSeconds,
+      'Exposure time must strictly increase with wall thickness'
+    );
+  }
+
+  // Switching technique from SWSI (1 wall) to DWSI (2 walls) must double effective thickness & raise exposure time
+  const dwsiSeries = computeThicknessExposureTrendSeries(
+    { ...baseInput, technique: 'dwsi_contact' },
+    { minMm: 8, maxMm: 40, steps: 9 }
+  );
+  assert.equal(dwsiSeries.wallsPenetrated, 2);
+  assert.ok(dwsiSeries.activePoint.exposureSeconds > swsiSeries.activePoint.exposureSeconds);
+  assert.ok(dwsiSeries.points[4].exposureSeconds > swsiSeries.points[4].exposureSeconds);
+
+  // Switching source from Ir-192 to Co-60 (higher HVL) changes trend domain and lowers exposure at 40mm
+  const co60Series = computeThicknessExposureTrendSeries({ ...baseInput, sourceType: 'co60' });
+  const irAutoSeries = computeThicknessExposureTrendSeries(baseInput);
+  assert.ok(co60Series.maxThicknessMm > irAutoSeries.maxThicknessMm);
+});
+
+test('GeRadiographicExposureTimeApp renders real-time D3 thickness vs exposure line chart directly below #ge-quick-units-bar (EN & AR)', () => {
+  localStorage.removeItem('ge_app_unit_system');
+  localStorage.removeItem('ge_app_unit_override');
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const quickBar = ui.getByTestId('ge-quick-units-bar');
+  const d3Chart = ui.getByTestId('ge-quick-units-d3-trend-chart');
+  const d3Svg = ui.getByTestId('ge-quick-units-d3-trend-svg');
+  const d3Line = ui.getByTestId('ge-quick-units-d3-trend-line');
+  const d3Area = ui.getByTestId('ge-quick-units-d3-trend-area');
+
+  // Verify D3 chart sits directly after #ge-quick-units-bar in DOM order
+  const relation = quickBar.compareDocumentPosition(d3Chart);
+  assert.ok((relation & Node.DOCUMENT_POSITION_FOLLOWING) !== 0, 'D3 chart must follow #ge-quick-units-bar');
+  assert.ok(d3Svg.contains(d3Line));
+  assert.ok(d3Svg.contains(d3Area));
+
+  const initialPath = d3Line.getAttribute('d') ?? '';
+  assert.ok(initialPath.startsWith('M') && initialPath.includes('C'), `Expected valid D3 monotone path, got: ${initialPath}`);
+  assert.ok(ui.getByTestId('ge-quick-units-d3-context-source').textContent?.includes('IR192'));
+  assert.ok(ui.getByTestId('ge-quick-units-d3-xaxis-label').textContent?.includes('mm'));
+
+  // 1. Change radiation source to Co-60 -> verify D3 chart updates in real time
+  const sourceSelect = ui.getByTestId('ge-select-source-type') as HTMLSelectElement;
+  fireEvent.change(sourceSelect, { target: { value: 'co60' } });
+  assert.ok(ui.getByTestId('ge-quick-units-d3-context-source').textContent?.includes('CO60'));
+  const co60Path = ui.getByTestId('ge-quick-units-d3-trend-line').getAttribute('d') ?? '';
+  assert.notEqual(co60Path, initialPath);
+
+  // 2. Change shooting technique to SWSI Plate (1 Wall) -> verify curve & badge update in real time
+  const techSelect = ui.getByTestId('ge-select-technique') as HTMLSelectElement;
+  fireEvent.change(techSelect, { target: { value: 'swsi_plate' } });
+  assert.ok(ui.getByTestId('ge-quick-units-d3-context-technique').textContent?.includes('SWSI_PLATE'));
+  assert.ok(ui.getByTestId('ge-quick-units-d3-context-technique').textContent?.includes('1 Wall'));
+  const swsiPath = ui.getByTestId('ge-quick-units-d3-trend-line').getAttribute('d') ?? '';
+  assert.notEqual(swsiPath, co60Path);
+
+  // 3. Toggle Log scale -> verify D3 curve switches scale cleanly
+  const scaleBtn = ui.getByTestId('ge-quick-units-d3-scale-toggle');
+  fireEvent.click(scaleBtn);
+  assert.ok(scaleBtn.textContent?.includes('Scale: Log'));
+  const logPath = ui.getByTestId('ge-quick-units-d3-trend-line').getAttribute('d') ?? '';
+  assert.notEqual(logPath, swsiPath);
+  fireEvent.click(scaleBtn);
+  assert.ok(scaleBtn.textContent?.includes('Scale: Linear'));
+
+  // 4. Click a sample point on the D3 curve -> verify active thickness updates
+  const samplePt = ui.getByTestId('ge-quick-units-d3-point-10');
+  const prevThicknessVal = (ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value;
+  fireEvent.click(samplePt);
+  const nextThicknessVal = (ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value;
+  assert.notEqual(nextThicknessVal, prevThicknessVal);
+
+  // 5. Toggle Quick Units to Imperial -> verify chart X-axis switches to inches (in)
+  fireEvent.click(ui.getByTestId('ge-quick-units-switch'));
+  assert.ok(ui.getByTestId('ge-quick-units-d3-xaxis-label').textContent?.includes('in'));
+  assert.ok(ui.getByTestId('ge-quick-units-d3-active-badge').textContent?.includes('in'));
+
+  // 6. Arabic localization check
+  cleanup();
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok(uiAr.getByTestId('ge-quick-units-d3-trend-chart').textContent?.includes('منحنى السُمك مقابل زمن التعريض الفوري'));
+  assert.ok(uiAr.getByTestId('ge-quick-units-d3-xaxis-label').textContent?.includes('السُمك'));
+});
+
+test('computeUnitConversionDistribution analyzes Metric vs Imperial distribution and workflow patterns across up to 20 entries', () => {
+  const emptySummary = computeUnitConversionDistribution([]);
+  assert.equal(emptySummary.totalEntries, 0);
+  assert.equal(emptySummary.dominantPattern, 'empty');
+
+  const makeEntry = (idx: number, toUnit: 'metric' | 'imperial') => ({
+    id: `dist-${idx}`,
+    timestamp: `12:${String(idx).padStart(2, '0')}:00 PM`,
+    fromUnit: (toUnit === 'metric' ? 'imperial' : 'metric') as 'metric' | 'imperial',
+    toUnit,
+    thicknessMm: 12 + idx,
+    thicknessInches: Number(((12 + idx) / 25.4).toFixed(3)),
+    sfdCm: 70,
+    sfdInches: 27.6,
+    sfdFeet: 2.3,
+    sourceType: 'ir192' as const,
+    sourceLabel: '¹⁹²Ir',
+    calculatedTotalSeconds: 180,
+    formattedDuration: '3m 00s',
+  });
+
+  // Pass 24 entries (most recent 20: 14 metric, 6 imperial -> 70% metric_leaning; oldest 4 imperial should roll off)
+  const newest20MetricLeaning = [
+    ...Array.from({ length: 14 }, (_, i) => makeEntry(i, 'metric')),
+    ...Array.from({ length: 6 }, (_, i) => makeEntry(14 + i, 'imperial')),
+    ...Array.from({ length: 4 }, (_, i) => makeEntry(20 + i, 'imperial')),
+  ];
+  const metricLeaning = computeUnitConversionDistribution(newest20MetricLeaning, 20);
+  assert.equal(metricLeaning.totalEntries, 20);
+  assert.equal(metricLeaning.metricCount, 14);
+  assert.equal(metricLeaning.imperialCount, 6);
+  assert.equal(metricLeaning.metricPct, 70);
+  assert.equal(metricLeaning.imperialPct, 30);
+  assert.equal(metricLeaning.dominantPattern, 'metric_leaning');
+  assert.equal(metricLeaning.longestMetricStreak, 14);
+  assert.equal(metricLeaning.longestImperialStreak, 6);
+  assert.equal(metricLeaning.slots.length, 20);
+
+  // Balanced alternating workflow (10 metric, 10 imperial alternating) -> 100% alternation rate
+  const balancedEntries = Array.from({ length: 20 }, (_, i) =>
+    makeEntry(i, i % 2 === 0 ? 'metric' : 'imperial')
+  );
+  const balanced = computeUnitConversionDistribution(balancedEntries, 20);
+  assert.equal(balanced.dominantPattern, 'balanced');
+  assert.equal(balanced.alternationRatePct, 100);
+  assert.equal(balanced.metricPct, 50);
+  assert.equal(balanced.imperialPct, 50);
+
+  // Imperial-leaning workflow (16 imperial, 4 metric -> 80% imperial_leaning)
+  const imperialEntries = [
+    ...Array.from({ length: 16 }, (_, i) => makeEntry(i, 'imperial')),
+    ...Array.from({ length: 4 }, (_, i) => makeEntry(16 + i, 'metric')),
+  ];
+  const imperialLeaning = computeUnitConversionDistribution(imperialEntries, 20);
+  assert.equal(imperialLeaning.dominantPattern, 'imperial_leaning');
+  assert.equal(imperialLeaning.imperialPct, 80);
+});
+
+test('GeRadiographicExposureTimeApp renders secondary D3 distribution chart visualizing last 20 unit conversions while preserving last-5 quick logs (EN & AR)', () => {
+  localStorage.removeItem('ge_app_conversion_log');
+  localStorage.removeItem('ge_app_unit_system');
+  localStorage.removeItem('ge_app_unit_override');
+
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const primaryD3Chart = ui.getByTestId('ge-quick-units-d3-trend-chart');
+  const distChart = ui.getByTestId('ge-conversion-dist-d3-chart');
+  const distSvg = ui.getByTestId('ge-conversion-dist-d3-svg');
+
+  // Verify secondary D3 chart sits below primary D3 chart
+  const rel = primaryD3Chart.compareDocumentPosition(distChart);
+  assert.ok((rel & Node.DOCUMENT_POSITION_FOLLOWING) !== 0, 'Secondary D3 chart must follow primary D3 chart');
+  assert.ok(distSvg);
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-count').textContent?.includes('0 / 20'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-pattern').textContent?.includes('Awaiting Unit Switches'));
+
+  // Toggle Metric <-> Imperial 22 times to verify 20-entry cap on distribution chart and 5-entry cap on quick log
+  const switchBtn = ui.getByTestId('ge-quick-units-switch');
+  for (let i = 0; i < 22; i++) {
+    fireEvent.click(switchBtn);
+  }
+
+  // Quick logs remain capped at 5
+  assert.equal(ui.getByTestId('ge-conversion-log-count').textContent, '5');
+  assert.equal(ui.getByTestId('ge-quick-units-history-count').textContent, '5');
+
+  // Secondary D3 chart tracks last 20 logged entries (10 Metric, 10 Imperial = 50%/50% Balanced)
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-count').textContent?.includes('20 / 20'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-metric-stat').textContent?.includes('Metric: 10 (50%)'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-imperial-stat').textContent?.includes('Imperial: 10 (50%)'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-pattern').textContent?.includes('Balanced Dual-Unit Workflow'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-donut-center').textContent?.includes('20/20'));
+
+  // D3 donut arcs, 20 bars, and cumulative trend line are rendered
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-arc-metric').getAttribute('d'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-arc-imperial').getAttribute('d'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-bar-0'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-bar-19'));
+  assert.equal(ui.queryByTestId('ge-conversion-dist-d3-bar-20'), null);
+  const trendPath = ui.getByTestId('ge-conversion-dist-d3-trend-line').getAttribute('d') ?? '';
+  assert.ok(trendPath.startsWith('M') && trendPath.includes('C'));
+
+  // Hovering a bar displays per-entry inspection details in footer probe
+  fireEvent.mouseEnter(ui.getByTestId('ge-conversion-dist-d3-bar-0'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-probe').textContent?.includes('Entry #1:'));
+
+  // Clear history resets both quick log (5) and distribution chart (20) back to 0
+  fireEvent.click(ui.getByTestId('ge-quick-units-history-toggle'));
+  fireEvent.click(ui.getByTestId('ge-quick-units-history-clear'));
+  assert.ok(ui.getByTestId('ge-conversion-dist-d3-count').textContent?.includes('0 / 20'));
+
+  // Arabic localization check
+  cleanup();
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok(uiAr.getByTestId('ge-conversion-dist-d3-chart').textContent?.includes('توزيع تحويلات الوحدات وأنماط سير العمل'));
+  assert.ok(uiAr.getByTestId('ge-conversion-dist-d3-pattern').textContent?.includes('في انتظار تسجيل التحويلات'));
+});
+
+test('GeRadiographicExposureTimeApp exposes preset complexity metadata and filters presets cleanly via complexity toggle (EN & AR)', () => {
+  // 1. Metadata contract: every GE_INDUSTRY_PRESETS entry declares 'basic' or 'advanced' complexity
+  assert.ok(GE_INDUSTRY_PRESETS.length >= 5);
+  assert.deepEqual(
+    GE_PRESET_COMPLEXITIES.map((c) => c.id),
+    ['all', 'basic', 'advanced']
+  );
+  for (const preset of GE_INDUSTRY_PRESETS) {
+    assert.ok(
+      preset.complexity === 'basic' || preset.complexity === 'advanced',
+      `Expected valid complexity on preset ${preset.id}`
+    );
+  }
+
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  // Default state shows all complexities in active category ('pipe': 1 basic + 1 advanced = 2)
+  const allBtn = ui.getByTestId('ge-preset-complexity-all');
+  const basicBtn = ui.getByTestId('ge-preset-complexity-basic');
+  const advancedBtn = ui.getByTestId('ge-preset-complexity-advanced');
+
+  assert.equal(allBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(basicBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(advancedBtn.getAttribute('aria-pressed'), 'false');
+  assert.ok(ui.getByTestId('preset-pipe-2in'));
+  assert.ok(ui.getByTestId('preset-pipe-6in'));
+  assert.equal(ui.getByTestId('preset-pipe-2in-complexity').textContent, 'Basic');
+  assert.equal(ui.getByTestId('preset-pipe-6in-complexity').textContent, 'Advanced');
+
+  // Visual complexity legend explains Basic & Advanced tiers in EN and syncs active state
+  const complexityLegend = ui.getByTestId('ge-preset-complexity-legend');
+  const legendBasic = ui.getByTestId('ge-preset-complexity-legend-basic');
+  const legendAdvanced = ui.getByTestId('ge-preset-complexity-legend-advanced');
+  assert.ok(complexityLegend.textContent?.includes('Complexity Legend'));
+  assert.ok(legendBasic.textContent?.includes('Basic'));
+  assert.ok(legendBasic.textContent?.includes('routine setups'));
+  assert.ok(legendAdvanced.textContent?.includes('Advanced'));
+  assert.ok(legendAdvanced.textContent?.includes('Co-60'));
+  assert.equal(legendBasic.getAttribute('data-active'), 'false');
+  assert.equal(legendAdvanced.getAttribute('data-active'), 'false');
+
+  // Toggle to Basic: shows only 2" Pipe (basic) and hides 6" Pipe (advanced); vessel tab count becomes 0
+  fireEvent.click(basicBtn);
+  assert.equal(basicBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(allBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(legendBasic.getAttribute('data-active'), 'true');
+  assert.equal(legendAdvanced.getAttribute('data-active'), 'false');
+  assert.ok(ui.getByTestId('preset-pipe-2in'));
+  assert.equal(ui.queryByTestId('preset-pipe-6in'), null);
+  assert.ok(ui.getByTestId('ge-preset-tab-vessel').textContent?.includes('0'));
+
+  // Switching to Vessel while filtered to Basic shows complexity empty state with Clear/Reset button
+  fireEvent.click(ui.getByTestId('ge-preset-tab-vessel'));
+  assert.ok(ui.getByTestId('ge-preset-search-empty').textContent?.includes('No basic presets'));
+  fireEvent.click(ui.getByTestId('ge-preset-filter-reset'));
+  assert.equal(ui.getByTestId('ge-preset-complexity-all').getAttribute('aria-pressed'), 'true');
+  assert.ok(ui.getByTestId('preset-vessel-co60'));
+
+  // Toggle to Advanced + search filter across categories
+  fireEvent.click(ui.getByTestId('ge-preset-complexity-advanced'));
+  assert.equal(legendAdvanced.getAttribute('data-active'), 'true');
+  assert.equal(legendBasic.getAttribute('data-active'), 'false');
+  assert.ok(ui.getByTestId('preset-vessel-co60'));
+  fireEvent.click(ui.getByTestId('ge-preset-tab-pipe'));
+  assert.ok(ui.getByTestId('preset-pipe-6in'));
+  assert.equal(ui.queryByTestId('preset-pipe-2in'), null);
+
+  // Search for Ir-192 while Advanced filter is active returns only pipe-6in, not pipe-2in
+  const searchInput = ui.getByTestId('ge-preset-search-input') as HTMLInputElement;
+  fireEvent.change(searchInput, { target: { value: 'Ir-192' } });
+  assert.ok(ui.getByTestId('preset-pipe-6in'));
+  assert.equal(ui.queryByTestId('preset-pipe-2in'), null);
+
+  // Selecting a Basic preset from dropdown clears incompatible complexity filter so active preset stays visible
+  fireEvent.change(ui.getByTestId('ge-preset-search-input'), { target: { value: '' } });
+  const presetSelect = ui.getByTestId('ge-preset-category-select') as HTMLSelectElement;
+  assert.equal(presetSelect.querySelectorAll('option[value="pipe_2in_ir"]').length, 0);
+  fireEvent.click(ui.getByTestId('ge-preset-complexity-all'));
+  assert.equal(presetSelect.querySelectorAll('option[value="pipe_2in_ir"]').length, 1);
+
+  // Arabic localization check
+  cleanup();
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.equal(uiAr.getByTestId('ge-preset-complexity-all').textContent, 'الكل');
+  assert.equal(uiAr.getByTestId('ge-preset-complexity-basic').textContent, 'أساسي');
+  assert.equal(uiAr.getByTestId('ge-preset-complexity-advanced').textContent, 'متقدم');
+  assert.equal(uiAr.getByTestId('preset-pipe-2in-complexity').textContent, 'أساسي');
+  assert.equal(uiAr.getByTestId('preset-pipe-6in-complexity').textContent, 'متقدم');
+  assert.ok(uiAr.getByTestId('ge-preset-complexity-legend').textContent?.includes('دليل مستويات التعقيد'));
+  assert.ok(uiAr.getByTestId('ge-preset-complexity-legend-basic').textContent?.includes('الأنابيب القياسية'));
+  assert.ok(uiAr.getByTestId('ge-preset-complexity-legend-advanced').textContent?.includes('أوعية الضغط السميكة'));
+});
+
+test('custom user presets: save current radiographic inputs to localStorage, re-apply across mounts, update, and delete', () => {
+  localStorage.removeItem(GE_CUSTOM_PRESETS_STORAGE_KEY);
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  // Initial empty state
+  assert.equal(ui.getByTestId('ge-custom-presets-count').textContent, '0');
+  assert.ok(ui.getByTestId('ge-custom-presets-empty'));
+  assert.equal(ui.queryByTestId('ge-custom-presets-list'), null);
+
+  // Empty name validation uses inline alert without saving
+  const saveBtn = ui.getByTestId('ge-custom-preset-save-btn');
+  fireEvent.click(saveBtn);
+  const emptyAlert = ui.getByTestId('ge-custom-preset-feedback');
+  assert.equal(emptyAlert.getAttribute('role'), 'alert');
+  assert.ok(emptyAlert.textContent?.includes('Enter a preset name before saving.'));
+  assert.equal(readCustomUserPresetsFromStorage().length, 0);
+
+  // Customize several radiographic exposure inputs (thickness, SFD, material)
+  const thicknessInput = ui.getByTestId('ge-thickness-number-input') as HTMLInputElement;
+  const sfdInput = ui.getByTestId('ge-sfd-number-input') as HTMLInputElement;
+  const materialSelect = ui.getByTestId('ge-select-material') as HTMLSelectElement;
+  fireEvent.change(materialSelect, { target: { value: 'stainless_steel' } });
+  fireEvent.change(thicknessInput, { target: { value: '28' } });
+  fireEvent.change(sfdInput, { target: { value: '72' } });
+
+  // Save current setup as a named custom user preset
+  const nameInput = ui.getByTestId('ge-custom-preset-name-input') as HTMLInputElement;
+  fireEvent.change(nameInput, { target: { value: 'SS 28mm Field Shot' } });
+  fireEvent.click(saveBtn);
+
+  assert.equal(ui.getByTestId('ge-custom-presets-count').textContent, '1');
+  assert.equal(nameInput.value, '');
+  assert.equal(ui.getByTestId('ge-custom-preset-feedback').getAttribute('role'), 'status');
+
+  const storedAfterSave = readCustomUserPresetsFromStorage();
+  assert.equal(storedAfterSave.length, 1);
+  const savedPreset = storedAfterSave[0];
+  assert.equal(savedPreset.name, 'SS 28mm Field Shot');
+  assert.equal(savedPreset.inputs.materialId, 'stainless_steel');
+  assert.equal(savedPreset.inputs.materialThicknessMm, 28);
+  assert.equal(savedPreset.inputs.sfdCm, 72);
+  assert.ok(ui.getByTestId(`ge-custom-preset-item-${savedPreset.id}`));
+
+  // Unmount and remount with different initial inputs, then re-apply the saved custom preset
+  cleanup();
+  const uiRemounted = render(
+    <GeRadiographicExposureTimeApp
+      language="en"
+      initialSource="co60"
+      initialThicknessMm={65}
+      initialSfdCm={90}
+    />
+  );
+  assert.equal(uiRemounted.getByTestId('ge-custom-presets-count').textContent, '1');
+  assert.equal((uiRemounted.getByTestId('ge-select-material') as HTMLSelectElement).value, 'carbon_steel');
+  assert.equal((uiRemounted.getByTestId('ge-thickness-number-input') as HTMLInputElement).value, '65');
+
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-apply-${savedPreset.id}`));
+  assert.equal((uiRemounted.getByTestId('ge-select-material') as HTMLSelectElement).value, 'stainless_steel');
+  assert.equal((uiRemounted.getByTestId('ge-thickness-number-input') as HTMLInputElement).value, '28');
+  assert.equal((uiRemounted.getByTestId('ge-sfd-number-input') as HTMLInputElement).value, '72');
+
+  // Modify thickness and re-save with the same name (case-insensitive) -> updates in place instead of duplicating
+  fireEvent.change(uiRemounted.getByTestId('ge-thickness-number-input'), { target: { value: '32' } });
+  fireEvent.change(uiRemounted.getByTestId('ge-custom-preset-name-input'), { target: { value: 'ss 28mm field shot' } });
+  fireEvent.click(uiRemounted.getByTestId('ge-custom-preset-save-btn'));
+
+  assert.equal(uiRemounted.getByTestId('ge-custom-presets-count').textContent, '1');
+  const storedAfterUpdate = readCustomUserPresetsFromStorage();
+  assert.equal(storedAfterUpdate.length, 1);
+  const targetId = storedAfterUpdate[0].id;
+
+  // Save a second preset so we can test duplicate-name protection during rename
+  fireEvent.change(uiRemounted.getByTestId('ge-custom-preset-name-input'), { target: { value: 'Carbon Backup Shot' } });
+  fireEvent.click(uiRemounted.getByTestId('ge-custom-preset-save-btn'));
+  assert.equal(uiRemounted.getByTestId('ge-custom-presets-count').textContent, '2');
+
+  // Start renaming first preset -> cancel leaves name unchanged
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-rename-${targetId}`));
+  const renameInput = uiRemounted.getByTestId(`ge-custom-preset-rename-input-${targetId}`) as HTMLInputElement;
+  assert.equal(renameInput.value, 'ss 28mm field shot');
+  fireEvent.change(renameInput, { target: { value: 'Temporary Name' } });
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-rename-cancel-${targetId}`));
+  assert.equal(uiRemounted.queryByTestId(`ge-custom-preset-rename-form-${targetId}`), null);
+  assert.ok(uiRemounted.getByTestId(`ge-custom-preset-apply-${targetId}`).textContent?.includes('ss 28mm field shot'));
+
+  // Empty rename validation triggers inline alert without overwriting
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-rename-${targetId}`));
+  fireEvent.change(uiRemounted.getByTestId(`ge-custom-preset-rename-input-${targetId}`), { target: { value: '   ' } });
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-rename-confirm-${targetId}`));
+  assert.equal(uiRemounted.getByTestId('ge-custom-preset-feedback').getAttribute('role'), 'alert');
+  assert.ok(uiRemounted.getByTestId('ge-custom-preset-feedback').textContent?.includes('Enter a valid preset name'));
+
+  // Duplicate rename validation blocks colliding with existing preset name
+  fireEvent.change(uiRemounted.getByTestId(`ge-custom-preset-rename-input-${targetId}`), { target: { value: 'carbon backup shot' } });
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-rename-confirm-${targetId}`));
+  assert.equal(uiRemounted.getByTestId('ge-custom-preset-feedback').getAttribute('role'), 'alert');
+  assert.ok(uiRemounted.getByTestId('ge-custom-preset-feedback').textContent?.includes('already exists'));
+
+  // Valid rename persists to localStorage and UI
+  fireEvent.change(uiRemounted.getByTestId(`ge-custom-preset-rename-input-${targetId}`), { target: { value: 'SS 32mm Verified' } });
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-rename-confirm-${targetId}`));
+  assert.equal(uiRemounted.queryByTestId(`ge-custom-preset-rename-form-${targetId}`), null);
+  assert.ok(uiRemounted.getByTestId(`ge-custom-preset-apply-${targetId}`).textContent?.includes('SS 32mm Verified'));
+  assert.equal(readCustomUserPresetsFromStorage().find((p) => p.id === targetId)?.name, 'SS 32mm Verified');
+
+  // Delete requires confirmation dialog: clicking delete opens dialog without deleting immediately
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-delete-${targetId}`));
+  const confirmDialog = uiRemounted.getByTestId('ge-custom-preset-delete-dialog');
+  assert.equal(confirmDialog.getAttribute('role'), 'alertdialog');
+  assert.ok(confirmDialog.textContent?.includes('SS 32mm Verified'));
+  assert.equal(readCustomUserPresetsFromStorage().length, 2);
+
+  // Cancel button closes dialog without deleting
+  fireEvent.click(uiRemounted.getByTestId('ge-custom-preset-delete-cancel-btn'));
+  assert.equal(uiRemounted.queryByTestId('ge-custom-preset-delete-dialog'), null);
+  assert.equal(uiRemounted.getByTestId('ge-custom-presets-count').textContent, '2');
+  assert.equal(readCustomUserPresetsFromStorage().length, 2);
+
+  // Escape key closes dialog without deleting
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-delete-${targetId}`));
+  assert.ok(uiRemounted.getByTestId('ge-custom-preset-delete-dialog'));
+  fireEvent.keyDown(window, { key: 'Escape' });
+  assert.equal(uiRemounted.queryByTestId('ge-custom-preset-delete-dialog'), null);
+  assert.equal(readCustomUserPresetsFromStorage().length, 2);
+
+  // Confirm delete removes the preset from UI and localStorage
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-delete-${targetId}`));
+  fireEvent.click(uiRemounted.getByTestId('ge-custom-preset-delete-confirm-btn'));
+  assert.equal(uiRemounted.queryByTestId('ge-custom-preset-delete-dialog'), null);
+  assert.equal(uiRemounted.getByTestId('ge-custom-presets-count').textContent, '1');
+  assert.equal(readCustomUserPresetsFromStorage().some((p) => p.id === targetId), false);
+
+  // Arabic localization check for rename & delete confirmation dialog
+  cleanup();
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok(uiAr.getByTestId('ge-custom-presets-section').textContent?.includes('نماذجي المحفوظة'));
+  assert.equal(uiAr.getByTestId('ge-custom-preset-save-btn').textContent?.trim(), 'حفظ الإعدادات');
+  const remainingArId = readCustomUserPresetsFromStorage()[0].id;
+  fireEvent.click(uiAr.getByTestId(`ge-custom-preset-rename-${remainingArId}`));
+  assert.ok(uiAr.getByTestId(`ge-custom-preset-rename-input-${remainingArId}`));
+  fireEvent.click(uiAr.getByTestId(`ge-custom-preset-rename-cancel-${remainingArId}`));
+  fireEvent.click(uiAr.getByTestId(`ge-custom-preset-delete-${remainingArId}`));
+  const arDialog = uiAr.getByTestId('ge-custom-preset-delete-dialog');
+  assert.ok(arDialog.textContent?.includes('تأكيد حذف النموذج المخصص'));
+  assert.equal(uiAr.getByTestId('ge-custom-preset-delete-cancel-btn').textContent?.trim(), 'إلغاء');
+  assert.equal(uiAr.getByTestId('ge-custom-preset-delete-confirm-btn').textContent?.trim(), 'تأكيد الحذف');
+  fireEvent.click(uiAr.getByTestId('ge-custom-preset-delete-confirm-btn'));
+  assert.equal(uiAr.getByTestId('ge-custom-presets-count').textContent, '0');
+  assert.ok(uiAr.getByTestId('ge-custom-presets-empty'));
+  assert.equal(readCustomUserPresetsFromStorage().length, 0);
+  cleanup();
+});
+
+test('custom user presets JSON backup export: disabled when empty, exports all saved presets with full inputs and metadata (EN & AR)', async () => {
+  localStorage.removeItem(GE_CUSTOM_PRESETS_STORAGE_KEY);
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  // Disabled while no custom presets exist
+  const exportBtn = ui.getByTestId('ge-custom-presets-export-json-btn') as HTMLButtonElement;
+  assert.equal(exportBtn.disabled, true);
+  assert.ok(exportBtn.textContent?.includes('Export JSON'));
+
+  // Save two distinct custom presets
+  fireEvent.change(ui.getByTestId('ge-select-material'), { target: { value: 'stainless_steel' } });
+  fireEvent.change(ui.getByTestId('ge-thickness-number-input'), { target: { value: '24' } });
+  fireEvent.change(ui.getByTestId('ge-sfd-number-input'), { target: { value: '68' } });
+  fireEvent.change(ui.getByTestId('ge-custom-preset-name-input'), { target: { value: 'Backup Shot A' } });
+  fireEvent.click(ui.getByTestId('ge-custom-preset-save-btn'));
+
+  fireEvent.change(ui.getByTestId('ge-select-material'), { target: { value: 'carbon_steel' } });
+  fireEvent.change(ui.getByTestId('ge-thickness-number-input'), { target: { value: '18' } });
+  fireEvent.change(ui.getByTestId('ge-sfd-number-input'), { target: { value: '55' } });
+  fireEvent.change(ui.getByTestId('ge-custom-preset-name-input'), { target: { value: 'Backup Shot B' } });
+  fireEvent.click(ui.getByTestId('ge-custom-preset-save-btn'));
+
+  assert.equal(exportBtn.disabled, false);
+
+  const origCreateObjectURL = globalThis.URL.createObjectURL;
+  const origRevokeObjectURL = globalThis.URL.revokeObjectURL;
+  const origCreateElement = document.createElement.bind(document);
+
+  let capturedBlob: Blob | null = null;
+  let downloadedFilename: string | null = null;
+  let revokedUrl: string | null = null;
+
+  globalThis.URL.createObjectURL = ((obj: Blob) => {
+    capturedBlob = obj;
+    return 'blob:mock-custom-presets-json-url';
+  }) as any;
+  globalThis.URL.revokeObjectURL = ((url: string) => {
+    revokedUrl = url;
+  }) as any;
+
+  (document as any).createElement = (tagName: string, options?: any) => {
+    const el = origCreateElement(tagName, options);
+    if (tagName.toLowerCase() === 'a') {
+      const origSetAttr = el.setAttribute.bind(el);
+      el.setAttribute = (name: string, value: string) => {
+        if (name === 'download') {
+          downloadedFilename = value;
+        }
+        return origSetAttr(name, value);
+      };
+      el.click = () => {};
+    }
+    return el;
+  };
+
+  try {
+    fireEvent.click(exportBtn);
+    assert.match(
+      downloadedFilename ?? '',
+      /^ge-custom-presets-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.json$/
+    );
+    assert.ok(capturedBlob);
+    assert.equal(revokedUrl, 'blob:mock-custom-presets-json-url');
+
+    const parsed = JSON.parse(await (capturedBlob as Blob).text());
+    assert.equal(parsed.schemaVersion, '1.0');
+    assert.equal(parsed.exportFormat, 'insco-ge-custom-presets-json');
+    assert.equal(parsed.storageKey, GE_CUSTOM_PRESETS_STORAGE_KEY);
+    assert.equal(parsed.presetCount, 2);
+    assert.equal(parsed.presets.length, 2);
+    assert.equal(parsed.presets[0].name, 'Backup Shot B');
+    assert.equal(parsed.presets[0].inputs.materialThicknessMm, 18);
+    assert.equal(parsed.presets[1].name, 'Backup Shot A');
+    assert.equal(parsed.presets[1].inputs.materialId, 'stainless_steel');
+    assert.equal(parsed.presets[1].inputs.materialThicknessMm, 24);
+    assert.equal(parsed.presets[1].inputs.sfdCm, 68);
+
+    const statusBanner = ui.getByTestId('ge-custom-preset-feedback');
+    assert.equal(statusBanner.getAttribute('role'), 'status');
+    assert.ok(statusBanner.textContent?.includes('Exported 2 custom presets to JSON'));
+
+    // Arabic localization check
+    cleanup();
+    const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+    const arExportBtn = uiAr.getByTestId('ge-custom-presets-export-json-btn') as HTMLButtonElement;
+    assert.equal(arExportBtn.disabled, false);
+    assert.ok(arExportBtn.textContent?.includes('تصدير JSON'));
+    fireEvent.click(arExportBtn);
+    assert.ok(uiAr.getByTestId('ge-custom-preset-feedback').textContent?.includes('تم تصدير 2'));
+  } finally {
+    globalThis.URL.createObjectURL = origCreateObjectURL;
+    globalThis.URL.revokeObjectURL = origRevokeObjectURL;
+    (document as any).createElement = origCreateElement;
+  }
+
+  // Direct unit check on buildCustomPresetsJson helper
+  const stored = readCustomUserPresetsFromStorage();
+  const helperDoc = JSON.parse(buildCustomPresetsJson(stored, '2026-11-29T16:15:00.000Z'));
+  assert.equal(helperDoc.exportedAt, '2026-11-29T16:15:00.000Z');
+  assert.equal(helperDoc.presetCount, 2);
+  assert.equal(helperDoc.presets[0].id, stored[0].id);
+  cleanup();
+});
+
+

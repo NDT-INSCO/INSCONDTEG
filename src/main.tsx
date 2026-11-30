@@ -4,6 +4,7 @@ import { App } from './App';
 import './index.css';
 import './components/BookViewer.css';
 import './components/academy/VirtualEngineer.css';
+import './components/academy/VirtualEngineerClassroom.css';
 import './components/admin/admin.css';
 import './components/admin/factory.css';
 

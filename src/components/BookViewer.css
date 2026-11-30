@@ -573,3 +573,98 @@
   white-space: nowrap !important;
   border: 0 !important;
 }
+
+
+/* Real two-sided paper leaf: printed faces, curled edge and moving light. */
+.insco-book-reader .insco-page-turn-leaf {
+  isolation: isolate;
+  border-radius: 8px 22px 22px 8px !important;
+  transform-style: preserve-3d !important;
+  backface-visibility: visible !important;
+  transform-origin: left center;
+  background: transparent !important;
+  box-shadow: 0 18px 42px rgba(26,18,10,.28), 0 3px 8px rgba(26,18,10,.16) !important;
+}
+.insco-book-reader .insco-page-turn-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1.2rem;
+  padding: clamp(2rem, 6vw, 5rem);
+  overflow: hidden;
+  border: 1px solid #e7dccb;
+  border-radius: inherit;
+  color: #302b25;
+  text-align: center;
+  background:
+    linear-gradient(90deg, rgba(143,105,62,.09), transparent 8%, transparent 92%, rgba(143,105,62,.045)),
+    repeating-linear-gradient(0deg, transparent 0 34px, rgba(160,139,108,.045) 35px),
+    #fffdf7;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.insco-book-reader .insco-page-turn-front {
+  transform: rotateY(0deg) translateZ(1px);
+  box-shadow: inset 9px 0 18px rgba(110,78,43,.06);
+}
+.insco-book-reader .insco-page-turn-back {
+  transform: rotateY(180deg) translateZ(1px);
+  background:
+    linear-gradient(270deg, rgba(143,105,62,.11), transparent 9%, transparent 92%, rgba(143,105,62,.05)),
+    repeating-linear-gradient(0deg, transparent 0 34px, rgba(160,139,108,.04) 35px),
+    #faf5eb;
+  box-shadow: inset -10px 0 20px rgba(110,78,43,.07);
+}
+.insco-book-reader .insco-page-turn-face strong {
+  max-width: 24ch;
+  color: #49331f;
+  font-family: "Noto Naskh Arabic", "Amiri", Georgia, serif;
+  font-size: clamp(1.4rem, 3vw, 2.25rem);
+  line-height: 1.55;
+  text-wrap: balance;
+}
+.insco-book-reader .insco-page-turn-kicker {
+  color: #9a7147;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.insco-book-reader .insco-page-turn-number {
+  position: absolute;
+  bottom: 1.6rem;
+  color: #9a8267;
+  font-family: Georgia, serif;
+  font-size: .85rem;
+}
+.insco-book-reader .insco-page-turn-light {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(65,43,22,.22), transparent 24%, rgba(255,255,255,.5) 48%, transparent 70%, rgba(65,43,22,.14));
+  opacity: .55;
+  mix-blend-mode: multiply;
+}
+@keyframes insco-leaf-forward {
+  0% { transform: rotateY(0deg) translateZ(2px) scaleX(1); filter: brightness(1); }
+  18% { transform: rotateY(-28deg) translateZ(9px) scaleX(.985); filter: brightness(.96); }
+  42% { transform: rotateY(-82deg) translateZ(22px) scaleX(.94); filter: brightness(.78); }
+  58% { transform: rotateY(-112deg) translateZ(19px) scaleX(.95); filter: brightness(.84); }
+  78% { transform: rotateY(-151deg) translateZ(8px) scaleX(.985); filter: brightness(.96); }
+  100% { transform: rotateY(-180deg) translateZ(1px) scaleX(1); filter: brightness(1); }
+}
+@keyframes insco-leaf-backward {
+  0% { transform: rotateY(0deg) translateZ(2px) scaleX(1); filter: brightness(1); }
+  18% { transform: rotateY(28deg) translateZ(9px) scaleX(.985); filter: brightness(.96); }
+  42% { transform: rotateY(82deg) translateZ(22px) scaleX(.94); filter: brightness(.78); }
+  58% { transform: rotateY(112deg) translateZ(19px) scaleX(.95); filter: brightness(.84); }
+  78% { transform: rotateY(151deg) translateZ(8px) scaleX(.985); filter: brightness(.96); }
+  100% { transform: rotateY(180deg) translateZ(1px) scaleX(1); filter: brightness(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .insco-book-reader .insco-page-turn-leaf { animation-duration: 1ms !important; }
+}

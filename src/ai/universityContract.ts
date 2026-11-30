@@ -165,7 +165,15 @@ export interface UniversityTeachRequest {
 
 export interface UniversityTeachResponse {
   ok: true;
+  /**
+   * The Lab is deterministic offline logic — `seed` here means "no model call was
+   * made", NOT "no runtime knowledge was used". See `materials` for provenance.
+   */
   mode: UniversityCollectMode;
+  /** What fed the pack: the reviewed bundled seed only, or seed + live (pending-review) runtime records. */
+  materials: 'seed' | 'seed_and_runtime';
+  /** How many runtime (pending-review) records fed the pack. */
+  runtimeMaterials: number;
   pack: LabTeachingPack;
 }
 

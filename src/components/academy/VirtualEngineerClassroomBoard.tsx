@@ -22,8 +22,10 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({ isAr, answer, l
   const [showLabels, setShowLabels] = useState(true);
   useEffect(() => setActive(lesson), [lesson]);
   const selected = topics.find(item => item.id === active) ?? topics[0]!;
-  const lessonSteps = useMemo(() => answer.split(/\n+/).map(part => part.trim()).filter(Boolean), [answer]);
-  const currentStep = lessonSteps.length ? lessonSteps[lessonSteps.length - 1] : '';
+  const lessonSteps = useMemo(() => answer.split(/\\n+/).map(part => part.trim()).filter(Boolean), [answer]);
+  const [stepIndex, setStepIndex] = useState(0);
+  useEffect(() => setStepIndex(Math.max(0, lessonSteps.length - 1)), [lessonSteps.length]);
+  const currentStep = lessonSteps[stepIndex] ?? '';
   const pulseHeight = 28 + gain * 1.12;
   const echoX = 100 + depth * 2.2;
   const reflectionX = 130 + depth * 2.1;
@@ -44,7 +46,7 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({ isAr, answer, l
       <div className="ve-board-stage">
         <div className="ve-board-stage-title">
           <strong>{isAr ? selected.ar : selected.en}</strong>
-          <small>{lessonSteps.length ? (isAr ? `الخطوة ${lessonSteps.length} من الشرح` : `Explanation step ${lessonSteps.length}`) : (isAr ? 'اضغط على أي عنصر لطلب شرحه' : 'Select an element to explore it')}</small>
+          <small aria-live="polite">{lessonSteps.length ? (isAr ? `الخطوة ${stepIndex + 1} من ${lessonSteps.length}` : `Step ${stepIndex + 1} of ${lessonSteps.length}`) : (isAr ? 'اضغط على أي عنصر لطلب شرحه' : 'Select an element to explore it')}</small>
         </div>
         {active === 'ascan' && <svg className="ve-board-diagram" viewBox="0 0 400 205" role="img" aria-label={isAr ? 'رسم A-Scan تفاعلي' : 'Interactive A-scan diagram'}>
           {showGrid && <defs><pattern id="ve-smart-grid-a" width="25" height="20" patternUnits="userSpaceOnUse"><path d="M25 0H0V20" fill="none" stroke="#c9d9d4" strokeWidth="1"/></pattern></defs>}
@@ -82,8 +84,12 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({ isAr, answer, l
         <button className="ve-board-explain" type="button" onClick={() => onAsk(isAr ? `اشرح لي على السبورة تأثير كسب ${gain}% وموضع الصدى ${depth}% على قراءة الإشارة، واذكر أن هذه قيم توضيحية وليست إعدادات فحص معتمدة.` : `Explain on the board how gain ${gain}% and echo position ${depth}% affect the signal. Clarify these are illustrative values, not approved inspection settings.`, active)}>{isAr ? 'اشرح الإعدادات الحالية' : 'Explain these settings'}</button>
       </div>
       <footer className="ve-board-live-note">
-        <span>{isAr ? 'يربط الشرح الحالي بالسبورة' : 'LIVE EXPLANATION LINK'}</span>
-        <p>{currentStep ? currentStep : (isAr ? 'اختَر موضوعًا من الأعلى وسيشرح الدكتور عليه مباشرة.' : 'Choose a topic above and the professor will teach it here.')}</p>
+        <span>{isAr ? 'خطوات الشرح المرتبطة بالسبورة' : 'BOARD EXPLANATION STEPS'}</span>
+        <p aria-live="polite">{currentStep || (isAr ? 'اختَر موضوعًا من الأعلى وسيشرح الدكتور عليه مباشرة.' : 'Choose a topic above and the professor will teach it here.')}</p>
+        {lessonSteps.length > 1 && <div className="ve-board-step-nav">
+          <button type="button" disabled={stepIndex <= 0} onClick={() => setStepIndex(index => Math.max(0, index - 1))}>{isAr ? 'الخطوة السابقة' : 'Previous step'}</button>
+          <button type="button" disabled={stepIndex >= lessonSteps.length - 1} onClick={() => setStepIndex(index => Math.min(lessonSteps.length - 1, index + 1))}>{isAr ? 'الخطوة التالية' : 'Next step'}</button>
+        </div>}
       </footer>
     </div>
   </section>;

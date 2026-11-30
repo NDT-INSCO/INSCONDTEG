@@ -58,6 +58,8 @@ let nextCompanyId: number;
 let profileAttempts: number;
 let verificationEmails: number;
 let lastLogin: { email: string; password: string } | undefined;
+/** Persistence types the fake browser refuses to honour, e.g. ['LOCAL']. */
+let persistenceBlocked: string[] = [];
 let lastPasswordReset: string | undefined;
 
 function changeUser(user: User | null) {
@@ -94,7 +96,10 @@ mock.module('firebase/auth', { namedExports: {
   getAuth: () => auth,
   browserLocalPersistence: { type: 'LOCAL' },
   browserSessionPersistence: { type: 'SESSION' },
-  setPersistence: async (_auth: unknown, persistence: { type: string }) => { events.push(persistence.type); },
+  setPersistence: async (_auth: unknown, persistence: { type: string }) => {
+    events.push(persistence.type);
+    if (persistenceBlocked.includes(persistence.type)) throw fault('auth/web-storage-unsupported');
+  },
   onAuthStateChanged: (_auth: unknown, notify: (user: User | null) => void) => {
     observers.add(notify);
     queueMicrotask(() => { if (observers.has(notify)) notify(auth.currentUser); });
@@ -254,6 +259,7 @@ beforeEach(() => {
   signUpResult = tokenResult = commitResult = undefined;
   signUpError = tokenError = deliveryError = resetError = profileReadError = transmitError = companyError = undefined;
   lastLogin = lastPasswordReset = undefined;
+  persistenceBlocked = [];
 });
 afterEach(() => cleanup());
 
@@ -308,6 +314,38 @@ test('email login uses native autofill and the verbatim existing password; remem
   fireEvent.click(ui.getByRole('button', { name: 'تسجيل الخروج' }));
   const signedOutPassword = await ui.findByLabelText('كلمة المرور *') as HTMLInputElement;
   assert.equal(signedOutPassword.value, '');
+});
+
+test('the password field reveals and re-hides exactly what will be sent', async () => {
+  const ui = render(app('overview', 'en'));
+  const password = await ui.findByLabelText('Password *') as HTMLInputElement;
+  assert.equal(password.type, 'password');
+  const reveal = ui.getByRole('button', { name: 'Show password' });
+  assert.equal(reveal.getAttribute('aria-pressed'), 'false');
+  assert.equal(reveal.getAttribute('aria-controls'), password.id, 'the toggle names the input it controls');
+  password.value = shortPassword;
+  fireEvent.click(reveal);
+  assert.equal(password.type, 'text', 'the reader can see the characters that will be sent');
+  assert.equal(password.value, shortPassword, 'revealing never alters the password');
+  fireEvent.click(ui.getByRole('button', { name: 'Hide password' }));
+  assert.equal(password.type, 'password');
+  assert.equal(password.value, shortPassword);
+});
+
+test('a browser that refuses to store the session still signs the reader in', async () => {
+  persistenceBlocked = ['LOCAL', 'SESSION'];
+  const ui = render(app('overview', 'en'));
+  const username = await ui.findByLabelText('Account Email *') as HTMLInputElement;
+  const password = ui.getByLabelText('Password *') as HTMLInputElement;
+  fireEvent.click(ui.getByRole('checkbox'));
+  username.value = email;
+  password.value = shortPassword;
+  fireEvent.submit(username.form!);
+  await ui.findByRole('button', { name: 'Sign Out' });
+  // LOCAL and SESSION are refused by the fake browser; memory (`NONE`) is what is left,
+  // and a session that only lives in this tab is still a session.
+  assert.deepEqual(events.slice(0, 4), ['LOCAL', 'SESSION', 'NONE', 'login'], 'it falls through to a store that works');
+  assert.equal(auth.currentUser?.uid, 'client-a');
 });
 
 test('password reset uses the live email field and keeps a generic receipt for unknown accounts', async () => {
@@ -381,7 +419,7 @@ test('signup provider errors and duplicate-account recovery appear next to the c
   signUpError = fault('auth/operation-not-allowed');
   const ui = render(app());
   await enterRegistration(ui);
-  await ui.findByText(/Could not create the account. This sign-in method is not enabled/);
+  await ui.findByText(/Could not create the account. Email\/password sign-in is switched off/);
   assert.equal(auth.currentUser, null);
   assert.equal(verificationEmails, 0);
   assert.equal(profileAttempts, 0);

@@ -3,6 +3,7 @@ import {
   browserSessionPersistence,
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
+  inMemoryPersistence,
   onAuthStateChanged,
   RecaptchaVerifier,
   sendEmailVerification,
@@ -132,18 +133,23 @@ export function formatFirebaseAuthError(err: unknown, language: 'ar' | 'en'): st
   switch (firebaseErrorCode(err)) {
     case 'auth/operation-not-allowed':
     case 'auth/admin-restricted-operation':
+      // Both sign-in and sign-up fail together when this switch is off, so the message
+      // has to say which switch it is and where it lives — "not enabled" alone sends
+      // the reader to support for a setting only the project owner can change.
       return isAr
-        ? 'طريقة الدخول هذه غير مفعّلة. استخدم طريقة أخرى أو تواصل مع دعم إنسكو.'
-        : 'This sign-in method is not enabled. Use another method or contact INSCO support.';
+        ? 'تسجيل الدخول بالبريد وكلمة المرور مغلق في إعدادات مشروع Firebase (Authentication → Sign-in method → Email/Password). فعّله من لوحة Firebase ثم أعد المحاولة، أو ادخل بحساب Google.'
+        : 'Email/password sign-in is switched off for the Firebase project (Authentication → Sign-in method → Email/Password). Turn it on in the Firebase console, or sign in with Google.';
     case 'auth/app-not-authorized':
     case 'auth/configuration-not-found':
       return isAr
-        ? 'خدمة إنشاء الحساب غير مهيّأة على هذا الموقع. تواصل مع دعم إنسكو.'
-        : 'Account registration is not configured for this website. Contact INSCO support.';
-    case 'auth/unauthorized-domain':
+        ? 'إعداد Firebase لا يطابق هذا الموقع. راجع مفتاح المشروع واسم نطاق قاعدة البيانات مع دعم إنسكو.'
+        : 'The Firebase configuration does not match this site. Check the project key and database name with INSCO support.';
+    case 'auth/unauthorized-domain': {
+      const host = typeof location !== 'undefined' ? location.hostname : '';
       return isAr
-        ? 'عنوان الموقع الحالي غير معتمد لتسجيل الدخول. افتح بوابة إنسكو من رابطها الرسمي أو تواصل مع الدعم.'
-        : 'This website address is not authorized for sign-in. Open the official INSCO site or contact support.';
+        ? `هذا العنوان (${host || 'الموقع الحالي'}) غير مضاف إلى Authentication → Settings → Authorized domains في مشروع Firebase. أضفه من لوحة Firebase ثم أعد المحاولة.`
+        : `This address (${host || 'the current site'}) is not listed under Firebase Authentication → Settings → Authorized domains. Add it in the Firebase console and retry.`;
+    }
     case 'auth/email-already-in-use':
       return isAr
         ? 'هذا البريد مسجّل بالفعل. اختر «تسجيل الدخول»، أو استخدم «نسيت كلمة المرور؟».'
@@ -213,14 +219,46 @@ export function formatFirebaseAuthError(err: unknown, language: 'ar' | 'en'): st
   }
 }
 
+/**
+ * How the current session is being kept, when it is not what the reader asked for.
+ *
+ * `null` means "exactly as requested". Anything else is worth telling the reader: a
+ * browser that refuses storage still lets them in, but only for this tab.
+ */
+let sessionPersistenceNotice: 'denied' | 'memory' | null = null;
+
+export function clientSessionPersistence(): 'denied' | 'memory' | null {
+  return sessionPersistenceNotice;
+}
+
+/**
+ * Sign in even when the browser refuses to store the session.
+ *
+ * This used to be a hard failure: `setPersistence` threw, and the whole sign-in or
+ * sign-up died with "your browser blocked storage" — which is the normal state in
+ * private windows, in-app browsers (WhatsApp/Instagram/Facebook) and Safari with
+ * cookies blocked. Refusing to store a session is not a reason to refuse the login:
+ * fall back to the other browser store, then to memory, and let the reader work in
+ * this tab. Only if even memory fails is there nothing left to do.
+ */
 async function prepareClientSession(rememberMe: boolean) {
   if (!auth) throw new Error('Firebase Auth is not initialized');
-  try {
-    await setPersistence(auth, rememberMe ? browserLocalPersistence : browserSessionPersistence);
-  } catch {
-    throw Object.assign(new Error('Could not set browser session persistence'), { code: 'auth/web-storage-unsupported' });
+  const wanted = rememberMe ? browserLocalPersistence : browserSessionPersistence;
+  const fallbacks = rememberMe
+    ? [browserSessionPersistence, inMemoryPersistence]
+    : [browserLocalPersistence, inMemoryPersistence];
+  sessionPersistenceNotice = null;
+  let index = 0;
+  for (const persistence of [wanted, ...fallbacks]) {
+    try {
+      await setPersistence(auth, persistence);
+      sessionPersistenceNotice = index === 0 ? null : index === 1 ? 'denied' : 'memory';
+      return auth;
+    } catch {
+      index += 1;
+    }
   }
-  return auth;
+  throw Object.assign(new Error('Could not set browser session persistence'), { code: 'auth/web-storage-unsupported' });
 }
 
 export async function signInClientPortalWithGoogle(rememberMe?: boolean): Promise<User> {

@@ -13,6 +13,7 @@ import {
 import type { Language } from '../../types';
 import type { ClientAuthMethod, ClientRegistrationDraftInput } from '../../client/types';
 import {
+  clientSessionPersistence,
   formatFirebaseAuthError,
   normalizePhoneDigits,
   sendClientPasswordReset,
@@ -22,6 +23,7 @@ import {
   signUpClientPortalWithEmail,
 } from '../../client/firestoreClientService';
 import { ClientRegistrationFormFields } from './ClientRegistrationFormFields';
+import { PasswordField } from '../ui/PasswordField';
 import { AccountPrivacyNotice } from '../account/AccountPrivacyNotice';
 
 interface ClientAuthOnboardingCardProps {
@@ -102,6 +104,9 @@ export const ClientAuthOnboardingCard: React.FC<ClientAuthOnboardingCardProps> =
   const registrationFields = useRef<HTMLFieldSetElement>(null);
   const lastEmail = useRef('');
   const [rememberMe, setRememberMe] = useState(false);
+  // Set when the browser refused to store the session and the sign-in still went
+  // through. Saying so is the difference between "kept me signed in" and a silent lie.
+  const [persistenceNotice, setPersistenceNotice] = useState<'denied' | 'memory' | null>(null);
   const [authPhone, setAuthPhone] = useState('');
   const [otpConfirmation, setOtpConfirmation] = useState<ConfirmationResult | null>(null);
   const [otpCode, setOtpCode] = useState('');
@@ -199,6 +204,7 @@ export const ClientAuthOnboardingCard: React.FC<ClientAuthOnboardingCardProps> =
     setAction('auth');
     try {
       const signedUser = await signInClientPortalWithGoogle(rememberMe);
+      setPersistenceNotice(clientSessionPersistence());
       if (details) handOffDraft(signedUser, details);
     } catch (err) {
       reportError(formatFirebaseAuthError(err, language));
@@ -246,6 +252,7 @@ export const ClientAuthOnboardingCard: React.FC<ClientAuthOnboardingCardProps> =
       } else {
         await signInClientPortalWithEmail(email, password, rememberMe);
       }
+      setPersistenceNotice(clientSessionPersistence());
     } catch (err) {
       const message = formatFirebaseAuthError(err, language);
       setFailure({
@@ -382,6 +389,17 @@ export const ClientAuthOnboardingCard: React.FC<ClientAuthOnboardingCardProps> =
       <span>
         <strong className="block text-slate-100">{isAr ? 'ابقني مسجّلاً على هذا الجهاز' : 'Keep me signed in on this device'}</strong>
         {isAr ? 'استخدمه على جهازك الخاص فقط. هذا الخيار لا يحفظ كلمة المرور.' : 'Use only on a private device. This does not save your password.'}
+        {persistenceNotice && (
+          <em role="status" data-testid="session-persistence-note" className="mt-1 block not-italic text-amber-200">
+            {persistenceNotice === 'denied'
+              ? isAr
+                ? 'المتصفح رفض حفظ الجلسة (وضع خاص أو متصفح تطبيق). أنت مسجّل الآن، لكن الجلسة ستنتهي بإغلاق هذا التبويب.'
+                : 'The browser refused to store the session (private mode or an in-app browser). You are signed in, but the session ends when this tab closes.'
+              : isAr
+                ? 'المتصفح لا يسمح بحفظ الجلسة إطلاقاً. أنت مسجّل في هذه الصفحة فقط، وستحتاج للدخول من جديد بعد إعادة التحميل.'
+                : 'This browser does not allow storing the session at all. You are signed in on this page only and will need to sign in again after a reload.'}
+          </em>
+        )}
       </span>
     </label>
   );
@@ -572,7 +590,7 @@ export const ClientAuthOnboardingCard: React.FC<ClientAuthOnboardingCardProps> =
                   required
                   defaultValue={lastEmail.current || (isRegister ? draft.personalEmail : '')}
                   placeholder="client@company.com"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-white focus:border-cyan-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-base sm:text-xs text-white focus:border-cyan-500 focus:outline-none"
                 />
               </label>
 
@@ -580,15 +598,15 @@ export const ClientAuthOnboardingCard: React.FC<ClientAuthOnboardingCardProps> =
                 <span className="text-slate-300 block font-semibold">
                   {isAr ? 'كلمة المرور *' : 'Password *'}
                 </span>
-                <input
-                  type="password"
+                <PasswordField
+                  language={language}
                   name="password"
                   autoComplete={isRegister ? 'new-password' : 'current-password'}
                   dir="ltr"
                   required
                   minLength={isRegister ? 6 : undefined}
                   placeholder="••••••"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-white focus:border-cyan-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-base sm:text-xs text-white focus:border-cyan-500 focus:outline-none"
                 />
               </label>
 
@@ -597,15 +615,15 @@ export const ClientAuthOnboardingCard: React.FC<ClientAuthOnboardingCardProps> =
                   <span className="text-slate-300 block font-semibold">
                     {isAr ? 'تأكيد كلمة المرور *' : 'Confirm Password *'}
                   </span>
-                  <input
-                    type="password"
+                  <PasswordField
+                    language={language}
                     name="confirm-password"
                     autoComplete="new-password"
                     dir="ltr"
                     required
                     minLength={6}
                     placeholder="••••••"
-                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-white focus:border-cyan-500 focus:outline-none"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-base sm:text-xs text-white focus:border-cyan-500 focus:outline-none"
                   />
                 </label>
               )}
@@ -700,7 +718,7 @@ export const ClientAuthOnboardingCard: React.FC<ClientAuthOnboardingCardProps> =
                     else setAuthPhone(e.target.value);
                   }}
                   placeholder="+201000000000"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-white focus:border-cyan-500 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-base sm:text-xs text-white focus:border-cyan-500 focus:outline-none"
                 />
               </label>
 
@@ -749,7 +767,7 @@ export const ClientAuthOnboardingCard: React.FC<ClientAuthOnboardingCardProps> =
                     value={otpCode}
                     onChange={e => setOtpCode(e.target.value)}
                     placeholder="123456"
-                    className="w-full rounded-lg border border-cyan-500/50 bg-slate-900 px-3 py-2 font-mono text-sm tracking-widest text-white focus:outline-none"
+                    className="w-full rounded-lg border border-cyan-500/50 bg-slate-900 px-3 py-2 font-mono text-base sm:text-sm tracking-widest text-white focus:outline-none"
                   />
                 </label>
                 <button

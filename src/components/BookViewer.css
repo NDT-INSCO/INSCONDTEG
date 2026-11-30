@@ -621,3 +621,154 @@
   white-space: nowrap !important;
   border: 0 !important;
 }
+
+
+/* Lifelike paper finish and a more physical page-turn illusion. */
+.insco-book-reader {
+  --paper-highlight: #fffef9;
+  --paper-mid: #f8f1e4;
+  --paper-shadow: #d8c8ad;
+  --paper-grain: rgba(125, 94, 57, .055);
+}
+.insco-book-stage {
+  position: relative;
+  isolation: isolate;
+  perspective: 2200px;
+  padding: clamp(.5rem, 2.2vw, 1.65rem);
+}
+.insco-book-stage::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 3% 2%;
+  border-radius: 34px;
+  background:
+    radial-gradient(ellipse at 50% 44%, rgba(202,159,96,.19), transparent 62%),
+    radial-gradient(ellipse at 50% 100%, rgba(0,0,0,.38), transparent 66%);
+  filter: blur(22px);
+  pointer-events: none;
+}
+.insco-book-frame {
+  filter: drop-shadow(0 26px 30px rgba(0,0,0,.24));
+}
+.insco-book-page {
+  isolation: isolate;
+  transform-style: preserve-3d !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.82), transparent 48%),
+    linear-gradient(100deg, rgba(137,100,55,.11), transparent 5.5%, transparent 94%, rgba(137,100,55,.075)),
+    repeating-linear-gradient(0deg, transparent 0 31px, var(--paper-grain) 32px),
+    linear-gradient(135deg, var(--paper-highlight) 0%, var(--reader-paper) 48%, var(--paper-mid) 100%) !important;
+  box-shadow:
+    0 1px 1px rgba(255,255,255,.9),
+    0 3px 5px rgba(56,39,20,.08),
+    0 17px 34px rgba(23,16,8,.18),
+    0 42px 78px rgba(0,0,0,.16),
+    inset 10px 0 17px rgba(103,70,34,.055),
+    inset -2px 0 5px rgba(115,82,45,.08) !important;
+}
+.insco-book-page::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 3px -5px -5px 5px;
+  border-radius: 7px 20px 20px 7px;
+  background:
+    repeating-linear-gradient(180deg, rgba(126,95,59,.17) 0 1px, rgba(255,255,255,.55) 1px 2px, transparent 2px 4px),
+    linear-gradient(90deg, #d8c8ad, #f7f0e4 18%, #e8dcc9 100%);
+  box-shadow: 4px 8px 16px rgba(34,23,12,.16);
+  transform: translateZ(-2px);
+  pointer-events: none;
+}
+.insco-book-page::before {
+  border-color: rgba(166,130,82,.24);
+  box-shadow: inset 0 0 24px rgba(166,130,82,.035);
+}
+.insco-page-turn-layer {
+  overflow: visible;
+  filter: drop-shadow(0 14px 12px rgba(40,27,13,.17));
+}
+.insco-page-turn-leaf {
+  will-change: transform;
+  transform-style: preserve-3d;
+  backface-visibility: visible;
+  animation-timing-function: cubic-bezier(.42,.02,.18,1);
+}
+.insco-page-turn-leaf::before {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(45,29,12,.24), transparent 12%, transparent 82%, rgba(45,29,12,.12));
+  opacity: .5;
+  transform: translateZ(2px);
+}
+.insco-page-turn-leaf::after {
+  content: "";
+  position: absolute;
+  z-index: 6;
+  inset-block: 0;
+  inset-inline-end: -2px;
+  width: clamp(5px, .9vw, 11px);
+  border-radius: 0 5px 5px 0;
+  background: linear-gradient(90deg, #d5c4a8, #fffaf0 35%, #d9c7a9 75%, #bba582);
+  box-shadow: 2px 0 5px rgba(46,31,15,.22);
+  transform: translateZ(3px);
+  pointer-events: none;
+}
+.insco-page-turn-face {
+  background:
+    radial-gradient(ellipse at 45% 10%, rgba(255,255,255,.82), transparent 55%),
+    linear-gradient(100deg, rgba(137,100,55,.13), transparent 8%, transparent 92%, rgba(137,100,55,.08)),
+    repeating-linear-gradient(0deg, transparent 0 31px, rgba(125,94,57,.05) 32px),
+    linear-gradient(135deg, #fffef9 0%, #fbf6ec 52%, #f1e7d7 100%);
+  box-shadow:
+    inset 12px 0 20px rgba(99,68,34,.075),
+    inset -5px 0 12px rgba(99,68,34,.045),
+    0 1px 2px rgba(50,35,18,.12);
+}
+.insco-page-turn-face::after {
+  background:
+    linear-gradient(90deg, rgba(48,31,13,.36), transparent 19%, rgba(255,255,255,.08) 43%, rgba(255,255,255,.62) 55%, rgba(48,31,13,.2) 100%);
+  mix-blend-mode: multiply;
+  animation: insco-leaf-light var(--insco-turn-duration) ease-in-out both;
+}
+.insco-page-turn-back {
+  background:
+    linear-gradient(270deg, rgba(137,100,55,.14), transparent 9%, transparent 91%, rgba(137,100,55,.07)),
+    repeating-linear-gradient(0deg, transparent 0 31px, rgba(125,94,57,.045) 32px),
+    linear-gradient(225deg, #f8f1e5, #fffdf7 58%, #eee2d0);
+}
+@keyframes insco-leaf-turn {
+  0% {
+    transform: translateX(0) translateZ(0) rotateY(0deg) rotateZ(0deg) scaleX(1);
+  }
+  14% {
+    transform: translateX(calc(3 * var(--insco-turn-travel))) translateZ(12px) rotateY(calc(22 * var(--insco-turn-angle))) rotateZ(calc(var(--insco-turn-angle) * -.8)) scaleX(.99);
+  }
+  34% {
+    transform: translateX(calc(27 * var(--insco-turn-travel))) translateZ(34px) rotateY(calc(68 * var(--insco-turn-angle))) rotateZ(calc(var(--insco-turn-angle) * -1.5)) scaleX(.955);
+  }
+  51% {
+    transform: translateX(calc(52 * var(--insco-turn-travel))) translateZ(42px) rotateY(calc(98 * var(--insco-turn-angle))) rotateZ(calc(var(--insco-turn-angle) * -.9)) scaleX(.925);
+  }
+  69% {
+    transform: translateX(calc(77 * var(--insco-turn-travel))) translateZ(30px) rotateY(calc(132 * var(--insco-turn-angle))) rotateZ(calc(var(--insco-turn-angle) * .55)) scaleX(.95);
+  }
+  86% {
+    transform: translateX(calc(96 * var(--insco-turn-travel))) translateZ(10px) rotateY(calc(164 * var(--insco-turn-angle))) rotateZ(calc(var(--insco-turn-angle) * .25)) scaleX(.985);
+  }
+  100% {
+    transform: translateX(calc(100 * var(--insco-turn-travel))) translateZ(0) rotateY(calc(180 * var(--insco-turn-angle))) rotateZ(0deg) scaleX(1);
+  }
+}
+@media (max-width: 720px) {
+  .insco-book-stage { padding: .2rem; }
+  .insco-book-page::after { inset: 2px -3px -3px 3px; }
+  .insco-page-turn-layer { filter: drop-shadow(0 8px 8px rgba(40,27,13,.2)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .insco-page-turn-leaf { animation-duration: 1ms !important; }
+}

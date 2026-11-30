@@ -64,7 +64,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const ask = async (raw: string) => {
+  const ask = async (raw: string, focusOverride?: 'ascan' | 'dac' | 'ut') => {
     const q = raw.trim();
     // The controller is also the "busy" flag: a stopped stream clears it, so
     // the learner can ask the next question without waiting for the old one.
@@ -76,7 +76,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     if (!continuing) {
       lessonTopic.current = q;
       const normalizedQuestion = q.toLowerCase();
-      setLessonFocus(/dac|calibrat|معاير/.test(normalizedQuestion) ? 'dac' : /principle|مبدأ|مبادئ/.test(normalizedQuestion) ? 'ut' : 'ascan');
+      setLessonFocus(focusOverride ?? (/dac|calibrat|معاير/.test(normalizedQuestion) ? 'dac' : /principle|مبدأ|مبادئ|sound path|مسار الموجة|probe angle|زاوية المسبار|انعكاس/.test(normalizedQuestion) ? 'ut' : 'ascan'));
     }
     setSessionEnded(false);
     setAnswer('');
@@ -200,7 +200,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
       {expanded && <div className="ve-body">
         <div className="ve-welcome"><Sparkles size={17}/><p>{isAr ? 'أهلاً بك! اسألني عن محتوى الدرس، وسأستخدم مدرس INSCO ومكتبته المتاحة للإجابة.' : 'Welcome! Ask about the lesson and I’ll use the INSCO tutor and its available library.'}</p></div>
         <div className="ve-classroom" aria-label={isAr ? 'المهندس يشرح على السبورة' : 'Engineer teaching at the whiteboard'}>
-          <VirtualEngineerClassroomBoard isAr={isAr} answer={answer} lesson={lessonFocus} onAsk={(prompt, focus) => { setLessonFocus(focus); void ask(prompt); }} />
+          <VirtualEngineerClassroomBoard isAr={isAr} answer={answer} lesson={lessonFocus} onAsk={(prompt, focus) => { setLessonFocus(focus); void ask(prompt, focus); }} />
           <div className={`ve-instructor ${loading ? "is-thinking" : answer ? "is-speaking" : "is-idle"}`} aria-label={isAr ? "مهندس ثلاثي الأبعاد يشير إلى السبورة" : "3D instructor pointing at the whiteboard"} role="img">
             <VirtualEngineer3D speaking={loading && Boolean(answer)} thinking={loading} lesson={lessonFocus} />
             <svg viewBox="0 0 230 300" className="ve-instructor-art ve-instructor-fallback">

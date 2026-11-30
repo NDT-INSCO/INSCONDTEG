@@ -49,6 +49,7 @@ import {
 } from '../../src/ai/contract.js';
 import { buildIndex, searchLibrary, type SearchHit } from '../../src/ai/search.js';
 import { composeSelfAnswer } from '../../src/ai/selfAnswer.js';
+import { learnedMemory } from './learnedMemory.js';
 import { searchPrivateKnowledge } from './privateKnowledge.js';
 import { searchPublicWeb, WebSearchError } from './webResearch.js';
 import { createChatGptStreamRouter } from './chatgptStream.js';
@@ -1541,6 +1542,10 @@ function guardAgentPreconditions(
   return true;
 }
 
+router.get('/api/ai/learned/status', (_req: Request, res: Response) => {
+  res.json(learnedMemory.stats());
+});
+
 router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => {
   const parsed = normaliseUserCopilotRequest(req.body);
   if (!parsed.ok) {
@@ -1683,6 +1688,16 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
         required: ['reply', 'suggestedActions'],
       },
     });
+
+    if (data.reply) {
+      learnedMemory.record({
+        query: input.message,
+        answer: data.reply,
+        provider: 'gemini',
+        role: 'user_copilot',
+        citations: citations?.map((c) => ({ title: c.title, url: c.url })),
+      });
+    }
 
     res.json({
       reply: data.reply,

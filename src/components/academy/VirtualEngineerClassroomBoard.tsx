@@ -26,7 +26,8 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({ isAr, answer, l
   const currentStep = lessonSteps.length ? lessonSteps[lessonSteps.length - 1] : '';
   const pulseHeight = 28 + gain * 1.12;
   const echoX = 100 + depth * 2.2;
-  const signal = useMemo(() => `M24 166 L52 166 L64 166 L70 166 L76 166 L82 166 L88 166 L94 166 L100 166 L106 166 L112 166 L118 166 L124 166 L130 166 L136 166 L142 166 L148 166 L154 166 L160 166 L166 166 L172 166 L178 166 L184 166 L190 166 L196 166 L202 166 L208 166 L214 166 L220 166 L226 166 L232 166 L238 166 L244 166 L250 166 L256 166 L262 166 L268 166 L274 166 L280 166 L286 166 L292 166 L298 166 L304 166 L310 166 L316 166 L322 166 L328 166 L334 166 L340 166 L346 166 L352 166 L358 166 L364 166 L370 166 L376 166`, []);
+  const reflectionX = 130 + depth * 2.1;
+  const reflectionY = 78 + depth * 0.72;
   const boardQuestion = (topic: typeof topics[number]) => onAsk(isAr ? topic.questionAr : topic.questionEn, topic.id);
 
   return <section className="ve-smart-classroom" aria-label={isAr ? 'سبورة المحاضرة التفاعلية' : 'Interactive lecture board'}>
@@ -64,11 +65,11 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({ isAr, answer, l
         </svg>}
         {active === 'ut' && <svg className="ve-board-diagram" viewBox="0 0 400 205" role="img" aria-label={isAr ? 'مسار الموجة داخل قطعة الاختبار' : 'Ultrasonic sound path'}>
           <rect x="24" y="50" width="352" height="112" rx="4" fill="#dce8e2" stroke="#78938b" strokeWidth="2"/>
-          <path d="M45 50L110 50L238 162L300 162" fill="none" stroke="#078b80" strokeWidth="4"/>
-          <path d="M45 50L110 50L238 162" fill="none" stroke="#078b80" strokeWidth="4" strokeDasharray="6 5"/>
+          <path d={`M45 50L110 50L${reflectionX} ${reflectionY}L300 162`} fill="none" stroke="#078b80" strokeWidth={2 + gain / 35} strokeLinecap="round"/>
+          <path d={`M45 50L110 50L${reflectionX} ${reflectionY}`} fill="none" stroke="#078b80" strokeWidth="3" strokeDasharray="6 5"/>
           <path d="M50 38L95 38L108 50" fill="none" stroke="#d18b32" strokeWidth="5" strokeLinecap="round"/>
-          <path d="M238 162L260 143" stroke="#d18b32" strokeWidth="3"/>
-          {showLabels && <g fill="#355d55" fontSize="11" fontWeight="700"><text x="32" y="24">{isAr ? 'المسبار' : 'Probe'}</text><text x="248" y="132">{isAr ? 'انعكاس' : 'Reflection'}</text><text x="125" y="94">{isAr ? 'مسار الموجة' : 'Sound path'}</text></g>}
+          <path d={`M${reflectionX} ${reflectionY}l22 -19`} stroke="#d18b32" strokeWidth="3"/>
+          {showLabels && <g fill="#355d55" fontSize="11" fontWeight="700"><text x="32" y="24">{isAr ? 'المسبار' : 'Probe'}</text><text x={Math.min(reflectionX + 8, 300)} y={Math.max(reflectionY - 12, 65)}>{isAr ? 'انعكاس' : 'Reflection'}</text><text x="125" y="94">{isAr ? 'مسار الموجة' : 'Sound path'}</text></g>}
         </svg>}
       </div>
       <div className="ve-board-controls">

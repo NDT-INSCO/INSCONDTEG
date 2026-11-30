@@ -5,6 +5,15 @@ import firebaseConfig from '../../firebase-applet-config.json';
 
 export const ADMIN_BOOTSTRAP_EMAIL = 'inscondtco@gmail.com';
 
+/**
+ * The project a failure report should name.
+ *
+ * When sign-in breaks, "which project is this page even talking to" is the first thing
+ * an owner needs, and it is not obvious from the site. It is public information — it is
+ * already in the bundle — so there is no reason to hide it from a support report.
+ */
+export const FIREBASE_PROJECT_ID = String(firebaseConfig?.projectId ?? '');
+
 export const isFirebaseConfigured = Boolean(
   firebaseConfig?.apiKey &&
     firebaseConfig?.projectId &&

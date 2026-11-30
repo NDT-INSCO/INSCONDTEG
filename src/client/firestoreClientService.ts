@@ -128,9 +128,38 @@ function firebaseErrorCode(err: unknown): string | undefined {
   return (err as { code?: string } | null)?.code;
 }
 
+const SAFE_ERROR_CODE = /^[a-zA-Z0-9._/-]{1,120}$/;
+
+/** The host the reader is on, when there is a document to ask. */
+function currentHost(): string {
+  try {
+    return (typeof window !== 'undefined' && window.location?.hostname) || '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * The error code, printable.
+ *
+ * The SDK sometimes appends a sentence to the code itself —
+ * `auth/api-key-not-valid.-please-pass-a-valid-api-key.` — which is unusable in a
+ * support ticket. Only recognised characters survive, and the sentence is cut off at
+ * the end of the first path segment, so what is shown is `auth/api-key-not-valid`.
+ *
+ * This is the code alone, never the error message: Firebase messages can carry the
+ * address the reader typed, and that does not belong on screen.
+ */
+export function firebaseAuthErrorCode(err: unknown): string | null {
+  const raw = firebaseErrorCode(err);
+  if (typeof raw !== 'string' || !SAFE_ERROR_CODE.test(raw)) return null;
+  const segment = /^((?:auth|firestore|storage)\/[a-z0-9-]+)/i.exec(raw);
+  return segment ? segment[1] : raw.slice(0, 60);
+}
+
 export function formatFirebaseAuthError(err: unknown, language: 'ar' | 'en'): string {
   const isAr = language === 'ar';
-  switch (firebaseErrorCode(err)) {
+  switch (firebaseAuthErrorCode(err) ?? firebaseErrorCode(err)) {
     case 'auth/operation-not-allowed':
     case 'auth/admin-restricted-operation':
       // Both sign-in and sign-up fail together when this switch is off, so the message
@@ -145,7 +174,7 @@ export function formatFirebaseAuthError(err: unknown, language: 'ar' | 'en'): st
         ? 'إعداد Firebase لا يطابق هذا الموقع. راجع مفتاح المشروع واسم نطاق قاعدة البيانات مع دعم إنسكو.'
         : 'The Firebase configuration does not match this site. Check the project key and database name with INSCO support.';
     case 'auth/unauthorized-domain': {
-      const host = typeof location !== 'undefined' ? location.hostname : '';
+      const host = currentHost();
       return isAr
         ? `هذا العنوان (${host || 'الموقع الحالي'}) غير مضاف إلى Authentication → Settings → Authorized domains في مشروع Firebase. أضفه من لوحة Firebase ثم أعد المحاولة.`
         : `This address (${host || 'the current site'}) is not listed under Firebase Authentication → Settings → Authorized domains. Add it in the Firebase console and retry.`;
@@ -196,6 +225,46 @@ export function formatFirebaseAuthError(err: unknown, language: 'ar' | 'en'): st
       return isAr
         ? 'محاولات كثيرة. انتظر بضع دقائق ثم أعد المحاولة.'
         : 'Too many attempts. Wait a few minutes and try again.';
+    case 'auth/api-key-not-valid':
+    case 'auth/invalid-api-key':
+      // The usual cause is not a wrong key but a *restricted* one: the browser key in
+      // Google Cloud is limited to certain HTTP referrers, and this site's host is not
+      // one of them. Every auth call fails, which looks like "the site is broken".
+      return isAr
+        ? 'المفتاح العام لخدمة Firebase غير صالح أو مقيّد بنطاقات لا تشمل هذا الموقع. أضف عنوان الموقع إلى قيود المفتاح في Google Cloud (APIs & Services → Credentials → HTTP referrers) ثم أعد المحاولة.'
+        : 'The public Firebase key is invalid or restricted to other addresses. Add this site to the key’s HTTP referrers in Google Cloud (APIs & Services → Credentials) and retry.';
+    case 'auth/internal-error':
+      return isAr
+        ? 'خدمة الدخول أعادت خطأً داخلياً. أعد المحاولة بعد قليل، ولو تكرر أرسل رمز الخطأ للدعم.'
+        : 'The sign-in service returned an internal error. Retry shortly; if it repeats, send the error code to support.';
+    case 'auth/quota-exceeded':
+      return isAr
+        ? 'تم تجاوز حصة مشروع Firebase اليوم. حاول لاحقاً أو تواصل مع الدعم.'
+        : 'The Firebase project quota is exhausted for today. Try later or contact support.';
+    case 'auth/app-deleted':
+      return isAr
+        ? 'مشروع Firebase المرتبط بهذا الموقع لم يعد موجوداً. تواصل مع دعم إنسكو.'
+        : 'The Firebase project behind this site no longer exists. Contact INSCO support.';
+    case 'auth/argument-error':
+    case 'auth/invalid-app-credential':
+    case 'auth/missing-app-credential':
+    case 'auth/captcha-check-failed':
+      return isAr
+        ? 'تعذّر التحقق الأمني من الطلب. أعد تحميل الصفحة وجرّب، أو استخدم البريد وكلمة المرور بدل رمز الهاتف.'
+        : 'The security check for this request failed. Reload the page and retry, or use email and password instead of the SMS code.';
+    case 'auth/timeout':
+      return isAr
+        ? 'انتهت مدة الاتصال بخدمة الدخول. تحقّق من الشبكة ثم أعد المحاولة.'
+        : 'The sign-in service timed out. Check your connection and retry.';
+    case 'auth/multi-factor-auth-required':
+      return isAr
+        ? 'هذا الحساب يحتاج خطوة تحقّق ثانية. تواصل مع دعم إنسكو لإتمامها.'
+        : 'This account requires a second verification step. Contact INSCO support to complete it.';
+    case 'auth/unauthorized-continue-uri':
+    case 'auth/invalid-continue-uri':
+      return isAr
+        ? 'عنوان العودة غير مسجّل في مشروع Firebase. أضفه في Authentication → Settings → Authorized domains.'
+        : 'The return address is not registered with the Firebase project. Add it under Authentication → Settings → Authorized domains.';
     case 'auth/network-request-failed':
       return isAr
         ? 'تعذّر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت وحاول مرة أخرى.'

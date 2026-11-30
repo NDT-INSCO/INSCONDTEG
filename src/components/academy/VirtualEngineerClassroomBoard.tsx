@@ -1,0 +1,86 @@
+import React, { useMemo, useState } from 'react';
+import './VirtualEngineerClassroom.css';
+
+type LessonFocus = 'ascan' | 'dac' | 'ut';
+type Props = {
+  isAr: boolean;
+  answer: string;
+  lesson: LessonFocus;
+  onAsk: (question: string, focus: LessonFocus) => void;
+};
+
+const topics: Array<{ id: LessonFocus; ar: string; en: string; questionAr: string; questionEn: string }> = [
+  { id: 'ascan', ar: 'قراءة A-Scan', en: 'Read A-Scan', questionAr: 'اشرح قراءة إشارة A-Scan على السبورة خطوة بخطوة، وحدد النبضة الأولية والصدى والقاعدة الزمنية.', questionEn: 'Teach me to read this A-scan step by step on the board. Identify the initial pulse, echo and time base.' },
+  { id: 'dac', ar: 'منحنى DAC', en: 'DAC curve', questionAr: 'اشرح بناء منحنى DAC على السبورة وكيف نقارن ارتفاع الصدى بالمنحنى المرجعي.', questionEn: 'Teach DAC construction on the board and show how echo amplitude is compared with the reference curve.' },
+  { id: 'ut', ar: 'مسار الموجة', en: 'Sound path', questionAr: 'اشرح مسار الموجة فوق الصوتية وزاوية المسبار وانعكاسها داخل قطعة الاختبار على السبورة.', questionEn: 'Explain the ultrasonic sound path, probe angle and reflection inside the test piece on the board.' },
+];
+
+export const VirtualEngineerClassroomBoard: React.FC<Props> = ({ isAr, answer, lesson, onAsk }) => {
+  const [active, setActive] = useState<LessonFocus>(lesson);
+  const [gain, setGain] = useState(65);
+  const [depth, setDepth] = useState(58);
+  const [showGrid, setShowGrid] = useState(true);
+  const [showLabels, setShowLabels] = useState(true);
+  const selected = topics.find(item => item.id === active) ?? topics[0];
+  const pulseHeight = 28 + gain * 1.12;
+  const echoX = 100 + depth * 2.2;
+  const signal = useMemo(() => `M24 166 L52 166 L64 166 L70 166 L76 166 L82 166 L88 166 L94 166 L100 166 L106 166 L112 166 L118 166 L124 166 L130 166 L136 166 L142 166 L148 166 L154 166 L160 166 L166 166 L172 166 L178 166 L184 166 L190 166 L196 166 L202 166 L208 166 L214 166 L220 166 L226 166 L232 166 L238 166 L244 166 L250 166 L256 166 L262 166 L268 166 L274 166 L280 166 L286 166 L292 166 L298 166 L304 166 L310 166 L316 166 L322 166 L328 166 L334 166 L340 166 L346 166 L352 166 L358 166 L364 166 L370 166 L376 166`, []);
+  const boardQuestion = (topic: typeof topics[number]) => onAsk(isAr ? topic.questionAr : topic.questionEn, topic.id);
+
+  return <section className="ve-smart-classroom" aria-label={isAr ? 'سبورة المحاضرة التفاعلية' : 'Interactive lecture board'}>
+    <div className="ve-smart-board">
+      <header className="ve-smart-board-head">
+        <div><span className="ve-live-dot" /> INSCO NDT · {isAr ? 'سبورة المحاضرة' : 'LECTURE BOARD'}</div>
+        <span>{isAr ? 'شرح مباشر' : 'LIVE LESSON'}</span>
+      </header>
+      <nav className="ve-board-tabs" aria-label={isAr ? 'موضوعات السبورة' : 'Board topics'}>
+        {topics.map(topic => <button key={topic.id} type="button" className={active === topic.id ? 'is-active' : ''} onClick={() => { setActive(topic.id); boardQuestion(topic); }}>
+          {isAr ? topic.ar : topic.en}
+        </button>)}
+      </nav>
+      <div className="ve-board-stage">
+        <div className="ve-board-stage-title">
+          <strong>{isAr ? selected.ar : selected.en}</strong>
+          <small>{isAr ? 'اضغط على أي عنصر لطلب شرحه' : 'Select an element to explore it'}</small>
+        </div>
+        {active === 'ascan' && <svg className="ve-board-diagram" viewBox="0 0 400 205" role="img" aria-label={isAr ? 'رسم A-Scan تفاعلي' : 'Interactive A-scan diagram'}>
+          {showGrid && <defs><pattern id="ve-smart-grid-a" width="25" height="20" patternUnits="userSpaceOnUse"><path d="M25 0H0V20" fill="none" stroke="#c9d9d4" strokeWidth="1"/></pattern></defs>}
+          {showGrid && <rect x="18" y="12" width="360" height="155" fill="url(#ve-smart-grid-a)"/>}
+          <path d={signal} fill="none" stroke="transparent"/>
+          <path d={`M24 166 L48 166 L58 166 L66 ${166-pulseHeight} L75 166 L${echoX-12} 166 L${echoX} ${166-pulseHeight*.68} L${echoX+12} 166 L376 166`} fill="none" stroke="#078b80" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round"/>
+          <path d="M24 166H378" stroke="#526b68" strokeWidth="1.5"/>
+          <path d={`M66 22V176 M${echoX} 40V176`} stroke="#d18b32" strokeDasharray="5 5" strokeWidth="2"/>
+          {showLabels && <g fill="#98651f" fontSize="11" fontWeight="700"><text x="36" y="18">{isAr ? 'النبضة' : 'Initial pulse'}</text><text x={Math.min(echoX+5,300)} y="35">{isAr ? 'الصدى' : 'Echo'}</text><text x="292" y="194">{isAr ? 'الزمن ←' : 'Time →'}</text></g>}
+        </svg>}
+        {active === 'dac' && <svg className="ve-board-diagram" viewBox="0 0 400 205" role="img" aria-label={isAr ? 'منحنى DAC' : 'DAC reference curve'}>
+          {showGrid && <defs><pattern id="ve-smart-grid-d" width="25" height="20" patternUnits="userSpaceOnUse"><path d="M25 0H0V20" fill="none" stroke="#c9d9d4" strokeWidth="1"/></pattern></defs>}
+          {showGrid && <rect x="18" y="12" width="360" height="155" fill="url(#ve-smart-grid-d)"/>}
+          <path d="M24 166H378M24 166V14" stroke="#526b68" strokeWidth="1.5"/>
+          <path d={`M30 ${42+(100-gain)*.35} Q105 55 160 85 T370 145`} fill="none" stroke="#078b80" strokeWidth="4"/>
+          <path d={`M30 ${68+(100-gain)*.3} Q105 80 160 110 T370 162`} fill="none" stroke="#d18b32" strokeWidth="2.5" strokeDasharray="6 5"/>
+          {showLabels && <g fill="#98651f" fontSize="11" fontWeight="700"><text x="34" y="20">DAC</text><text x="275" y="190">{isAr ? 'المسافة / الزمن' : 'Sound path / time'}</text><text x="35" y="184">{isAr ? 'السعة' : 'Amplitude'}</text></g>}
+        </svg>}
+        {active === 'ut' && <svg className="ve-board-diagram" viewBox="0 0 400 205" role="img" aria-label={isAr ? 'مسار الموجة داخل قطعة الاختبار' : 'Ultrasonic sound path'}>
+          <rect x="24" y="50" width="352" height="112" rx="4" fill="#dce8e2" stroke="#78938b" strokeWidth="2"/>
+          <path d="M45 50L110 50L238 162L300 162" fill="none" stroke="#078b80" strokeWidth="4"/>
+          <path d="M45 50L110 50L238 162" fill="none" stroke="#078b80" strokeWidth="4" strokeDasharray="6 5"/>
+          <path d="M50 38L95 38L108 50" fill="none" stroke="#d18b32" strokeWidth="5" strokeLinecap="round"/>
+          <path d="M238 162L260 143" stroke="#d18b32" strokeWidth="3"/>
+          {showLabels && <g fill="#355d55" fontSize="11" fontWeight="700"><text x="32" y="24">{isAr ? 'المسبار' : 'Probe'}</text><text x="248" y="132">{isAr ? 'انعكاس' : 'Reflection'}</text><text x="125" y="94">{isAr ? 'مسار الموجة' : 'Sound path'}</text></g>}
+        </svg>}
+      </div>
+      <div className="ve-board-controls">
+        <label>{isAr ? 'الكسب' : 'Gain'} <output>{gain}%</output><input aria-label={isAr ? 'تحكم الكسب' : 'Gain control'} type="range" min="10" max="100" value={gain} onChange={event => setGain(Number(event.target.value))}/></label>
+        <label>{isAr ? 'موضع الصدى' : 'Echo position'} <output>{depth}%</output><input aria-label={isAr ? 'تحكم موضع الصدى' : 'Echo position control'} type="range" min="20" max="90" value={depth} onChange={event => setDepth(Number(event.target.value))}/></label>
+        <div className="ve-board-toggles">
+          <button type="button" aria-pressed={showGrid} onClick={() => setShowGrid(value => !value)}>{isAr ? 'الشبكة' : 'Grid'} {showGrid ? '✓' : '○'}</button>
+          <button type="button" aria-pressed={showLabels} onClick={() => setShowLabels(value => !value)}>{isAr ? 'التسميات' : 'Labels'} {showLabels ? '✓' : '○'}</button>
+        </div>
+      </div>
+      <footer className="ve-board-live-note">
+        <span>{isAr ? 'يربط الشرح الحالي بالسبورة' : 'LIVE EXPLANATION LINK'}</span>
+        <p>{answer ? answer.slice(0, 180) + (answer.length > 180 ? '…' : '') : (isAr ? 'اختَر موضوعًا من الأعلى وسيشرح الدكتور عليه مباشرة.' : 'Choose a topic above and the professor will teach it here.')}</p>
+      </footer>
+    </div>
+  </section>;
+};

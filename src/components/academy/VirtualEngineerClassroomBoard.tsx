@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import './VirtualEngineerClassroom.css';
 
 type LessonFocus = 'ascan' | 'dac' | 'ut';
 type Props = {

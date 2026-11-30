@@ -125,7 +125,7 @@ export const DriveSimulatorRunner: React.FC<DriveSimulatorRunnerProps> = ({
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-black text-emerald-300">
             <FlaskConical className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{isAr ? 'محاكيات مستوردة من Google Drive' : 'Simulators Imported from Google Drive'}</span>
+            <span>{isAr ? 'محاكيات التدريب التفاعلية — إنسكو' : 'INSCO Interactive Training Simulators'}</span>
           </div>
           <h4 className="text-base sm:text-lg font-black text-white">
             {isAr

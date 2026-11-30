@@ -318,7 +318,7 @@ export function buildVocationalEdbBook(
     {
       type: 'callout',
       tone: 'info',
-      title: { ar: 'مسار التعليم المهني — مستورد من Google Drive', en: 'Vocational Education Track — Imported from Drive' },
+      title: { ar: 'مسار التعليم المهني — مكتبة إنسكو', en: 'Vocational Education Track — INSCO Library' },
       text: {
         ar: `التخصص الفني: ${item.discipline}${folderLabel ? ` • مسار المنهج: ${folderLabel}` : ''} • المعايير المرتبطة: ${standards.join(' / ')} • طريقة الاستخلاص: ${extracted.extractionMethod}.`,
         en: `Technical discipline: ${item.discipline}${folderLabel ? ` • Curriculum folder: ${folderLabel}` : ''} • Governing standards: ${standards.join(' / ')} • Extraction method: ${extracted.extractionMethod}.`,
@@ -467,8 +467,8 @@ export function buildVocationalEdbBook(
         holder: 'INSCO NDT Library',
         license: 'Educational Reference',
         notice: {
-          ar: 'مستخلص تعليمي للتدريب المهني داخل أكاديمية إنسكو من مجلد Google Drive المرتبط.',
-          en: 'Vocational educational extract prepared inside INSCO Academy from the linked Google Drive folder.',
+          ar: 'مستخلص تعليمي للتدريب المهني داخل أكاديمية إنسكو.',
+          en: 'Vocational educational extract prepared inside INSCO Academy.',
         },
       },
       standards,

@@ -22,6 +22,8 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({ isAr, answer, l
   const [showLabels, setShowLabels] = useState(true);
   useEffect(() => setActive(lesson), [lesson]);
   const selected = topics.find(item => item.id === active) ?? topics[0]!;
+  const lessonSteps = useMemo(() => answer.split(/\\n{1,}/).map(part => part.trim()).filter(Boolean), [answer]);
+  const currentStep = lessonSteps.length ? lessonSteps[lessonSteps.length - 1] : '';
   const pulseHeight = 28 + gain * 1.12;
   const echoX = 100 + depth * 2.2;
   const signal = useMemo(() => `M24 166 L52 166 L64 166 L70 166 L76 166 L82 166 L88 166 L94 166 L100 166 L106 166 L112 166 L118 166 L124 166 L130 166 L136 166 L142 166 L148 166 L154 166 L160 166 L166 166 L172 166 L178 166 L184 166 L190 166 L196 166 L202 166 L208 166 L214 166 L220 166 L226 166 L232 166 L238 166 L244 166 L250 166 L256 166 L262 166 L268 166 L274 166 L280 166 L286 166 L292 166 L298 166 L304 166 L310 166 L316 166 L322 166 L328 166 L334 166 L340 166 L346 166 L352 166 L358 166 L364 166 L370 166 L376 166`, []);
@@ -41,7 +43,7 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({ isAr, answer, l
       <div className="ve-board-stage">
         <div className="ve-board-stage-title">
           <strong>{isAr ? selected.ar : selected.en}</strong>
-          <small>{isAr ? 'اضغط على أي عنصر لطلب شرحه' : 'Select an element to explore it'}</small>
+          <small>{lessonSteps.length ? (isAr ? `الخطوة ${lessonSteps.length} من الشرح` : `Explanation step ${lessonSteps.length}`) : (isAr ? 'اضغط على أي عنصر لطلب شرحه' : 'Select an element to explore it')}</small>
         </div>
         {active === 'ascan' && <svg className="ve-board-diagram" viewBox="0 0 400 205" role="img" aria-label={isAr ? 'رسم A-Scan تفاعلي' : 'Interactive A-scan diagram'}>
           {showGrid && <defs><pattern id="ve-smart-grid-a" width="25" height="20" patternUnits="userSpaceOnUse"><path d="M25 0H0V20" fill="none" stroke="#c9d9d4" strokeWidth="1"/></pattern></defs>}
@@ -80,7 +82,7 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({ isAr, answer, l
       </div>
       <footer className="ve-board-live-note">
         <span>{isAr ? 'يربط الشرح الحالي بالسبورة' : 'LIVE EXPLANATION LINK'}</span>
-        <p>{answer ? answer.slice(0, 180) + (answer.length > 180 ? '…' : '') : (isAr ? 'اختَر موضوعًا من الأعلى وسيشرح الدكتور عليه مباشرة.' : 'Choose a topic above and the professor will teach it here.')}</p>
+        <p>{currentStep ? currentStep : (isAr ? 'اختَر موضوعًا من الأعلى وسيشرح الدكتور عليه مباشرة.' : 'Choose a topic above and the professor will teach it here.')}</p>
       </footer>
     </div>
   </section>;

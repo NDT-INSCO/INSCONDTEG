@@ -18,6 +18,7 @@ import { MissingNdtTestsSimulator } from './MissingNdtTestsSimulator';
 import { RtAdvancedSimulatorsSuite } from './RtAdvancedSimulatorsSuite';
 import { UtAdvancedSimulatorsSuite } from './UtAdvancedSimulatorsSuite';
 import { VirtualLab } from '../VirtualLab';
+import { VoiceNarrator } from '../../voice/VoiceNarrator';
 import { consumePendingAr4dBranch } from '../../../utils/workshopAr4dSelection';
 import type { WorkshopAr4dBranchId } from '../../../data/workshopAr4dBranchesData';
 import {
@@ -116,6 +117,12 @@ export const NdtVirtualLabWorkbench: React.FC<NdtVirtualLabWorkbenchProps> = ({ 
                 : 'Authentic hardware designs (USM 35X UT & OmniScan X3 PAUT) merged side-by-side with live specimen worktables, 3D Beam Cone visualizer, complete 16-defect atlas, and live training scorecard underneath.'}
             </p>
           </div>
+
+          {/*
+            Every lab in this workbench is narrated by the INSCO voice studio: the
+            bar names the active simulator, so switching lab switches the script.
+          */}
+          <VoiceNarrator language={language} mode={activeLabMode} />
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button

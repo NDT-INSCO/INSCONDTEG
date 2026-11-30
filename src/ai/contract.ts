@@ -352,6 +352,16 @@ export interface TutorStatus {
    */
   keyShape?: { length: number; looksLikeAiStudioKey: boolean };
   /**
+   * The voice studio's state: whether a neural engine can speak, and which one.
+   * Published here so the academy labels the narration before it plays instead of
+   * promising a professional voice the deployment does not have.
+   */
+  voice?: {
+    configured: boolean;
+    engine: 'azure' | 'gemini' | 'browser' | 'none';
+    reason: 'ok' | 'not_configured' | 'no_browser_voice' | 'client_init_failed';
+  };
+  /**
    * The second engine. Reported so a reader can tell "Gemini is rate-limited and Manus
    * is off" from "Gemini is rate-limited and Manus is answering instead".
    */

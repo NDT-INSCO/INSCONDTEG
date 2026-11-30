@@ -157,6 +157,7 @@ export function buildAcademyStations({
       defaultTab: 'ask_ai',
       children: [
         { tab: 'ask_ai', ar: 'اسأل المستشار الأكاديمي', en: 'Ask Professor AI' },
+        { tab: 'voice_studio', ar: 'استوديو إنسكو الصوتي', en: 'INSCO Voice Studio', testId: 'academy-subtab-voice-studio' },
         { tab: 'video_gen', ar: 'توليد فيديو المحاكاة', en: 'Veo Simulation' },
       ],
     },

@@ -53,6 +53,7 @@ import { learnedMemory } from './learnedMemory.js';
 import { searchPrivateKnowledge } from './privateKnowledge.js';
 import { searchPublicWeb, WebSearchError } from './webResearch.js';
 import { createChatGptStreamRouter } from './chatgptStream.js';
+import { createVoiceRouter, voiceStatusSummary } from './voiceStudio.js';
 import { buildGoogleGroundingPrompt, extractGoogleGroundingCitations, shouldUseGoogleGrounding } from './googleGrounding.js';
 import { answerCopilot, answerCommunity, copilotSearchQuery } from '../../src/ai/agentBrain.js';
 import { createAiCorsMiddleware } from './cors.js';
@@ -799,6 +800,9 @@ router.get(TUTOR_ENDPOINTS.status, async (_req: Request, res: Response) => {
       ...(libraryFailure ? { error: libraryFailure } : {}),
     },
     transport: API_MODE,
+    // The voice studio is part of the same AI surface: its honest state is
+    // published here so the academy can label the narration before it plays.
+    voice: voiceStatusSummary(),
     ...(API_KEY ? { keyShape: { length: API_KEY.length, looksLikeAiStudioKey: /^(AIza[0-9A-Za-z_-]{30,}|AQ\.[0-9A-Za-z_.-]{20,})$/.test(API_KEY) } } : {}),
     ...(lastUpstream ? { lastUpstream } : {}),
     manus: {
@@ -1962,6 +1966,12 @@ router.use(createChatGptStreamRouter({
   guardAgentPreconditions,
   loadAiLibrary,
   requestTimeoutMs: REQUEST_TIMEOUT_MS,
+}));
+
+// The voice studio: `/api/ai/voice/status` and `/api/ai/voice/speak`. It shares the
+// tutor's rate limiter so a public page cannot turn into a billing incident.
+router.use(createVoiceRouter({
+  takeToken: (ip, externalCall) => takeToken(ip, externalCall),
 }));
 
 

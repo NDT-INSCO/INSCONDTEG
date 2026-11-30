@@ -5,9 +5,7 @@
  * carrying the explicit `inscoKnowledgeAccess` custom claim. No document text or
  * credential is ever bundled into the browser build.
  */
-import { cert, getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { getFirestore, type Firestore } from 'firebase-admin/firestore';
+import type { Firestore } from 'firebase-admin/firestore';
 import type { Auth } from 'firebase-admin/auth';
 import type { CorpusDocument } from '../../src/ai/corpus.js';
 import { expandQuery, getLibraryIndex, tokenize } from '../../src/ai/search.js';
@@ -26,13 +24,18 @@ let cached: PrivateKnowledgeServices | null | undefined;
 let warnedUnavailable = false;
 
 /** A service-account JSON secret is read at runtime only; never log it. */
-export function getPrivateKnowledgeServices(): PrivateKnowledgeServices | null {
+export async function getPrivateKnowledgeServices(): Promise<PrivateKnowledgeServices | null> {
   if (cached !== undefined) return cached;
   const raw = (process.env.INSCO_PRIVATE_KNOWLEDGE_SERVICE_ACCOUNT || '').trim();
   if (!raw) return (cached = null);
   try {
     const account = JSON.parse(raw) as { project_id?: string; client_email?: string; private_key?: string };
     if (!account.project_id || !account.client_email || !account.private_key) throw new Error('invalid service account fields');
+    const [{ cert, getApps, initializeApp }, { getAuth }, { getFirestore }] = await Promise.all([
+      import('firebase-admin/app'),
+      import('firebase-admin/auth'),
+      import('firebase-admin/firestore'),
+    ]);
     const app = getApps().find(item => item.name === 'insco-private-knowledge') ?? initializeApp({
       credential: cert({
         projectId: account.project_id,
@@ -58,7 +61,7 @@ export function getPrivateKnowledgeServices(): PrivateKnowledgeServices | null {
  */
 export async function searchPrivateKnowledge(query: string, idToken?: string): Promise<CorpusDocument[]> {
   if (!idToken || !query.trim()) return [];
-  const services = getPrivateKnowledgeServices();
+  const services = await getPrivateKnowledgeServices();
   if (!services) return [];
 
   try {

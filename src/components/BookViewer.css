@@ -572,12 +572,30 @@
 }
 /* Settle the reverse face inside the single-page reader, not beyond the viewport. */
 @keyframes insco-leaf-turn {
-  0% { transform: translateX(0) translateZ(0) rotateY(0deg) scaleX(1); }
-  18% { transform: translateX(calc(6 * var(--insco-turn-travel))) translateZ(9px) rotateY(calc(28 * var(--insco-turn-angle))) scaleX(.985); }
-  42% { transform: translateX(calc(42 * var(--insco-turn-travel))) translateZ(22px) rotateY(calc(82 * var(--insco-turn-angle))) scaleX(.94); }
-  58% { transform: translateX(calc(67 * var(--insco-turn-travel))) translateZ(19px) rotateY(calc(112 * var(--insco-turn-angle))) scaleX(.95); }
-  78% { transform: translateX(calc(93 * var(--insco-turn-travel))) translateZ(8px) rotateY(calc(151 * var(--insco-turn-angle))) scaleX(.985); }
-  100% { transform: translateX(calc(100 * var(--insco-turn-travel))) translateZ(0) rotateY(calc(180 * var(--insco-turn-angle))) scaleX(1); }
+  0% {
+    transform: translateX(0) translateZ(0) rotateX(0deg) rotateY(0deg) skewY(0deg) scaleX(1);
+    border-radius: inherit;
+  }
+  18% {
+    transform: translateX(calc(6 * var(--insco-turn-travel))) translateZ(12px) rotateX(1deg) rotateY(calc(28 * var(--insco-turn-angle))) skewY(.35deg) scaleX(.985);
+    border-radius: 1.2% 2.2% 2.2% 1.2%;
+  }
+  42% {
+    transform: translateX(calc(42 * var(--insco-turn-travel))) translateZ(30px) rotateX(2deg) rotateY(calc(82 * var(--insco-turn-angle))) skewY(1deg) scaleX(.925);
+    border-radius: 2.4% 3.5% 3.5% 2.4%;
+  }
+  58% {
+    transform: translateX(calc(67 * var(--insco-turn-travel))) translateZ(26px) rotateX(-1.5deg) rotateY(calc(112 * var(--insco-turn-angle))) skewY(-.8deg) scaleX(.935);
+    border-radius: 2.8% 3% 3% 2.8%;
+  }
+  78% {
+    transform: translateX(calc(93 * var(--insco-turn-travel))) translateZ(11px) rotateX(-.5deg) rotateY(calc(151 * var(--insco-turn-angle))) skewY(-.25deg) scaleX(.985);
+    border-radius: 1% 1.8% 1.8% 1%;
+  }
+  100% {
+    transform: translateX(calc(100 * var(--insco-turn-travel))) translateZ(0) rotateX(0deg) rotateY(calc(180 * var(--insco-turn-angle))) skewY(0deg) scaleX(1);
+    border-radius: inherit;
+  }
 }
 /* Shade the faces instead of filtering the leaf, which would flatten the 3D scene. */
 @keyframes insco-leaf-light {

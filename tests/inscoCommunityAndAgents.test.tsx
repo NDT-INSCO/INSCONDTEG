@@ -195,6 +195,41 @@ test('InscoDualAiDock operates both User Copilot and Site Manager AI and propaga
   assert.ok(calls.some(u => u.includes('/api/ai/agent/site-manager')));
 });
 
+test('the two AI launcher icons can be moved and hidden independently', () => {
+  const ui = render(
+    <InscoDualAiDock
+      language="en"
+      portal="company"
+      onOpenCompany={() => {}}
+      onOpenClient={() => {}}
+      onOpenAcademy={() => {}}
+    />
+  );
+
+  const chatGptMove = ui.getByTestId('insco-chatgpt-launcher-drag-handle');
+  const agentsMove = ui.getByTestId('insco-agents-launcher-drag-handle');
+  fireEvent.keyDown(chatGptMove, { key: 'ArrowRight', altKey: true });
+  fireEvent.keyDown(agentsMove, { key: 'ArrowLeft', altKey: true });
+  for (const id of ['insco-chatgpt-launcher', 'insco-agents-launcher']) {
+    const saved = JSON.parse(localStorage.getItem(`insco-floating-widget-v1:${id}`) || '{}') as {
+      position?: { x: number; y: number };
+    };
+    assert.ok(saved.position, `${id} stores its individual position`);
+  }
+
+  fireEvent.click(ui.getByTestId('insco-chatgpt-launcher-hide-button'));
+  assert.equal(ui.queryByTestId('insco-chatgpt-launcher'), null);
+  assert.ok(ui.getByTestId('insco-chatgpt-launcher-restore-button'));
+  assert.ok(ui.getByTestId('insco-dual-ai-launcher'), 'hiding one icon must leave the other visible');
+
+  fireEvent.click(ui.getByTestId('insco-chatgpt-launcher-restore-button'));
+  assert.ok(ui.getByTestId('insco-chatgpt-launcher'));
+
+  fireEvent.click(ui.getByTestId('insco-agents-launcher-hide-button'));
+  assert.equal(ui.queryByTestId('insco-dual-ai-launcher'), null);
+  assert.ok(ui.getByTestId('insco-agents-launcher-restore-button'));
+});
+
 /* ----------- 3. INSCO Community LinkedIn + Facebook Hybrid Hub ------------ */
 
 test('CommunityWorkspacesHub renders Feed, Engineering Network, Jobs & Tenders, and Profile tabs cleanly', () => {

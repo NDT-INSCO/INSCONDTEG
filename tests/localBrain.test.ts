@@ -196,6 +196,25 @@ test('a label ending in a colon is never presented as an answer', () => {
   }
 });
 
+test('method-selection questions never inherit an incidental passage as a confident tutor answer', async () => {
+  const question = 'اختر طريقة فحص لحام بها عيب داخلي وكيف أوثق الاختيار';
+  const intent = detectIntent(question);
+  assert.equal(intent.intent, 'selector');
+
+  const hits = searchLibrary(question, { limit: 5 }).hits;
+  assert.equal(
+    composeTutorAnswer({ question, hits, language: 'ar', mode: 'explain' }),
+    null,
+    'a top-ranked repair passage is not evidence for an NDT method recommendation'
+  );
+
+  const selftest = await realFetch(`${base}/api/ai/selftest?q=${encodeURIComponent(question)}&lang=ar&mode=explain`);
+  const selftestBody = (await selftest.json()) as { confident: boolean; answer: string; usedIds: string[] };
+  assert.equal(selftestBody.confident, false);
+  assert.deepEqual(selftestBody.usedIds, []);
+  assert.match(selftestBody.answer, /لا توجد مادة مطابقة|لا توجد مقاطع مطابقة/);
+});
+
 test('a comparison names each method and attributes sentences to the right one', () => {
   const question = 'ما الفرق بين PAUT و TOFD؟';
   const hits = searchLibrary(question, { limit: 6 }).hits;
@@ -286,6 +305,33 @@ test('the copilot answers, drafts and summarises without a model', () => {
     hits: [],
   });
   assert.match(nothing.reply, /لم أجد في مكتبة إنسكو/);
+});
+
+test('the copilot handles Arabic method-selection requests with bounded local rules', async () => {
+  const internalQuestion = 'اختر طريقة فحص لحام بها عيب داخلي وكيف أوثق الاختيار';
+  const internalResponse = await post('/api/ai/agent/user-copilot', {
+    message: internalQuestion,
+    mode: 'assistant',
+    language: 'ar',
+  });
+  assert.equal(internalResponse.status, 200);
+  const internal = (await internalResponse.json()) as { reply: string; model: string };
+  assert.equal(internal.model, 'insco-local-1');
+  assert.match(internal.reply, /UT.*RT|RT.*UT/);
+  assert.match(internal.reply, /السماكة|التعاقد/);
+  assert.doesNotMatch(internal.reply, /إعادة اللحام|preheat/i);
+
+  const surfaceQuestion = 'كيف أفحص شقاً سطحياً في قطعة حديدية؟';
+  const surfaceResponse = await post('/api/ai/agent/user-copilot', {
+    message: surfaceQuestion,
+    mode: 'assistant',
+    language: 'ar',
+  });
+  assert.equal(surfaceResponse.status, 200);
+  const surface = (await surfaceResponse.json()) as { reply: string; model: string };
+  assert.equal(surface.model, 'insco-local-1');
+  assert.match(surface.reply, /PT.*MT|MT.*PT/);
+  assert.match(surface.reply, /حديدية|السطح/);
 });
 
 test('the improve mode keeps the reader’s own draft', () => {

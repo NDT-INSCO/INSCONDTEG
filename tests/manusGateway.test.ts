@@ -383,6 +383,37 @@ test('auto mode answers a grounded tutor question locally without contacting Man
 });
 
 
+test('auto mode keeps supported method-selection requests local instead of escalating them', async () => {
+  const before = upstream.length;
+  const cases = [
+    {
+      message: 'اختر طريقة فحص لحام بها عيب داخلي وكيف أوثق الاختيار',
+      expected: /UT.*RT|RT.*UT/,
+      caveat: /السماكة|التعاقد/,
+    },
+    {
+      message: 'كيف أفحص شقاً سطحياً في قطعة حديدية؟',
+      expected: /PT.*MT|MT.*PT/,
+      caveat: /حديدية|السطح/,
+    },
+  ];
+
+  for (const sample of cases) {
+    const response = await fetch(`${base}/api/ai/agent/user-copilot`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: sample.message, language: 'ar', mode: 'assistant' }),
+    });
+    assert.equal(response.status, 200);
+    const body = (await response.json()) as { reply: string; model: string };
+    assert.equal(body.model, 'insco-local-1');
+    assert.match(body.reply, sample.expected);
+    assert.match(body.reply, sample.caveat);
+  }
+
+  assert.equal(upstream.length, before, 'these deterministic rules must not create a paid Manus task');
+});
+
 test('the tutor keeps its source and constraints on a Manus answer', async () => {
   const response = await fetch(`${base}/api/ai/tutor`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },

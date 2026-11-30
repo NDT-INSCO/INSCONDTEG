@@ -30,6 +30,7 @@ import {
 import { translationRobot, useTranslationRobot } from '../i18n/translationStore';
 import type { DetectedLocale } from '../i18n/geoLocale';
 import { getCountryName } from '../i18n/countryMap';
+import { MovableFloatingWidget } from './MovableFloatingWidget';
 
 const POPULAR = SITE_LANGUAGES.filter(l => l.popular);
 
@@ -126,7 +127,17 @@ export const TranslatorRobot: React.FC<{ source: Language }> = ({ source }) => {
   };
 
   return (
-    <div data-translator-ui="true" data-no-translate="true">
+    <MovableFloatingWidget
+      id="translator-launcher"
+      isArabic={isAr}
+      label={isAr ? 'زر الترجمة' : 'translator button'}
+      restoreLabel={isAr ? 'إظهار زر الترجمة' : 'Show translation button'}
+      defaultPlacement="fixed bottom-4 end-4"
+      className="z-[80]"
+      restoreEvents={['insco:open-translator']}
+      onHide={() => setOpen(false)}
+    >
+    <div data-translator-ui="true" data-no-translate="true" className="relative">
       {/* Floating robot button */}
       <button
         type="button"
@@ -134,8 +145,7 @@ export const TranslatorRobot: React.FC<{ source: Language }> = ({ source }) => {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label={isAr ? 'مترجم إنسكو الذكي — ترجمة الموقع لجميع اللغات' : 'INSCO Translator Robot — translate this site into any language'}
-        className="fixed bottom-4 z-[80] flex items-center gap-2 rounded-full border border-sky-400/40 bg-slate-900/95 py-2.5 pe-4 ps-3 text-sm font-bold text-white shadow-2xl shadow-black/50 backdrop-blur transition hover:bg-slate-800 cursor-pointer"
-        style={{ insetInlineEnd: '1rem' }}
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-sky-400/40 bg-slate-900/95 py-2.5 pe-4 ps-3 text-sm font-bold text-white shadow-2xl shadow-black/50 backdrop-blur transition hover:bg-slate-800 cursor-pointer"
       >
         <span className="relative flex items-center justify-center">
           <Bot className="h-5 w-5 text-sky-300" aria-hidden="true" />
@@ -385,5 +395,6 @@ export const TranslatorRobot: React.FC<{ source: Language }> = ({ source }) => {
         </div>
       )}
     </div>
+    </MovableFloatingWidget>
   );
 };

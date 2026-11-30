@@ -134,12 +134,21 @@ export async function streamChatGptAgent(
   handlers: ChatGptStreamHandlers,
   signal?: AbortSignal
 ): Promise<void> {
-  const res = await fetch(`${gatewayBase()}${AGENT_ENDPOINTS.chatgptStream}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(request),
-    signal,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${gatewayBase()}${AGENT_ENDPOINTS.chatgptStream}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+      signal,
+    });
+  } catch (error) {
+    if ((error as { name?: string })?.name === 'AbortError') throw error;
+    const message = request.language === 'ar'
+      ? 'تعذّر الاتصال بخدمة INSCO AI. تحقق من اتصالك ثم أعد المحاولة؛ لم يتم التحقق من أي معلومات مباشرة.'
+      : 'Could not reach the INSCO AI service. Check your connection and retry; no live information was verified.';
+    throw new AgentApiError(message, 0, 'network_unreachable');
+  }
 
   if (!res.ok) {
     const errBody = (await res.json().catch(() => ({}))) as {

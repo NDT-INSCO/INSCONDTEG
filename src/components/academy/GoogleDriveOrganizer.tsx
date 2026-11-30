@@ -35,9 +35,8 @@ import {
 } from '../../client/googleDriveService';
 import type { EdbDocument, EdbIndexEntry } from '../../edb/types';
 import {
-  buildEdbIndexEntryFromVocationalBook,
+  buildDriveBookEntry,
   buildImportedSimulatorLab,
-  buildVocationalEdbBook,
   type ExtractedDriveContent,
   type ImportedDriveSimulator,
   type ImportedVocationalBookEntry,
@@ -90,7 +89,7 @@ async function extractLocalFile(file: File): Promise<ExtractedDriveContent> {
       const buffer = new Uint8Array(await file.arrayBuffer());
       const pdf = await pdfjs.getDocument({ data: buffer, useSystemFonts: true, verbosity: 0 }).promise;
       try {
-        const maxPages = Math.min(pdf.numPages, 20);
+        const maxPages = Math.min(pdf.numPages, 100);
         const pages: Array<{ pageNumber: number; text: string }> = [];
         for (let pageNumber = 1; pageNumber <= maxPages; pageNumber += 1) {
           const page = await pdf.getPage(pageNumber);
@@ -148,6 +147,7 @@ export const GoogleDriveOrganizer: React.FC<GoogleDriveOrganizerProps> = ({
 
   const [importingAcademy, setImportingAcademy] = useState(false);
   const [importProgress, setImportProgress] = useState<{ done: number; total: number }>({ done: 0, total: 0 });
+  const [includeAllInLearn, setIncludeAllInLearn] = useState(false);
 
   useEffect(() => {
     return observeDriveAuth(
@@ -301,18 +301,11 @@ export const GoogleDriveOrganizer: React.FC<GoogleDriveOrganizerProps> = ({
         const extracted = await fetchDriveFileContent(token, file);
         if (file.category === 'simulators') {
           newSims.push(buildImportedSimulatorLab(file, extracted));
+          if (includeAllInLearn) {
+            newBooks.push(buildDriveBookEntry(file, extracted));
+          }
         } else {
-          const book = buildVocationalEdbBook(file, extracted);
-          const indexEntry = buildEdbIndexEntryFromVocationalBook(book);
-          newBooks.push({
-            book,
-            indexEntry,
-            sourceFileId: file.id,
-            discipline: file.discipline,
-            suggestedLabTab: file.suggestedTab,
-            importedAt: new Date().toISOString(),
-            extractionMethod: extracted.extractionMethod,
-          });
+          newBooks.push(buildDriveBookEntry(file, extracted));
         }
         setImportProgress({ done: idx + 1, total: targetItems.length });
       }
@@ -356,18 +349,11 @@ export const GoogleDriveOrganizer: React.FC<GoogleDriveOrganizerProps> = ({
         const extracted = await extractLocalFile(localFile);
         if (classified.category === 'simulators') {
           newSims.push(buildImportedSimulatorLab(classified, extracted));
+          if (includeAllInLearn) {
+            newBooks.push(buildDriveBookEntry(classified, extracted));
+          }
         } else {
-          const book = buildVocationalEdbBook(classified, extracted);
-          const indexEntry = buildEdbIndexEntryFromVocationalBook(book);
-          newBooks.push({
-            book,
-            indexEntry,
-            sourceFileId: classified.id,
-            discipline: classified.discipline,
-            suggestedLabTab: classified.suggestedTab,
-            importedAt: new Date().toISOString(),
-            extractionMethod: extracted.extractionMethod,
-          });
+          newBooks.push(buildDriveBookEntry(classified, extracted));
         }
         setImportProgress({ done: idx + 1, total: files.length });
       }
@@ -642,6 +628,20 @@ export const GoogleDriveOrganizer: React.FC<GoogleDriveOrganizerProps> = ({
             </div>
           </div>
 
+          <label className="inline-flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeAllInLearn}
+              onChange={e => setIncludeAllInLearn(e.target.checked)}
+              className="accent-amber-500"
+            />
+            <span>
+              {isAr
+                ? 'تضمين كافة الملفات (بما فيها الجداول والملفات التفاعلية) كمناهج قراءة في قسم تعلّم أيضاً'
+                : 'Include all files (including sheets & interactive bundles) as Learn curricula as well'}
+            </span>
+          </label>
+
           {importingAcademy && (
             <div className="space-y-1 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
               <p className="text-[11px] font-bold text-emerald-300">
@@ -684,6 +684,11 @@ export const GoogleDriveOrganizer: React.FC<GoogleDriveOrganizerProps> = ({
                       <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-mono text-sky-300">
                         {item.discipline}
                       </span>
+                      {item.folderPath && item.folderPath !== '/' ? (
+                        <span className="rounded border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] text-sky-200 truncate max-w-[180px]" title={item.folderPath}>
+                          {item.folderPath}
+                        </span>
+                      ) : null}
                       {(importedBook || importedSim) ? (
                         <span className="text-[10px] font-bold text-emerald-400">
                           ✓ {isAr ? 'داخل المنصة' : 'In platform'}

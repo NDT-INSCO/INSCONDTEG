@@ -15,6 +15,7 @@ import {
 import type { Language } from '../../types';
 import { ENGINEERING_DISCIPLINES } from '../../data/academyCurriculum';
 import { useUserCourseProgress } from '../../utils/userCourseProgressStore';
+import { useDriveAcademyLibrary } from '../../utils/driveAcademyStore';
 import { AcademyPageHeader } from './AcademyShell';
 import {
   ACADEMY_SECTION_COPY,
@@ -50,6 +51,7 @@ export const AcademyHub: React.FC<AcademyHubProps> = ({ language, onOpenHash }) 
   const isAr = language === 'ar';
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
   const { activeUser, activeSummary } = useUserCourseProgress();
+  const driveLibrary = useDriveAcademyLibrary();
   const next = activeSummary.nextRecommendedModule;
   const byDiscipline = new Map(
     activeSummary.byDiscipline.map(stat => [stat.disciplineId, stat])
@@ -84,18 +86,25 @@ export const AcademyHub: React.FC<AcademyHubProps> = ({ language, onOpenHash }) 
       <nav aria-label={isAr ? 'أدوات التعلّم' : 'Learning tools'} className="flex flex-wrap gap-2">
         {[
           ['#edb', 'مكتبة EDB', 'EDB library'],
-          ['#academy/learn/edb', 'علوم Drive (تعليم مهني ومحاكيات)', 'Drive Sciences (Vocational & Labs)'],
+          [
+            '#academy/learn',
+            driveLibrary.books.length > 0
+              ? `مناهج Drive في قسم تعلّم (${driveLibrary.books.length})`
+              : 'إضافة كل مناهج Drive إلى تعلّم',
+            driveLibrary.books.length > 0
+              ? `Drive Curricula in Learn (${driveLibrary.books.length})`
+              : 'Add Drive Curricula to Learn',
+          ],
           ['#standards', 'المراجع والأكواد', 'References & standards'],
           ['#ask_ai', 'المستشار التعليمي', 'AI tutor'],
         ].map(([hash, ar, en]) => (
           <a
             key={hash}
             href={hash}
-            onClick={() => {
-              if (hash === '#academy/learn/edb') {
-                setTimeout(() => {
-                  document.getElementById('insco-drive-organizer')?.scrollIntoView({ behavior: 'smooth' });
-                }, 150);
+            onClick={e => {
+              if (hash === '#academy/learn') {
+                e.preventDefault();
+                onOpenHash('#academy/learn');
               }
             }}
             className="inline-flex min-h-10 items-center rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm font-semibold text-sky-200 hover:border-sky-400"

@@ -66,7 +66,12 @@ const {
   interpolateBeamDecayAtNorm,
   compute4dDecayShiftSnapshot,
   computeThicknessExposureTrendSeries,
-  computeUnitConversionDistribution
+  computeUnitConversionDistribution,
+  GE_INDUSTRY_PRESETS,
+  GE_PRESET_COMPLEXITIES,
+  GE_CUSTOM_PRESETS_STORAGE_KEY,
+  readCustomUserPresetsFromStorage,
+  buildCustomPresetsJson
 } = await import('../src/components/academy/virtuallab/GeRadiographicExposureTimeApp');
 const { computeLongitudinalPenetrationModel } = await import(
   '../src/components/academy/virtuallab/LongitudinalWavePenetrationSim'
@@ -80,6 +85,7 @@ afterEach(() => {
   cleanup();
   localStorage.removeItem(GE_PB_PHOTOELECTRON_PATHS_STORAGE_KEY);
   localStorage.removeItem(GE_PB_GHOST_TRAIL_LENGTH_STORAGE_KEY);
+  localStorage.removeItem(GE_CUSTOM_PRESETS_STORAGE_KEY);
 });
 
 test('calculateIsotopeDecay accurately computes radioactive decay for Ir-192 and Se-75', () => {
@@ -3295,5 +3301,355 @@ test('GeRadiographicExposureTimeApp renders secondary D3 distribution chart visu
   assert.ok(uiAr.getByTestId('ge-conversion-dist-d3-pattern').textContent?.includes('في انتظار تسجيل التحويلات'));
 });
 
+test('GeRadiographicExposureTimeApp exposes preset complexity metadata and filters presets cleanly via complexity toggle (EN & AR)', () => {
+  // 1. Metadata contract: every GE_INDUSTRY_PRESETS entry declares 'basic' or 'advanced' complexity
+  assert.ok(GE_INDUSTRY_PRESETS.length >= 5);
+  assert.deepEqual(
+    GE_PRESET_COMPLEXITIES.map((c) => c.id),
+    ['all', 'basic', 'advanced']
+  );
+  for (const preset of GE_INDUSTRY_PRESETS) {
+    assert.ok(
+      preset.complexity === 'basic' || preset.complexity === 'advanced',
+      `Expected valid complexity on preset ${preset.id}`
+    );
+  }
+
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  // Default state shows all complexities in active category ('pipe': 1 basic + 1 advanced = 2)
+  const allBtn = ui.getByTestId('ge-preset-complexity-all');
+  const basicBtn = ui.getByTestId('ge-preset-complexity-basic');
+  const advancedBtn = ui.getByTestId('ge-preset-complexity-advanced');
+
+  assert.equal(allBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(basicBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(advancedBtn.getAttribute('aria-pressed'), 'false');
+  assert.ok(ui.getByTestId('preset-pipe-2in'));
+  assert.ok(ui.getByTestId('preset-pipe-6in'));
+  assert.equal(ui.getByTestId('preset-pipe-2in-complexity').textContent, 'Basic');
+  assert.equal(ui.getByTestId('preset-pipe-6in-complexity').textContent, 'Advanced');
+
+  // Visual complexity legend explains Basic & Advanced tiers in EN and syncs active state
+  const complexityLegend = ui.getByTestId('ge-preset-complexity-legend');
+  const legendBasic = ui.getByTestId('ge-preset-complexity-legend-basic');
+  const legendAdvanced = ui.getByTestId('ge-preset-complexity-legend-advanced');
+  assert.ok(complexityLegend.textContent?.includes('Complexity Legend'));
+  assert.ok(legendBasic.textContent?.includes('Basic'));
+  assert.ok(legendBasic.textContent?.includes('routine setups'));
+  assert.ok(legendAdvanced.textContent?.includes('Advanced'));
+  assert.ok(legendAdvanced.textContent?.includes('Co-60'));
+  assert.equal(legendBasic.getAttribute('data-active'), 'false');
+  assert.equal(legendAdvanced.getAttribute('data-active'), 'false');
+
+  // Toggle to Basic: shows only 2" Pipe (basic) and hides 6" Pipe (advanced); vessel tab count becomes 0
+  fireEvent.click(basicBtn);
+  assert.equal(basicBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(allBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(legendBasic.getAttribute('data-active'), 'true');
+  assert.equal(legendAdvanced.getAttribute('data-active'), 'false');
+  assert.ok(ui.getByTestId('preset-pipe-2in'));
+  assert.equal(ui.queryByTestId('preset-pipe-6in'), null);
+  assert.ok(ui.getByTestId('ge-preset-tab-vessel').textContent?.includes('0'));
+
+  // Switching to Vessel while filtered to Basic shows complexity empty state with Clear/Reset button
+  fireEvent.click(ui.getByTestId('ge-preset-tab-vessel'));
+  assert.ok(ui.getByTestId('ge-preset-search-empty').textContent?.includes('No basic presets'));
+  fireEvent.click(ui.getByTestId('ge-preset-filter-reset'));
+  assert.equal(ui.getByTestId('ge-preset-complexity-all').getAttribute('aria-pressed'), 'true');
+  assert.ok(ui.getByTestId('preset-vessel-co60'));
+
+  // Toggle to Advanced + search filter across categories
+  fireEvent.click(ui.getByTestId('ge-preset-complexity-advanced'));
+  assert.equal(legendAdvanced.getAttribute('data-active'), 'true');
+  assert.equal(legendBasic.getAttribute('data-active'), 'false');
+  assert.ok(ui.getByTestId('preset-vessel-co60'));
+  fireEvent.click(ui.getByTestId('ge-preset-tab-pipe'));
+  assert.ok(ui.getByTestId('preset-pipe-6in'));
+  assert.equal(ui.queryByTestId('preset-pipe-2in'), null);
+
+  // Search for Ir-192 while Advanced filter is active returns only pipe-6in, not pipe-2in
+  const searchInput = ui.getByTestId('ge-preset-search-input') as HTMLInputElement;
+  fireEvent.change(searchInput, { target: { value: 'Ir-192' } });
+  assert.ok(ui.getByTestId('preset-pipe-6in'));
+  assert.equal(ui.queryByTestId('preset-pipe-2in'), null);
+
+  // Selecting a Basic preset from dropdown clears incompatible complexity filter so active preset stays visible
+  fireEvent.change(ui.getByTestId('ge-preset-search-input'), { target: { value: '' } });
+  const presetSelect = ui.getByTestId('ge-preset-category-select') as HTMLSelectElement;
+  assert.equal(presetSelect.querySelectorAll('option[value="pipe_2in_ir"]').length, 0);
+  fireEvent.click(ui.getByTestId('ge-preset-complexity-all'));
+  assert.equal(presetSelect.querySelectorAll('option[value="pipe_2in_ir"]').length, 1);
+
+  // Arabic localization check
+  cleanup();
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.equal(uiAr.getByTestId('ge-preset-complexity-all').textContent, 'الكل');
+  assert.equal(uiAr.getByTestId('ge-preset-complexity-basic').textContent, 'أساسي');
+  assert.equal(uiAr.getByTestId('ge-preset-complexity-advanced').textContent, 'متقدم');
+  assert.equal(uiAr.getByTestId('preset-pipe-2in-complexity').textContent, 'أساسي');
+  assert.equal(uiAr.getByTestId('preset-pipe-6in-complexity').textContent, 'متقدم');
+  assert.ok(uiAr.getByTestId('ge-preset-complexity-legend').textContent?.includes('دليل مستويات التعقيد'));
+  assert.ok(uiAr.getByTestId('ge-preset-complexity-legend-basic').textContent?.includes('الأنابيب القياسية'));
+  assert.ok(uiAr.getByTestId('ge-preset-complexity-legend-advanced').textContent?.includes('أوعية الضغط السميكة'));
+});
+
+test('custom user presets: save current radiographic inputs to localStorage, re-apply across mounts, update, and delete', () => {
+  localStorage.removeItem(GE_CUSTOM_PRESETS_STORAGE_KEY);
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  // Initial empty state
+  assert.equal(ui.getByTestId('ge-custom-presets-count').textContent, '0');
+  assert.ok(ui.getByTestId('ge-custom-presets-empty'));
+  assert.equal(ui.queryByTestId('ge-custom-presets-list'), null);
+
+  // Empty name validation uses inline alert without saving
+  const saveBtn = ui.getByTestId('ge-custom-preset-save-btn');
+  fireEvent.click(saveBtn);
+  const emptyAlert = ui.getByTestId('ge-custom-preset-feedback');
+  assert.equal(emptyAlert.getAttribute('role'), 'alert');
+  assert.ok(emptyAlert.textContent?.includes('Enter a preset name before saving.'));
+  assert.equal(readCustomUserPresetsFromStorage().length, 0);
+
+  // Customize several radiographic exposure inputs (thickness, SFD, material)
+  const thicknessInput = ui.getByTestId('ge-thickness-number-input') as HTMLInputElement;
+  const sfdInput = ui.getByTestId('ge-sfd-number-input') as HTMLInputElement;
+  const materialSelect = ui.getByTestId('ge-select-material') as HTMLSelectElement;
+  fireEvent.change(materialSelect, { target: { value: 'stainless_steel' } });
+  fireEvent.change(thicknessInput, { target: { value: '28' } });
+  fireEvent.change(sfdInput, { target: { value: '72' } });
+
+  // Save current setup as a named custom user preset
+  const nameInput = ui.getByTestId('ge-custom-preset-name-input') as HTMLInputElement;
+  fireEvent.change(nameInput, { target: { value: 'SS 28mm Field Shot' } });
+  fireEvent.click(saveBtn);
+
+  assert.equal(ui.getByTestId('ge-custom-presets-count').textContent, '1');
+  assert.equal(nameInput.value, '');
+  assert.equal(ui.getByTestId('ge-custom-preset-feedback').getAttribute('role'), 'status');
+
+  const storedAfterSave = readCustomUserPresetsFromStorage();
+  assert.equal(storedAfterSave.length, 1);
+  const savedPreset = storedAfterSave[0];
+  assert.equal(savedPreset.name, 'SS 28mm Field Shot');
+  assert.equal(savedPreset.inputs.materialId, 'stainless_steel');
+  assert.equal(savedPreset.inputs.materialThicknessMm, 28);
+  assert.equal(savedPreset.inputs.sfdCm, 72);
+  assert.ok(ui.getByTestId(`ge-custom-preset-item-${savedPreset.id}`));
+
+  // Unmount and remount with different initial inputs, then re-apply the saved custom preset
+  cleanup();
+  const uiRemounted = render(
+    <GeRadiographicExposureTimeApp
+      language="en"
+      initialSource="co60"
+      initialThicknessMm={65}
+      initialSfdCm={90}
+    />
+  );
+  assert.equal(uiRemounted.getByTestId('ge-custom-presets-count').textContent, '1');
+  assert.equal((uiRemounted.getByTestId('ge-select-material') as HTMLSelectElement).value, 'carbon_steel');
+  assert.equal((uiRemounted.getByTestId('ge-thickness-number-input') as HTMLInputElement).value, '65');
+
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-apply-${savedPreset.id}`));
+  assert.equal((uiRemounted.getByTestId('ge-select-material') as HTMLSelectElement).value, 'stainless_steel');
+  assert.equal((uiRemounted.getByTestId('ge-thickness-number-input') as HTMLInputElement).value, '28');
+  assert.equal((uiRemounted.getByTestId('ge-sfd-number-input') as HTMLInputElement).value, '72');
+
+  // Modify thickness and re-save with the same name (case-insensitive) -> updates in place instead of duplicating
+  fireEvent.change(uiRemounted.getByTestId('ge-thickness-number-input'), { target: { value: '32' } });
+  fireEvent.change(uiRemounted.getByTestId('ge-custom-preset-name-input'), { target: { value: 'ss 28mm field shot' } });
+  fireEvent.click(uiRemounted.getByTestId('ge-custom-preset-save-btn'));
+
+  assert.equal(uiRemounted.getByTestId('ge-custom-presets-count').textContent, '1');
+  const storedAfterUpdate = readCustomUserPresetsFromStorage();
+  assert.equal(storedAfterUpdate.length, 1);
+  const targetId = storedAfterUpdate[0].id;
+
+  // Save a second preset so we can test duplicate-name protection during rename
+  fireEvent.change(uiRemounted.getByTestId('ge-custom-preset-name-input'), { target: { value: 'Carbon Backup Shot' } });
+  fireEvent.click(uiRemounted.getByTestId('ge-custom-preset-save-btn'));
+  assert.equal(uiRemounted.getByTestId('ge-custom-presets-count').textContent, '2');
+
+  // Start renaming first preset -> cancel leaves name unchanged
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-rename-${targetId}`));
+  const renameInput = uiRemounted.getByTestId(`ge-custom-preset-rename-input-${targetId}`) as HTMLInputElement;
+  assert.equal(renameInput.value, 'ss 28mm field shot');
+  fireEvent.change(renameInput, { target: { value: 'Temporary Name' } });
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-rename-cancel-${targetId}`));
+  assert.equal(uiRemounted.queryByTestId(`ge-custom-preset-rename-form-${targetId}`), null);
+  assert.ok(uiRemounted.getByTestId(`ge-custom-preset-apply-${targetId}`).textContent?.includes('ss 28mm field shot'));
+
+  // Empty rename validation triggers inline alert without overwriting
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-rename-${targetId}`));
+  fireEvent.change(uiRemounted.getByTestId(`ge-custom-preset-rename-input-${targetId}`), { target: { value: '   ' } });
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-rename-confirm-${targetId}`));
+  assert.equal(uiRemounted.getByTestId('ge-custom-preset-feedback').getAttribute('role'), 'alert');
+  assert.ok(uiRemounted.getByTestId('ge-custom-preset-feedback').textContent?.includes('Enter a valid preset name'));
+
+  // Duplicate rename validation blocks colliding with existing preset name
+  fireEvent.change(uiRemounted.getByTestId(`ge-custom-preset-rename-input-${targetId}`), { target: { value: 'carbon backup shot' } });
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-rename-confirm-${targetId}`));
+  assert.equal(uiRemounted.getByTestId('ge-custom-preset-feedback').getAttribute('role'), 'alert');
+  assert.ok(uiRemounted.getByTestId('ge-custom-preset-feedback').textContent?.includes('already exists'));
+
+  // Valid rename persists to localStorage and UI
+  fireEvent.change(uiRemounted.getByTestId(`ge-custom-preset-rename-input-${targetId}`), { target: { value: 'SS 32mm Verified' } });
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-rename-confirm-${targetId}`));
+  assert.equal(uiRemounted.queryByTestId(`ge-custom-preset-rename-form-${targetId}`), null);
+  assert.ok(uiRemounted.getByTestId(`ge-custom-preset-apply-${targetId}`).textContent?.includes('SS 32mm Verified'));
+  assert.equal(readCustomUserPresetsFromStorage().find((p) => p.id === targetId)?.name, 'SS 32mm Verified');
+
+  // Delete requires confirmation dialog: clicking delete opens dialog without deleting immediately
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-delete-${targetId}`));
+  const confirmDialog = uiRemounted.getByTestId('ge-custom-preset-delete-dialog');
+  assert.equal(confirmDialog.getAttribute('role'), 'alertdialog');
+  assert.ok(confirmDialog.textContent?.includes('SS 32mm Verified'));
+  assert.equal(readCustomUserPresetsFromStorage().length, 2);
+
+  // Cancel button closes dialog without deleting
+  fireEvent.click(uiRemounted.getByTestId('ge-custom-preset-delete-cancel-btn'));
+  assert.equal(uiRemounted.queryByTestId('ge-custom-preset-delete-dialog'), null);
+  assert.equal(uiRemounted.getByTestId('ge-custom-presets-count').textContent, '2');
+  assert.equal(readCustomUserPresetsFromStorage().length, 2);
+
+  // Escape key closes dialog without deleting
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-delete-${targetId}`));
+  assert.ok(uiRemounted.getByTestId('ge-custom-preset-delete-dialog'));
+  fireEvent.keyDown(window, { key: 'Escape' });
+  assert.equal(uiRemounted.queryByTestId('ge-custom-preset-delete-dialog'), null);
+  assert.equal(readCustomUserPresetsFromStorage().length, 2);
+
+  // Confirm delete removes the preset from UI and localStorage
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-preset-delete-${targetId}`));
+  fireEvent.click(uiRemounted.getByTestId('ge-custom-preset-delete-confirm-btn'));
+  assert.equal(uiRemounted.queryByTestId('ge-custom-preset-delete-dialog'), null);
+  assert.equal(uiRemounted.getByTestId('ge-custom-presets-count').textContent, '1');
+  assert.equal(readCustomUserPresetsFromStorage().some((p) => p.id === targetId), false);
+
+  // Arabic localization check for rename & delete confirmation dialog
+  cleanup();
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok(uiAr.getByTestId('ge-custom-presets-section').textContent?.includes('نماذجي المحفوظة'));
+  assert.equal(uiAr.getByTestId('ge-custom-preset-save-btn').textContent?.trim(), 'حفظ الإعدادات');
+  const remainingArId = readCustomUserPresetsFromStorage()[0].id;
+  fireEvent.click(uiAr.getByTestId(`ge-custom-preset-rename-${remainingArId}`));
+  assert.ok(uiAr.getByTestId(`ge-custom-preset-rename-input-${remainingArId}`));
+  fireEvent.click(uiAr.getByTestId(`ge-custom-preset-rename-cancel-${remainingArId}`));
+  fireEvent.click(uiAr.getByTestId(`ge-custom-preset-delete-${remainingArId}`));
+  const arDialog = uiAr.getByTestId('ge-custom-preset-delete-dialog');
+  assert.ok(arDialog.textContent?.includes('تأكيد حذف النموذج المخصص'));
+  assert.equal(uiAr.getByTestId('ge-custom-preset-delete-cancel-btn').textContent?.trim(), 'إلغاء');
+  assert.equal(uiAr.getByTestId('ge-custom-preset-delete-confirm-btn').textContent?.trim(), 'تأكيد الحذف');
+  fireEvent.click(uiAr.getByTestId('ge-custom-preset-delete-confirm-btn'));
+  assert.equal(uiAr.getByTestId('ge-custom-presets-count').textContent, '0');
+  assert.ok(uiAr.getByTestId('ge-custom-presets-empty'));
+  assert.equal(readCustomUserPresetsFromStorage().length, 0);
+  cleanup();
+});
+
+test('custom user presets JSON backup export: disabled when empty, exports all saved presets with full inputs and metadata (EN & AR)', async () => {
+  localStorage.removeItem(GE_CUSTOM_PRESETS_STORAGE_KEY);
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  // Disabled while no custom presets exist
+  const exportBtn = ui.getByTestId('ge-custom-presets-export-json-btn') as HTMLButtonElement;
+  assert.equal(exportBtn.disabled, true);
+  assert.ok(exportBtn.textContent?.includes('Export JSON'));
+
+  // Save two distinct custom presets
+  fireEvent.change(ui.getByTestId('ge-select-material'), { target: { value: 'stainless_steel' } });
+  fireEvent.change(ui.getByTestId('ge-thickness-number-input'), { target: { value: '24' } });
+  fireEvent.change(ui.getByTestId('ge-sfd-number-input'), { target: { value: '68' } });
+  fireEvent.change(ui.getByTestId('ge-custom-preset-name-input'), { target: { value: 'Backup Shot A' } });
+  fireEvent.click(ui.getByTestId('ge-custom-preset-save-btn'));
+
+  fireEvent.change(ui.getByTestId('ge-select-material'), { target: { value: 'carbon_steel' } });
+  fireEvent.change(ui.getByTestId('ge-thickness-number-input'), { target: { value: '18' } });
+  fireEvent.change(ui.getByTestId('ge-sfd-number-input'), { target: { value: '55' } });
+  fireEvent.change(ui.getByTestId('ge-custom-preset-name-input'), { target: { value: 'Backup Shot B' } });
+  fireEvent.click(ui.getByTestId('ge-custom-preset-save-btn'));
+
+  assert.equal(exportBtn.disabled, false);
+
+  const origCreateObjectURL = globalThis.URL.createObjectURL;
+  const origRevokeObjectURL = globalThis.URL.revokeObjectURL;
+  const origCreateElement = document.createElement.bind(document);
+
+  let capturedBlob: Blob | null = null;
+  let downloadedFilename: string | null = null;
+  let revokedUrl: string | null = null;
+
+  globalThis.URL.createObjectURL = ((obj: Blob) => {
+    capturedBlob = obj;
+    return 'blob:mock-custom-presets-json-url';
+  }) as any;
+  globalThis.URL.revokeObjectURL = ((url: string) => {
+    revokedUrl = url;
+  }) as any;
+
+  (document as any).createElement = (tagName: string, options?: any) => {
+    const el = origCreateElement(tagName, options);
+    if (tagName.toLowerCase() === 'a') {
+      const origSetAttr = el.setAttribute.bind(el);
+      el.setAttribute = (name: string, value: string) => {
+        if (name === 'download') {
+          downloadedFilename = value;
+        }
+        return origSetAttr(name, value);
+      };
+      el.click = () => {};
+    }
+    return el;
+  };
+
+  try {
+    fireEvent.click(exportBtn);
+    assert.match(
+      downloadedFilename ?? '',
+      /^ge-custom-presets-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.json$/
+    );
+    assert.ok(capturedBlob);
+    assert.equal(revokedUrl, 'blob:mock-custom-presets-json-url');
+
+    const parsed = JSON.parse(await (capturedBlob as Blob).text());
+    assert.equal(parsed.schemaVersion, '1.0');
+    assert.equal(parsed.exportFormat, 'insco-ge-custom-presets-json');
+    assert.equal(parsed.storageKey, GE_CUSTOM_PRESETS_STORAGE_KEY);
+    assert.equal(parsed.presetCount, 2);
+    assert.equal(parsed.presets.length, 2);
+    assert.equal(parsed.presets[0].name, 'Backup Shot B');
+    assert.equal(parsed.presets[0].inputs.materialThicknessMm, 18);
+    assert.equal(parsed.presets[1].name, 'Backup Shot A');
+    assert.equal(parsed.presets[1].inputs.materialId, 'stainless_steel');
+    assert.equal(parsed.presets[1].inputs.materialThicknessMm, 24);
+    assert.equal(parsed.presets[1].inputs.sfdCm, 68);
+
+    const statusBanner = ui.getByTestId('ge-custom-preset-feedback');
+    assert.equal(statusBanner.getAttribute('role'), 'status');
+    assert.ok(statusBanner.textContent?.includes('Exported 2 custom presets to JSON'));
+
+    // Arabic localization check
+    cleanup();
+    const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+    const arExportBtn = uiAr.getByTestId('ge-custom-presets-export-json-btn') as HTMLButtonElement;
+    assert.equal(arExportBtn.disabled, false);
+    assert.ok(arExportBtn.textContent?.includes('تصدير JSON'));
+    fireEvent.click(arExportBtn);
+    assert.ok(uiAr.getByTestId('ge-custom-preset-feedback').textContent?.includes('تم تصدير 2'));
+  } finally {
+    globalThis.URL.createObjectURL = origCreateObjectURL;
+    globalThis.URL.revokeObjectURL = origRevokeObjectURL;
+    (document as any).createElement = origCreateElement;
+  }
+
+  // Direct unit check on buildCustomPresetsJson helper
+  const stored = readCustomUserPresetsFromStorage();
+  const helperDoc = JSON.parse(buildCustomPresetsJson(stored, '2026-11-29T16:15:00.000Z'));
+  assert.equal(helperDoc.exportedAt, '2026-11-29T16:15:00.000Z');
+  assert.equal(helperDoc.presetCount, 2);
+  assert.equal(helperDoc.presets[0].id, stored[0].id);
+  cleanup();
+});
 
 

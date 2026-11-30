@@ -38,7 +38,10 @@ import {
   Search,
   Waves,
   FileJson,
-  BarChart3
+  BarChart3,
+  Bookmark,
+  Save,
+  Pencil
 } from 'lucide-react';
 import {
   DEFAULT_UNIT_SYSTEM_CHANGE_EVENT,
@@ -84,16 +87,46 @@ export type GePresetId =
 
 export type GePresetCategoryId = 'pipe' | 'plate' | 'vessel' | 'xray';
 
+export type GePresetComplexity = 'basic' | 'advanced';
+export type GePresetComplexityFilter = 'all' | GePresetComplexity;
+
 export interface GePresetCategoryMeta {
   id: GePresetCategoryId;
   labelEn: string;
   labelAr: string;
 }
 
+export interface GePresetComplexityMeta {
+  id: GePresetComplexityFilter;
+  labelEn: string;
+  labelAr: string;
+  descriptionEn?: string;
+  descriptionAr?: string;
+}
+
+export const GE_PRESET_COMPLEXITIES: GePresetComplexityMeta[] = [
+  { id: 'all', labelEn: 'All', labelAr: 'الكل' },
+  {
+    id: 'basic',
+    labelEn: 'Basic',
+    labelAr: 'أساسي',
+    descriptionEn: 'Standard thin-wall pipes, plates & X-ray tubes for routine setups',
+    descriptionAr: 'الأنابيب القياسية والألواح الرقيقة وأنابيب الأشعة للإعدادات الروتينية',
+  },
+  {
+    id: 'advanced',
+    labelEn: 'Advanced',
+    labelAr: 'متقدم',
+    descriptionEn: 'Heavy-wall vessels, high-activity isotopes (Co-60) & contact shots',
+    descriptionAr: 'أوعية الضغط السميكة والمصادر عالية النشاط (Co-60) واللقطات الملامسة المعقدة',
+  },
+];
+
 export interface GeIndustryPresetMeta {
   id: GePresetId;
   testId: string;
   category: GePresetCategoryId;
+  complexity: GePresetComplexity;
   labelEn: string;
   labelAr: string;
   sourceLabel: string;
@@ -112,48 +145,156 @@ export const GE_INDUSTRY_PRESETS: GeIndustryPresetMeta[] = [
     id: 'pipe_2in_ir',
     testId: 'preset-pipe-2in',
     category: 'pipe',
+    complexity: 'basic',
     labelEn: '2" Pipe Elliptical (Ir-192 DWDI)',
     labelAr: 'أنبوب 2 بوصة بيضاوي (Ir-192 DWDI)',
     sourceLabel: 'Ir-192',
-    searchKeywords: '2 pipe elliptical ir192 ir-192 iridium dwdi'
+    searchKeywords: '2 pipe elliptical ir192 ir-192 iridium dwdi basic'
   },
   {
     id: 'pipe_6in_ir',
     testId: 'preset-pipe-6in',
     category: 'pipe',
+    complexity: 'advanced',
     labelEn: '6" Pipe Contact (Ir-192 DWSI)',
     labelAr: 'أنبوب 6 بوصة ملامس (Ir-192 DWSI)',
     sourceLabel: 'Ir-192',
-    searchKeywords: '6 pipe contact ir192 ir-192 iridium dwsi'
+    searchKeywords: '6 pipe contact ir192 ir-192 iridium dwsi advanced'
   },
   {
     id: 'plate_se75',
     testId: 'preset-plate-se75',
     category: 'plate',
+    complexity: 'basic',
     labelEn: '10mm Plate (Se-75 SWSI)',
     labelAr: 'لوح 10 مم (Se-75 SWSI)',
     sourceLabel: 'Se-75',
-    searchKeywords: '10mm plate se75 se-75 selenium swsi'
+    searchKeywords: '10mm plate se75 se-75 selenium swsi basic'
   },
   {
     id: 'vessel_co60',
     testId: 'preset-vessel-co60',
     category: 'vessel',
+    complexity: 'advanced',
     labelEn: '65mm Vessel (Co-60 Heavy)',
     labelAr: 'وعاء ضغط 65 مم (Co-60 ثقيل)',
     sourceLabel: 'Co-60',
-    searchKeywords: '65mm vessel heavy co60 co-60 cobalt swsi'
+    searchKeywords: '65mm vessel heavy co60 co-60 cobalt swsi advanced'
   },
   {
     id: 'tube_xray',
     testId: 'preset-tube-xray',
     category: 'xray',
+    complexity: 'basic',
     labelEn: '6mm Tube (X-Ray 180kV)',
     labelAr: 'ماسورة 6 مم (X-Ray 180kV)',
     sourceLabel: 'X-Ray',
-    searchKeywords: '6mm tube x-ray xray 180kv directional tube_xray'
+    searchKeywords: '6mm tube x-ray xray 180kv directional tube_xray basic'
   }
 ];
+
+export const GE_CUSTOM_PRESETS_STORAGE_KEY = 'ge_app_custom_user_presets_v1';
+
+export interface GeCustomPresetInputs {
+  sourceType: GeSourceType;
+  materialId: GeMaterialId;
+  filmId: GeFilmId;
+  technique: GeTechniqueGeometry;
+  filmLoadingMode: GeFilmLoadingMode;
+  secondaryFilmId: GeFilmId;
+  hasInterleafScreen: boolean;
+  wideLatitudeGov: GeWideLatitudeGoverning;
+  compositeTimeCorrectionFactor: number;
+  materialThicknessMm: number;
+  weldReinforcementMm: number;
+  sfdCm: number;
+  pipeOuterDiameterMm: number;
+  initialActivityCi: number;
+  initialCalibrationDate: string;
+  measurementDate: string;
+  tubeKv: number;
+  tubeMa: number;
+  targetOpticalDensity: number;
+  hasLeadScreens: boolean;
+  hasCollimator: boolean;
+}
+
+export interface GeCustomUserPreset {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+  inputs: GeCustomPresetInputs;
+}
+
+export function readCustomUserPresetsFromStorage(): GeCustomUserPreset[] {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(GE_CUSTOM_PRESETS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is GeCustomUserPreset => {
+        if (!item || typeof item !== 'object') return false;
+        const candidate = item as Partial<GeCustomUserPreset>;
+        if (typeof candidate.id !== 'string' || typeof candidate.name !== 'string' || !candidate.name.trim()) {
+          return false;
+        }
+        const inp = candidate.inputs as Partial<GeCustomPresetInputs> | undefined;
+        if (!inp || typeof inp !== 'object') return false;
+        return (
+          typeof inp.sourceType === 'string' &&
+          inp.sourceType in GE_ISOTOPES &&
+          typeof inp.materialId === 'string' &&
+          inp.materialId in GE_MATERIALS &&
+          typeof inp.filmId === 'string' &&
+          inp.filmId in GE_STRUCTURIX_FILMS &&
+          typeof inp.technique === 'string' &&
+          inp.technique in GE_TECHNIQUES &&
+          Number.isFinite(inp.materialThicknessMm) &&
+          Number.isFinite(inp.sfdCm)
+        );
+      })
+      .slice(0, 25);
+  } catch {
+    return [];
+  }
+}
+
+export function writeCustomUserPresetsToStorage(presets: GeCustomUserPreset[]): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(GE_CUSTOM_PRESETS_STORAGE_KEY, JSON.stringify(presets.slice(0, 25)));
+    }
+  } catch {
+    // ignore storage quota/privacy restrictions
+  }
+}
+
+export interface GeCustomPresetsJsonExport {
+  schemaVersion: string;
+  exportFormat: string;
+  exportedAt: string;
+  storageKey: string;
+  presetCount: number;
+  presets: GeCustomUserPreset[];
+}
+
+export const buildCustomPresetsJson = (
+  presets: GeCustomUserPreset[],
+  exportedAt?: string
+): string => {
+  const doc: GeCustomPresetsJsonExport = {
+    schemaVersion: '1.0',
+    exportFormat: 'insco-ge-custom-presets-json',
+    exportedAt: exportedAt ?? new Date().toISOString(),
+    storageKey: GE_CUSTOM_PRESETS_STORAGE_KEY,
+    presetCount: presets.length,
+    presets,
+  };
+  return JSON.stringify(doc, null, 2);
+};
 
 export const GE_PB_PHOTOELECTRON_PATHS_STORAGE_KEY = 'ge_app_pb_photoelectron_paths_visible';
 export type GePbGhostTrailLength = 'short' | 'medium' | 'long';
@@ -3079,10 +3220,44 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   const [realtime4dSpeed, setRealtime4dSpeed] = useState<0.5 | 1 | 2>(1);
   const [realtime4dHorizonHalfLives, setRealtime4dHorizonHalfLives] = useState<2 | 3 | 5>(3);
 
-  // Quick Industry Presets Categorized Tabs, Dropdown & Search Filter State
+  // Quick Industry Presets Categorized Tabs, Complexity Filter, Dropdown & Search Filter State
   const [presetCategoryTab, setPresetCategoryTab] = useState<GePresetCategoryId>('pipe');
+  const [presetComplexityFilter, setPresetComplexityFilter] = useState<GePresetComplexityFilter>('all');
   const [activePresetId, setActivePresetId] = useState<GePresetId | null>(null);
   const [presetSearchQuery, setPresetSearchQuery] = useState<string>('');
+
+  // Custom User Saved Presets State (persisted in localStorage)
+  const [customPresets, setCustomPresets] = useState<GeCustomUserPreset[]>(() =>
+    readCustomUserPresetsFromStorage()
+  );
+  const [activeCustomPresetId, setActiveCustomPresetId] = useState<string | null>(null);
+  const [customPresetNameInput, setCustomPresetNameInput] = useState<string>('');
+  const [renamingCustomPresetId, setRenamingCustomPresetId] = useState<string | null>(null);
+  const [renamingCustomPresetName, setRenamingCustomPresetName] = useState<string>('');
+  const [pendingDeleteCustomPreset, setPendingDeleteCustomPreset] =
+    useState<GeCustomUserPreset | null>(null);
+  const [customPresetFeedback, setCustomPresetFeedback] = useState<{
+    type: 'saved' | 'applied' | 'deleted' | 'error';
+    message: string;
+  } | null>(null);
+  const customPresetFeedbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (customPresetFeedbackTimeoutRef.current) {
+        clearTimeout(customPresetFeedbackTimeoutRef.current);
+      }
+    };
+  }, []);
+  useEffect(() => {
+    if (!pendingDeleteCustomPreset) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setPendingDeleteCustomPreset(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pendingDeleteCustomPreset]);
 
   // Ultrasonic Longitudinal Waves Simulation Option inside #ge-exposure-calculator-app
   const [showLongitudinalWaveSim, setShowLongitudinalWaveSim] = useState<boolean>(false);
@@ -3843,7 +4018,11 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     const matchedMeta = GE_INDUSTRY_PRESETS.find((item) => item.id === presetKey);
     if (matchedMeta) {
       setPresetCategoryTab(matchedMeta.category);
+      if (presetComplexityFilter !== 'all' && matchedMeta.complexity !== presetComplexityFilter) {
+        setPresetComplexityFilter('all');
+      }
     }
+    setActiveCustomPresetId(null);
     setActivePresetId(presetKey);
     if (presetKey === 'pipe_2in_ir') {
       selectAndTrackSource('ir192');
@@ -3896,15 +4075,262 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     }
   };
 
+  const showCustomPresetNotice = (
+    type: 'saved' | 'applied' | 'deleted' | 'error',
+    message: string
+  ) => {
+    setCustomPresetFeedback({ type, message });
+    if (customPresetFeedbackTimeoutRef.current) {
+      clearTimeout(customPresetFeedbackTimeoutRef.current);
+    }
+    customPresetFeedbackTimeoutRef.current = setTimeout(() => {
+      setCustomPresetFeedback(null);
+    }, 2600);
+  };
+
+  const handleSaveCustomPreset = () => {
+    const trimmedName = customPresetNameInput.trim();
+    if (!trimmedName) {
+      showCustomPresetNotice(
+        'error',
+        isAr ? 'أدخل اسماً للنموذج قبل الحفظ.' : 'Enter a preset name before saving.'
+      );
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const snapshotInputs: GeCustomPresetInputs = {
+      sourceType,
+      materialId,
+      filmId,
+      technique,
+      filmLoadingMode,
+      secondaryFilmId,
+      hasInterleafScreen,
+      wideLatitudeGov,
+      compositeTimeCorrectionFactor,
+      materialThicknessMm,
+      weldReinforcementMm,
+      sfdCm,
+      pipeOuterDiameterMm,
+      initialActivityCi,
+      initialCalibrationDate,
+      measurementDate,
+      tubeKv,
+      tubeMa,
+      targetOpticalDensity,
+      hasLeadScreens,
+      hasCollimator,
+    };
+
+    const existingMatch = customPresets.find(
+      (p) => p.name.trim().toLowerCase() === trimmedName.toLowerCase()
+    );
+    const savedId =
+      existingMatch?.id ?? `custom-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const nextEntry: GeCustomUserPreset = {
+      id: savedId,
+      name: trimmedName,
+      createdAt: existingMatch?.createdAt ?? nowIso,
+      updatedAt: nowIso,
+      inputs: snapshotInputs,
+    };
+
+    const nextPresets = [
+      nextEntry,
+      ...customPresets.filter((p) => p.id !== savedId),
+    ].slice(0, 25);
+
+    setCustomPresets(nextPresets);
+    writeCustomUserPresetsToStorage(nextPresets);
+    setActivePresetId(null);
+    setActiveCustomPresetId(savedId);
+    setCustomPresetNameInput('');
+    showCustomPresetNotice(
+      'saved',
+      isAr ? `تم حفظ النموذج "${trimmedName}".` : `Saved preset "${trimmedName}".`
+    );
+  };
+
+  const applyCustomPreset = (preset: GeCustomUserPreset) => {
+    const inp = preset.inputs;
+    selectAndTrackSource(inp.sourceType);
+    setMaterialId(inp.materialId);
+    setFilmId(inp.filmId);
+    setTechnique(inp.technique);
+    setFilmLoadingMode(inp.filmLoadingMode ?? 'single');
+    setSecondaryFilmId(inp.secondaryFilmId ?? inp.filmId);
+    setHasInterleafScreen(Boolean(inp.hasInterleafScreen));
+    setWideLatitudeGov(inp.wideLatitudeGov ?? 'primary_film');
+    setCompositeTimeCorrectionFactor(
+      Number.isFinite(inp.compositeTimeCorrectionFactor) ? inp.compositeTimeCorrectionFactor : 0.55
+    );
+    setMaterialThicknessMm(inp.materialThicknessMm);
+    setWeldReinforcementMm(
+      Number.isFinite(inp.weldReinforcementMm) ? inp.weldReinforcementMm : 2.5
+    );
+    setSfdCm(inp.sfdCm);
+    setPipeOuterDiameterMm(
+      Number.isFinite(inp.pipeOuterDiameterMm) ? inp.pipeOuterDiameterMm : 114.3
+    );
+    setInitialActivityCi(Number.isFinite(inp.initialActivityCi) ? inp.initialActivityCi : 45);
+    if (inp.initialCalibrationDate) setInitialCalibrationDate(inp.initialCalibrationDate);
+    if (inp.measurementDate) setMeasurementDate(inp.measurementDate);
+    setTubeKv(Number.isFinite(inp.tubeKv) ? inp.tubeKv : 220);
+    setTubeMa(Number.isFinite(inp.tubeMa) ? inp.tubeMa : 4.0);
+    setTargetOpticalDensity(
+      Number.isFinite(inp.targetOpticalDensity) ? inp.targetOpticalDensity : 2.5
+    );
+    setHasLeadScreens(typeof inp.hasLeadScreens === 'boolean' ? inp.hasLeadScreens : true);
+    setHasCollimator(typeof inp.hasCollimator === 'boolean' ? inp.hasCollimator : true);
+
+    setActivePresetId(null);
+    setActiveCustomPresetId(preset.id);
+    showCustomPresetNotice(
+      'applied',
+      isAr ? `تم تطبيق النموذج "${preset.name}".` : `Applied "${preset.name}".`
+    );
+  };
+
+  const handleStartRenameCustomPreset = (preset: GeCustomUserPreset) => {
+    setPendingDeleteCustomPreset(null);
+    setRenamingCustomPresetId(preset.id);
+    setRenamingCustomPresetName(preset.name);
+  };
+
+  const handleCancelRenameCustomPreset = () => {
+    setRenamingCustomPresetId(null);
+    setRenamingCustomPresetName('');
+  };
+
+  const handleConfirmRenameCustomPreset = (presetId: string) => {
+    const targetPreset = customPresets.find((p) => p.id === presetId);
+    if (!targetPreset) {
+      handleCancelRenameCustomPreset();
+      return;
+    }
+
+    const trimmedName = renamingCustomPresetName.trim();
+    if (!trimmedName) {
+      showCustomPresetNotice(
+        'error',
+        isAr ? 'أدخل اسماً صالحاً للنموذج.' : 'Enter a valid preset name.'
+      );
+      return;
+    }
+
+    const duplicatePreset = customPresets.find(
+      (p) => p.id !== presetId && p.name.trim().toLowerCase() === trimmedName.toLowerCase()
+    );
+    if (duplicatePreset) {
+      showCustomPresetNotice(
+        'error',
+        isAr
+          ? `يوجد نموذج آخر بالاسم "${trimmedName}" بالفعل.`
+          : `Another preset named "${trimmedName}" already exists.`
+      );
+      return;
+    }
+
+    if (trimmedName === targetPreset.name) {
+      handleCancelRenameCustomPreset();
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const nextPresets = customPresets.map((p) =>
+      p.id === presetId ? { ...p, name: trimmedName, updatedAt: nowIso } : p
+    );
+    setCustomPresets(nextPresets);
+    writeCustomUserPresetsToStorage(nextPresets);
+    handleCancelRenameCustomPreset();
+    showCustomPresetNotice(
+      'saved',
+      isAr ? `تمت إعادة تسمية النموذج إلى "${trimmedName}".` : `Renamed preset to "${trimmedName}".`
+    );
+  };
+
+  const handleRequestDeleteCustomPreset = (preset: GeCustomUserPreset) => {
+    if (renamingCustomPresetId === preset.id) {
+      handleCancelRenameCustomPreset();
+    }
+    setPendingDeleteCustomPreset(preset);
+  };
+
+  const handleDeleteCustomPreset = (presetId: string) => {
+    const removed = customPresets.find((p) => p.id === presetId);
+    const nextPresets = customPresets.filter((p) => p.id !== presetId);
+    setCustomPresets(nextPresets);
+    writeCustomUserPresetsToStorage(nextPresets);
+    if (activeCustomPresetId === presetId) {
+      setActiveCustomPresetId(null);
+    }
+    if (renamingCustomPresetId === presetId) {
+      handleCancelRenameCustomPreset();
+    }
+    setPendingDeleteCustomPreset(null);
+    if (removed) {
+      showCustomPresetNotice(
+        'deleted',
+        isAr ? `تم حذف "${removed.name}".` : `Deleted "${removed.name}".`
+      );
+    }
+  };
+
+  const handleExportCustomPresetsJson = () => {
+    if (customPresets.length === 0) return;
+    const nowIso = new Date().toISOString();
+    const jsonContent = buildCustomPresetsJson(customPresets, nowIso);
+    const timestampSlug = nowIso.replace(/[:.]/g, '-');
+    const filename = `ge-custom-presets-${timestampSlug}.json`;
+
+    try {
+      const blob = new Blob([jsonContent], { type: 'application/json;charset=utf-8;' });
+      const url =
+        typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
+          ? URL.createObjectURL(blob)
+          : `data:application/json;charset=utf-8,${encodeURIComponent(jsonContent)}`;
+
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', filename);
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function' && url.startsWith('blob:')) {
+        URL.revokeObjectURL(url);
+      }
+    } catch {
+      // ignore in restricted environments
+    }
+
+    showCustomPresetNotice(
+      'saved',
+      isAr
+        ? `تم تصدير ${customPresets.length} نموذجاً مخصصاً إلى ملف JSON.`
+        : `Exported ${customPresets.length} custom preset${customPresets.length === 1 ? '' : 's'} to JSON.`
+    );
+  };
+
   const normalizedPresetSearch = presetSearchQuery.trim().toLowerCase();
   const visiblePresets = useMemo(() => {
+    const complexityMatches = (preset: GeIndustryPresetMeta) =>
+      presetComplexityFilter === 'all' || preset.complexity === presetComplexityFilter;
+
     if (normalizedPresetSearch) {
       return GE_INDUSTRY_PRESETS.filter((preset) => {
+        if (!complexityMatches(preset)) return false;
         const catMeta = GE_PRESET_CATEGORIES.find((c) => c.id === preset.category);
+        const compMeta = GE_PRESET_COMPLEXITIES.find((c) => c.id === preset.complexity);
         const haystack = [
           preset.labelEn,
           preset.labelAr,
           preset.sourceLabel,
+          preset.complexity,
+          compMeta?.labelEn ?? '',
+          compMeta?.labelAr ?? '',
           preset.searchKeywords,
           catMeta?.labelEn ?? '',
           catMeta?.labelAr ?? ''
@@ -3914,8 +4340,10 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
         return haystack.includes(normalizedPresetSearch);
       });
     }
-    return GE_INDUSTRY_PRESETS.filter((preset) => preset.category === presetCategoryTab);
-  }, [normalizedPresetSearch, presetCategoryTab]);
+    return GE_INDUSTRY_PRESETS.filter(
+      (preset) => preset.category === presetCategoryTab && complexityMatches(preset)
+    );
+  }, [normalizedPresetSearch, presetCategoryTab, presetComplexityFilter]);
 
   const formatMinSec = (totalSecs: number) => {
     const m = Math.floor(totalSecs / 60);
@@ -4603,7 +5031,11 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
           className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-1"
         >
           {GE_PRESET_CATEGORIES.map((category) => {
-            const count = GE_INDUSTRY_PRESETS.filter((p) => p.category === category.id).length;
+            const count = GE_INDUSTRY_PRESETS.filter(
+              (p) =>
+                p.category === category.id &&
+                (presetComplexityFilter === 'all' || p.complexity === presetComplexityFilter)
+            ).length;
             const isSelected = !normalizedPresetSearch && presetCategoryTab === category.id;
             return (
               <button
@@ -4639,6 +5071,38 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
           })}
         </div>
 
+        {/* Complexity Level Filter Toggle */}
+        <div
+          role="group"
+          aria-label={isAr ? 'تصفية النماذج حسب مستوى التعقيد' : 'Filter presets by complexity'}
+          data-testid="ge-preset-complexity-filter"
+          className="flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-1"
+        >
+          {GE_PRESET_COMPLEXITIES.map((opt) => {
+            const isPressed = presetComplexityFilter === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={isPressed}
+                data-testid={`ge-preset-complexity-${opt.id}`}
+                onClick={() => setPresetComplexityFilter(opt.id)}
+                className={`px-2 py-1 rounded-lg font-semibold transition cursor-pointer ${
+                  isPressed
+                    ? opt.id === 'advanced'
+                      ? 'bg-violet-500 text-white shadow-sm'
+                      : opt.id === 'basic'
+                        ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                        : 'bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-950 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                {isAr ? opt.labelAr : opt.labelEn}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Categorized Quick-Select Dropdown */}
         <select
           aria-label={isAr ? 'اختر نموذجاً سريعاً حسب الفئة' : 'Quick select preset by category'}
@@ -4655,7 +5119,11 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
           <option value="">{isAr ? 'انتقال سريع حسب الفئة...' : 'Jump to preset...'}</option>
           {GE_PRESET_CATEGORIES.map((category) => (
             <optgroup key={category.id} label={isAr ? category.labelAr : category.labelEn}>
-              {GE_INDUSTRY_PRESETS.filter((p) => p.category === category.id).map((preset) => (
+              {GE_INDUSTRY_PRESETS.filter(
+                (p) =>
+                  p.category === category.id &&
+                  (presetComplexityFilter === 'all' || p.complexity === presetComplexityFilter)
+              ).map((preset) => (
                 <option key={preset.id} value={preset.id}>
                   {isAr ? preset.labelAr : preset.labelEn}
                 </option>
@@ -4695,7 +5163,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
           )}
         </div>
 
-        {/* Active Category or Search Match Preset Buttons */}
+        {/* Active Category, Complexity or Search Match Preset Buttons */}
         <div
           data-testid="ge-preset-buttons-list"
           className="flex flex-wrap items-center gap-2 basis-full sm:basis-auto"
@@ -4703,19 +5171,31 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
           {visiblePresets.length > 0 ? (
             visiblePresets.map((preset) => {
               const isActive = activePresetId === preset.id;
+              const complexityMeta = GE_PRESET_COMPLEXITIES.find((c) => c.id === preset.complexity);
               return (
                 <button
                   key={preset.id}
                   type="button"
                   data-testid={preset.testId}
+                  data-complexity={preset.complexity}
                   onClick={() => loadPreset(preset.id)}
-                  className={`px-3 py-1.5 rounded-xl border font-mono transition cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl border font-mono transition cursor-pointer inline-flex items-center gap-1.5 ${
                     isActive
                       ? 'border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold'
                       : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-amber-500'
                   }`}
                 >
-                  {isAr ? preset.labelAr : preset.labelEn}
+                  <span>{isAr ? preset.labelAr : preset.labelEn}</span>
+                  <span
+                    data-testid={`${preset.testId}-complexity`}
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold ${
+                      preset.complexity === 'advanced'
+                        ? 'bg-violet-500/15 text-violet-600 dark:text-violet-300'
+                        : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                    }`}
+                  >
+                    {isAr ? complexityMeta?.labelAr : complexityMeta?.labelEn}
+                  </span>
                 </button>
               );
             })
@@ -4725,18 +5205,287 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
               className="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400"
             >
               <span>
-                {isAr
-                  ? `لا توجد نماذج مطابقة لـ "${presetSearchQuery}"`
-                  : `No presets matching "${presetSearchQuery}"`}
+                {normalizedPresetSearch
+                  ? isAr
+                    ? `لا توجد نماذج مطابقة لـ "${presetSearchQuery}"`
+                    : `No presets matching "${presetSearchQuery}"`
+                  : isAr
+                    ? `لا توجد نماذج بمستوى "${GE_PRESET_COMPLEXITIES.find((c) => c.id === presetComplexityFilter)?.labelAr ?? presetComplexityFilter}" في هذه الفئة`
+                    : `No ${presetComplexityFilter} presets in this category`}
               </span>
               <button
                 type="button"
-                onClick={() => setPresetSearchQuery('')}
+                data-testid="ge-preset-filter-reset"
+                onClick={() => {
+                  setPresetSearchQuery('');
+                  setPresetComplexityFilter('all');
+                }}
                 className="text-amber-600 dark:text-amber-400 font-bold underline cursor-pointer"
               >
                 {isAr ? 'إعادة ضبط' : 'Clear'}
               </button>
             </div>
+          )}
+        </div>
+
+        {/* Visual Complexity Legend */}
+        <div
+          role="note"
+          data-testid="ge-preset-complexity-legend"
+          aria-label={isAr ? 'دليل مستويات تعقيد النماذج الهندسية' : 'Engineering preset complexity legend'}
+          className="basis-full pt-2 mt-0.5 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-slate-600 dark:text-slate-400"
+        >
+          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300">
+            <Info className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
+            <span>{isAr ? 'دليل مستويات التعقيد:' : 'Complexity Legend:'}</span>
+          </span>
+
+          {GE_PRESET_COMPLEXITIES.filter(
+            (opt): opt is GePresetComplexityMeta & { id: GePresetComplexity } => opt.id !== 'all'
+          ).map((opt) => {
+            const isAdvanced = opt.id === 'advanced';
+            const isHighlighted = presetComplexityFilter === opt.id;
+            const isDimmed = presetComplexityFilter !== 'all' && !isHighlighted;
+            return (
+              <div
+                key={opt.id}
+                data-testid={`ge-preset-complexity-legend-${opt.id}`}
+                data-active={isHighlighted ? 'true' : 'false'}
+                className={`inline-flex flex-wrap items-center gap-1.5 rounded-lg px-2 py-0.5 border transition ${
+                  isHighlighted
+                    ? isAdvanced
+                      ? 'border-violet-500/45 bg-violet-500/10 text-slate-800 dark:text-slate-100'
+                      : 'border-emerald-500/45 bg-emerald-500/10 text-slate-800 dark:text-slate-100'
+                    : isDimmed
+                      ? 'border-transparent opacity-60'
+                      : 'border-transparent'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    isAdvanced ? 'bg-violet-500' : 'bg-emerald-500'
+                  }`}
+                />
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                    isAdvanced
+                      ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300'
+                      : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  }`}
+                >
+                  {isAr ? opt.labelAr : opt.labelEn}
+                </span>
+                <span>{isAr ? opt.descriptionAr : opt.descriptionEn}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Custom User Presets (Save Current Exposure Setup to localStorage) */}
+        <div
+          data-testid="ge-custom-presets-section"
+          className="basis-full pt-2.5 mt-0.5 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-300">
+              <Bookmark className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
+              <span>{isAr ? 'نماذجي المحفوظة:' : 'My Saved Presets:'}</span>
+              <span
+                data-testid="ge-custom-presets-count"
+                className="px-1.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-[10px] font-mono tabular-nums text-slate-700 dark:text-slate-300"
+              >
+                {customPresets.length}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 flex-1 sm:flex-initial">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSaveCustomPreset();
+                }}
+                className="flex flex-wrap items-center gap-1.5 flex-1 sm:flex-initial"
+              >
+                <input
+                  type="text"
+                  maxLength={60}
+                  value={customPresetNameInput}
+                  onChange={(e) => setCustomPresetNameInput(e.target.value)}
+                  data-testid="ge-custom-preset-name-input"
+                  aria-label={isAr ? 'اسم النموذج المخصص' : 'Custom preset name'}
+                  placeholder={
+                    isAr
+                      ? 'اسم النموذج (مثال: أنبوب 8 بوصة Ir-192)...'
+                      : 'Name current setup (e.g. 8in Pipe Ir-192)...'
+                  }
+                  className="min-w-[190px] flex-1 sm:w-56 px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-amber-500"
+                />
+                <button
+                  type="submit"
+                  data-testid="ge-custom-preset-save-btn"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{isAr ? 'حفظ الإعدادات' : 'Save Preset'}</span>
+                </button>
+              </form>
+
+              <button
+                type="button"
+                data-testid="ge-custom-presets-export-json-btn"
+                disabled={customPresets.length === 0}
+                onClick={handleExportCustomPresetsJson}
+                title={
+                  isAr
+                    ? 'تصدير جميع النماذج المحفوظة كملف JSON احتياطي'
+                    : 'Export all saved custom presets as JSON backup'
+                }
+                aria-label={
+                  isAr
+                    ? 'تصدير جميع النماذج المخصصة المحفوظة إلى JSON'
+                    : 'Export all saved custom presets to JSON'
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 hover:border-amber-500 text-slate-700 dark:text-slate-200 font-bold transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                <FileJson className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
+                <span>{isAr ? 'تصدير JSON' : 'Export JSON'}</span>
+              </button>
+            </div>
+          </div>
+
+          {customPresetFeedback && (
+            <div
+              role={customPresetFeedback.type === 'error' ? 'alert' : 'status'}
+              data-testid="ge-custom-preset-feedback"
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
+                customPresetFeedback.type === 'error'
+                  ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30'
+                  : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+              }`}
+            >
+              <span>{customPresetFeedback.message}</span>
+            </div>
+          )}
+
+          {customPresets.length > 0 ? (
+            <div
+              data-testid="ge-custom-presets-list"
+              className="flex flex-wrap items-center gap-2"
+            >
+              {customPresets.map((preset) => {
+                const isActive = activeCustomPresetId === preset.id;
+                const isRenaming = renamingCustomPresetId === preset.id;
+                const isoMeta = GE_ISOTOPES[preset.inputs.sourceType];
+                const filmMeta = GE_STRUCTURIX_FILMS[preset.inputs.filmId];
+                return (
+                  <div
+                    key={preset.id}
+                    data-testid={`ge-custom-preset-item-${preset.id}`}
+                    className={`inline-flex items-center rounded-xl border transition ${
+                      isActive
+                        ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-200'
+                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-amber-500/60'
+                    }`}
+                  >
+                    {isRenaming ? (
+                      <form
+                        data-testid={`ge-custom-preset-rename-form-${preset.id}`}
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          handleConfirmRenameCustomPreset(preset.id);
+                        }}
+                        className="flex items-center gap-1 px-2 py-1"
+                      >
+                        <input
+                          type="text"
+                          maxLength={60}
+                          autoFocus
+                          value={renamingCustomPresetName}
+                          onChange={(e) => setRenamingCustomPresetName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') {
+                              e.preventDefault();
+                              handleCancelRenameCustomPreset();
+                            }
+                          }}
+                          data-testid={`ge-custom-preset-rename-input-${preset.id}`}
+                          aria-label={
+                            isAr ? `الاسم الجديد للنموذج ${preset.name}` : `New name for ${preset.name}`
+                          }
+                          className="w-36 sm:w-44 px-2 py-0.5 rounded-lg border border-amber-500/60 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500"
+                        />
+                        <button
+                          type="submit"
+                          data-testid={`ge-custom-preset-rename-confirm-${preset.id}`}
+                          aria-label={
+                            isAr ? `حفظ الاسم الجديد للنموذج ${preset.name}` : `Save new name for ${preset.name}`
+                          }
+                          className="p-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer"
+                        >
+                          <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          data-testid={`ge-custom-preset-rename-cancel-${preset.id}`}
+                          onClick={handleCancelRenameCustomPreset}
+                          aria-label={isAr ? 'إلغاء إعادة التسمية' : 'Cancel rename'}
+                          className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        </button>
+                      </form>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          data-testid={`ge-custom-preset-apply-${preset.id}`}
+                          onClick={() => applyCustomPreset(preset)}
+                          className="px-2.5 py-1 text-start inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <span className="font-bold">{preset.name}</span>
+                          <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                            {isoMeta.chemicalSymbol} · {preset.inputs.materialThicknessMm.toFixed(1)}mm ·{' '}
+                            {filmMeta.code}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          data-testid={`ge-custom-preset-rename-${preset.id}`}
+                          onClick={() => handleStartRenameCustomPreset(preset)}
+                          aria-label={
+                            isAr ? `إعادة تسمية النموذج ${preset.name}` : `Rename preset ${preset.name}`
+                          }
+                          className="px-2 py-1 border-s border-slate-200/80 dark:border-slate-800 text-slate-400 hover:text-amber-500 transition cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          data-testid={`ge-custom-preset-delete-${preset.id}`}
+                          onClick={() => handleRequestDeleteCustomPreset(preset)}
+                          aria-label={
+                            isAr ? `حذف النموذج ${preset.name}` : `Delete preset ${preset.name}`
+                          }
+                          className="px-2 py-1 border-s border-slate-200/80 dark:border-slate-800 text-slate-400 hover:text-rose-500 transition cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p
+              data-testid="ge-custom-presets-empty"
+              className="text-[11px] text-slate-500 dark:text-slate-400"
+            >
+              {isAr
+                ? 'لا توجد نماذج مخصصة محفوظة بعد — أدخل اسماً أعلاه لحفظ إعدادات التعريض الحالية وإعادة تطبيقها لاحقاً.'
+                : 'No saved custom presets yet — enter a name above to save and quickly re-apply your current exposure settings.'}
+            </p>
           )}
         </div>
       </div>
@@ -8877,6 +9626,85 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                 className="px-5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
               >
                 {isAr ? 'إغلاق' : 'Close'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* -------------------------------------------------------------------
+          CUSTOM USER PRESET DELETE CONFIRMATION DIALOG
+      ------------------------------------------------------------------- */}
+      {pendingDeleteCustomPreset && (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="ge-custom-preset-delete-title"
+          aria-describedby="ge-custom-preset-delete-desc"
+          data-testid="ge-custom-preset-delete-dialog"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+        >
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={() => setPendingDeleteCustomPreset(null)}
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm cursor-default"
+          />
+          <div className="relative z-10 rounded-3xl border border-rose-500/30 bg-white dark:bg-slate-900 p-6 max-w-md w-full space-y-4 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-2xl bg-rose-500/15 text-rose-500 shrink-0">
+                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+              </div>
+              <div className="space-y-1 flex-1">
+                <h3
+                  id="ge-custom-preset-delete-title"
+                  className="text-base font-black text-slate-900 dark:text-white"
+                >
+                  {isAr ? 'تأكيد حذف النموذج المخصص' : 'Delete Custom Preset?'}
+                </h3>
+                <p
+                  id="ge-custom-preset-delete-desc"
+                  className="text-xs leading-relaxed text-slate-600 dark:text-slate-300"
+                >
+                  {isAr
+                    ? `هل أنت متأكد من حذف النموذج "${pendingDeleteCustomPreset.name}"؟ سيتم إزالته نهائياً من التخزين المحلي ولا يمكن التراجع عن هذا الإجراء.`
+                    : `Are you sure you want to delete "${pendingDeleteCustomPreset.name}"? This removes it from local storage and cannot be undone.`}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label={isAr ? 'إغلاق نافذة التأكيد' : 'Close confirmation dialog'}
+                onClick={() => setPendingDeleteCustomPreset(null)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white transition cursor-pointer"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-[11px] font-mono text-slate-600 dark:text-slate-300">
+              {pendingDeleteCustomPreset.name} ·{' '}
+              {GE_ISOTOPES[pendingDeleteCustomPreset.inputs.sourceType].chemicalSymbol} ·{' '}
+              {pendingDeleteCustomPreset.inputs.materialThicknessMm.toFixed(1)}mm ·{' '}
+              {GE_STRUCTURIX_FILMS[pendingDeleteCustomPreset.inputs.filmId].code}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                data-testid="ge-custom-preset-delete-cancel-btn"
+                onClick={() => setPendingDeleteCustomPreset(null)}
+                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
+              >
+                {isAr ? 'إلغاء' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                data-testid="ge-custom-preset-delete-confirm-btn"
+                onClick={() => handleDeleteCustomPreset(pendingDeleteCustomPreset.id)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs transition cursor-pointer shadow-sm"
+              >
+                <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{isAr ? 'تأكيد الحذف' : 'Delete Preset'}</span>
               </button>
             </div>
           </div>

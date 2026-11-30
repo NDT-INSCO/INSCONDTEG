@@ -51,6 +51,13 @@ export function AcademyKnowledgeLibrary({ language, onCurriculum, onOpenLeaderbo
       l.title.ar, l.title.en, l.summary.ar, l.summary.en, ...l.sections.flatMap(s => [s.body.ar, s.body.en]),
     ].join(' ')).includes(q)));
   }, [query, discipline]);
+  const filteredDriveBooks = useMemo(() => {
+    const q = normalize(query.trim());
+    if (!q) return driveLibrary.books;
+    return driveLibrary.books.filter(entry =>
+      normalize(`${entry.book.metadata.title.ar} ${entry.book.metadata.title.en} ${entry.discipline} ${entry.folderPath ?? ''}`).includes(q)
+    );
+  }, [driveLibrary.books, query]);
   function toggleRead(id: string) {
     const next = read.includes(id) ? read.filter(item => item !== id) : [...read, id];
     setRead(next);
@@ -85,7 +92,12 @@ export function AcademyKnowledgeLibrary({ language, onCurriculum, onOpenLeaderbo
     {mode === 'roadmap' ? <AcademyDevelopmentRoadmap language={language} onOpenLesson={(id: string) => { setSelectedId(id); setMode('lessons'); }} onOpenCases={() => setMode('cases')} /> : mode === 'cases' ? <div className="rounded-2xl border border-[#29315b] bg-[#10132b] p-5 space-y-3"><h4 className="text-white font-bold text-xl">{isAr ? 'دفتر الحالات' : 'Case workbook'}</h4><p className="text-slate-300 text-sm">{isAr ? 'الحالات المراجعة: ' : 'Cases reviewed: '}0/{ACADEMY_CASES.length}</p></div> : mode === 'sources' ? <div className="space-y-4"><h4 className="text-white font-bold text-xl">{isAr ? 'مصادر للقراءة والتوسع' : 'Further reading sources'}</h4><p className="text-sm text-slate-400">{isAr ? 'تاريخ البحث التحريري: 16 أكتوبر 2026. الروابط لا تعني شراكة أو اعتماداً للأكاديمية. الملخصات تعليمية وليست نقلاً لنصوص المواصفات؛ بعض الوثائق تتطلب شراءً أو تسجيلاً، وقد تتغير روابطها ومتطلباتها.' : 'Editorial research: 16 October 2026. Links do not imply partnership or academy accreditation. Notes are educational, not reproductions of standards; some documents require purchase or registration, and links or requirements can change.'}</p>{sourceCards}</div> : selectedVocational ? <article className="rounded-2xl border border-amber-500/35 bg-[#10132b] p-5 sm:p-8 space-y-6">
       <button onClick={() => setSelectedVocationalId(null)} className="text-amber-400 text-sm flex items-center gap-2 cursor-pointer">{isAr ? <ArrowRight className="w-4 h-4 shrink-0" /> : <ArrowLeft className="w-4 h-4 shrink-0" />}{isAr ? 'العودة إلى الدروس ووحدات التعليم المهني' : 'Back to lessons & vocational modules'}</button>
       <header>
-        <div className="text-xs font-mono text-amber-300 mb-1">{selectedVocational.discipline} · {isAr ? 'تعليم مهني داخل المنصة' : 'In-Platform Vocational Education'}</div>
+        <div className="text-xs font-mono text-amber-300 mb-1">
+          {selectedVocational.discipline}
+          {selectedVocational.folderPath && selectedVocational.folderPath !== '/' ? ` · ${selectedVocational.folderPath}` : ''}
+          {' · '}
+          {isAr ? 'تعليم مهني داخل المنصة' : 'In-Platform Vocational Education'}
+        </div>
         <h4 className="text-2xl font-black text-white">{selectedVocational.book.metadata.title[language]}</h4>
         <p className="text-slate-400 text-sm mt-1">{selectedVocational.book.metadata.subtitle[language]}</p>
       </header>
@@ -133,23 +145,23 @@ export function AcademyKnowledgeLibrary({ language, onCurriculum, onOpenLeaderbo
       <section className="space-y-3"><h5 className="text-white font-bold">{isAr ? 'مراجع هذا الدرس للقراءة والتوسع' : 'Supporting reading for this lesson'}</h5>{sourceCards}</section>
       <div className="flex flex-wrap gap-3"><button aria-pressed={read.includes(selected.id)} onClick={() => toggleRead(selected.id)} className="bg-amber-500 text-slate-950 rounded-lg px-4 py-3 text-sm font-bold flex items-center gap-2"><CheckCircle2 className="w-4 h-4" />{read.includes(selected.id) ? (isAr ? 'إلغاء علامة القراءة' : 'Mark as unread') : (isAr ? 'قرأت وفهمت الدرس' : 'Mark as read')}</button><button onClick={() => onCurriculum(selected.discipline)} className="border border-[#343d65] text-slate-100 rounded-lg px-4 py-3 text-sm">{isAr ? 'فتح المنهج المرتبط' : 'Open related curriculum'}</button>{KNOWLEDGE_LESSONS.findIndex(l => l.id === selected.id) < KNOWLEDGE_LESSONS.length - 1 && <button onClick={() => setSelectedId(KNOWLEDGE_LESSONS[KNOWLEDGE_LESSONS.findIndex(l => l.id === selected.id) + 1].id)} className="text-amber-300 text-sm px-3">{isAr ? 'الدرس التالي ←' : 'Next lesson →'}</button>}</div>
     </article> : <>
-      {driveLibrary.books.length > 0 && (
+      {filteredDriveBooks.length > 0 && (
         <section className="rounded-2xl border border-amber-500/35 bg-[#10132b] p-4 space-y-3" data-testid="knowledge-vocational-modules">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-amber-300 font-black text-sm sm:text-base">{isAr ? 'وحدات التعليم المهني المدمجة داخل المنصة' : 'In-Platform Vocational Education Modules'}</h4>
-            <span className="text-xs font-mono text-slate-300">{driveLibrary.books.length}</span>
+            <h4 className="text-amber-300 font-black text-sm sm:text-base">{isAr ? 'مناهج Google Drive ووحدات التعليم المهني داخل المنصة' : 'Drive Curricula & In-Platform Vocational Modules'}</h4>
+            <span className="text-xs font-mono text-slate-300">{filteredDriveBooks.length}</span>
           </div>
           <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
-            {driveLibrary.books.map(entry => (
+            {filteredDriveBooks.map(entry => (
               <button
                 key={entry.indexEntry.id}
                 type="button"
                 onClick={() => setSelectedVocationalId(entry.indexEntry.id)}
                 className="text-start rounded-xl border border-[#29315b] bg-[#0b0d1e] hover:border-amber-400 p-4 transition space-y-2 cursor-pointer"
               >
-                <div className="flex items-center justify-between text-[11px] font-mono text-amber-400">
-                  <span>{entry.discipline}</span>
-                  <span>{entry.indexEntry.pages} {isAr ? 'صفحة' : 'pp'}</span>
+                <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-amber-400">
+                  <span className="truncate">{entry.discipline}{entry.folderPath && entry.folderPath !== '/' ? ` · ${entry.folderPath}` : ''}</span>
+                  <span className="shrink-0">{entry.indexEntry.pages} {isAr ? 'صفحة' : 'pp'}</span>
                 </div>
                 <p className="font-bold text-white text-sm line-clamp-2">{entry.book.metadata.title[language]}</p>
                 <p className="text-xs text-slate-400 line-clamp-2">{entry.book.metadata.subtitle[language]}</p>

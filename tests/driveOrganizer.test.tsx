@@ -13,8 +13,11 @@ Object.assign(globalThis, {
   HTMLElement: dom.window.HTMLElement,
   CustomEvent: dom.window.CustomEvent,
   Event: dom.window.Event,
+  history: dom.window.history,
   IS_REACT_ACT_ENVIRONMENT: true,
 });
+dom.window.scrollTo = () => {};
+dom.window.HTMLElement.prototype.scrollIntoView = () => {};
 
 import {
   DEFAULT_INSCO_DRIVE_FOLDER_ID,
@@ -27,6 +30,7 @@ import {
   type DriveRawItem,
 } from '../src/utils/driveOrganizer';
 import {
+  buildDriveBookEntry,
   buildEdbIndexEntryFromVocationalBook,
   buildImportedSimulatorLab,
   buildVocationalEdbBook,
@@ -34,13 +38,36 @@ import {
 } from '../src/utils/driveAcademyImporter';
 import {
   clearDriveAcademyLibrary,
+  getDriveCurriculumTracks,
   readDriveAcademyLibrary,
   upsertDriveAcademyImport,
 } from '../src/utils/driveAcademyStore';
 import { validateEdb } from '../src/edb/validate';
 
+const defaultMockFiles: DriveRawItem[] = [
+  {
+    id: 'file-edu-1',
+    name: 'RT_Level_II_Lecture_Notes.pdf',
+    mimeType: 'application/pdf',
+    sizeBytes: 1_500_000,
+    parents: [DEFAULT_INSCO_DRIVE_FOLDER_ID],
+    folderPath: '/',
+    webViewLink: 'https://drive.google.com/file/d/file-edu-1/view',
+  },
+  {
+    id: 'file-sim-1',
+    name: 'Weld_Defect_Virtual_Lab_Simulator.html',
+    mimeType: 'text/html',
+    sizeBytes: 120_000,
+    parents: [DEFAULT_INSCO_DRIVE_FOLDER_ID],
+    folderPath: '/',
+    webViewLink: 'https://drive.google.com/file/d/file-sim-1/view',
+  },
+];
+
 let currentToken: string | null = null;
 let driveMutationCount = 0;
+let activeMockFiles: DriveRawItem[] = [...defaultMockFiles];
 
 await mock.module('../src/client/googleDriveService.ts', {
   namedExports: {
@@ -63,26 +90,10 @@ await mock.module('../src/client/googleDriveService.ts', {
     listDriveFolderTree: async () => ({
       folderName: 'مدرسه',
       existingSubfolders: new Map<string, string>(),
-      files: [
-        {
-          id: 'file-edu-1',
-          name: 'RT_Level_II_Lecture_Notes.pdf',
-          mimeType: 'application/pdf',
-          sizeBytes: 1_500_000,
-          parents: [DEFAULT_INSCO_DRIVE_FOLDER_ID],
-          folderPath: '/',
-          webViewLink: 'https://drive.google.com/file/d/file-edu-1/view',
-        },
-        {
-          id: 'file-sim-1',
-          name: 'Weld_Defect_Virtual_Lab_Simulator.html',
-          mimeType: 'text/html',
-          sizeBytes: 120_000,
-          parents: [DEFAULT_INSCO_DRIVE_FOLDER_ID],
-          folderPath: '/',
-          webViewLink: 'https://drive.google.com/file/d/file-sim-1/view',
-        },
-      ],
+      subfolders: Array.from(
+        new Set(activeMockFiles.map(f => f.folderPath || '/').filter(p => p !== '/'))
+      ).map((p, idx) => ({ id: `sub-${idx}`, name: p.split('/').pop() || p, path: p })),
+      files: activeMockFiles,
     }),
     fetchDriveFileContent: async (_token: string, file: DriveRawItem) => {
       if (file.id === 'file-sim-1') {
@@ -110,6 +121,7 @@ await mock.module('../src/client/googleDriveService.ts', {
 
 const { GoogleDriveOrganizer } = await import('../src/components/academy/GoogleDriveOrganizer');
 const { DriveSimulatorRunner } = await import('../src/components/academy/DriveSimulatorRunner');
+const { EducationalAcademy } = await import('../src/components/EducationalAcademy');
 const { render, fireEvent, cleanup, waitFor } = await import('@testing-library/react');
 
 afterEach(() => {
@@ -117,6 +129,7 @@ afterEach(() => {
   clearDriveAcademyLibrary();
   currentToken = null;
   driveMutationCount = 0;
+  activeMockFiles = [...defaultMockFiles];
 });
 
 after(() => {
@@ -327,5 +340,59 @@ describe('GoogleDriveOrganizer & DriveSimulatorRunner stay 100% inside platform'
 
     assert.ok(ui.getByTestId('drive-imported-simulators'));
     assert.equal(driveMutationCount, 0);
+  });
+
+  test('EducationalAcademy Learn section syncs all Drive curricula across folder tracks in one click', async () => {
+    activeMockFiles = [
+      ...defaultMockFiles,
+      {
+        id: 'file-edu-ut-track',
+        name: 'UT_Level_II_Calibration_Curriculum.docx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        sizeBytes: 640_000,
+        parents: ['sub-ut'],
+        folderPath: 'منهج UT',
+      },
+      {
+        id: 'file-edu-rt-slides',
+        name: 'RT_Film_Interpretation_Course',
+        mimeType: 'application/vnd.google-apps.presentation',
+        sizeBytes: 420_000,
+        parents: ['sub-rt'],
+        folderPath: 'منهج RT',
+      },
+    ];
+
+    const entryCheck = buildDriveBookEntry(classifyDriveItem(activeMockFiles[2]), {
+      text: 'UT Level II curriculum guide',
+      extractionMethod: 'text',
+    });
+    assert.equal(entryCheck.folderPath, 'منهج UT');
+
+    const ui = render(<EducationalAcademy language="ar" section="learn" />);
+    assert.ok(ui.getByTestId('drive-learn-curricula-hub'));
+
+    fireEvent.click(ui.getByTestId('drive-learn-sync-all-btn'));
+
+    await waitFor(() => {
+      const library = readDriveAcademyLibrary();
+      assert.equal(library.books.length, 3);
+      assert.equal(library.simulators.length, 1);
+      const tracks = getDriveCurriculumTracks(library.books);
+      assert.equal(tracks.length, 3);
+    });
+
+    await waitFor(() => {
+      assert.equal(ui.getAllByTestId('drive-learn-curriculum-card').length, 3);
+    });
+
+    const externalAnchors = Array.from(ui.container.querySelectorAll('a[href*="drive.google.com"]'));
+    assert.equal(externalAnchors.length, 0);
+    assert.equal(driveMutationCount, 0);
+
+    fireEvent.click(ui.getAllByRole('button', { name: 'فتح المنهج في القارئ' })[0]);
+    await waitFor(() => {
+      assert.ok(ui.getByTestId('drive-learn-reader'));
+    });
   });
 });

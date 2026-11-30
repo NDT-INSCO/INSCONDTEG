@@ -65,6 +65,9 @@ export interface ImportedVocationalBookEntry {
   sourceFileId: string;
   discipline: string;
   suggestedLabTab: AcademyTab;
+  folderPath?: string;
+  mimeType?: string;
+  sizeBytes?: number;
   webViewLink?: string;
   importedAt: string;
   extractionMethod: ExtractedDriveContent['extractionMethod'];
@@ -120,7 +123,7 @@ export function extractFormulasFromText(text: string): string[] {
   return formulas;
 }
 
-function splitTextIntoReadableChunks(text: string, maxChars = 950): string[] {
+function splitTextIntoReadableChunks(text: string, maxChars = 1200): string[] {
   const normalized = text.replace(/\r/g, '').replace(/\t+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   if (!normalized) return [];
   const paragraphs = normalized.split(/\n{2,}/).map(p => p.trim()).filter(Boolean);
@@ -146,7 +149,7 @@ function splitTextIntoReadableChunks(text: string, maxChars = 950): string[] {
     }
   }
   if (current.trim()) chunks.push(current.trim());
-  return chunks.slice(0, 24);
+  return chunks.slice(0, 80);
 }
 
 function isMostlyArabic(text: string): boolean {
@@ -265,12 +268,12 @@ export function buildVocationalEdbBook(
   if (extracted.pages && extracted.pages.length > 0) {
     extracted.pages
       .filter(p => p.text.trim().length > 0)
-      .slice(0, 20)
+      .slice(0, 100)
       .forEach(p => {
         pageTexts.push({
           titleAr: `صفحة ${p.pageNumber} — محتوى مهني`,
           titleEn: `Page ${p.pageNumber} — Vocational Content`,
-          body: p.text.trim().slice(0, 1800),
+          body: p.text.trim().slice(0, 3200),
         });
       });
   }
@@ -298,6 +301,7 @@ export function buildVocationalEdbBook(
   const chapterOverviewId = 'ch-vocational-intro';
   const chapterUnitsId = 'ch-vocational-units';
   const chapterAssessId = 'ch-vocational-assess';
+  const folderLabel = item.folderPath && item.folderPath !== '/' ? item.folderPath : null;
 
   const pages: EdbPage[] = [];
 
@@ -316,8 +320,8 @@ export function buildVocationalEdbBook(
       tone: 'info',
       title: { ar: 'مسار التعليم المهني — مستورد من Google Drive', en: 'Vocational Education Track — Imported from Drive' },
       text: {
-        ar: `التخصص الفني: ${item.discipline} • المعايير المرتبطة: ${standards.join(' / ')} • طريقة الاستخلاص: ${extracted.extractionMethod}.`,
-        en: `Technical discipline: ${item.discipline} • Governing standards: ${standards.join(' / ')} • Extraction method: ${extracted.extractionMethod}.`,
+        ar: `التخصص الفني: ${item.discipline}${folderLabel ? ` • مسار المنهج: ${folderLabel}` : ''} • المعايير المرتبطة: ${standards.join(' / ')} • طريقة الاستخلاص: ${extracted.extractionMethod}.`,
+        en: `Technical discipline: ${item.discipline}${folderLabel ? ` • Curriculum folder: ${folderLabel}` : ''} • Governing standards: ${standards.join(' / ')} • Extraction method: ${extracted.extractionMethod}.`,
       },
     },
     {
@@ -499,6 +503,26 @@ export function buildEdbIndexEntryFromVocationalBook(book: EdbDocument): EdbInde
     standards: book.metadata.standards || [],
     checksum: 'drive-import',
     bytes: JSON.stringify(book).length,
+  };
+}
+
+export function buildDriveBookEntry(
+  item: ClassifiedDriveItem,
+  extracted: ExtractedDriveContent
+): ImportedVocationalBookEntry {
+  const book = buildVocationalEdbBook(item, extracted);
+  const indexEntry = buildEdbIndexEntryFromVocationalBook(book);
+  return {
+    book,
+    indexEntry,
+    sourceFileId: item.id,
+    discipline: item.discipline,
+    suggestedLabTab: item.suggestedTab,
+    folderPath: item.folderPath || '/',
+    mimeType: item.mimeType,
+    sizeBytes: item.sizeBytes,
+    importedAt: new Date().toISOString(),
+    extractionMethod: extracted.extractionMethod,
   };
 }
 

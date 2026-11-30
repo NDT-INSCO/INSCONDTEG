@@ -63,6 +63,8 @@ interface NetworkFeedSectionProps {
   onOpenAccount: (panel: 'signin' | 'account') => void;
   onOpenProfile: () => void;
   onOpenAcademy?: () => void;
+  onOpenMember?: (uid: string) => void;
+  onOpenCompany?: (companyId: string) => void;
   /** See NetworkDirectorySection: no endless spinner on a blocked connection. */
   slowAfterMs?: number;
 }
@@ -110,6 +112,8 @@ export const NetworkFeedSection: React.FC<NetworkFeedSectionProps> = ({
   onOpenAccount,
   onOpenProfile,
   onOpenAcademy,
+  onOpenMember,
+  onOpenCompany,
   slowAfterMs = 8000,
 }) => {
   const account = useOptionalSiteAccount();
@@ -825,6 +829,8 @@ export const NetworkFeedSection: React.FC<NetworkFeedSectionProps> = ({
                   onOpenAccount={onOpenAccount}
                   onOpenProfile={onOpenProfile}
                   onOpenAcademy={onOpenAcademy}
+                  onOpenMember={onOpenMember}
+                  onOpenCompany={onOpenCompany}
                   author={card}
                   user={account?.user ?? null}
                 />
@@ -944,6 +950,8 @@ const PostCard: React.FC<{
   onOpenAccount: (panel: 'signin' | 'account') => void;
   onOpenProfile: () => void;
   onOpenAcademy?: () => void;
+  onOpenMember?: (uid: string) => void;
+  onOpenCompany?: (companyId: string) => void;
 }> = ({
   language,
   isLight,
@@ -968,6 +976,8 @@ const PostCard: React.FC<{
   onOpenAccount,
   onOpenProfile,
   onOpenAcademy,
+  onOpenMember,
+  onOpenCompany,
 }) => {
   const isAr = language === 'ar';
   const s = networkSurface(isLight);
@@ -1040,7 +1050,17 @@ const PostCard: React.FC<{
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            <span className={`min-w-0 truncate text-xs font-bold ${s.heading}`}>{post.authorName}</span>
+            {onOpenMember && post.authorUid ? (
+              <button
+                type="button"
+                onClick={() => onOpenMember(post.authorUid)}
+                className={`min-w-0 truncate text-xs font-bold hover:text-violet-400 hover:underline cursor-pointer ${s.heading}`}
+              >
+                {post.authorName}
+              </button>
+            ) : (
+              <span className={`min-w-0 truncate text-xs font-bold ${s.heading}`}>{post.authorName}</span>
+            )}
             {mine ? (
               <span className="shrink-0 rounded border border-violet-500/40 bg-violet-500/10 px-1 text-[9px] font-bold text-violet-300">
                 {isAr ? 'منشورك' : 'Yours'}
@@ -1068,9 +1088,19 @@ const PostCard: React.FC<{
           </span>
         ) : null}
         {post.companyName ? (
-          <span className="rounded border border-sky-500/40 bg-sky-500/10 px-1.5 py-0.5 text-[9px] text-sky-300">
-            {post.companyName}
-          </span>
+          onOpenCompany && post.companyId ? (
+            <button
+              type="button"
+              onClick={() => onOpenCompany(post.companyId!)}
+              className="rounded border border-sky-500/40 bg-sky-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-sky-300 hover:border-sky-300 cursor-pointer"
+            >
+              {post.companyName}
+            </button>
+          ) : (
+            <span className="rounded border border-sky-500/40 bg-sky-500/10 px-1.5 py-0.5 text-[9px] text-sky-300">
+              {post.companyName}
+            </span>
+          )
         ) : null}
       </div>
 

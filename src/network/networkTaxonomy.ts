@@ -356,14 +356,93 @@ export function detectDuplicatePostRisk(
   );
 }
 
+/* ------------------------ Structured CV Serialization ----------------------- */
+
+export interface CvTimelineEntry {
+  title: string;
+  subtitle?: string;
+  period?: string;
+  location?: string;
+  details?: string;
+}
+
+const sanitizeCvPart = (val: string | undefined): string =>
+  (val ?? '').replace(/[\r\n|]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+
+/**
+ * Parses either structured pipe-delimited lines (`Role | Org | Period | Location | Summary`)
+ * or legacy free-text lines into uniform timeline items.
+ */
+export function parseCvEntries(raw: string | undefined): CvTimelineEntry[] {
+  const clean = (raw ?? '').trim();
+  if (!clean) return [];
+  return clean
+    .split(/\r?\n+/)
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map(line => {
+      if (!line.includes('|')) {
+        return { title: line };
+      }
+      const parts = line.split('|').map(p => p.trim());
+      return {
+        title: parts[0] || '',
+        subtitle: parts[1] || undefined,
+        period: parts[2] || undefined,
+        location: parts[3] || undefined,
+        details: parts.slice(4).join(' · ').trim() || undefined,
+      };
+    })
+    .filter(item => Boolean(item.title || item.subtitle || item.details));
+}
+
+/**
+ * Serializes structured CV entries into the compact multi-line format stored
+ * within existing `experienceSummary` (1200), `educationSummary` (600), and
+ * `projectsSummary` (800) Firestore rule budgets.
+ */
+export function serializeCvEntries(entries: CvTimelineEntry[], maxLength: number): string {
+  const lines: string[] = [];
+  for (const item of entries) {
+    const title = sanitizeCvPart(item.title);
+    if (!title) continue;
+    const sub = sanitizeCvPart(item.subtitle);
+    const period = sanitizeCvPart(item.period);
+    const loc = sanitizeCvPart(item.location);
+    const details = sanitizeCvPart(item.details);
+    const cols = [title, sub, period, loc, details];
+    while (cols.length > 1 && !cols[cols.length - 1]) cols.pop();
+    const candidate = cols.join(' | ');
+    const joined = [...lines, candidate].join('\n');
+    if (joined.length <= maxLength) {
+      lines.push(candidate);
+    }
+  }
+  return lines.join('\n').slice(0, maxLength);
+}
+
 /* ----------------------------- CV / Resume Export --------------------------- */
 
-function escapeHtml(raw: string): string {
-  return raw
+function escapeHtml(raw: string | undefined | null = ''): string {
+  return String(raw ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function renderCvEntriesHtml(entries: CvTimelineEntry[]): string {
+  if (entries.length === 0) return '';
+  return entries
+    .map(entry => {
+      const meta = [entry.subtitle, entry.period, entry.location].filter(Boolean);
+      return `<div class="cv-item">
+        <div class="cv-title">${escapeHtml(entry.title)}</div>
+        ${meta.length > 0 ? `<div class="cv-sub">${meta.map(m => escapeHtml(m!)).join(' · ')}</div>` : ''}
+        ${entry.details ? `<p class="cv-desc">${escapeHtml(entry.details)}</p>` : ''}
+      </div>`;
+    })
+    .join('');
 }
 
 export function buildMemberCvHtml(
@@ -378,36 +457,139 @@ export function buildMemberCvHtml(
   if (tracks?.organization) verifications.push(isAr ? 'المؤسسة موثقة' : 'Organization Verified');
   if (tracks?.credential) verifications.push(isAr ? 'الشهادة مراجَعة' : 'Credential Verified');
 
+  const expEntries = parseCvEntries(profile.experienceSummary);
+  const eduEntries = parseCvEntries(profile.educationSummary);
+  const projEntries = parseCvEntries(profile.projectsSummary);
+
+  const metaParts = [
+    profile.headline || '',
+    profile.organizationName,
+    profile.city || '',
+    typeof profile.yearsExperience === 'number'
+      ? `${profile.yearsExperience} ${isAr ? 'سنة خبرة' : 'yrs exp.'}`
+      : '',
+  ].filter(Boolean);
+
   return `<!doctype html>
 <html lang="${language}" dir="${dir}">
 <head>
 <meta charset="utf-8" />
 <title>${escapeHtml(profile.displayName)} — INSCO Professional CV</title>
 <style>
-  body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; max-width: 820px; margin: 32px auto; padding: 0 20px; line-height: 1.6; }
-  h1 { margin: 0 0 4px; font-size: 26px; }
-  h2 { margin: 22px 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: #5b21b6; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
-  .meta { color: #475569; font-size: 13px; margin-bottom: 12px; }
-  .pill { display: inline-block; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 999px; padding: 2px 10px; font-size: 11px; margin: 2px; }
-  .verified { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: #0f172a; background: #fff; max-width: 840px; margin: 28px auto; padding: 0 24px 36px; line-height: 1.65; }
+  .hero { border-bottom: 2px solid #4c1d95; padding-bottom: 14px; margin-bottom: 18px; }
+  h1 { margin: 0 0 6px; font-size: 26px; font-weight: 800; color: #0f172a; }
+  .meta { color: #475569; font-size: 13px; margin-bottom: 8px; }
+  .track-line { font-size: 12px; font-weight: 700; color: #065f46; margin-top: 6px; }
+  h2 { margin: 20px 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #5b21b6; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+  .cv-item { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px dashed #e2e8f0; }
+  .cv-item:last-child { border-bottom: 0; margin-bottom: 4px; }
+  .cv-title { font-size: 14px; font-weight: 700; color: #0f172a; }
+  .cv-sub { font-size: 12px; color: #475569; margin-top: 2px; }
+  .cv-desc { font-size: 13px; color: #1e293b; margin: 4px 0 0; white-space: pre-wrap; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .tag { display: inline-block; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 2px 9px; font-size: 11px; color: #334155; }
+  .warn-note { font-size: 11px; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 4px 10px; display: inline-block; margin-bottom: 6px; }
   p { margin: 4px 0 10px; font-size: 13px; white-space: pre-wrap; }
+  @media print { body { margin: 0; padding: 12px; } }
 </style>
 </head>
 <body>
-  <h1>${escapeHtml(profile.displayName)}</h1>
-  <div class="meta">
-    ${escapeHtml(profile.headline || '')} · ${escapeHtml(profile.organizationName)}
-    ${profile.city ? ` · ${escapeHtml(profile.city)}` : ''}
-    ${typeof profile.yearsExperience === 'number' ? ` · ${profile.yearsExperience} ${isAr ? 'سنة خبرة' : 'yrs exp.'}` : ''}
-  </div>
-  ${verifications.length > 0 ? `<div>${verifications.map(v => `<span class="pill verified">${escapeHtml(v)}</span>`).join('')}</div>` : ''}
-  ${profile.bio ? `<h2>${isAr ? 'نبذة مهنية' : 'Summary'}</h2><p>${escapeHtml(profile.bio)}</p>` : ''}
+  <header class="hero">
+    <h1>${escapeHtml(profile.displayName)}</h1>
+    <div class="meta">${metaParts.map(m => escapeHtml(m)).join(' · ')}</div>
+    ${profile.linkedInUrl ? `<div class="meta">LinkedIn: ${escapeHtml(profile.linkedInUrl)}</div>` : ''}
+    ${verifications.length > 0 ? `<div class="track-line">${verifications.map(v => escapeHtml(v)).join(' · ')}</div>` : ''}
+  </header>
+  ${profile.bio ? `<h2>${isAr ? 'نبذة مهنية' : 'Professional Summary'}</h2><p>${escapeHtml(profile.bio)}</p>` : ''}
+  ${expEntries.length > 0 ? `<h2>${isAr ? 'الخبرة العملية والمناصب' : 'Experience'}</h2>${renderCvEntriesHtml(expEntries)}` : ''}
+  ${eduEntries.length > 0 ? `<h2>${isAr ? 'التعليم والتدريب' : 'Education & Training'}</h2>${renderCvEntriesHtml(eduEntries)}` : ''}
+  ${projEntries.length > 0 ? `<h2>${isAr ? 'أبرز المشاريع الميدانية' : 'Field Projects Portfolio'}</h2>${renderCvEntriesHtml(projEntries)}` : ''}
   ${profile.specialtyTrades ? `<h2>${isAr ? 'التخصصات وطرق الفحص' : 'NDT Methods & Specialities'}</h2><p>${escapeHtml(profile.specialtyTrades)}</p>` : ''}
-  ${profile.certifications ? `<h2>${isAr ? 'الشهادات (إقرار العضو)' : 'Declared Certifications'}</h2><p>${escapeHtml(profile.certifications)}</p>` : ''}
-  ${profile.experienceSummary ? `<h2>${isAr ? 'الخبرة العملية' : 'Experience'}</h2><p>${escapeHtml(profile.experienceSummary)}</p>` : ''}
-  ${profile.educationSummary ? `<h2>${isAr ? 'التعليم والتدريب' : 'Education & Training'}</h2><p>${escapeHtml(profile.educationSummary)}</p>` : ''}
-  ${profile.projectsSummary ? `<h2>${isAr ? 'أبرز المشاريع الميدانية' : 'Field Projects'}</h2><p>${escapeHtml(profile.projectsSummary)}</p>` : ''}
-  ${profile.languages?.length ? `<h2>${isAr ? 'اللغات' : 'Languages'}</h2><div>${profile.languages.map(l => `<span class="pill">${escapeHtml(l)}</span>`).join('')}</div>` : ''}
+  ${profile.certifications ? `<h2>${isAr ? 'الشهادات المهنية (إقرار العضو)' : 'Declared Certifications'}</h2><div class="warn-note">${isAr ? 'شهادات معلنة من العضو — التوثيق الرسمي يظهر في مسار المراجعة أعلاه فقط.' : 'Self-declared by member — issuer verification is shown strictly in the header track status above.'}</div><p>${escapeHtml(profile.certifications)}</p>` : ''}
+  ${profile.skills ? `<h2>${isAr ? 'المهارات الفنية' : 'Technical Skills'}</h2><div class="tags">${profile.skills.split(/[,،]+/).map(s => s.trim()).filter(Boolean).map(s => `<span class="tag">${escapeHtml(s)}</span>`).join('')}</div>` : ''}
+  ${profile.languages?.length ? `<h2>${isAr ? 'لغات العمل' : 'Working Languages'}</h2><div class="tags">${profile.languages.map(l => `<span class="tag">${escapeHtml(l)}</span>`).join('')}</div>` : ''}
+</body>
+</html>`;
+}
+
+export function buildCompanyCvHtml(
+  company: {
+    name: string;
+    nameAr?: string;
+    industry: string;
+    description: string;
+    headquarters?: string;
+    branches?: string;
+    website?: string;
+    contactEmail?: string;
+    services: string[];
+    specializations?: string[];
+    projectsSummary?: string;
+    verificationStatus: string;
+    followersCount: number;
+  },
+  departments: CommunityCompanyDepartment[],
+  affiliations: Array<{ employeeName: string; roleTitle: string; departmentName?: string; status: string }>,
+  language: 'ar' | 'en'
+): string {
+  const isAr = language === 'ar';
+  const dir = isAr ? 'rtl' : 'ltr';
+  const titleName = isAr && company.nameAr ? `${company.nameAr} (${company.name})` : company.name;
+  const confirmedTeam = affiliations.filter(a => a.status === 'accepted');
+  const projEntries = parseCvEntries(company.projectsSummary);
+
+  return `<!doctype html>
+<html lang="${language}" dir="${dir}">
+<head>
+<meta charset="utf-8" />
+<title>${escapeHtml(company.name)} — INSCO Corporate Profile & CV</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; color: #0f172a; background: #fff; max-width: 880px; margin: 28px auto; padding: 0 24px 40px; line-height: 1.65; }
+  .hero { border-bottom: 2px solid #0284c7; padding-bottom: 14px; margin-bottom: 18px; }
+  h1 { margin: 0 0 6px; font-size: 25px; font-weight: 800; }
+  .meta { color: #475569; font-size: 13px; margin-bottom: 6px; }
+  h2 { margin: 20px 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #0369a1; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; background: #f8fafc; font-size: 12px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { display: inline-block; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 2px 9px; font-size: 11px; }
+  .cv-item { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed #e2e8f0; }
+  .cv-title { font-size: 13px; font-weight: 700; }
+  .cv-sub { font-size: 12px; color: #475569; }
+  .cv-desc { font-size: 12px; color: #1e293b; margin: 4px 0 0; }
+  p { margin: 4px 0 10px; font-size: 13px; white-space: pre-wrap; }
+  @media print { body { margin: 0; padding: 12px; } }
+</style>
+</head>
+<body>
+  <header class="hero">
+    <h1>${escapeHtml(titleName)}</h1>
+    <div class="meta">
+      ${escapeHtml(company.industry)}
+      ${company.headquarters ? ` · ${escapeHtml(company.headquarters)}` : ''}
+      · ${company.verificationStatus === 'verified' ? (isAr ? 'مؤسسة موثقة' : 'Organization Verified') : (isAr ? 'تحت المراجعة' : 'Pending Review')}
+      · ${company.followersCount} ${isAr ? 'متابع' : 'followers'}
+    </div>
+    ${company.website || company.contactEmail ? `<div class="meta">${[company.website, company.contactEmail].filter(Boolean).map(v => escapeHtml(v!)).join(' · ')}</div>` : ''}
+  </header>
+
+  <h2>${isAr ? 'نبذة عن المؤسسة والقدرات' : 'Corporate Overview & Capabilities'}</h2>
+  <p>${escapeHtml(company.description)}</p>
+
+  ${company.branches ? `<h2>${isAr ? 'الفروع ونطاق التغطية' : 'Branches & Coverage'}</h2><p>${escapeHtml(company.branches)}</p>` : ''}
+
+  ${company.services.length > 0 ? `<h2>${isAr ? 'الخدمات الهندسية والفحص' : 'Core Services & Testing Scope'}</h2><div class="tags">${company.services.map(srv => `<span class="tag">${escapeHtml(srv)}</span>`).join('')}</div>` : ''}
+
+  ${company.specializations && company.specializations.length > 0 ? `<h2>${isAr ? 'الاعتمادات والتخصصات الفنية' : 'Accreditations & Specializations'}</h2><div class="tags">${company.specializations.map(sp => `<span class="tag">${escapeHtml(sp)}</span>`).join('')}</div>` : ''}
+
+  ${projEntries.length > 0 ? `<h2>${isAr ? 'سجل المشاريع والخبرة' : 'Corporate Projects Track Record'}</h2>${renderCvEntriesHtml(projEntries)}` : ''}
+
+  ${departments.length > 0 ? `<h2>${isAr ? 'الهيكل التنظيمي والأقسام' : 'Organisational Units & Departments'}</h2><div class="grid">${departments.map(d => `<div class="box"><strong>${escapeHtml(d.name)}</strong><div>L${d.levelOrder} · ${escapeHtml(d.roleTitle)}</div>${d.managerName ? `<div>${isAr ? 'المسؤول: ' : 'Lead: '}${escapeHtml(d.managerName)}</div>` : ''}</div>`).join('')}</div>` : ''}
+
+  ${confirmedTeam.length > 0 ? `<h2>${isAr ? 'الفريق الهندسي المعتمد' : 'Confirmed Engineering Roster'}</h2><div class="grid">${confirmedTeam.map(m => `<div class="box"><strong>${escapeHtml(m.employeeName)}</strong><div>${escapeHtml(m.roleTitle)}${m.departmentName ? ` · ${escapeHtml(m.departmentName)}` : ''}</div></div>`).join('')}</div>` : ''}
 </body>
 </html>`;
 }

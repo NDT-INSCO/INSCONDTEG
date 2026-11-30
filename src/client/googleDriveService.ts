@@ -84,6 +84,10 @@ interface DriveApiFile {
   modifiedTime?: string;
   webViewLink?: string;
   parents?: string[];
+  shortcutDetails?: {
+    targetId?: string;
+    targetMimeType?: string;
+  };
 }
 
 async function driveJsonFetch<T>(url: string, accessToken: string, init?: RequestInit): Promise<T> {
@@ -118,11 +122,29 @@ async function driveJsonFetch<T>(url: string, accessToken: string, init?: Reques
 export async function listDriveFolderTree(
   accessToken: string,
   rootFolderId: string
-): Promise<{ folderName: string; files: DriveRawItem[]; existingSubfolders: Map<string, string> }> {
-  const folderMeta = await driveJsonFetch<DriveApiFile>(
-    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(rootFolderId)}?fields=id,name,mimeType&supportsAllDrives=true`,
+): Promise<{
+  folderName: string;
+  files: DriveRawItem[];
+  existingSubfolders: Map<string, string>;
+  subfolders: Array<{ id: string; name: string; path: string }>;
+}> {
+  let folderMeta = await driveJsonFetch<DriveApiFile>(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(rootFolderId)}?fields=id,name,mimeType,shortcutDetails(targetId,targetMimeType)&supportsAllDrives=true`,
     accessToken
   );
+
+  let effectiveRootId = rootFolderId;
+  if (
+    folderMeta.mimeType === 'application/vnd.google-apps.shortcut' &&
+    folderMeta.shortcutDetails?.targetMimeType === 'application/vnd.google-apps.folder' &&
+    folderMeta.shortcutDetails.targetId
+  ) {
+    effectiveRootId = folderMeta.shortcutDetails.targetId;
+    folderMeta = await driveJsonFetch<DriveApiFile>(
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(effectiveRootId)}?fields=id,name,mimeType&supportsAllDrives=true`,
+      accessToken
+    );
+  }
 
   if (folderMeta.mimeType !== 'application/vnd.google-apps.folder') {
     throw new Error('The provided Google Drive ID is not a folder.');
@@ -130,12 +152,13 @@ export async function listDriveFolderTree(
 
   const collected: DriveRawItem[] = [];
   const existingSubfolders = new Map<string, string>();
+  const subfolders: Array<{ id: string; name: string; path: string }> = [];
   const visitedFolders = new Set<string>();
   const queue: Array<{ id: string; path: string; isRoot: boolean }> = [
-    { id: rootFolderId, path: '', isRoot: true },
+    { id: effectiveRootId, path: '', isRoot: true },
   ];
 
-  while (queue.length > 0 && visitedFolders.size < 60) {
+  while (queue.length > 0 && visitedFolders.size < 300) {
     const current = queue.shift()!;
     if (visitedFolders.has(current.id)) continue;
     visitedFolders.add(current.id);
@@ -145,7 +168,7 @@ export async function listDriveFolderTree(
       const params = new URLSearchParams({
         q: `'${current.id}' in parents and trashed = false`,
         pageSize: '200',
-        fields: 'nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink,parents)',
+        fields: 'nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink,parents,shortcutDetails(targetId,targetMimeType))',
         supportsAllDrives: 'true',
         includeItemsFromAllDrives: 'true',
       });
@@ -157,20 +180,28 @@ export async function listDriveFolderTree(
       );
 
       for (const entry of page.files ?? []) {
-        if (entry.mimeType === 'application/vnd.google-apps.folder') {
+        const isShortcut = entry.mimeType === 'application/vnd.google-apps.shortcut';
+        const resolvedId = isShortcut ? entry.shortcutDetails?.targetId : entry.id;
+        const resolvedMime = isShortcut ? (entry.shortcutDetails?.targetMimeType || entry.mimeType) : entry.mimeType;
+
+        if (!resolvedId) continue;
+
+        if (resolvedMime === 'application/vnd.google-apps.folder') {
+          const nextPath = current.path ? `${current.path}/${entry.name}` : entry.name;
           if (current.isRoot) {
-            existingSubfolders.set(entry.name, entry.id);
+            existingSubfolders.set(entry.name, resolvedId);
           }
+          subfolders.push({ id: resolvedId, name: entry.name, path: nextPath });
           queue.push({
-            id: entry.id,
-            path: current.path ? `${current.path}/${entry.name}` : entry.name,
+            id: resolvedId,
+            path: nextPath,
             isRoot: false,
           });
         } else {
           collected.push({
-            id: entry.id,
+            id: resolvedId,
             name: entry.name,
-            mimeType: entry.mimeType,
+            mimeType: resolvedMime,
             sizeBytes: entry.size ? Number(entry.size) : undefined,
             modifiedTime: entry.modifiedTime,
             webViewLink: entry.webViewLink,
@@ -188,6 +219,7 @@ export async function listDriveFolderTree(
     folderName: folderMeta.name,
     files: collected,
     existingSubfolders,
+    subfolders,
   };
 }
 
@@ -271,7 +303,7 @@ async function extractPdfPagesInBrowser(bytes: Uint8Array): Promise<Array<{ page
   const task = pdfjs.getDocument({ data: bytes, useSystemFonts: true, verbosity: 0 });
   const pdf = await task.promise;
   try {
-    const maxPages = Math.min(pdf.numPages, 20);
+    const maxPages = Math.min(pdf.numPages, 100);
     const pages: Array<{ pageNumber: number; text: string }> = [];
     for (let pageNumber = 1; pageNumber <= maxPages; pageNumber += 1) {
       const page = await pdf.getPage(pageNumber);
@@ -346,7 +378,7 @@ export async function fetchDriveFileContent(
     return {
       text: '',
       extractionMethod: 'metadata-only',
-      note: 'File exceeds 35 MB browser extraction limit; linked as Drive reference.',
+      note: 'File exceeds 35 MB browser extraction limit; indexed inside INSCO Learn.',
     };
   }
 
@@ -359,12 +391,15 @@ export async function fetchDriveFileContent(
     file.mimeType === 'application/json' ||
     /\.(txt|md|json|svg)$/i.test(file.name);
   const isPdf = file.mimeType === 'application/pdf' || /\.pdf$/i.test(file.name);
+  const isOfficeCurriculum = /\.(docx?|pptx?|xlsx?|odt|odp|rtf|epub)$/i.test(file.name);
 
   if (!isTextLike && !isPdf) {
     return {
       text: '',
       extractionMethod: 'metadata-only',
-      note: 'Binary or specialized CAD/simulator format linked with Drive reference.',
+      note: isOfficeCurriculum
+        ? 'Office/presentation curriculum indexed in INSCO Learn; convert to PDF or Google Docs for full inline page extraction.'
+        : 'Binary or specialized CAD/simulator format indexed inside INSCO Academy.',
     };
   }
 

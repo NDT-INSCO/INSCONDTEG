@@ -110,6 +110,11 @@ export function classifyDriveItem(item: DriveRawItem): ClassifiedDriveItem {
     item.mimeType === 'application/vnd.google-apps.document' ||
     item.mimeType === 'application/vnd.google-apps.presentation';
   const isGoogleSheet = item.mimeType === 'application/vnd.google-apps.spreadsheet';
+  const isCurriculumDocFormat =
+    isGoogleSlidesOrDocs ||
+    item.mimeType === 'application/pdf' ||
+    /\.(pdf|docx?|pptx?|odt|odp|rtf|epub)$/i.test(item.name);
+  const isExplicitSimulator = /(?:^|[^a-z0-9])(simulat\w*|virtual[-_\s]?lab\w*|emulator|playground|sandbox|محاكي|محاكيات)(?:[^a-z0-9]|$)/i.test(haystack);
 
   let category: DriveOrganizerCategory = 'education';
   let reasonAr = 'مادة مرجعية / كتاب أو ملف دراسي للتعليم النظري';
@@ -123,6 +128,10 @@ export function classifyDriveItem(item: DriveRawItem): ClassifiedDriveItem {
     category = 'education';
     reasonAr = 'موجود مسبقاً ضمن مسار التعليم والمناهج';
     reasonEn = 'Already located inside an Education / Learning path';
+  } else if (isCurriculumDocFormat && !isExplicitSimulator) {
+    category = 'education';
+    reasonAr = 'منهج دراسي أو كتاب أو عرض تعليمي للتعلّم داخل الأكاديمية';
+    reasonEn = 'Curriculum document, textbook, slide deck, or study guide for Learn';
   } else if (SIMULATOR_KEYWORDS.test(haystack)) {
     category = 'simulators';
     reasonAr = 'يطابق كلمات المحاكاة أو الحاسبات أو المعامل التفاعلية';

@@ -2,6 +2,7 @@ import type { User } from 'firebase/auth';
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -46,6 +47,7 @@ import {
   type CommunityNotificationCategory,
   type CommunityNotificationPrefs,
   type CommunityPollVote,
+  type CommunityPost,
   type CommunityPostAnswer,
   type CommunityReport,
   type CommunityVerification,
@@ -725,10 +727,14 @@ export async function updateCommunityCompany(
     services?: string[];
     specializations?: string[];
     projectsSummary?: string;
+    logoURL?: string;
+    coverURL?: string;
   }
 ): Promise<void> {
   if (!db) throw new Error('Firestore not initialized');
   const path = `community_companies/${companyId}`;
+  const cleanLogo = updates.logoURL !== undefined ? httpsOrOmit(updates.logoURL) : undefined;
+  const cleanCover = updates.coverURL !== undefined ? httpsOrOmit(updates.coverURL) : undefined;
   try {
     await updateDoc(doc(db, 'community_companies', companyId), {
       ...(updates.name !== undefined && { name: clampStr(updates.name, 160) }),
@@ -742,11 +748,49 @@ export async function updateCommunityCompany(
       ...(updates.services !== undefined && { services: clampStr(updates.services.join(', '), 500) }),
       ...(updates.specializations !== undefined && { specializations: clampStr(updates.specializations.join(', '), 400) }),
       ...(updates.projectsSummary !== undefined && { projectsSummary: clampStr(updates.projectsSummary, 1000) }),
+      ...(updates.logoURL !== undefined && { logoURL: cleanLogo ?? deleteField() }),
+      ...(updates.coverURL !== undefined && { coverURL: cleanCover ?? deleteField() }),
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, path);
   }
+}
+
+export function subscribeCompanyPublicPosts(
+  companyId: string,
+  onData: (posts: CommunityPost[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  if (!db) {
+    onData([]);
+    return () => {};
+  }
+  const path = 'community_posts';
+  const q = query(
+    collection(db, 'community_posts'),
+    where('companyId', '==', companyId),
+    where('visibility', '==', 'public'),
+    limit(40)
+  );
+  return onSnapshot(
+    q,
+    snap => {
+      const list = snap.docs.map(d => ({
+        id: d.id,
+        ...(d.data() as Omit<CommunityPost, 'id'>),
+      }));
+      list.sort((a, b) => createdAtMs(b.createdAt) - createdAtMs(a.createdAt));
+      onData(list);
+    },
+    err => {
+      try {
+        handleFirestoreError(err, OperationType.LIST, path);
+      } catch (wrapped) {
+        onError?.(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    }
+  );
 }
 
 export function subscribeCommunityCompanies(

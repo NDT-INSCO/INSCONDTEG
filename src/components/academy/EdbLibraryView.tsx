@@ -152,14 +152,31 @@ export const EdbLibraryView: React.FC<EdbLibraryViewProps> = ({ language, initia
     }
   };
 
+  const filteredDriveBooks = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return driveLibrary.books;
+    return driveLibrary.books.filter(entry =>
+      `${entry.book.metadata.title.ar} ${entry.book.metadata.title.en} ${entry.discipline} ${entry.folderPath ?? ''}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [driveLibrary.books, query]);
+
   useEffect(() => {
-    if (!initialBookId || !index) return;
+    if (!initialBookId) return;
+    const driveEntry = driveLibrary.books.find(item => item.indexEntry.id === initialBookId);
+    if (driveEntry) {
+      setBook(driveEntry.book);
+      setOpenEntry(driveEntry.indexEntry);
+      return;
+    }
+    if (!index) return;
     const entry = index.books.find(item => item.id === initialBookId);
     if (entry) void openBook(entry);
     // Keyed to the requested book, page and the loaded index: a second search
     // for a different page of the same book must reopen it, not stay put.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialBookId, initialPage, index]);
+  }, [initialBookId, initialPage, index, driveLibrary.books]);
 
   const openImported = async (file: File) => {
     setImportError('');
@@ -293,14 +310,19 @@ export const EdbLibraryView: React.FC<EdbLibraryViewProps> = ({ language, initia
             </span>
           </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {driveLibrary.books.map(entry => {
+            {filteredDriveBooks.map(entry => {
               const p = progress[entry.indexEntry.id] || getEdbProgress(entry.indexEntry.id);
               const pct = Math.round((p.readPages.length / entry.indexEntry.pages) * 100);
               return (
                 <article key={entry.indexEntry.id} className="rounded-2xl border border-[#29315b] bg-[#10132b] p-3 space-y-3">
                   <BookCover entry={entry.indexEntry} language={language} />
-                  <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
                     <span className="flex items-center gap-1"><Clock className="w-3 h-3 shrink-0" />{entry.indexEntry.estimatedMinutes} {isAr ? 'دقيقة' : 'min'}</span>
+                    {entry.folderPath && entry.folderPath !== '/' ? (
+                      <span className="rounded border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-sky-200 truncate max-w-[140px]" title={entry.folderPath}>
+                        {entry.folderPath}
+                      </span>
+                    ) : null}
                     <span className="font-mono">{entry.discipline} · {pct}%</span>
                   </div>
                   <div className="flex flex-wrap gap-2">

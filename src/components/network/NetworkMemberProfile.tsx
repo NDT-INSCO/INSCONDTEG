@@ -9,6 +9,7 @@ import {
   CircleAlert,
   Download,
   ExternalLink,
+  FileText,
   Flag,
   Globe,
   GraduationCap,
@@ -20,9 +21,11 @@ import {
   MapPin,
   MessageSquare,
   Pencil,
+  Printer,
   Send,
   Share2,
   ShieldCheck,
+  Sparkles,
   UserCheck,
   UserPlus,
   UserRound,
@@ -32,6 +35,7 @@ import type {
   CommunityConnection,
   CommunityNdtMethod,
   CommunityPost,
+  CommunityPostFormat,
   CommunityPostType,
   CommunityWorkspaceProfile,
 } from '../../client/types';
@@ -48,7 +52,10 @@ import {
   buildMemberCvHtml,
   computeMemberReputationSummary,
   computeVerificationTrackState,
+  parseCvEntries,
 } from '../../network/networkTaxonomy';
+import { NETWORK_SKILLS, parseSkills } from '../../network/networkSkills';
+import { runCommunityAssist } from '../../ai/agentsClient';
 import { readAccountAcademyProgress } from '../../account/academyAccountProgress';
 import { NETWORK_AVAILABILITY } from '../../network/networkProfileForm';
 import {
@@ -74,7 +81,7 @@ interface NetworkMemberProfileProps {
   slowAfterMs?: number;
 }
 
-type ProfileTab = 'posts' | 'about' | 'friends' | 'photos' | 'skills' | 'recommendations';
+type ProfileTab = 'posts' | 'cv' | 'about' | 'friends' | 'photos' | 'skills' | 'recommendations';
 
 const WALL_NDT_METHODS: CommunityNdtMethod[] = [
   'GENERAL',
@@ -90,11 +97,12 @@ const WALL_NDT_METHODS: CommunityNdtMethod[] = [
   'AR',
 ];
 
-const WALL_POST_TYPES: { id: CommunityPostType; ar: string; en: string }[] = [
-  { id: 'discussion', ar: 'نقاش وخبرة ميدانية', en: 'Field insight & discussion' },
-  { id: 'technical_case', ar: 'دراسة حالة / سؤال فني', en: 'Technical case / Q&A' },
-  { id: 'equipment_review', ar: 'تقييم معدات فحص', en: 'Equipment review' },
-  { id: 'job_tender', ar: 'فرصة أو مناقصة', en: 'Opportunity / tender' },
+const WALL_POST_TYPES: { id: CommunityPostType; format: CommunityPostFormat; ar: string; en: string }[] = [
+  { id: 'discussion', format: 'standard', ar: 'منشور مهني / خبرة ميدانية', en: 'Professional insight / Update' },
+  { id: 'technical_case', format: 'case_study', ar: 'دراسة حالة / سؤال فني', en: 'Technical case / Q&A' },
+  { id: 'discussion', format: 'article', ar: 'مقال هندسي مطوّل', en: 'Long-form technical article' },
+  { id: 'equipment_review', format: 'standard', ar: 'تقييم معدات فحص', en: 'Equipment review' },
+  { id: 'job_tender', format: 'standard', ar: 'فرصة أو مناقصة', en: 'Opportunity / tender' },
 ];
 
 const millis = (value: unknown): number => {
@@ -172,12 +180,19 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
   const [reportReason, setReportReason] = useState('');
   const [reportStatus, setReportStatus] = useState<string | null>(null);
 
-  // Wall inline composer state (visible to owner on timeline)
+  // Wall inline composer state (LinkedIn-style publisher on personal profile)
   const [wallType, setWallType] = useState<CommunityPostType>('discussion');
+  const [wallFormat, setWallFormat] = useState<CommunityPostFormat>('standard');
   const [wallMethod, setWallMethod] = useState<CommunityNdtMethod>('GENERAL');
   const [wallTitle, setWallTitle] = useState('');
   const [wallBody, setWallBody] = useState('');
+  const [wallTags, setWallTags] = useState('');
+  const [wallSnippet, setWallSnippet] = useState('');
+  const [wallLinkUrl, setWallLinkUrl] = useState('');
   const [wallMediaUrl, setWallMediaUrl] = useState('');
+  const [wallExtrasOpen, setWallExtrasOpen] = useState(false);
+  const [wallAiBusy, setWallAiBusy] = useState(false);
+  const [wallAiUsed, setWallAiUsed] = useState(false);
   const [wallVisibility, setWallVisibility] = useState<'public' | 'members_only'>('public');
   const [wallPosting, setWallPosting] = useState(false);
   const [wallNotice, setWallNotice] = useState<string | null>(null);
@@ -353,6 +368,41 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }, [language, profile]);
 
+  const handlePrintCv = useCallback(() => {
+    setTab('cv');
+    if (typeof window !== 'undefined' && typeof window.print === 'function') {
+      setTimeout(() => window.print(), 120);
+    }
+  }, []);
+
+  const handleWallAiAssist = useCallback(
+    async (mode: 'draft_from_topic' | 'enhance_post') => {
+      if (wallAiBusy) return;
+      const seed = wallBody.trim() || wallTitle.trim() || (isAr ? 'تحديث ميداني في الفحص غير الإتلافي' : 'NDT inspection field note');
+      setWallAiBusy(true);
+      setWallNotice(null);
+      try {
+        const res = await runCommunityAssist({
+          action: mode,
+          language,
+          ndtMethod: wallMethod,
+          title: wallTitle.trim() || undefined,
+          body: seed,
+        });
+        if (res.title) setWallTitle(res.title);
+        if (res.body) setWallBody(res.body);
+        if (res.tags?.length) setWallTags(res.tags.join(', '));
+        if (res.technicalSnippet && !wallSnippet.trim()) setWallSnippet(res.technicalSnippet);
+        setWallAiUsed(true);
+      } catch (err) {
+        setWallNotice(err instanceof Error ? err.message : String(err));
+      } finally {
+        setWallAiBusy(false);
+      }
+    },
+    [isAr, language, wallAiBusy, wallBody, wallMethod, wallTitle, wallType]
+  );
+
   const handlePublishWallPost = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
@@ -361,6 +411,11 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
       if (wallTitle.trim().length < 3 || wallBody.trim().length < 5) return;
       setWallPosting(true);
       setWallNotice(null);
+      const parsedTags = wallTags
+        .split(/[,،]+/)
+        .map(t => t.replace(/^#/, '').trim())
+        .filter(Boolean)
+        .slice(0, 8);
       try {
         const api = await import('../../client/firestoreClientService');
         await api.createCommunityPost(user, {
@@ -369,20 +424,29 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
           authorOrg: profile.organizationName,
           authorCompanyCode: profile.companyCode,
           postType: wallType,
+          postFormat: wallFormat,
           ndtMethod: wallMethod,
           title: wallTitle.trim(),
           body: wallBody.trim(),
+          ...(parsedTags.length > 0 ? { tags: parsedTags } : {}),
+          ...(wallSnippet.trim() ? { technicalSnippet: wallSnippet.trim() } : {}),
+          ...(wallLinkUrl.trim().startsWith('https://') ? { linkUrl: wallLinkUrl.trim() } : {}),
           mediaUrl: wallMediaUrl.trim().startsWith('https://') ? wallMediaUrl.trim() : undefined,
+          ...(wallAiUsed ? { isAiAssisted: true } : {}),
           visibility: wallVisibility,
         });
         setWallTitle('');
         setWallBody('');
+        setWallTags('');
+        setWallSnippet('');
+        setWallLinkUrl('');
         setWallMediaUrl('');
+        setWallAiUsed(false);
         setWallNotice(
           wallVisibility === 'public'
             ? isAr
-              ? 'تم نشر المنشور على حائط صفحتك.'
-              : 'Published to your profile wall.'
+              ? 'تم نشر المنشور على صفحتك المهنية.'
+              : 'Published to your professional page.'
             : isAr
               ? 'تم نشر المنشور للأعضاء المؤكَّدين.'
               : 'Published for confirmed members.'
@@ -399,9 +463,14 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
       isMine,
       profile,
       verified,
+      wallAiUsed,
       wallBody,
+      wallFormat,
+      wallLinkUrl,
       wallMediaUrl,
       wallMethod,
+      wallSnippet,
+      wallTags,
       wallTitle,
       wallType,
       wallVisibility,
@@ -481,6 +550,18 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
     }
     return items;
   }, [isAr, posts, profile?.bannerURL, profile?.photoURL]);
+
+  const expEntries = useMemo(() => parseCvEntries(profile?.experienceSummary), [profile?.experienceSummary]);
+  const eduEntries = useMemo(() => parseCvEntries(profile?.educationSummary), [profile?.educationSummary]);
+  const projEntries = useMemo(() => parseCvEntries(profile?.projectsSummary), [profile?.projectsSummary]);
+  const skillTags = useMemo(
+    () =>
+      parseSkills(profile?.skills).map(
+        id => NETWORK_SKILLS.find(item => item.id === id) ?? { id, ar: id, en: id, group: 'ndt' as const }
+      ),
+    [profile?.skills]
+  );
+  const trackState = useMemo(() => computeVerificationTrackState(profile), [profile]);
 
   if (!serviceReady) {
     return (
@@ -712,6 +793,18 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
                 {profile.headline ? (
                   <p className={`mt-0.5 text-xs font-medium leading-relaxed ${s.subtext}`}>{profile.headline}</p>
                 ) : null}
+                <p className={`mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] ${s.muted}`}>
+                  <span className={`font-bold ${s.heading}`}>{profile.organizationName}</span>
+                  {profile.city ? <span>· {profile.city}</span> : null}
+                  {typeof profile.yearsExperience === 'number' ? (
+                    <span className="tabular-nums">
+                      · {isAr ? `${profile.yearsExperience} سنة خبرة` : `${profile.yearsExperience} yrs exp`}
+                    </span>
+                  ) : null}
+                  <span className="font-mono text-[10px] tabular-nums">
+                    · {profile.followersCount ?? 0} {isAr ? 'متابع' : 'followers'}
+                  </span>
+                </p>
                 {careerRole ? (
                   <p className="mt-0.5 text-[11px] font-bold text-violet-400">
                     {isAr ? careerRole.ar : careerRole.en}
@@ -720,7 +813,7 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
 
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                   {availability ? (
-                    <span className="rounded border border-violet-500/40 bg-violet-500/10 px-1.5 py-0.5 text-[9px] font-bold text-violet-300">
+                    <span className="rounded border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-bold text-emerald-400">
                       {availability}
                     </span>
                   ) : null}
@@ -735,7 +828,7 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
               </div>
             </div>
 
-            {/* Facebook Action Strip */}
+            {/* LinkedIn-Style Action Strip */}
             <div className="flex flex-wrap items-center gap-1.5 pb-1">
               {!isMine && signedIn ? (
                 <button
@@ -787,7 +880,7 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
                     className={s.buttonPrimary}
                   >
                     <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    {isAr ? 'تعديل بطاقتي' : 'Edit my card'}
+                    {isAr ? 'تعديل السيرة والبطاقة' : 'Edit CV & profile'}
                   </button>
                   {onOpenEmail ? (
                     <button
@@ -819,6 +912,16 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
               >
                 <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 {isAr ? 'تصدير CV' : 'Export CV'}
+              </button>
+
+              <button
+                type="button"
+                onClick={handlePrintCv}
+                className={s.buttonSecondary}
+                title={isAr ? 'عرض وطباعة السيرة كـ PDF' : 'View & print CV as PDF'}
+              >
+                <Printer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {isAr ? 'طباعة PDF' : 'Print CV'}
               </button>
 
               {profile.linkedInUrl ? (
@@ -867,7 +970,7 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
             </form>
           ) : null}
 
-          {/* Facebook-Style Horizontal Profile Navigation Tabs */}
+          {/* LinkedIn-Style Horizontal Profile Navigation Tabs */}
           <div
             data-testid="network-member-tabs"
             role="tablist"
@@ -875,8 +978,9 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
           >
             {(
               [
-                { id: 'posts', ar: 'المنشورات واليوميات', en: 'Timeline & Posts' },
-                { id: 'about', ar: 'حول', en: 'About' },
+                { id: 'posts', ar: 'المنشورات واليوميات', en: 'Posts & Activity' },
+                { id: 'cv', ar: 'السيرة الذاتية الكاملة (CV)', en: 'Full CV & Experience' },
+                { id: 'about', ar: 'نبذة وتفاصيل', en: 'About' },
                 { id: 'friends', ar: 'الشبكة والزملاء', en: 'Connections' },
                 { id: 'photos', ar: 'المعرض الهندسي', en: 'Media' },
                 { id: 'skills', ar: 'المهارات والتزكيات', en: 'Skills & endorsements' },
@@ -1069,33 +1173,48 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
               <form
                 onSubmit={handlePublishWallPost}
                 data-testid="network-member-wall-composer"
-                className={`${s.card} space-y-2 p-3`}
+                className={`${s.card} space-y-2.5 p-3`}
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className={`flex items-center gap-1.5 text-xs font-black ${s.heading}`}>
                     <Pencil className="h-3.5 w-3.5 shrink-0 text-violet-400" aria-hidden="true" />
-                    {isAr ? 'انشر تحديثاً هندسياً على صفحتك' : 'Post an engineering update on your wall'}
+                    {isAr ? 'ابدأ منشوراً أو مقالاً مهنياً على صفحتك' : 'Start a professional post or article'}
                   </h3>
-                  <select
-                    value={wallVisibility}
-                    onChange={e => setWallVisibility(e.target.value as 'public' | 'members_only')}
-                    aria-label={isAr ? 'خصوصية المنشور' : 'Post visibility'}
-                    className={`${s.input} w-auto`}
-                  >
-                    <option value="public">{isAr ? 'عام للجميع' : 'Public'}</option>
-                    <option value="members_only">{isAr ? 'للأعضاء المؤكَّدين' : 'Confirmed members'}</option>
-                  </select>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={wallAiBusy}
+                      onClick={() => void handleWallAiAssist('draft_from_topic')}
+                      className="inline-flex items-center gap-1 rounded border border-cyan-500/40 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-bold text-cyan-400 transition hover:border-cyan-400 cursor-pointer disabled:opacity-50"
+                    >
+                      <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      {wallAiBusy ? (isAr ? 'صياغة…' : 'Drafting…') : isAr ? 'مساعدة AI' : 'AI Draft'}
+                    </button>
+                    <select
+                      value={wallVisibility}
+                      onChange={e => setWallVisibility(e.target.value as 'public' | 'members_only')}
+                      aria-label={isAr ? 'خصوصية المنشور' : 'Post visibility'}
+                      className={`${s.input} w-auto`}
+                    >
+                      <option value="public">{isAr ? 'عام للجميع' : 'Public'}</option>
+                      <option value="members_only">{isAr ? 'للأعضاء المؤكَّدين' : 'Confirmed members'}</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div className="grid gap-2 sm:grid-cols-2">
                   <select
-                    value={wallType}
-                    onChange={e => setWallType(e.target.value as CommunityPostType)}
+                    value={`${wallType}:${wallFormat}`}
+                    onChange={e => {
+                      const [t, fmt] = e.target.value.split(':');
+                      setWallType(t as CommunityPostType);
+                      setWallFormat((fmt || 'standard') as CommunityPostFormat);
+                    }}
                     aria-label={isAr ? 'نوع المنشور' : 'Post type'}
                     className={s.input}
                   >
                     {WALL_POST_TYPES.map(t => (
-                      <option key={t.id} value={t.id}>
+                      <option key={`${t.id}:${t.format}`} value={`${t.id}:${t.format}`}>
                         {isAr ? t.ar : t.en}
                       </option>
                     ))}
@@ -1120,7 +1239,7 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
                   maxLength={180}
                   required
                   minLength={3}
-                  placeholder={isAr ? 'عنوان المنشور أو التجربة الميدانية…' : 'Headline of your engineering note…'}
+                  placeholder={isAr ? 'عنوان المنشور أو المقال أو دراسة الحالة…' : 'Headline of your post, article, or field insight…'}
                   className={s.input}
                 />
                 <textarea
@@ -1132,8 +1251,8 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
                   minLength={5}
                   placeholder={
                     isAr
-                      ? 'شارك ملاحظة فحص، صورة تجهيز، أو ملخص تجربة…'
-                      : 'Share an inspection insight, field setup, or case summary…'
+                      ? 'شارك خلاصة خبرتك، نتائج فحص، أو مقالاً هندسياً مع شبكتك…'
+                      : 'Share an engineering insight, case study, or career milestone…'
                   }
                   className={`${s.input} resize-none`}
                 />
@@ -1147,6 +1266,13 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
                     className={`${s.input} flex-1`}
                   />
                   <button
+                    type="button"
+                    onClick={() => setWallExtrasOpen(v => !v)}
+                    className={s.buttonSecondary}
+                  >
+                    {wallExtrasOpen ? (isAr ? 'إخفاء الإضافات' : 'Less') : isAr ? '+ وسوم ورابط' : '+ Tags & link'}
+                  </button>
+                  <button
                     type="submit"
                     disabled={wallPosting || wallTitle.trim().length < 3 || wallBody.trim().length < 5}
                     className={s.buttonPrimary}
@@ -1159,6 +1285,32 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
                     {isAr ? 'نشر على الحائط' : 'Post to wall'}
                   </button>
                 </div>
+                {wallExtrasOpen ? (
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    <input
+                      value={wallTags}
+                      onChange={e => setWallTags(e.target.value)}
+                      maxLength={140}
+                      placeholder={isAr ? 'وسوم: PAUT, ASME-V' : 'Tags: PAUT, ASME-V'}
+                      className={s.input}
+                    />
+                    <input
+                      value={wallSnippet}
+                      onChange={e => setWallSnippet(e.target.value)}
+                      maxLength={240}
+                      placeholder={isAr ? 'بارامترات تقنية (اختياري)' : 'Technical snippet (optional)'}
+                      className={s.input}
+                    />
+                    <input
+                      value={wallLinkUrl}
+                      onChange={e => setWallLinkUrl(e.target.value)}
+                      dir="ltr"
+                      maxLength={500}
+                      placeholder={isAr ? 'رابط مرجع أو PDF (https://…)' : 'Reference / PDF link (https://…)'}
+                      className={s.input}
+                    />
+                  </div>
+                ) : null}
                 {wallNotice ? (
                   <p role="status" className="text-[10px] font-bold text-emerald-400">
                     {wallNotice}
@@ -1209,16 +1361,28 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
                           )}
                           <div className="min-w-0">
                             <p className={`truncate text-[11px] font-bold ${s.heading}`}>{profile.displayName}</p>
-                            <p className={`text-[9px] ${s.muted}`}>{shortDate(post.createdAt, isAr)}</p>
+                            <p className={`text-[9px] ${s.muted}`}>
+                              {[profile.headline || profile.organizationName, shortDate(post.createdAt, isAr)]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </p>
                           </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-1">
                           <span className={s.chip}>{post.ndtMethod}</span>
+                          {post.companyName ? <span className={s.chip}>{post.companyName}</span> : null}
                           {post.isAiAssisted ? <AiGeneratedBadge language={language} isLight={isLight} /> : null}
                         </div>
                       </div>
                       <h4 className={`mt-2 text-xs font-bold leading-snug ${s.heading}`}>{post.title}</h4>
                       <p className={`mt-1 whitespace-pre-wrap text-[11px] leading-relaxed ${s.subtext}`}>{post.body}</p>
+                      {post.technicalSnippet ? (
+                        <pre className={`mt-2 whitespace-pre-wrap break-words rounded border px-2.5 py-1.5 font-mono text-[10px] ${
+                          isLight ? 'border-slate-200 bg-slate-100 text-slate-800' : 'border-[#232345] bg-[#0b0b18] text-emerald-300'
+                        }`}>
+                          {post.technicalSnippet}
+                        </pre>
+                      ) : null}
                       {post.mediaUrl ? (
                         <img
                           src={post.mediaUrl}
@@ -1226,6 +1390,17 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
                           loading="lazy"
                           className="mt-2 max-h-64 w-full rounded-lg border border-violet-500/20 object-cover"
                         />
+                      ) : null}
+                      {post.linkUrl ? (
+                        <a
+                          href={post.linkUrl}
+                          target="_blank"
+                          rel="noopener noreferrer nofollow"
+                          className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-violet-400 hover:underline"
+                        >
+                          <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          {post.linkUrl}
+                        </a>
                       ) : null}
                       {post.tags && post.tags.length > 0 ? (
                         <div className="mt-2 flex flex-wrap gap-1">
@@ -1242,6 +1417,231 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
               )}
             </div>
           </div>
+        </div>
+      ) : null}
+
+      {/* TAB: Full LinkedIn-Style Interactive CV */}
+      {tab === 'cv' ? (
+        <div data-testid="network-member-cv" className={`${s.card} space-y-4 p-4 sm:p-5`}>
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-3 border-violet-500/20">
+            <div>
+              <h3 className={`flex items-center gap-2 text-base font-black ${s.heading}`}>
+                <FileText className="h-4 w-4 shrink-0 text-violet-400" aria-hidden="true" />
+                {isAr ? 'السيرة الذاتية المهنية الكاملة (CV)' : 'Full Engineering Curriculum Vitae'}
+              </h3>
+              <p className={`mt-0.5 text-[11px] ${s.subtext}`}>
+                {[
+                  profile.displayName,
+                  profile.headline || (careerRole ? (isAr ? careerRole.ar : careerRole.en) : ''),
+                  profile.organizationName,
+                  profile.city,
+                  typeof profile.yearsExperience === 'number'
+                    ? isAr
+                      ? `${profile.yearsExperience} سنة خبرة`
+                      : `${profile.yearsExperience} yrs experience`
+                    : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {isMine ? (
+                <button type="button" onClick={onOpenProfile} className={s.buttonSecondary}>
+                  <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {isAr ? 'تحديث بنود الـ CV' : 'Edit CV entries'}
+                </button>
+              ) : null}
+              <button type="button" onClick={handlePrintCv} className={s.buttonSecondary}>
+                <Printer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {isAr ? 'طباعة / PDF' : 'Print / PDF'}
+              </button>
+              <button type="button" onClick={handleExportCv} className={s.buttonPrimary}>
+                <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {isAr ? 'تنزيل السيرة HTML' : 'Download HTML CV'}
+              </button>
+            </div>
+          </div>
+
+          {profile.bio ? (
+            <section className={`${s.subCard} p-3`}>
+              <h4 className={`text-[11px] font-black uppercase tracking-wider text-violet-400`}>
+                {isAr ? 'الملخص المهني' : 'Executive Summary'}
+              </h4>
+              <p className={`mt-1.5 whitespace-pre-wrap text-xs leading-relaxed ${s.subtext}`}>{profile.bio}</p>
+            </section>
+          ) : null}
+
+          <section className="space-y-2">
+            <h4 className={`flex items-center gap-1.5 text-xs font-black ${s.heading}`}>
+              <Briefcase className="h-3.5 w-3.5 shrink-0 text-violet-400" aria-hidden="true" />
+              {isAr ? 'الخبرة العملية والمناصب' : 'Work Experience'}
+            </h4>
+            {expEntries.length === 0 ? (
+              <p className={`text-[11px] ${s.muted}`}>
+                {isAr ? 'لم تُضف بنود خبرة عملية بعد.' : 'No work experience entries added yet.'}
+              </p>
+            ) : (
+              <div className="space-y-2 border-s-2 border-violet-500/30 ps-3">
+                {expEntries.map((item, idx) => (
+                  <div key={`${item.title}-${idx}`} className={`${s.subCard} p-3`}>
+                    <p className={`text-xs font-bold ${s.heading}`}>{item.title}</p>
+                    {[item.subtitle, item.period, item.location].filter(Boolean).length > 0 ? (
+                      <p className={`mt-0.5 text-[11px] font-medium ${s.subtext}`}>
+                        {[item.subtitle, item.period, item.location].filter(Boolean).join(' · ')}
+                      </p>
+                    ) : null}
+                    {item.details ? (
+                      <p className={`mt-1 whitespace-pre-wrap text-[11px] leading-relaxed ${s.subtext}`}>
+                        {item.details}
+                      </p>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <div className="grid gap-3 md:grid-cols-2">
+            <section className="space-y-2">
+              <h4 className={`flex items-center gap-1.5 text-xs font-black ${s.heading}`}>
+                <GraduationCap className="h-3.5 w-3.5 shrink-0 text-violet-400" aria-hidden="true" />
+                {isAr ? 'التعليم والتأهيل الأكاديمي' : 'Education & Training'}
+              </h4>
+              {eduEntries.length === 0 ? (
+                <p className={`text-[11px] ${s.muted}`}>
+                  {isAr ? 'لم تُضف مؤهلات دراسية بعد.' : 'No education entries added yet.'}
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {eduEntries.map((item, idx) => (
+                    <div key={`${item.title}-${idx}`} className={`${s.subCard} p-3`}>
+                      <p className={`text-xs font-bold ${s.heading}`}>{item.title}</p>
+                      {[item.subtitle, item.period, item.location].filter(Boolean).length > 0 ? (
+                        <p className={`mt-0.5 text-[11px] ${s.subtext}`}>
+                          {[item.subtitle, item.period, item.location].filter(Boolean).join(' · ')}
+                        </p>
+                      ) : null}
+                      {item.details ? (
+                        <p className={`mt-1 whitespace-pre-wrap text-[11px] ${s.subtext}`}>{item.details}</p>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="space-y-2">
+              <h4 className={`flex items-center gap-1.5 text-xs font-black ${s.heading}`}>
+                <Building2 className="h-3.5 w-3.5 shrink-0 text-violet-400" aria-hidden="true" />
+                {isAr ? 'أبرز المشاريع الميدانية' : 'Field Projects Portfolio'}
+              </h4>
+              {projEntries.length === 0 ? (
+                <p className={`text-[11px] ${s.muted}`}>
+                  {isAr ? 'لم تُضف مشاريع ميدانية بعد.' : 'No field projects listed yet.'}
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {projEntries.map((item, idx) => (
+                    <div key={`${item.title}-${idx}`} className={`${s.subCard} p-3`}>
+                      <p className={`text-xs font-bold ${s.heading}`}>{item.title}</p>
+                      {[item.subtitle, item.period, item.location].filter(Boolean).length > 0 ? (
+                        <p className={`mt-0.5 text-[11px] ${s.subtext}`}>
+                          {[item.subtitle, item.period, item.location].filter(Boolean).join(' · ')}
+                        </p>
+                      ) : null}
+                      {item.details ? (
+                        <p className={`mt-1 whitespace-pre-wrap text-[11px] ${s.subtext}`}>{item.details}</p>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2">
+            {profile.specialtyTrades ? (
+              <section className={`${s.subCard} p-3`}>
+                <h4 className={`text-[11px] font-black ${s.heading}`}>
+                  {isAr ? 'التخصصات وطرق الفحص' : 'NDT Methods & Specialities'}
+                </h4>
+                <p className={`mt-1 whitespace-pre-wrap text-xs leading-relaxed ${s.subtext}`}>
+                  {profile.specialtyTrades}
+                </p>
+              </section>
+            ) : null}
+
+            {profile.certifications ? (
+              <section className={`${s.subCard} p-3`}>
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <h4 className={`text-[11px] font-black ${s.heading}`}>
+                    {isAr ? 'الشهادات والاعتمادات المعلنة' : 'Declared Certifications'}
+                  </h4>
+                  <span
+                    className={`rounded border px-1.5 py-0.5 text-[9px] font-bold ${
+                      trackState.credential
+                        ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400'
+                        : 'border-amber-500/40 bg-amber-500/10 text-amber-400'
+                    }`}
+                  >
+                    {trackState.credential
+                      ? isAr ? 'مُراجَعة وموثقة' : 'Credential Verified'
+                      : isAr ? 'إقرار ذاتي غير موثّق' : 'Self-declared (unverified)'}
+                  </span>
+                </div>
+                <p className={`mt-1 whitespace-pre-wrap text-xs leading-relaxed ${s.subtext}`}>
+                  {profile.certifications}
+                </p>
+              </section>
+            ) : null}
+          </div>
+
+          {skillTags.length > 0 || relatedFieldsList.length > 0 || languagesList.length > 0 ? (
+            <section className={`${s.subCard} space-y-2 p-3`}>
+              {skillTags.length > 0 ? (
+                <div>
+                  <h4 className={`text-[11px] font-black ${s.heading}`}>
+                    {isAr ? 'المهارات الفنية' : 'Technical Skills'}
+                  </h4>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {skillTags.map(sk => (
+                      <span key={sk.id} className={s.chip}>
+                        {isAr ? sk.ar : sk.en}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              {relatedFieldsList.length > 0 ? (
+                <div>
+                  <h4 className={`text-[11px] font-black ${s.heading}`}>
+                    {isAr ? 'المجالات الهندسية المرتبطة' : 'Engineering Disciplines'}
+                  </h4>
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    {relatedFieldsList.map(field => (
+                      <span key={field.id} className={s.chip}>
+                        {isAr ? field.ar : field.en}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              {languagesList.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className={`text-[11px] font-bold ${s.heading}`}>{isAr ? 'اللغات:' : 'Languages:'}</span>
+                  {languagesList.map(lang => (
+                    <span
+                      key={lang.id}
+                      className="rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-400"
+                    >
+                      {isAr ? lang.ar : lang.en}
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+            </section>
+          ) : null}
         </div>
       ) : null}
 

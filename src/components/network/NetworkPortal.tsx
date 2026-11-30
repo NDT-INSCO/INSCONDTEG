@@ -353,6 +353,7 @@ export const NetworkPortal: React.FC<NetworkPortalProps> = ({
               onOpenProfile={() => openSection('profile')}
               onOpenCompanyPortal={onOpenCompany}
               onSelectCompany={cid => openSection('companies', cid)}
+              onOpenMember={memberUid => openSection('people', memberUid)}
             />
           </Suspense>
         );
@@ -403,6 +404,8 @@ export const NetworkPortal: React.FC<NetworkPortalProps> = ({
                 onOpenAccount={openAccountPanel}
                 onOpenProfile={() => openSection('profile')}
                 onOpenAcademy={onOpenAcademy}
+                onOpenMember={memberUid => openSection('people', memberUid)}
+                onOpenCompany={companyId => openSection('companies', companyId)}
               />
             </Suspense>
           </div>
@@ -447,8 +450,14 @@ export const NetworkPortal: React.FC<NetworkPortalProps> = ({
           <aside className="hidden min-w-0 space-y-3 lg:block">
             <div className={`${s.card} space-y-2 p-3`}>
               <div className="flex items-center gap-2">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-violet-500/40 bg-violet-500/15 text-xs font-bold text-violet-400">
-                  {myCard ? myCard.displayName.charAt(0) : <UserRound className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-violet-500/40 bg-violet-500/15 text-xs font-bold text-violet-400">
+                  {myCard?.photoURL ? (
+                    <img src={myCard.photoURL} alt={myCard.displayName} className="h-full w-full object-cover" />
+                  ) : myCard ? (
+                    myCard.displayName.charAt(0)
+                  ) : (
+                    <UserRound className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  )}
                 </div>
                 <div className="min-w-0">
                   <p className={`truncate text-xs font-bold ${s.heading}`}>
@@ -466,7 +475,7 @@ export const NetworkPortal: React.FC<NetworkPortalProps> = ({
                 className={`${s.buttonSecondary} w-full justify-center`}
               >
                 <UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                {myCard ? (isAr ? 'تحديث ملفي' : 'Edit my profile') : (isAr ? 'إنشاء بطاقة' : 'Create card')}
+                {myCard ? (isAr ? 'تحديث ملفي والـ CV' : 'Edit my profile & CV') : (isAr ? 'إنشاء بطاقة' : 'Create card')}
               </button>
               {myCard && uid ? (
                 <button
@@ -475,7 +484,7 @@ export const NetworkPortal: React.FC<NetworkPortalProps> = ({
                   className={`${s.buttonSecondary} w-full justify-center`}
                 >
                   <ExternalLink className="h-3.5 w-3.5 shrink-0 text-violet-400" aria-hidden="true" />
-                  {isAr ? 'صفحتي (وضع فيسبوك)' : 'My personal page'}
+                  {isAr ? 'صفحتي المهنية والـ CV' : 'My Professional Page & CV'}
                 </button>
               ) : null}
               <button

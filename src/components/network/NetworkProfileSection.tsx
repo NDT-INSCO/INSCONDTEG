@@ -6,12 +6,15 @@ import {
   CircleAlert,
   Download,
   ExternalLink,
+  FileText,
   Loader2,
   LogIn,
   Mail,
   MessageSquare,
+  Plus,
   Save,
   ShieldCheck,
+  Trash2,
   UserRound,
 } from 'lucide-react';
 import type { Language } from '../../types';
@@ -28,6 +31,9 @@ import {
   RELATED_ENGINEERING_FIELDS,
   buildMemberCvHtml,
   computeVerificationTrackState,
+  parseCvEntries,
+  serializeCvEntries,
+  type CvTimelineEntry,
 } from '../../network/networkTaxonomy';
 import {
   NETWORK_AVAILABILITY,
@@ -401,7 +407,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
                   className={s.buttonPrimary}
                 >
                   <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  {isAr ? 'عرض صفحتي (وضع فيسبوك)' : 'View my Facebook-style page'}
+                  {isAr ? 'عرض صفحتي المهنية والـ CV' : 'View my LinkedIn-style page'}
                 </button>
               ) : null}
               {onOpenMessages ? (
@@ -675,54 +681,53 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
             />
           </Labelled>
 
-          <Labelled
-            label={isAr ? 'الخبرة العملية والمناصب' : 'Experience summary'}
-            htmlFor="np-exp"
-            className="sm:col-span-2"
+          <CvStructuredField
+            idPrefix="np-exp"
+            label={isAr ? 'الخبرة العملية والمناصب (سيرة ذاتية منظمة)' : 'Experience Timeline (Structured CV)'}
+            value={draft.experienceSummary}
+            maxLength={1200}
+            isAr={isAr}
             isLight={isLight}
-          >
-            <textarea
-              id="np-exp"
-              className={`${s.input} resize-none`}
-              rows={2}
-              value={draft.experienceSummary}
-              onChange={event => update('experienceSummary', event.target.value)}
-              maxLength={1200}
-              placeholder={isAr ? 'أبرز الأدوار والمشاريع السابقة…' : 'Key roles, oil & gas shutdowns, QA audits…'}
-            />
-          </Labelled>
+            titlePlaceholder={isAr ? 'المسمى الوظيفي (مثال: Senior PAUT Inspector)' : 'Role title (e.g. Senior PAUT Inspector)'}
+            subtitlePlaceholder={isAr ? 'الشركة / المؤسسة' : 'Company / Employer'}
+            periodPlaceholder={isAr ? 'الفترة (مثال: 2021 - الآن)' : 'Period (e.g. 2021 - Present)'}
+            locationPlaceholder={isAr ? 'المدينة / الدولة' : 'Location'}
+            detailsPlaceholder={isAr ? 'أبرز المسؤوليات والإنجازات…' : 'Key scope & achievements…'}
+            textPlaceholder={isAr ? 'أبرز الأدوار والمشاريع السابقة…' : 'Key roles, oil & gas shutdowns, QA audits…'}
+            onChange={val => update('experienceSummary', val)}
+          />
 
-          <Labelled
-            label={isAr ? 'التعليم والتأهيل الأكاديمي' : 'Education summary'}
-            htmlFor="np-edu"
+          <CvStructuredField
+            idPrefix="np-edu"
+            label={isAr ? 'التعليم والتأهيل الأكاديمي' : 'Education & Training'}
+            value={draft.educationSummary}
+            maxLength={600}
+            isAr={isAr}
             isLight={isLight}
-          >
-            <textarea
-              id="np-edu"
-              className={`${s.input} resize-none`}
-              rows={2}
-              value={draft.educationSummary}
-              onChange={event => update('educationSummary', event.target.value)}
-              maxLength={600}
-              placeholder={isAr ? 'الدرجة العلمية / الدورات المرجعية…' : 'Degree, NDT training school…'}
-            />
-          </Labelled>
+            titlePlaceholder={isAr ? 'الدرجة / البرنامج التدريبي' : 'Degree / Program'}
+            subtitlePlaceholder={isAr ? 'الجامعة / المعهد' : 'University / Institute'}
+            periodPlaceholder={isAr ? 'السنة / الفترة' : 'Period'}
+            locationPlaceholder={isAr ? 'المكان' : 'Location'}
+            detailsPlaceholder={isAr ? 'التخصص أو التقدير…' : 'Specialization / honors…'}
+            textPlaceholder={isAr ? 'الدرجة العلمية / الدورات المرجعية…' : 'Degree, NDT training school…'}
+            onChange={val => update('educationSummary', val)}
+          />
 
-          <Labelled
-            label={isAr ? 'أبرز المشاريع الميدانية' : 'Field projects'}
-            htmlFor="np-proj"
+          <CvStructuredField
+            idPrefix="np-proj"
+            label={isAr ? 'أبرز المشاريع الميدانية' : 'Field Projects Portfolio'}
+            value={draft.projectsSummary}
+            maxLength={800}
+            isAr={isAr}
             isLight={isLight}
-          >
-            <textarea
-              id="np-proj"
-              className={`${s.input} resize-none`}
-              rows={2}
-              value={draft.projectsSummary}
-              onChange={event => update('projectsSummary', event.target.value)}
-              maxLength={800}
-              placeholder={isAr ? 'مشاريع الفحص والاختبارات…' : 'Key pipeline, refinery or vessel projects…'}
-            />
-          </Labelled>
+            titlePlaceholder={isAr ? 'اسم المشروع' : 'Project name'}
+            subtitlePlaceholder={isAr ? 'العميل / المنشأة' : 'Client / Facility'}
+            periodPlaceholder={isAr ? 'السنة / المدة' : 'Period'}
+            locationPlaceholder={isAr ? 'الموقع' : 'Site / Location'}
+            detailsPlaceholder={isAr ? 'نطاق الفحص أو الإنجاز…' : 'Inspection scope / deliverables…'}
+            textPlaceholder={isAr ? 'مشاريع الفحص والاختبارات…' : 'Key pipeline, refinery or vessel projects…'}
+            onChange={val => update('projectsSummary', val)}
+          />
 
           {/* Related engineering fields */}
           <div className="min-w-0 sm:col-span-2">
@@ -1002,6 +1007,196 @@ const Notice: React.FC<{
         {bodyEn}
       </p>
       <span className="sr-only">{titleEn}</span>
+    </div>
+  );
+};
+
+const CvStructuredField: React.FC<{
+  idPrefix: string;
+  label: string;
+  value: string;
+  maxLength: number;
+  isAr: boolean;
+  isLight: boolean;
+  titlePlaceholder: string;
+  subtitlePlaceholder: string;
+  periodPlaceholder: string;
+  locationPlaceholder: string;
+  detailsPlaceholder: string;
+  textPlaceholder: string;
+  onChange: (next: string) => void;
+}> = ({
+  idPrefix,
+  label,
+  value,
+  maxLength,
+  isAr,
+  isLight,
+  titlePlaceholder,
+  subtitlePlaceholder,
+  periodPlaceholder,
+  locationPlaceholder,
+  detailsPlaceholder,
+  textPlaceholder,
+  onChange,
+}) => {
+  const s = networkSurface(isLight);
+  const [rawMode, setRawMode] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [newItem, setNewItem] = useState<CvTimelineEntry>({
+    title: '',
+    subtitle: '',
+    period: '',
+    location: '',
+    details: '',
+  });
+  const entries = useMemo(() => parseCvEntries(value), [value]);
+
+  const appendEntry = () => {
+    if (!newItem.title.trim()) return;
+    const next = serializeCvEntries([...entries, newItem], maxLength);
+    onChange(next);
+    setNewItem({ title: '', subtitle: '', period: '', location: '', details: '' });
+    setAdding(false);
+  };
+
+  const removeEntry = (idx: number) => {
+    const remaining = entries.filter((_, i) => i !== idx);
+    onChange(serializeCvEntries(remaining, maxLength));
+  };
+
+  return (
+    <div className={`${s.subCard} min-w-0 space-y-2 p-2.5 sm:col-span-2`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label htmlFor={`${idPrefix}-raw`} className={`flex items-center gap-1.5 text-[10px] font-bold ${s.heading}`}>
+          <FileText className="h-3.5 w-3.5 shrink-0 text-violet-400" aria-hidden="true" />
+          <span>{label}</span>
+          <span className={`font-mono text-[9px] tabular-nums ${s.muted}`}>
+            {value.length}/{maxLength}
+          </span>
+        </label>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setRawMode(false);
+              setAdding(v => !v);
+            }}
+            data-testid={`${idPrefix}-add-toggle`}
+            className="inline-flex items-center gap-1 rounded border border-violet-500/40 bg-violet-500/10 px-2 py-0.5 text-[10px] font-bold text-violet-300 transition cursor-pointer hover:border-violet-400"
+          >
+            <Plus className="h-3 w-3 shrink-0" aria-hidden="true" />
+            {adding ? (isAr ? 'إلغاء' : 'Cancel') : isAr ? 'إضافة بند CV' : 'Add CV item'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setRawMode(v => !v)}
+            className={`text-[10px] font-bold underline cursor-pointer ${s.muted}`}
+          >
+            {rawMode ? (isAr ? 'عرض كبطاقات' : 'Cards view') : isAr ? 'تحرير نص حر' : 'Plain text'}
+          </button>
+        </div>
+      </div>
+
+      {adding && !rawMode ? (
+        <div className="grid gap-1.5 rounded-lg border border-violet-500/30 bg-violet-500/5 p-2 sm:grid-cols-2">
+          <input
+            value={newItem.title}
+            onChange={e => setNewItem(prev => ({ ...prev, title: e.target.value }))}
+            placeholder={titlePlaceholder}
+            className={s.input}
+          />
+          <input
+            value={newItem.subtitle ?? ''}
+            onChange={e => setNewItem(prev => ({ ...prev, subtitle: e.target.value }))}
+            placeholder={subtitlePlaceholder}
+            className={s.input}
+          />
+          <input
+            value={newItem.period ?? ''}
+            onChange={e => setNewItem(prev => ({ ...prev, period: e.target.value }))}
+            placeholder={periodPlaceholder}
+            className={s.input}
+          />
+          <input
+            value={newItem.location ?? ''}
+            onChange={e => setNewItem(prev => ({ ...prev, location: e.target.value }))}
+            placeholder={locationPlaceholder}
+            className={s.input}
+          />
+          <input
+            value={newItem.details ?? ''}
+            onChange={e => setNewItem(prev => ({ ...prev, details: e.target.value }))}
+            placeholder={detailsPlaceholder}
+            className={`${s.input} sm:col-span-2`}
+          />
+          <div className="flex justify-end sm:col-span-2">
+            <button
+              type="button"
+              onClick={appendEntry}
+              disabled={!newItem.title.trim()}
+              data-testid={`${idPrefix}-add-save`}
+              className={s.buttonPrimary}
+            >
+              <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {isAr ? 'إدراج في السيرة الذاتية' : 'Add to CV'}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {rawMode ? (
+        <textarea
+          id={`${idPrefix}-raw`}
+          className={`${s.input} resize-y`}
+          rows={3}
+          value={value}
+          onChange={event => onChange(event.target.value)}
+          maxLength={maxLength}
+          placeholder={textPlaceholder}
+        />
+      ) : entries.length > 0 ? (
+        <ul className="space-y-1.5">
+          {entries.map((entry, idx) => (
+            <li
+              key={`${entry.title}-${idx}`}
+              className={`flex items-start justify-between gap-2 rounded-lg border px-2.5 py-1.5 ${
+                isLight ? 'border-slate-200 bg-white' : 'border-[#232345] bg-[#0b0b18]'
+              }`}
+            >
+              <div className="min-w-0">
+                <p className={`truncate text-[11px] font-bold ${s.heading}`}>{entry.title}</p>
+                {[entry.subtitle, entry.period, entry.location].filter(Boolean).length > 0 ? (
+                  <p className={`truncate text-[10px] ${s.subtext}`}>
+                    {[entry.subtitle, entry.period, entry.location].filter(Boolean).join(' · ')}
+                  </p>
+                ) : null}
+                {entry.details ? (
+                  <p className={`mt-0.5 text-[10px] ${s.muted}`}>{entry.details}</p>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                onClick={() => removeEntry(idx)}
+                title={isAr ? 'حذف البند' : 'Remove item'}
+                className="rounded p-1 text-rose-400 transition hover:bg-rose-500/10 cursor-pointer shrink-0"
+              >
+                <Trash2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <textarea
+          id={`${idPrefix}-raw`}
+          className={`${s.input} resize-none`}
+          rows={2}
+          value={value}
+          onChange={event => onChange(event.target.value)}
+          maxLength={maxLength}
+          placeholder={textPlaceholder}
+        />
+      )}
     </div>
   );
 };

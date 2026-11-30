@@ -114,7 +114,7 @@ export const ACADEMY_SECTION_TABS: Record<AcademySectionId, readonly AcademyTab[
   ],
   test: ['quiz', 'exam_simulation', 'practical', 'certification_center'],
   progress: ['completion_map', 'roadmap', 'leaderboard', 'certificates'],
-  mentor: ['ask_ai', 'video_gen'],
+  mentor: ['ask_ai', 'voice_studio', 'video_gen'],
   university: ['university'],
 };
 

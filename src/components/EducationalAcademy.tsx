@@ -44,6 +44,7 @@ import {
 } from '../utils/portalRoutes';
 import { NDT_METHODS, EDUCATIONAL_DEFECTS, STANDARDS_LIBRARY, SAMPLE_QUIZZES } from '../data/inscoData';
 import { IndustrialVideoGen } from './IndustrialVideoGen';
+import { VoiceStudio } from './voice/VoiceStudio';
 import { InscoUniversity } from './academy/InscoUniversity';
 import { DisciplineCurriculumView } from './academy/DisciplineCurriculumView';
 import { InteractiveWorkshops } from './academy/InteractiveWorkshops';
@@ -1658,6 +1659,17 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
         {/* Sub-Tab 7: جامعة إنسكو الروبوتية — The Robotic University */}
         {activeSubTab === 'university' && (
           <InscoUniversity language={language} />
+        )}
+
+        {activeSubTab === 'voice_studio' && (
+          <VoiceStudio
+            language={language}
+            onOpenBook={(bookId, pageNumber) => {
+              setTextbookTarget({ bookId, pageNumber });
+              setActiveSubTab('encyclopedia');
+              window.scrollTo({ top: 320, behavior: 'smooth' });
+            }}
+          />
         )}
 
         {activeSubTab === 'video_gen' && (

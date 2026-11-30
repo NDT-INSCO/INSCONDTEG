@@ -36,6 +36,7 @@ dom.window.scrollTo = () => {};
 dom.window.HTMLElement.prototype.scrollIntoView = () => {};
 
 const agentsContract = await import('../src/ai/agentsContract');
+const { streamChatGptAgent, AgentApiError } = await import('../src/ai/agentsClient');
 const chatgptStore = await import('../src/ai/chatgptStore');
 const cognitive = await import('../server/ai/cognitiveArchitecture');
 const { InscoDualAiDock } = await import('../src/components/ai/InscoDualAiDock');
@@ -80,6 +81,32 @@ afterEach(() => {
 });
 
 /* ---------------- 1. Contract & Security Validators ---------------- */
+
+test('network failures become an honest localized service message, not raw browser text', async () => {
+  globalThis.fetch = (async () => {
+    throw new TypeError('Failed to fetch');
+  }) as typeof fetch;
+
+  await assert.rejects(
+    streamChatGptAgent(
+      {
+        message: 'اخر اخبار الحرب الامريكية اية',
+        history: [],
+        language: 'ar',
+        mode: 'auto',
+        thinkingEffort: 'low',
+        webSearchEnabled: true,
+        attachments: [],
+      },
+      { onEvent: () => {} }
+    ),
+    (error: unknown) =>
+      error instanceof AgentApiError &&
+      error.code === 'network_unreachable' &&
+      error.message.includes('تعذّر الاتصال بخدمة INSCO AI') &&
+      !error.message.includes('Failed to fetch')
+  );
+});
 
 test('normaliseChatGptStreamRequest validates bounds, MIME types, architectures, training packs, and URLs', () => {
   const emptyReq = agentsContract.normaliseChatGptStreamRequest({ message: '   ' });
@@ -138,6 +165,14 @@ test('normaliseChatGptStreamRequest validates bounds, MIME types, architectures,
     message: 'Find current ISO requirements', mode: 'deep_research', webSearchEnabled: false,
   });
   assert.equal(staleSearchFlag.ok && staleSearchFlag.value.webSearchEnabled, true, 'research mode must not silently disable Google grounding');
+
+  const currentNews = agentsContract.normaliseChatGptStreamRequest({
+    message: 'اخر اخبار الحرب الامريكية اية',
+    language: 'ar',
+    mode: 'auto',
+    webSearchEnabled: false,
+  });
+  assert.equal(currentNews.ok && currentNews.value.webSearchEnabled, true, 'Arabic recency questions must always request live search');
 
   assert.equal(validReq.ok, true);
   if (validReq.ok) {

@@ -15,6 +15,7 @@ import path from 'node:path';
 import express, { type Request, type Response } from 'express';
 import { GoogleGenAI } from '@google/genai';
 import { createAiGateway } from '../server/ai/gateway.js';
+import { createAiCorsMiddleware } from '../server/ai/cors.js';
 import { createChatGptStreamRouter } from '../server/ai/chatgptStream.js';
 import { buildTutorLibrary } from '../server/tutor/library.js';
 
@@ -76,6 +77,9 @@ const chatGuard = (req: Request, res: Response, lang: 'ar' | 'en'): boolean => {
   }
   return true;
 };
+// ChatGPT's stream router is mounted before the generic AI router. Apply CORS first so
+// Pages preflights and early 503 responses carry the same narrow origin policy.
+app.use(createAiCorsMiddleware());
 app.use(express.json({ limit: '6mb' }));
 app.use(createChatGptStreamRouter({
   ai: chatAi,

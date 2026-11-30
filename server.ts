@@ -41,6 +41,7 @@ import { buildTutorLibrary, type TutorLibrary } from './server/tutor/library.js'
 import { createOperations } from './server/admin/operations.js';
 import { createUniversityRouter } from './server/university/gateway.js';
 import { createChatGptStreamRouter } from './server/ai/chatgptStream.js';
+import { createAiCorsMiddleware } from './server/ai/cors.js';
 
 dotenv.config();
 
@@ -290,6 +291,7 @@ function streamFromModel(
 /* ------------------------------------------------------------------ */
 
 app.disable('x-powered-by');
+app.use('/api/ai', createAiCorsMiddleware());
 
 // Mount the operations API before the general parser, AI, and static routes.
 const operations = await createOperations(process.env, { production: isProduction, baseDir: __dirname, tutorConfigured: Boolean(ai) });

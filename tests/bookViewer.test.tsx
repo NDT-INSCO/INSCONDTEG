@@ -92,6 +92,11 @@ test('BookViewer renders initial page and simulates 3D book navigation', () => {
   const nextBtn = ui.getByRole('button', { name: /Flip to Next Page/i });
   assert.ok(nextBtn);
   fireEvent.click(nextBtn);
+  const turningLeaf = ui.container.querySelector('.insco-page-turn-leaf');
+  assert.ok(turningLeaf, 'A physical paper leaf should appear during the turn');
+  assert.ok(turningLeaf?.querySelector('.insco-page-turn-front'));
+  assert.ok(turningLeaf?.querySelector('.insco-page-turn-back'));
+  assert.match((turningLeaf as HTMLElement).style.animation, /insco-leaf-forward/);
 });
 
 test('BookViewer allows direct page navigation and exposes reading progress', () => {

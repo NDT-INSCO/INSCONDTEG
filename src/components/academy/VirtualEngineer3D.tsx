@@ -20,9 +20,18 @@ export const VirtualEngineer3D: React.FC<Props> = ({ speaking, thinking, lesson 
     let renderer: THREE.WebGLRenderer | undefined;
     let frame = 0;
     let resizeObserver: ResizeObserver | undefined;
+    let usesWindowResize = false;
+    let disposeScene: (() => void) | undefined;
 
     try {
       const scene = new THREE.Scene();
+      disposeScene = () => scene.traverse(object => {
+        if (object instanceof THREE.Mesh) {
+          object.geometry.dispose();
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          materials.forEach(material => material.dispose());
+        }
+      });
       scene.background = null;
       const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);
       camera.position.set(0, 1.55, 6.8);
@@ -176,6 +185,7 @@ export const VirtualEngineer3D: React.FC<Props> = ({ speaking, thinking, lesson 
         resizeObserver.observe(host);
       } else {
         window.addEventListener('resize', resize);
+        usesWindowResize = true;
       }
 
       const clock = new THREE.Clock();
@@ -200,15 +210,22 @@ export const VirtualEngineer3D: React.FC<Props> = ({ speaking, thinking, lesson 
         pupils.forEach((pupil, index) => { pupil.position.x = (index === 0 ? -0.16 : 0.16) + Math.sin(time * 0.45) * 0.006; });
         activeRenderer.render(scene, camera);
       };
-      animate();
+      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        activeRenderer.render(scene, camera);
+      } else {
+        animate();
+      }
     } catch {
       host.closest('.ve-instructor')?.classList.remove('ve-3d-ready');
+      disposeScene?.();
       renderer?.dispose();
     }
 
     return () => {
       window.cancelAnimationFrame(frame);
       resizeObserver?.disconnect();
+      if (usesWindowResize) window.removeEventListener('resize', resize);
+      disposeScene?.();
       renderer?.dispose();
       renderer?.domElement.remove();
       host.closest('.ve-instructor')?.classList.remove('ve-3d-ready');

@@ -797,3 +797,78 @@
 @media (prefers-reduced-motion: reduce) {
   .insco-page-turn-leaf { animation-duration: 1ms !important; }
 }
+
+
+/* Real page excerpts on both sides of the animated leaf. */
+.insco-page-turn-face {
+  display: block;
+  padding: clamp(1.25rem, 4.5vw, 3.8rem);
+  text-align: start;
+}
+.insco-page-turn-content {
+  width: min(100%, 68ch);
+  max-height: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  color: #494137;
+  font-family: "Noto Naskh Arabic", "Amiri", Georgia, serif;
+  text-align: start;
+}
+.insco-page-turn-content .insco-page-turn-kicker {
+  display: block;
+  margin-bottom: clamp(.7rem, 2vw, 1.5rem);
+  text-align: center;
+}
+.insco-page-turn-content strong {
+  display: block;
+  margin: 0 auto clamp(.75rem, 2vw, 1.5rem);
+  text-align: center;
+}
+.insco-page-turn-content p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #494137;
+  font-size: clamp(.72rem, 1.35vw, 1.05rem);
+  line-height: 1.9;
+  text-align: justify;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
+}
+.insco-page-turn-formula {
+  max-width: 100%;
+  margin: clamp(.65rem, 1.8vw, 1.2rem) auto;
+  padding: .55rem .8rem;
+  overflow: hidden;
+  border: 1px solid rgba(151,100,47,.2);
+  border-radius: 9px;
+  background: rgba(255,255,255,.48);
+  color: #704522;
+  font-family: "Cambria Math", Georgia, serif;
+  font-size: clamp(.72rem, 1.3vw, 1rem);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.insco-page-turn-content ul {
+  display: grid;
+  gap: .3rem;
+  margin: .6rem 0 0;
+  padding-inline-start: 1.25rem;
+  color: #6c5438;
+  font-size: clamp(.65rem, 1.1vw, .88rem);
+  line-height: 1.6;
+  list-style: disc;
+}
+.insco-page-turn-content li {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+@media (max-width: 720px) {
+  .insco-page-turn-face { padding: 1.1rem; }
+  .insco-page-turn-content p { -webkit-line-clamp: 5; font-size: .72rem; }
+  .insco-page-turn-content ul { display: none; }
+}

@@ -11,6 +11,7 @@ import {
   type UniversityCollectResponse,
   type UniversityOrganizeRequest,
   type UniversityOrganizeResponse,
+  type UniversityRetrievalStatus,
   type UniversityStatus,
   type UniversitySynthesizeRequest,
   type UniversitySynthesizeResponse,
@@ -106,6 +107,41 @@ async function postUniversity<TReq, TRes>(
     throw new UniversityApiError(message, response.status, code);
   }
   return data as TRes;
+}
+
+/**
+ * Aggregated retrieval audit (who the agents fetched, never the questions themselves).
+ * Returns null on the static Pages build or any failure — the UI simply hides the panel.
+ */
+export async function fetchUniversityRetrieval(timeoutMs = 2500): Promise<UniversityRetrievalStatus | null> {
+  if (staticHost()) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(universityUrl(UNIVERSITY_ENDPOINTS.retrieval), {
+      signal: controller.signal,
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as Partial<UniversityRetrievalStatus>;
+    if (!data || typeof data.total !== 'number' || !Array.isArray(data.recent)) return null;
+    const byRole = data.byRole && typeof data.byRole === 'object' ? data.byRole : {};
+    const bySourceType = data.bySourceType && typeof data.bySourceType === 'object' ? data.bySourceType : {};
+    return {
+      ok: true,
+      version: typeof data.version === 'string' ? data.version : undefined,
+      total: data.total,
+      byRole,
+      bySourceType,
+      reviewedHits: typeof data.reviewedHits === 'number' ? data.reviewedHits : 0,
+      pendingReviewHits: typeof data.pendingReviewHits === 'number' ? data.pendingReviewHits : 0,
+      recent: data.recent.slice(0, 10),
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export const fetchUniversityArchive = async (signal?: AbortSignal): Promise<UniversityArchiveResponse> => {

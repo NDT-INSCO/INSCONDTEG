@@ -39,6 +39,7 @@ import {
   storeBackend,
   storeIsWritable,
 } from './store.js';
+import { retrievalLog } from './retrievalLog.js';
 
 export interface UniversityGatewayOptions {
   apiKey: string;
@@ -419,6 +420,12 @@ export function createUniversityRouter(options: UniversityGatewayOptions): Route
   });
 
   // 404 for unknown /api/university/* paths: say it plainly.
+  /* ------------------- retrieval audit (what fed the agents) ------------------- */
+  // Aggregates + the last entries only — never the question text an engineer typed.
+  router.get('/retrieval/status', (_req, res) => {
+    res.json({ ok: true, version: 'retrieval-1', ...retrievalLog.stats() });
+  });
+
   router.use((_req, res) => sendError(res, 404, 'not_found', 'Unknown university endpoint.'));
 
   return router;

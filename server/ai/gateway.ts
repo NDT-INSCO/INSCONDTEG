@@ -50,6 +50,7 @@ import {
 import { buildIndex, searchLibrary, type SearchHit } from '../../src/ai/search.js';
 import { composeSelfAnswer } from '../../src/ai/selfAnswer.js';
 import { learnedMemory } from './learnedMemory.js';
+import { universityKnowledgeHits, formatUniversityHits } from '../university/agentsKnowledge.js';
 import { searchPrivateKnowledge } from './privateKnowledge.js';
 import { searchPublicWeb, WebSearchError } from './webResearch.js';
 import { createChatGptStreamRouter } from './chatgptStream.js';
@@ -569,6 +570,7 @@ function toCitation(hit: SearchHit, reviewed: boolean): TutorCitation {
     bookId: document.bookId,
     pageNumber: document.pageNumber,
     courseId: document.courseId,
+    ...(document.sourceUrl ? { url: document.sourceUrl } : {}),
     score: Math.round(hit.score * 100) / 100,
     reviewed,
   };
@@ -975,7 +977,7 @@ interface TutorPayload {
   prompt: string;
   system: string;
   /** Which library produced the citations — echoed to the reader in `meta`. */
-  source: 'reviewed' | 'academy' | 'private-drive' | 'mixed' | 'none';
+  source: 'reviewed' | 'academy' | 'private-drive' | 'mixed' | 'none' | 'university';
   documents: number;
 }
 
@@ -1006,27 +1008,45 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
   // about each method being compared, not merely the five best-scoring ones.
   const publicHits = library.retrieve(question, LOCAL_FIRST ? LOCAL_PASSAGES : undefined);
   const privateHits = await privateKnowledgeHits(question, idToken);
-  const hits = [...publicHits, ...privateHits].sort((a, b) => b.score - a.score).slice(0, TUTOR_LIMITS.passages);
+  // The Robotic University archive feeds the tutor too: reviewed seeds and
+  // clearly-labelled live records — the missing third source.
+  const universityHits = await universityKnowledgeHits(question, { role: 'tutor', limit: 3 });
+  const universityById = new Map(universityHits.map(hit => [hit.document.id, hit]));
+  const hits = [...publicHits, ...privateHits, ...universityHits].sort((a, b) => b.score - a.score).slice(0, TUTOR_LIMITS.passages);
+  const inContextUniversity = hits.filter(hit => universityById.has(hit.document.id)).length;
   const reviewed = library.source === 'reviewed';
-  const citations = hits.map(hit => ({
-    ...toCitation(hit, reviewed && !hit.document.id.startsWith('drive:')),
-    sourceType: hit.document.id.startsWith('drive:') ? 'private-drive' as const : 'site-library' as const,
-  }));
+  const citations = hits.map(hit => {
+    const university = universityById.get(hit.document.id);
+    if (university) {
+      return { ...toCitation(hit, university.reviewed), sourceType: university.sourceType };
+    }
+    return {
+      ...toCitation(hit, reviewed && !hit.document.id.startsWith('drive:')),
+      sourceType: hit.document.id.startsWith('drive:') ? 'private-drive' as const : 'site-library' as const,
+    };
+  });
   const source: TutorPayload['source'] = privateHits.length
-    ? (publicHits.length ? 'mixed' : 'private-drive')
-    : library.source;
+    ? ((publicHits.length + inContextUniversity) > 0 ? 'mixed' : 'private-drive')
+    : inContextUniversity
+      ? (publicHits.length ? 'mixed' : 'university')
+      : library.source;
   const context = buildContext(hits, request.language);
   const confident = Boolean(context);
   const hint = MODE_HINT[request.mode]?.[request.language] ?? '';
   // The model is told, in the same breath as the passages, that academy material is not
   // reviewed study content — otherwise it would present it as approved reference.
-  const header = reviewed
+  const uniNote = inContextUniversity
     ? request.language === 'ar'
+      ? ' ويتضمن السياق أيضًا مقاطع من أرشيف الجامعة الروبوتية — السجلات الحية «قيد المراجعة» غير معتمدة ولا تُقدَّم كمرجع نهائي.'
+      : ' The context also includes INSCO Robotic University passages — live "pending review" items are unverified and must not be presented as an approved reference.'
+    : '';
+  const header = reviewed
+    ? (request.language === 'ar'
       ? 'مقاطع من مكتبة إنسكو المراجَعة (استخدم معرّفاتها في الاستشهاد):'
-      : 'Passages from the reviewed INSCO library (cite these ids):'
-    : request.language === 'ar'
+      : 'Passages from the reviewed INSCO library (cite these ids):') + uniNote
+    : (request.language === 'ar'
       ? 'مقاطع من مادة الأكاديمية (غير مُراجَعة — استخدم معرّفاتها في الاستشهاد، ووضّح أن الإجابة استرشادية للتعلّم لا مرجع معتمد):'
-      : 'Passages from the academy corpus (NOT reviewed — cite their ids and say the answer is study guidance, not an approved reference):';
+      : 'Passages from the academy corpus (NOT reviewed — cite their ids and say the answer is study guidance, not an approved reference):') + uniNote;
   const prompt = confident
     ? `${header}\n\n${context}\n\n---\n\n${hint}\n\n${
         request.language === 'ar' ? 'السؤال' : 'Question'
@@ -1567,11 +1587,18 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
     return;
   }
 
+  // The Robotic University archive is the third retrieval source: reviewed seeds
+  // plus clearly-labelled live records. Logged to the university audit ring.
+  const universityHits = await universityKnowledgeHits(input.message, { role: 'user_copilot', limit: 3 });
+  const universityContext = formatUniversityHits(universityHits, input.language);
+
   // Try local rules, context and library first. For a free-form question with no matching
   // INSCO material, auto mode may escalate to a configured provider; task modes remain local.
   if (LOCAL_FIRST) {
     const library = await loadAiLibrary();
-    const hits = library.retrieve(input.message);
+    const hits = [...library.retrieve(input.message), ...universityHits]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, TUTOR_LIMITS.passages);
     const local = draftCopilotAnswer({
       message: input.message,
       mode: input.mode,
@@ -1638,6 +1665,9 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
     `Mode: ${input.mode}`,
     `Active Platform Context JSON: ${contextBlock}`,
     historyBlock ? `Recent Conversation:\n${historyBlock}` : '',
+    universityContext
+      ? `Robotic University archive context (use only if relevant; treat pending-review items as unverified leads — never cite them as approved):\n${universityContext}`
+      : '',
     `User Request: ${input.message}`,
   ]
     .filter(Boolean)
@@ -1891,9 +1921,16 @@ router.post(AGENT_ENDPOINTS.communityAssist, async (req: Request, res: Response)
     return;
   }
 
+  // Robotic University archive: same third retrieval source as the other agents.
+  const universityQuery = `${input.ndtMethod} ${input.title ?? ''} ${input.body}`.trim();
+  const universityHits = await universityKnowledgeHits(universityQuery, { role: 'community_assist', limit: 3 });
+  const universityContext = formatUniversityHits(universityHits, input.language);
+
   if (LOCAL_FIRST) {
     const library = await loadAiLibrary();
-    const hits = library.retrieve(`${input.title ?? ''} ${input.body}`.trim());
+    const hits = [...library.retrieve(`${input.title ?? ''} ${input.body}`.trim()), ...universityHits]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, TUTOR_LIMITS.passages);
     const local = draftCommunityAnswer({ ...input, hits });
     const needsExternal = AI_PROVIDER === 'auto'
       && input.action === 'code_check'
@@ -1922,6 +1959,9 @@ router.post(AGENT_ENDPOINTS.communityAssist, async (req: Request, res: Response)
     ndtMethod: input.ndtMethod,
     title: input.title || '',
     body: input.body,
+    ...(universityContext
+      ? { universityContext: `${universityContext}\nTreat pending-review items as unverified leads — never present them as approved code or references.` }
+      : {}),
   });
 
   try {

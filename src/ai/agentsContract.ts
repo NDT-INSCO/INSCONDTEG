@@ -77,7 +77,7 @@ export interface AgentCitation {
   title: string;
   section?: string;
   page?: number;
-  sourceType?: 'site-library' | 'private-drive' | 'web-search';
+  sourceType?: 'site-library' | 'private-drive' | 'web-search' | 'university-seed' | 'university-live';
   url?: string;
 }
 

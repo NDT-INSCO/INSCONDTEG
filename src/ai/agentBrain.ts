@@ -8,6 +8,7 @@
  */
 import { getCorpus, type CorpusDocument } from './corpus.js';
 import { buildIndex, searchLibrary, type SearchHit } from './search.js';
+import { universitySeedHits } from './universitySeedGrounding.js';
 import type {
   AgentCitation,
   AgentLanguage,
@@ -29,6 +30,9 @@ function clean(text: string): string {
   return text.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+const isUniversitySeedHit = (hit: SearchHit): boolean =>
+  hit.document.id.startsWith('kb-') && !hit.document.id.includes('-live-');
+
 function docCitation(hit: SearchHit, language: AgentLanguage): AgentCitation {
   const doc = hit.document;
   return {
@@ -36,7 +40,7 @@ function docCitation(hit: SearchHit, language: AgentLanguage): AgentCitation {
     title: doc.title[language] || doc.title[language === 'ar' ? 'en' : 'ar'] || doc.bookId,
     ...(doc.section[language] ? { section: doc.section[language] } : {}),
     ...(doc.pageNumber ? { page: doc.pageNumber } : {}),
-    sourceType: doc.id.startsWith('drive:') ? 'private-drive' : 'site-library',
+    sourceType: doc.id.startsWith('drive:') ? 'private-drive' : isUniversitySeedHit(hit) ? 'university-seed' : 'site-library',
     ...(doc.sourceUrl ? { url: doc.sourceUrl } : {}),
   };
 }
@@ -48,11 +52,23 @@ function snippet(hit: SearchHit, language: AgentLanguage, limit = 500): string {
     || text.trim().slice(0, limit);
 }
 
+/** Authorized private material outranks public passages when it is relevant. */
+function promotePrivate(hits: SearchHit[]): SearchHit[] {
+  const privateHits = hits.filter(hit => hit.document.id.startsWith('drive:'));
+  if (privateHits.length === 0) return hits;
+  return [...privateHits, ...hits.filter(hit => !hit.document.id.startsWith('drive:'))];
+}
+
 function confidentHits(query: string, privateDocuments: CorpusDocument[] = []): SearchHit[] {
   const searchIndex = privateDocuments.length ? buildIndex([...getCorpus(), ...privateDocuments]) : index();
   const result = searchLibrary(query, { index: searchIndex, limit: 5, minScore: 4.2 });
-  const hasEngineeringAnchor = /\b(?:NDT|RT|UT|PAUT|TOFD|MT|PT|VT|PWHT|ASME|AWS|ISO|API|ASTM|WPS|PQR|weld|welding|inspection|radiograph|ultrasonic|code|standard|defect)\b|(?:فحص|لحام|اشعة|أشعة|موجات|كود|معيار|عيب|عيوب|معالجة حرارية|تآكل)/i.test(query);
-  return result.confident && hasEngineeringAnchor ? result.hits : [];
+  // The bundled, reviewed university seed is part of local knowledge: the same gate,
+  // the same threshold — a weak identity keyword is still not an engineering question.
+  const university = universitySeedHits(query, { limit: 3, minScore: 4.2 });
+  const hasEngineeringAnchor = /\b(?:NDT|RT|UT|PAUT|TOFD|MT|PT|VT|PWHT|ASME|AWS|ISO|API|ASTM|WPS|PQR|weld|welding|inspection|radiograph|ultrasonic|code|standard|defect)\b|(?:فحص|لحام|اشعة|أشعة|موجات|كود|معيار|عيب|عيوب|معالجة حرارية|تآكل|تأكسد|طلاء|كاثود|حماية)/i.test(query);
+  if (!hasEngineeringAnchor) return [];
+  if (!result.confident && university.length === 0) return [];
+  return [...result.hits, ...university].sort((a, b) => b.score - a.score).slice(0, 5);
 }
 
 function isSocialOrGreeting(message: string): boolean {
@@ -156,7 +172,7 @@ export function answerCopilot(input: UserCopilotRequest, privateDocuments: Corpu
     kind = 'rules';
     steps.push(ar ? 'جمعت المدخلات اللازمة للاختيار بدل تقديم توصية بلا سياق.' : 'Collected the inputs needed for method selection instead of recommending without context.');
   } else {
-    const hits = confidentHits(query, privateDocuments);
+    const hits = promotePrivate(confidentHits(query, privateDocuments));
     if (hits.length && isTechnicalQuestion(query)) {
       const top = hits[0];
       citations.push(...hits.slice(0, 1).map(hit => docCitation(hit, input.language)));
@@ -262,7 +278,7 @@ export function answerCommunity(input: CommunityAssistRequest, privateDocuments:
     outputBody = body.replace(/\s*\n\s*/g, '\n\n');
     reply = ar ? 'نظمت التنسيق فقط؛ لم أتحقق من صحة الادعاءات الفنية.' : 'I adjusted formatting only; technical claims have not been verified.';
   } else {
-    const hits = confidentHits(`${input.ndtMethod} ${input.title || ''} ${body}`, privateDocuments);
+    const hits = promotePrivate(confidentHits(`${input.ndtMethod} ${input.title || ''} ${body}`, privateDocuments));
     if (hits.length) {
       citations.push(docCitation(hits[0], input.language));
       technicalSnippet = snippet(hits[0], input.language);

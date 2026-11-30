@@ -896,7 +896,7 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
                             <div key={citation.id} className="text-[10px] text-cyan-300">
                               {citation.url ? (
                                 <a href={citation.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-                                  {citation.title}{citation.page ? ` · ${isAr ? 'ص' : 'p.'}${citation.page}` : ''}{citation.sourceType === 'private-drive' ? ` · ${isAr ? 'Drive خاص' : 'private Drive'}` : ''}
+                                  {citation.title}{citation.page ? ` · ${isAr ? 'ص' : 'p.'}${citation.page}` : ''}{citation.sourceType === 'private-drive' ? ` · ${isAr ? 'Drive خاص' : 'private Drive'}` : ''}{citation.sourceType === 'university-seed' ? ` · ${isAr ? 'جامعة INSCO' : 'INSCO University'}` : ''}{citation.sourceType === 'university-live' ? ` · ${isAr ? 'جامعة INSCO (قيد المراجعة)' : 'INSCO University (pending review)'}` : ''}
                                 </a>
                               ) : (
                                 <>{citation.title}{citation.page ? ` · ${isAr ? 'ص' : 'p.'}${citation.page}` : ''}</>

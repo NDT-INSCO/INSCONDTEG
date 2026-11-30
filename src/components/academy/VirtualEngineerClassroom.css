@@ -21,3 +21,9 @@
 @media(prefers-reduced-motion:reduce){.ve-smart-board *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 .ve-board-explain{grid-column:1/-1;border:1px solid #087e70;border-radius:8px;background:#087e70;color:#fff;padding:7px 10px;font:inherit;font-size:10px;font-weight:850;cursor:pointer}.ve-board-explain:hover{background:#06695e}.ve-board-explain:focus-visible{outline:2px solid #c48628;outline-offset:2px}
+
+.ve-board-step-nav{display:flex;gap:7px;margin-top:7px}
+.ve-board-step-nav button{border:1px solid #9db9ae;border-radius:6px;background:#fffefa;color:#315d53;padding:5px 9px;font:inherit;font-size:9px;font-weight:800;cursor:pointer}
+.ve-board-step-nav button:disabled{opacity:.42;cursor:not-allowed}
+.ve-board-step-nav button:not(:disabled):hover{border-color:#087e70;background:#e1f2eb}
+.ve-board-step-nav button:focus-visible{outline:2px solid #c48628;outline-offset:2px}

@@ -48,6 +48,7 @@ import {
   type OpenAiDockDetail,
 } from '../../ai/telemetryStore';
 import { InscoChatGptWorkspace } from './InscoChatGptWorkspace';
+import { MovableFloatingWidget } from '../MovableFloatingWidget';
 import {
   type CopilotChatTurn,
   type CopilotConversationThread,
@@ -443,8 +444,17 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
 
   return (
     <>
-      {/* Bottom-End Floating AI Launchers */}
-      <div className="fixed bottom-16 xl:bottom-5 end-4 sm:end-6 z-40 flex items-center gap-2">
+      {/* Each AI launcher is independently draggable and hideable. */}
+      <MovableFloatingWidget
+        id="insco-chatgpt-launcher"
+        isArabic={isAr}
+        label={isAr ? 'زر INSCO AI' : 'INSCO AI button'}
+        restoreLabel={isAr ? 'إظهار زر INSCO AI' : 'Show INSCO AI button'}
+        defaultPlacement="fixed bottom-16 end-4 sm:end-6"
+        className="z-40"
+        restoreEvents={[INSCO_OPEN_AI_DOCK_EVENT]}
+        onHide={() => setOpen(false)}
+      >
         <button
           type="button"
           data-testid="insco-chatgpt-launcher"
@@ -461,7 +471,18 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
           <Brain className="w-4 h-4 shrink-0 text-white" aria-hidden="true" />
           <span className="hidden sm:inline">{isAr ? 'وكيل INSCO AI' : 'INSCO ChatGPT'}</span>
         </button>
+      </MovableFloatingWidget>
 
+      <MovableFloatingWidget
+        id="insco-agents-launcher"
+        isArabic={isAr}
+        label={isAr ? 'زر وكلاء الذكاء الاصطناعي' : 'AI agents button'}
+        restoreLabel={isAr ? 'إظهار زر الوكلاء' : 'Show AI agents button'}
+        defaultPlacement="fixed bottom-28 end-4 sm:end-6"
+        className="z-40"
+        restoreEvents={[INSCO_OPEN_AI_DOCK_EVENT]}
+        onHide={() => setOpen(false)}
+      >
         <button
           type="button"
           data-testid="insco-dual-ai-launcher"
@@ -476,7 +497,7 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
           <Sparkles className="w-4 h-4 shrink-0 text-cyan-400" aria-hidden="true" />
           <span className="hidden sm:inline">{isAr ? 'وكلاء INSCO الذكية (AI)' : 'INSCO AI Agents'}</span>
         </button>
-      </div>
+      </MovableFloatingWidget>
 
       {open && (
         <div

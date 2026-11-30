@@ -1718,6 +1718,12 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
       controller.signal
     );
     if (completedManusAnswer(fallback)) {
+      learnedMemory.record({
+        query: input.message,
+        answer: fallback.answer,
+        provider: 'manus',
+        role: 'user_copilot',
+      });
       res.json({
         reply: fallback.answer,
         suggestedActions: [],

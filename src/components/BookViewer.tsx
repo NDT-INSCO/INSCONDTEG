@@ -888,9 +888,9 @@ export const BookViewer: React.FC<BookViewerProps> = ({
                           {page.formula?.latex && (
                             <div className="insco-page-turn-formula" dir="ltr">{page.formula.latex}</div>
                           )}
-                          {(isAr ? page.keyPointsAr : page.keyPointsEn || page.keyPointsAr)?.length ? (
+                          {((isAr ? page.keyPointsAr : page.keyPointsEn ?? page.keyPointsAr) ?? []).length > 0 ? (
                             <ul>
-                              {(isAr ? page.keyPointsAr : page.keyPointsEn || page.keyPointsAr).slice(0, 3).map((point, index) => (
+                              {((isAr ? page.keyPointsAr : page.keyPointsEn ?? page.keyPointsAr) ?? []).slice(0, 3).map((point, index) => (
                                 <li key={index}>{point}</li>
                               ))}
                             </ul>

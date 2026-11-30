@@ -27,6 +27,9 @@ export interface DriveRawItem {
   webViewLink?: string;
   parents?: string[];
   folderPath?: string;
+  description?: string;
+  md5Checksum?: string;
+  canDownload?: boolean;
 }
 
 export interface ClassifiedDriveItem extends DriveRawItem {

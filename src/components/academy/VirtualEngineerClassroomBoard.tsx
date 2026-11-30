@@ -22,7 +22,7 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({ isAr, answer, l
   const [showLabels, setShowLabels] = useState(true);
   useEffect(() => setActive(lesson), [lesson]);
   const selected = topics.find(item => item.id === active) ?? topics[0]!;
-  const lessonSteps = useMemo(() => answer.split(/\\n{1,}/).map(part => part.trim()).filter(Boolean), [answer]);
+  const lessonSteps = useMemo(() => answer.split(/\n+/).map(part => part.trim()).filter(Boolean), [answer]);
   const currentStep = lessonSteps.length ? lessonSteps[lessonSteps.length - 1] : '';
   const pulseHeight = 28 + gain * 1.12;
   const echoX = 100 + depth * 2.2;

@@ -402,12 +402,20 @@ export function createUniversityRouter(options: UniversityGatewayOptions): Route
     }
     const isAr = request.language !== 'en';
     const pool = (await combinedPool()).filter(record => record.departmentId === request.departmentId);
-    const source = pool.length ? pool : [...SEED_KNOWLEDGE];
-    const pack = buildLabTeachingPack(request.departmentId, request.targetId as PlatformAgentTargetId, source);
+    const runtimeUsed = pool.filter(record => record.id.includes('-live-')).length;
+    const pack = buildLabTeachingPack(request.departmentId, request.targetId as PlatformAgentTargetId, pool);
     if (!pack) {
       return sendError(res, 422, 'no_materials', isAr ? 'لا توجد مادة كافية لتوليد حزمة التعليم.' : 'Not enough material to build a teaching pack.');
     }
-    res.json({ ok: true, mode: 'seed', pack });
+    // Honest provenance: `seed` means the Lab ran offline (it always does) —
+    // `materials` says whether live pending-review records fed the pack too.
+    res.json({
+      ok: true,
+      mode: 'seed',
+      materials: runtimeUsed > 0 ? 'seed_and_runtime' : 'seed',
+      runtimeMaterials: runtimeUsed,
+      pack,
+    });
   });
 
   // 404 for unknown /api/university/* paths: say it plainly.

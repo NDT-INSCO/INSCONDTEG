@@ -22,7 +22,7 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({ isAr, answer, l
   const [showGrid, setShowGrid] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
   useEffect(() => setActive(lesson), [lesson]);
-  const selected = topics.find(item => item.id === active) ?? topics[0];
+  const selected = topics.find(item => item.id === active) ?? topics[0]!;
   const pulseHeight = 28 + gain * 1.12;
   const echoX = 100 + depth * 2.2;
   const signal = useMemo(() => `M24 166 L52 166 L64 166 L70 166 L76 166 L82 166 L88 166 L94 166 L100 166 L106 166 L112 166 L118 166 L124 166 L130 166 L136 166 L142 166 L148 166 L154 166 L160 166 L166 166 L172 166 L178 166 L184 166 L190 166 L196 166 L202 166 L208 166 L214 166 L220 166 L226 166 L232 166 L238 166 L244 166 L250 166 L256 166 L262 166 L268 166 L274 166 L280 166 L286 166 L292 166 L298 166 L304 166 L310 166 L316 166 L322 166 L328 166 L334 166 L340 166 L346 166 L352 166 L358 166 L364 166 L370 166 L376 166`, []);
@@ -35,7 +35,7 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({ isAr, answer, l
         <span>{isAr ? 'شرح مباشر' : 'LIVE LESSON'}</span>
       </header>
       <nav className="ve-board-tabs" aria-label={isAr ? 'موضوعات السبورة' : 'Board topics'}>
-        {topics.map(topic => <button key={topic.id} type="button" className={active === topic.id ? 'is-active' : ''} onClick={() => { setActive(topic.id); boardQuestion(topic); }}>
+        {topics.map(topic => <button key={topic.id} type="button" className={active === topic.id ? 'is-active' : ''} aria-pressed={active === topic.id} onClick={() => { setActive(topic.id); boardQuestion(topic); }}>
           {isAr ? topic.ar : topic.en}
         </button>)}
       </nav>

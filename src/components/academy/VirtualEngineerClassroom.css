@@ -1,0 +1,21 @@
+.ve-smart-classroom{align-self:center;min-width:0;padding:8px 0 14px}
+.ve-smart-board{position:relative;overflow:hidden;padding:12px;border:9px solid #819a98;border-radius:9px;background:linear-gradient(145deg,#fbfdf8,#eaf3eb);color:#203e3a;box-shadow:0 12px 24px #0b263333,inset 0 0 0 1px #d3dedc}
+.ve-smart-board-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:8px;border-bottom:1px solid #d3e1d9;color:#174c48;font-size:10px;font-weight:900;letter-spacing:.06em}
+.ve-smart-board-head>div{display:flex;align-items:center;gap:7px}.ve-live-dot{width:7px;height:7px;border-radius:50%;background:#16a085;box-shadow:0 0 0 4px #16a08522}
+.ve-smart-board-head>span{padding:4px 7px;border-radius:5px;background:#e0f3ec;color:#087e70;font-size:9px}
+.ve-board-tabs{display:flex;flex-wrap:wrap;gap:5px;padding:9px 0}
+.ve-board-tabs button,.ve-board-toggles button{border:1px solid #b8cbc2;border-radius:7px;background:#f4f8f3;color:#42635a;padding:6px 8px;font:inherit;font-size:10px;font-weight:750;cursor:pointer}
+.ve-board-tabs button.is-active{border-color:#087e70;background:#087e70;color:white;box-shadow:0 3px 8px #087e7033}
+.ve-board-stage{min-height:180px;border:1px solid #d7e5dc;border-radius:8px;background:#fffefa;padding:8px}
+.ve-board-stage-title{display:flex;justify-content:space-between;align-items:baseline;gap:6px;color:#174c48}.ve-board-stage-title strong{font-size:12px}.ve-board-stage-title small{font-size:9px;color:#78918a}
+.ve-board-diagram{display:block;width:100%;height:auto;max-height:155px;margin:5px auto 0}
+.ve-board-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:9px 0 2px}
+.ve-board-controls label{display:grid;grid-template-columns:1fr auto;gap:3px 6px;color:#48665d;font-size:9px;font-weight:800}
+.ve-board-controls output{color:#087e70;font-variant-numeric:tabular-nums}
+.ve-board-controls input{grid-column:1/-1;width:100%;accent-color:#087e70}
+.ve-board-toggles{grid-column:1/-1;display:flex;gap:6px}.ve-board-toggles button{padding:5px 8px}
+.ve-board-live-note{margin-top:7px;padding:8px 9px;border-radius:7px;background:#eaf3ed;border-inline-start:3px solid #0b8a7a}
+.ve-board-live-note span{font-size:8px;font-weight:900;letter-spacing:.08em;color:#0a8071}.ve-board-live-note p{margin:3px 0 0;font-size:10px;line-height:1.55;color:#38574e;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ve-board-tabs button:focus-visible,.ve-board-toggles button:focus-visible,.ve-board-controls input:focus-visible{outline:2px solid #c48628;outline-offset:2px}
+@media(max-width:560px){.ve-smart-board{padding:8px;border-width:6px}.ve-board-stage{min-height:145px}.ve-board-diagram{max-height:125px}.ve-board-controls{gap:6px}}
+@media(prefers-reduced-motion:reduce){.ve-smart-board *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

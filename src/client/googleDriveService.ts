@@ -82,8 +82,12 @@ interface DriveApiFile {
   mimeType: string;
   size?: string;
   modifiedTime?: string;
+  trashed?: boolean;
   webViewLink?: string;
   parents?: string[];
+  description?: string;
+  md5Checksum?: string;
+  capabilities?: { canDownload?: boolean };
   shortcutDetails?: {
     targetId?: string;
     targetMimeType?: string;
@@ -101,7 +105,7 @@ async function driveJsonFetch<T>(url: string, accessToken: string, init?: Reques
   });
 
   if (response.status === 401) {
-    cachedAccessToken = null;
+    if (cachedAccessToken === accessToken) cachedAccessToken = null;
     throw Object.assign(new Error('Google Drive session expired. Please sign in again.'), { status: 401 });
   }
 
@@ -119,18 +123,24 @@ async function driveJsonFetch<T>(url: string, accessToken: string, init?: Reques
   return (await response.json()) as T;
 }
 
+const DRIVE_PDF_FIELDS = 'description,md5Checksum,capabilities(canDownload)';
+
 export async function listDriveFolderTree(
   accessToken: string,
-  rootFolderId: string
+  rootFolderId: string,
+  options: { pdfCatalog?: boolean; signal?: AbortSignal } = {},
 ): Promise<{
   folderName: string;
   files: DriveRawItem[];
   existingSubfolders: Map<string, string>;
   subfolders: Array<{ id: string; name: string; path: string }>;
+  truncated: boolean;
 }> {
+  const request = options.pdfCatalog ? { signal: options.signal, cache: 'no-store' as const } : { signal: options.signal };
   let folderMeta = await driveJsonFetch<DriveApiFile>(
     `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(rootFolderId)}?fields=id,name,mimeType,shortcutDetails(targetId,targetMimeType)&supportsAllDrives=true`,
-    accessToken
+    accessToken,
+    request,
   );
 
   let effectiveRootId = rootFolderId;
@@ -142,7 +152,8 @@ export async function listDriveFolderTree(
     effectiveRootId = folderMeta.shortcutDetails.targetId;
     folderMeta = await driveJsonFetch<DriveApiFile>(
       `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(effectiveRootId)}?fields=id,name,mimeType&supportsAllDrives=true`,
-      accessToken
+      accessToken,
+      request,
     );
   }
 
@@ -166,9 +177,11 @@ export async function listDriveFolderTree(
     let pageToken: string | undefined;
     do {
       const params = new URLSearchParams({
-        q: `'${current.id}' in parents and trashed = false`,
+        q: `'${current.id}' in parents and trashed = false${options.pdfCatalog
+          ? " and (mimeType = 'application/pdf' or mimeType = 'application/vnd.google-apps.folder' or mimeType = 'application/vnd.google-apps.shortcut')"
+          : ''}`,
         pageSize: '200',
-        fields: 'nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink,parents,shortcutDetails(targetId,targetMimeType))',
+        fields: `nextPageToken,files(id,name,mimeType,size,modifiedTime,webViewLink,parents,shortcutDetails(targetId,targetMimeType)${options.pdfCatalog ? `,${DRIVE_PDF_FIELDS}` : ''})`,
         supportsAllDrives: 'true',
         includeItemsFromAllDrives: 'true',
       });
@@ -176,7 +189,8 @@ export async function listDriveFolderTree(
 
       const page = await driveJsonFetch<{ nextPageToken?: string; files?: DriveApiFile[] }>(
         `https://www.googleapis.com/drive/v3/files?${params.toString()}`,
-        accessToken
+        accessToken,
+        request,
       );
 
       for (const entry of page.files ?? []) {
@@ -198,15 +212,37 @@ export async function listDriveFolderTree(
             isRoot: false,
           });
         } else {
+          let file = entry;
+          if (options.pdfCatalog) {
+            if (resolvedMime !== 'application/pdf') continue;
+            // Shortcut metadata is not permission to read its target.
+            if (isShortcut) {
+              try {
+                file = await driveJsonFetch<DriveApiFile>(
+                  `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(resolvedId)}?fields=id,name,mimeType,size,modifiedTime,trashed,${DRIVE_PDF_FIELDS}&supportsAllDrives=true`,
+                  accessToken,
+                  request,
+                );
+              } catch (error) {
+                const status = (error as { status?: number })?.status;
+                if (status === 403 || status === 404) continue;
+                throw error;
+              }
+            }
+            if (file.trashed || file.mimeType !== 'application/pdf') continue;
+          }
           collected.push({
             id: resolvedId,
-            name: entry.name,
+            name: file.name,
             mimeType: resolvedMime,
-            sizeBytes: entry.size ? Number(entry.size) : undefined,
-            modifiedTime: entry.modifiedTime,
-            webViewLink: entry.webViewLink,
+            sizeBytes: file.size ? Number(file.size) : undefined,
+            modifiedTime: file.modifiedTime,
+            webViewLink: file.webViewLink,
             parents: entry.parents,
             folderPath: current.path || '/',
+            description: file.description,
+            md5Checksum: file.md5Checksum,
+            canDownload: file.capabilities?.canDownload,
           });
         }
       }
@@ -220,6 +256,7 @@ export async function listDriveFolderTree(
     files: collected,
     existingSubfolders,
     subfolders,
+    truncated: queue.some(item => !visitedFolders.has(item.id)),
   };
 }
 

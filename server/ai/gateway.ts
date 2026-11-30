@@ -1732,6 +1732,16 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
       } satisfies UserCopilotResponse);
       return;
     }
+    const learned = learnedMemory.lookup(input.message, 'user_copilot');
+    if (learned) {
+      res.json({
+        reply: learned.entry.answer,
+        suggestedActions: [],
+        model: 'insco-learned-memory',
+        elapsedMs: Date.now() - started,
+      } satisfies UserCopilotResponse);
+      return;
+    }
     res.status(STATUS_CODE[code]).json({
       error: failureBody(
         code,

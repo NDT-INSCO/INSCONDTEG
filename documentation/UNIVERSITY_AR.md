@@ -77,7 +77,10 @@ MIT OCW · Iowa State NDE-ED · PRSA · AMA…).
 3. **الخلية العصبية دالة حتمية** (`mergeKnowledgeRecords`): تطبيع ← دمج ← ترقية إصدار ←
    إعادة إلى قائمة المراجعة. تعمل بلا إنترنت، وتعمل داخل المتصفح عند الحاجة.
 4. **«المعمل» يولّد مسودات**، لا شهادات ولا وعود اعتماد. الحزم تُنسخ/تُنزَّل كملف
-   Markdown لمراجعتها ثم حقنها يدويًا في الوكيل المختار.
+   Markdown لمراجعتها ثم حقنها يدويًا في الوكيل المختار. ولأن الحزمة قد تشمل سجلات
+   حية «قيد المراجعة» من الأرشيف الحي (وليس البذور المعتمدة فقط)، فإن كل رد يوضح
+   مصدر المواد: `seed` (البذور المعتمدة فقط) أو `seed_and_runtime` مع عدد السجلات
+   الحية — فتبقى المراجعة البشرية مبنيةً على الأصل لا على الانطباع.
 5. **لا مفاتيح في المتصفح ولا في المستودع.** الجمع الحي يمر حصريًا عبر
    `/api/university/collect` على الخادم.
 
@@ -92,7 +95,7 @@ MIT OCW · Iowa State NDE-ED · PRSA · AMA…).
 | `/api/university/collect` | POST | `{departmentId, query?, collectorId?, language}` — جمع حي من الإنترنت عبر Gemini + بحث Google؛ الرد `pending-review` دائمًا؛ بلا مفتاح ⇒ `mode: 'seed'` |
 | `/api/university/synthesize` | POST | `{departmentId, language}` — مذاكرة الخلية العصبية للقسم (دمج + ترقية إصدار) |
 | `/api/university/organize` | POST | `{language}` — دورة «المُنظِّم» كاملة: أكواد + فحص استشهادات + كشف تكرار + تقرير |
-| `/api/university/lab/teach` | POST | `{departmentId, targetId, language}` — حزمة تعليم وكيل من «المعمل» (حتمية، بلا رصيد) |
+| `/api/university/lab/teach` | POST | `{departmentId, targetId, language}` — حزمة تعليم وكيل من «المعمل» (حتمية، بلا رصيد). الرد يوضح مصدر المواد صراحة: `materials: 'seed' | 'seed_and_runtime'` و`runtimeMaterials` (عدد السجلات الحية قيد المراجعة الداخلة في الحزمة) |
 
 المتغيرات البيئية: `GEMINI_API_KEY` (أو `API_KEY`) للجمع الحي · `UNIVERSITY_MODEL`
 (اختياري — الافتراضي سلسلة نماذج الوكلاء) · `UNIVERSITY_RATE_PER_MINUTE` (افتراضي 10) ·

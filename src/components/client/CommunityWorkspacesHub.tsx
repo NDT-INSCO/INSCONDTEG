@@ -7,6 +7,8 @@ import {
   CheckCircle2,
   Clock,
   Edit3,
+  ExternalLink,
+  FileText,
   Globe2,
   LogIn,
   MapPin,
@@ -596,16 +598,29 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
             {user ? (
               <>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-sm font-black text-white truncate">
-                      {activeAuthorName}
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <div className="h-10 w-10 rounded-full border border-cyan-500/40 bg-slate-800 overflow-hidden flex items-center justify-center text-xs font-black text-cyan-300 shrink-0">
+                      {myProfile?.photoURL ? (
+                        <img
+                          src={myProfile.photoURL}
+                          alt={activeAuthorName}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        activeAuthorName.trim().charAt(0) || 'I'
+                      )}
                     </div>
-                    <div className="text-xs text-cyan-300 font-semibold truncate">
-                      {headline || (isAr ? 'مهندس / مشغّل فحص صناعي' : 'NDT / Industrial Specialist')}
-                    </div>
-                    <div className="text-[11px] text-slate-400 truncate mt-0.5">
-                      {activeAuthorOrg}
-                      {companyCode ? ` · ${companyCode}` : ''}
+                    <div className="min-w-0">
+                      <div className="text-sm font-black text-white truncate">
+                        {activeAuthorName}
+                      </div>
+                      <div className="text-xs text-cyan-300 font-semibold truncate">
+                        {headline || (isAr ? 'مهندس / مشغّل فحص صناعي' : 'NDT / Industrial Specialist')}
+                      </div>
+                      <div className="text-[11px] text-slate-400 truncate mt-0.5">
+                        {activeAuthorOrg}
+                        {companyCode ? ` · ${companyCode}` : ''}
+                      </div>
                     </div>
                   </div>
                   <Award className="w-5 h-5 text-amber-400 shrink-0" aria-hidden="true" />
@@ -616,6 +631,23 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
                     {certifications}
                   </div>
                 )}
+
+                <div className="grid grid-cols-2 gap-1.5 pt-1">
+                  <a
+                    href={`#network/people/${encodeURIComponent(user.uid)}`}
+                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 px-2 py-1.5 text-[10px] font-bold text-cyan-200"
+                  >
+                    <FileText className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{isAr ? 'صفحتي والـ CV' : 'My Page & CV'}</span>
+                  </a>
+                  <a
+                    href="#network/companies"
+                    className="inline-flex items-center justify-center gap-1 rounded-lg border border-slate-700 bg-slate-950 hover:border-cyan-400 px-2 py-1.5 text-[10px] font-bold text-slate-200"
+                  >
+                    <Building2 className="w-3 h-3 shrink-0 text-cyan-400" aria-hidden="true" />
+                    <span className="truncate">{isAr ? 'صفحات الشركات' : 'Company Pages'}</span>
+                  </a>
+                </div>
 
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800 text-center">
                   <div className="rounded-lg bg-slate-950/70 p-2">
@@ -1038,14 +1070,46 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
                     return (
                       <div
                         key={member.uid}
-                        className="rounded-xl border border-slate-800 bg-slate-950/75 p-4 space-y-2.5 flex flex-col justify-between"
+                        className="rounded-xl border border-slate-800 bg-slate-950/75 overflow-hidden flex flex-col justify-between"
                       >
-                        <div className="space-y-1.5">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="text-sm font-black text-white truncate">
-                                {member.displayName}
+                        <div className="h-12 w-full bg-gradient-to-r from-cyan-950 via-slate-900 to-emerald-950 relative overflow-hidden">
+                          {member.bannerURL ? (
+                            <img
+                              src={member.bannerURL}
+                              alt=""
+                              className="h-full w-full object-cover opacity-80"
+                            />
+                          ) : null}
+                        </div>
+
+                        <div className="p-4 pt-0 space-y-2.5 flex-1 flex flex-col justify-between">
+                          <div className="space-y-1.5">
+                            <div className="flex items-end justify-between gap-2 -mt-5">
+                              <div className="h-11 w-11 rounded-full border-2 border-slate-950 bg-slate-800 overflow-hidden flex items-center justify-center text-sm font-black text-cyan-300 shrink-0">
+                                {member.photoURL ? (
+                                  <img
+                                    src={member.photoURL}
+                                    alt={member.displayName}
+                                    className="h-full w-full object-cover"
+                                  />
+                                ) : (
+                                  member.displayName.trim().charAt(0)
+                                )}
                               </div>
+                              {member.companyCode && (
+                                <span className="rounded border border-cyan-500/35 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300 shrink-0">
+                                  {member.companyCode}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="min-w-0">
+                              <a
+                                href={`#network/people/${encodeURIComponent(member.uid)}`}
+                                className="block text-sm font-black text-white truncate hover:text-cyan-300 hover:underline"
+                              >
+                                {member.displayName}
+                              </a>
                               <div className="text-xs text-cyan-300 font-semibold truncate">
                                 {member.headline || member.organizationName}
                               </div>
@@ -1053,83 +1117,89 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
                                 {member.organizationName}
                               </div>
                             </div>
-                            {member.companyCode && (
-                              <span className="rounded border border-cyan-500/35 bg-cyan-500/10 px-2 py-0.5 font-mono text-[10px] font-bold text-cyan-300 shrink-0">
-                                {member.companyCode}
-                              </span>
+
+                            <div className="text-[11px] text-emerald-300 font-semibold">
+                              {member.sector}
+                              {typeof member.yearsExperience === 'number'
+                                ? ` · ${member.yearsExperience} ${isAr ? 'سنة خبرة' : 'yrs exp'}`
+                                : ''}
+                            </div>
+
+                            {member.certifications && (
+                              <div className="text-[11px] font-mono text-amber-300">
+                                {member.certifications}
+                              </div>
+                            )}
+
+                            {avail && (
+                              <div className="text-[11px] text-slate-300">
+                                {isAr ? avail.ar : avail.en}
+                              </div>
+                            )}
+
+                            {(member.bio || member.experienceSummary) && (
+                              <p className="text-xs text-slate-300 line-clamp-2">
+                                {member.bio || member.experienceSummary}
+                              </p>
                             )}
                           </div>
 
-                          <div className="text-[11px] text-emerald-300 font-semibold">
-                            {member.sector}
-                            {typeof member.yearsExperience === 'number'
-                              ? ` · ${member.yearsExperience} ${isAr ? 'سنة خبرة' : 'yrs exp'}`
-                              : ''}
-                          </div>
-
-                          {member.certifications && (
-                            <div className="text-[11px] font-mono text-amber-300">
-                              {member.certifications}
+                          <div className="pt-2 border-t border-slate-800/80 space-y-2">
+                            <div className="flex items-center justify-between text-[11px] text-slate-400">
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin className="w-3 h-3 text-slate-500" aria-hidden="true" />
+                                {member.city || '-'}
+                              </span>
+                              <span className="font-mono tabular-nums">
+                                {member.endorsementsCount ?? 0} {isAr ? 'تزكية' : 'endorsements'}
+                              </span>
                             </div>
-                          )}
 
-                          {avail && (
-                            <div className="text-[11px] text-slate-300">
-                              {isAr ? avail.ar : avail.en}
-                            </div>
-                          )}
-
-                          {member.bio && (
-                            <p className="text-xs text-slate-300 line-clamp-2">{member.bio}</p>
-                          )}
-                        </div>
-
-                        <div className="pt-2 border-t border-slate-800/80 space-y-2">
-                          <div className="flex items-center justify-between text-[11px] text-slate-400">
-                            <span className="inline-flex items-center gap-1">
-                              <MapPin className="w-3 h-3 text-slate-500" aria-hidden="true" />
-                              {member.city || '-'}
-                            </span>
-                            <span className="font-mono tabular-nums">
-                              {member.endorsementsCount ?? 0} {isAr ? 'تزكية' : 'endorsements'}
-                            </span>
-                          </div>
-
-                          {!isSelf && (
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                disabled={isConnected || connectingUid === member.uid}
-                                onClick={() => void handleConnectMember(member)}
-                                className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold cursor-pointer ${
-                                  isConnected
-                                    ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                                    : 'bg-cyan-600 hover:bg-cyan-500 text-white'
-                                }`}
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <a
+                                href={`#network/people/${encodeURIComponent(member.uid)}`}
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 hover:border-cyan-400 px-2.5 py-1.5 text-[11px] font-bold text-slate-200"
                               >
-                                {isConnected ? (
-                                  <>
-                                    <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                                    <span>{isAr ? 'متصل' : 'Connected'}</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
-                                    <span>{isAr ? 'تواصل' : 'Connect'}</span>
-                                  </>
-                                )}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={Boolean(endorsedUids[member.uid])}
-                                onClick={() => void handleEndorseMember(member)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 hover:border-amber-400 px-2.5 py-1.5 text-[11px] font-bold text-amber-300 cursor-pointer disabled:opacity-50"
-                              >
-                                <ThumbsUp className="w-3 h-3" aria-hidden="true" />
-                                <span>{isAr ? 'تزكية' : 'Endorse'}</span>
-                              </button>
+                                <ExternalLink className="w-3 h-3 text-cyan-400" aria-hidden="true" />
+                                <span>{isAr ? 'الصفحة والـ CV' : 'Page & CV'}</span>
+                              </a>
+                              {!isSelf && (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={isConnected || connectingUid === member.uid}
+                                    onClick={() => void handleConnectMember(member)}
+                                    className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-bold cursor-pointer ${
+                                      isConnected
+                                        ? 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                                        : 'bg-cyan-600 hover:bg-cyan-500 text-white'
+                                    }`}
+                                  >
+                                    {isConnected ? (
+                                      <>
+                                        <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                                        <span>{isAr ? 'متصل' : 'Connected'}</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                                        <span>{isAr ? 'تواصل' : 'Connect'}</span>
+                                      </>
+                                    )}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={Boolean(endorsedUids[member.uid])}
+                                    onClick={() => void handleEndorseMember(member)}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 hover:border-amber-400 px-2.5 py-1.5 text-[11px] font-bold text-amber-300 cursor-pointer disabled:opacity-50"
+                                  >
+                                    <ThumbsUp className="w-3 h-3" aria-hidden="true" />
+                                    <span>{isAr ? 'تزكية' : 'Endorse'}</span>
+                                  </button>
+                                </>
+                              )}
                             </div>
-                          )}
+                          </div>
                         </div>
                       </div>
                     );

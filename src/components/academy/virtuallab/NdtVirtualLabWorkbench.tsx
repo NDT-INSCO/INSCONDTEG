@@ -15,6 +15,8 @@ import { WorkshopTrainingResultsPanel } from './WorkshopTrainingResultsPanel';
 import { WorkshopAr4dAllBranchesLab } from './WorkshopAr4dAllBranchesLab';
 import { VtMtPtPwhtAr4dSimulator } from './VtMtPtPwhtAr4dSimulator';
 import { MissingNdtTestsSimulator } from './MissingNdtTestsSimulator';
+import { RtAdvancedSimulatorsSuite } from './RtAdvancedSimulatorsSuite';
+import { UtAdvancedSimulatorsSuite } from './UtAdvancedSimulatorsSuite';
 import { VirtualLab } from '../VirtualLab';
 import { consumePendingAr4dBranch } from '../../../utils/workshopAr4dSelection';
 import type { WorkshopAr4dBranchId } from '../../../data/workshopAr4dBranchesData';
@@ -61,6 +63,8 @@ export const NdtVirtualLabWorkbench: React.FC<NdtVirtualLabWorkbenchProps> = ({ 
     | 'vt_mt_pt_pwht_ar4d'
     | 'missing_ndt_tests'
     | 'ge_exposure_calc'
+    | 'rt_advanced_suite'
+    | 'ut_advanced_suite'
   >(() => (initialAr4dBranch ? 'ar_4d_all_branches' : 'weld_ray_tracing'));
   const [activeTheoryTab, setActiveTheoryTab] = useState<'acoustics' | 'calibration' | 'acceptance'>('acoustics');
   const [completedMissions, setCompletedMissions] = useState<string[]>([]);
@@ -252,6 +256,42 @@ export const NdtVirtualLabWorkbench: React.FC<NdtVirtualLabWorkbenchProps> = ({ 
 
             <button
               type="button"
+              data-testid="lab-mode-rt-advanced-suite"
+              onClick={() => setActiveLabMode('rt_advanced_suite')}
+              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border ${
+                activeLabMode === 'rt_advanced_suite'
+                  ? 'bg-amber-400 text-slate-950 font-black border-amber-300 shadow-lg shadow-amber-950/50'
+                  : 'bg-slate-950 text-amber-300 border-amber-500/40 hover:text-white hover:border-amber-400'
+              }`}
+            >
+              <Radio className="w-4 h-4 shrink-0" />
+              <span>
+                {isAr
+                  ? 'محاكيات RT المتقدمة (منحنيات H&D · العيوب التصنيعية · تغطية المواسير)'
+                  : 'Advanced RT Suite (H&D Curves · Film Artifacts · Pipe Coverage)'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="lab-mode-ut-advanced-suite"
+              onClick={() => setActiveLabMode('ut_advanced_suite')}
+              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border ${
+                activeLabMode === 'ut_advanced_suite'
+                  ? 'bg-emerald-400 text-slate-950 font-black border-emerald-300 shadow-lg shadow-emerald-950/50'
+                  : 'bg-slate-950 text-emerald-300 border-emerald-500/40 hover:text-white hover:border-emerald-400'
+              }`}
+            >
+              <Activity className="w-4 h-4 shrink-0" />
+              <span>
+                {isAr
+                  ? 'محاكيات UT المتقدمة (سنيل والحرجة · منحنيات DGS · مسح التآكل C-Scan)'
+                  : 'Advanced UT Suite (Snell & Critical Angles · DGS · Corrosion C-Scan)'}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveLabMode('ut_conventional')}
               className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border whitespace-nowrap ${
                 activeLabMode === 'ut_conventional'
@@ -413,6 +453,10 @@ export const NdtVirtualLabWorkbench: React.FC<NdtVirtualLabWorkbenchProps> = ({ 
         <VtMtPtPwhtAr4dSimulator language={language} />
       ) : activeLabMode === 'missing_ndt_tests' ? (
         <MissingNdtTestsSimulator language={language} />
+      ) : activeLabMode === 'rt_advanced_suite' ? (
+        <RtAdvancedSimulatorsSuite language={language} />
+      ) : activeLabMode === 'ut_advanced_suite' ? (
+        <UtAdvancedSimulatorsSuite language={language} />
       ) : (
         <BeamConeAndDefectExplorer
           language={language}

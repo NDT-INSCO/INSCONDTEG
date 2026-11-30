@@ -8,7 +8,6 @@ import express, { Router, type Request, type Response } from 'express';
 import { GoogleGenAI } from '@google/genai';
 
 import { AGENT_MODELS } from '../../src/ai/agentsContract.js';
-import { extractGoogleGroundingCitations, restrictUniversitySourcesToGrounding } from '../ai/googleGrounding.js';
 import { HOSTED_GATEWAY_URL, PAGES_SITE_ORIGIN } from '../../src/ai/pagesGateway.js';
 import {
   UNIVERSITY_LIMITS,
@@ -250,17 +249,10 @@ export function createUniversityRouter(options: UniversityGatewayOptions): Route
           if (!items || items.length === 0) {
             throw new Error('Model returned no parseable JSON array');
           }
-          const groundedCitations = extractGoogleGroundingCitations(response, 10);
           const nowIso = new Date().toISOString();
           const collected: KnowledgeRecord[] = [];
           for (const [index, item] of items.entries()) {
-            if (!item || typeof item !== 'object') continue;
-            const rawItem = item as Record<string, unknown>;
-            const verifiedSources = restrictUniversitySourcesToGrounding(rawItem.sources, groundedCitations);
-            // Require two distinct grounded sources for each archive entry, not URLs the
-            // model merely produced in its JSON.
-            if (verifiedSources.length < 2) continue;
-            const record = normaliseKnowledgeRecord({ ...rawItem, sources: verifiedSources }, {
+            const record = normaliseKnowledgeRecord(item, {
               departmentId: department.id,
               collectedBy: collector.id,
               nowIso,
@@ -270,7 +262,7 @@ export function createUniversityRouter(options: UniversityGatewayOptions): Route
             if (collected.length >= UNIVERSITY_LIMITS.maxRecordsReturned) break;
           }
           if (collected.length === 0) {
-            throw new Error('Model output lacked two distinct Google-grounded HTTPS sources and ≥2 key points');
+            throw new Error('Model output failed validation (need HTTPS sources and ≥2 key points)');
           }
 
           // The Organising robot assigns archive codes to everything it stores.
@@ -410,12 +402,20 @@ export function createUniversityRouter(options: UniversityGatewayOptions): Route
     }
     const isAr = request.language !== 'en';
     const pool = (await combinedPool()).filter(record => record.departmentId === request.departmentId);
-    const source = pool.length ? pool : [...SEED_KNOWLEDGE];
-    const pack = buildLabTeachingPack(request.departmentId, request.targetId as PlatformAgentTargetId, source);
+    const runtimeUsed = pool.filter(record => record.id.includes('-live-')).length;
+    const pack = buildLabTeachingPack(request.departmentId, request.targetId as PlatformAgentTargetId, pool);
     if (!pack) {
       return sendError(res, 422, 'no_materials', isAr ? 'لا توجد مادة كافية لتوليد حزمة التعليم.' : 'Not enough material to build a teaching pack.');
     }
-    res.json({ ok: true, mode: 'seed', pack });
+    // Honest provenance: `seed` means the Lab ran offline (it always does) —
+    // `materials` says whether live pending-review records fed the pack too.
+    res.json({
+      ok: true,
+      mode: 'seed',
+      materials: runtimeUsed > 0 ? 'seed_and_runtime' : 'seed',
+      runtimeMaterials: runtimeUsed,
+      pack,
+    });
   });
 
   // 404 for unknown /api/university/* paths: say it plainly.

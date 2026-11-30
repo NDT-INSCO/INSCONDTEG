@@ -46,8 +46,9 @@ import { RtShootingTechniquesSimulator } from './RtShootingTechniquesSimulator';
 import { GeRadiographicExposureTimeApp } from './GeRadiographicExposureTimeApp';
 import { RtAllCodesAcceptanceSimulator } from './RtAllCodesAcceptanceSimulator';
 import { RtIntegratedFilmWorkbench } from './RtIntegratedFilmWorkbench';
+import { RtAdvancedSimulatorsSuite } from './RtAdvancedSimulatorsSuite';
 
-export type RtLabStageId = 'setup' | 'exposure' | 'darkroom' | 'interpretation';
+export type RtLabStageId = 'setup' | 'exposure' | 'darkroom' | 'interpretation' | 'advanced_rt';
 
 export interface RadiographicTestingLabProps {
   language: Language;
@@ -468,6 +469,12 @@ export const RadiographicTestingLab: React.FC<RadiographicTestingLabProps> = ({ 
       title: { ar: 'قراءة الفيلم وتقييم الكود', en: 'Film Reading & Verdict' },
       subtitle: { ar: 'نيجاتوسكوب · قياس العيب · القرار', en: 'Negatoscope · Sizing · Code' },
     },
+    {
+      id: 'advanced_rt',
+      stepNum: '05',
+      title: { ar: 'محاكيات RT المتقدمة', en: 'Advanced RT Suite' },
+      subtitle: { ar: 'H&D · العيوب التصنيعية · المواسير', en: 'H&D Curves · Artifacts · Pipe' },
+    },
   ];
 
   const shellBg = isLight
@@ -576,8 +583,8 @@ export const RadiographicTestingLab: React.FC<RadiographicTestingLabProps> = ({ 
 
         {!showTechniquesSimulator && (
           <>
-            {/* 4-Stage Interactive Pipeline Stepper */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mt-5">
+            {/* 5-Stage Interactive Pipeline Stepper */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 mt-5">
           {stages.map((st) => {
             const isActive = activeStage === st.id;
             const stageCompleted =
@@ -590,6 +597,7 @@ export const RadiographicTestingLab: React.FC<RadiographicTestingLabProps> = ({ 
               <button
                 key={st.id}
                 type="button"
+                data-testid={`rt-lab-stage-btn-${st.id}`}
                 onClick={() => setActiveStage(st.id)}
                 className={`p-3.5 rounded-xl border text-start transition cursor-pointer flex items-start justify-between gap-2 ${
                   isActive
@@ -1926,6 +1934,11 @@ export const RadiographicTestingLab: React.FC<RadiographicTestingLabProps> = ({ 
           />
         </div>
       )}
+
+      {/* ===================================================================== */}
+      {/* STAGE 5: ADVANCED RT SIMULATORS (H&D, ARTIFACTS, PIPE MULTI-SHOT)    */}
+      {/* ===================================================================== */}
+      {activeStage === 'advanced_rt' && <RtAdvancedSimulatorsSuite language={language} />}
         </>
       )}
 

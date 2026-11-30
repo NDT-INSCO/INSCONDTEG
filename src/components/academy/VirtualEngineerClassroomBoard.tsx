@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import './VirtualEngineerClassroom.css';
 
 type LessonFocus = 'ascan' | 'dac' | 'ut';
@@ -21,6 +21,7 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({ isAr, answer, l
   const [depth, setDepth] = useState(58);
   const [showGrid, setShowGrid] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
+  useEffect(() => setActive(lesson), [lesson]);
   const selected = topics.find(item => item.id === active) ?? topics[0];
   const pulseHeight = 28 + gain * 1.12;
   const echoX = 100 + depth * 2.2;

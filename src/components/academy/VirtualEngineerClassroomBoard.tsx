@@ -77,6 +77,7 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({ isAr, answer, l
           <button type="button" aria-pressed={showGrid} onClick={() => setShowGrid(value => !value)}>{isAr ? 'الشبكة' : 'Grid'} {showGrid ? '✓' : '○'}</button>
           <button type="button" aria-pressed={showLabels} onClick={() => setShowLabels(value => !value)}>{isAr ? 'التسميات' : 'Labels'} {showLabels ? '✓' : '○'}</button>
         </div>
+        <button className="ve-board-explain" type="button" onClick={() => onAsk(isAr ? `اشرح لي على السبورة تأثير كسب ${gain}% وموضع الصدى ${depth}% على قراءة الإشارة، واذكر أن هذه قيم توضيحية وليست إعدادات فحص معتمدة.` : `Explain on the board how gain ${gain}% and echo position ${depth}% affect the signal. Clarify these are illustrative values, not approved inspection settings.`, active)}>{isAr ? 'اشرح الإعدادات الحالية' : 'Explain these settings'}</button>
       </div>
       <footer className="ve-board-live-note">
         <span>{isAr ? 'يربط الشرح الحالي بالسبورة' : 'LIVE EXPLANATION LINK'}</span>

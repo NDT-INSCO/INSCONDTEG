@@ -1317,7 +1317,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
             {driveLibrary.books.length > 0 && (
               <div className="pt-4 border-t border-[#232958] space-y-3" data-testid="standards-drive-curricula">
                 <h4 className="text-sm font-black text-sky-300">
-                  {isAr ? 'مناهج ومراجع الأكواد المضافة من Google Drive' : 'Google Drive Standards & Curriculum References'}
+                  {isAr ? 'مناهج ومراجع الأكواد المعتمدة داخل المنصة' : 'INSCO Standards & Curriculum References'}
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                   {driveLibrary.books.map(entry => (

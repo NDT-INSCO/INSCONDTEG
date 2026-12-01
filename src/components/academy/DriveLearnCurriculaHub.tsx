@@ -258,17 +258,17 @@ export const DriveLearnCurriculaHub: React.FC<DriveLearnCurriculaHubProps> = ({
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/35 bg-sky-500/10 px-2.5 py-0.5 text-[10px] font-black tracking-wider text-sky-300">
             <FolderKanban className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{isAr ? 'مناهج Google Drive · مدمجة داخل قسم تعلّم' : 'Google Drive Curricula · Integrated in Learn'}</span>
+            <span>{isAr ? 'مناهج إنسكو · مدمجة داخل قسم تعلّم' : 'INSCO Curricula · Integrated in Learn'}</span>
           </div>
           <h3 className="text-lg sm:text-xl font-black text-white">
             {isAr
               ? 'مكتبة مناهج Drive الكاملة داخل قسم تعلّم'
-              : 'All Google Drive Curricula Inside Learn'}
+              : 'All INSCO Curricula Inside Learn'}
           </h3>
           <p className="text-xs text-slate-300 max-w-2xl leading-relaxed">
             {isAr
-              ? 'استورد كل المناهج والكتب والمحاضرات من جميع المجلدات الفرعية على Google Drive بضغطة واحدة لتُحفظ وتُقرأ بالكامل داخل قسم تعلّم.'
-              : 'Sync every curriculum, textbook, and lecture deck across all Google Drive subfolders into Learn with one click — stored locally and opened natively inside INSCO.'}
+              ? 'استعرض كل المناهج والكتب والمحاضرات المدمجة لتُقرأ بالكامل داخل قسم تعلّم.'
+              : 'Browse every curriculum, textbook, and lecture deck natively inside INSCO Learn.'}
           </p>
         </div>
 
@@ -291,8 +291,8 @@ export const DriveLearnCurriculaHub: React.FC<DriveLearnCurriculaHubProps> = ({
                   ? `جارٍ إضافة المناهج (${syncProgress.done}/${Math.max(1, syncProgress.total)})...`
                   : `Syncing curricula (${syncProgress.done}/${Math.max(1, syncProgress.total)})...`
                 : isAr
-                ? 'إضافة كل المناهج من Google Drive'
-                : 'Add All Curricula from Google Drive'}
+                ? 'تحديث فهرس المناهج الداخلية'
+                : 'Refresh Internal Curricula Index'}
             </span>
           </button>
 
@@ -555,8 +555,8 @@ export const DriveLearnCurriculaHub: React.FC<DriveLearnCurriculaHubProps> = ({
         <div className="rounded-2xl border border-dashed border-[#2f3b6e] bg-[#090d1f] p-4 text-xs text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <span>
             {isAr
-              ? 'لم تتم مزامنة مناهج Google Drive بعد في هذا المتصفح. اضغط «إضافة كل المناهج من Google Drive» لجلب كافة المجلدات والملفات مباشرة داخل قسم تعلّم.'
-              : 'No Google Drive curricula synced in this browser yet. Click "Add All Curricula from Google Drive" to pull every folder & manual directly into Learn.'}
+              ? 'لم تتم مزامنة مناهج Google Drive بعد في هذا المتصفح. اضغط «تحديث فهرس المناهج الداخلية» لجلب كافة المجلدات والملفات مباشرة داخل قسم تعلّم.'
+              : 'No Google Drive curricula synced in this browser yet. Click "Refresh Internal Curricula Index" to pull every folder & manual directly into Learn.'}
           </span>
         </div>
       )}

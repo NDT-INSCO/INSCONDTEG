@@ -881,8 +881,21 @@ export const BookViewer: React.FC<BookViewerProps> = ({
                   >
                     {([['front', currentPage], ['back', turningToPage]] as const).map(([face, page]) => (
                       <div key={face} className={`insco-page-turn-face insco-page-turn-${face}`}>
-                        <span className="insco-page-turn-kicker">{isAr ? activeBook.titleAr : activeBook.titleEn}</span>
-                        <strong>{isAr ? page.pageTitleAr : page.pageTitleEn}</strong>
+                        <div className="insco-page-turn-content">
+                          <span className="insco-page-turn-kicker">{isAr ? activeBook.titleAr : activeBook.titleEn}</span>
+                          <strong>{isAr ? page.pageTitleAr : page.pageTitleEn}</strong>
+                          <p>{isAr ? page.contentAr : page.contentEn}</p>
+                          {page.formula?.latex && (
+                            <div className="insco-page-turn-formula" dir="ltr">{page.formula.latex}</div>
+                          )}
+                          {((isAr ? page.keyPointsAr : page.keyPointsEn ?? page.keyPointsAr) ?? []).length > 0 ? (
+                            <ul>
+                              {((isAr ? page.keyPointsAr : page.keyPointsEn ?? page.keyPointsAr) ?? []).slice(0, 3).map((point, index) => (
+                                <li key={index}>{point}</li>
+                              ))}
+                            </ul>
+                          ) : null}
+                        </div>
                         <span className="insco-page-turn-number">{page.pageNumber}</span>
                       </div>
                     ))}

@@ -6708,25 +6708,6 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
       </div>
 
       {/* -------------------------------------------------------------------
-          REAL-TIME D3 MATERIAL THICKNESS vs. EXPOSURE TIME TREND CHART
-      ------------------------------------------------------------------- */}
-      <RealTimeThicknessExposureD3Chart
-        exposureInput={exposureInput}
-        unitSystem={unitSystem}
-        isAr={isAr}
-        onSelectThicknessMm={(nextMm) => setMaterialThicknessMm(Number(nextMm.toFixed(1)))}
-      />
-
-      {/* -------------------------------------------------------------------
-          SECONDARY D3 CHART: UNIT CONVERSION DISTRIBUTION (LAST 20 ENTRIES)
-      ------------------------------------------------------------------- */}
-      <UnitConversionDistributionD3Chart
-        entries={fullConversionLog}
-        unitSystem={unitSystem}
-        isAr={isAr}
-      />
-
-      {/* -------------------------------------------------------------------
           INPUT CONFIGURATION SECTIONS (STEP 1, STEP 2, STEP 3)
       ------------------------------------------------------------------- */}
       <div className="grid lg:grid-cols-3 gap-6 pt-2">
@@ -7650,6 +7631,20 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
           </div>
         </div>
       </div>
+
+      {/* Exposure charts follow the editable inputs so the primary unit switch
+          remains directly adjacent to its input grid and the plotted state. */}
+      <RealTimeThicknessExposureD3Chart
+        exposureInput={exposureInput}
+        unitSystem={unitSystem}
+        isAr={isAr}
+        onSelectThicknessMm={(nextMm) => setMaterialThicknessMm(Number(nextMm.toFixed(1)))}
+      />
+      <UnitConversionDistributionD3Chart
+        entries={fullConversionLog}
+        unitSystem={unitSystem}
+        isAr={isAr}
+      />
 
       {/* -------------------------------------------------------------------
           MULTI-FILM LOADING VISUALIZER (SINGLE / DUAL-COMPOSITE / WIDE-LATITUDE)

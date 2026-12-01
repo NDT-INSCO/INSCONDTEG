@@ -3,6 +3,7 @@ import { clickable, clickableRow } from '../../../utils/a11y';
 import { Language } from '../../../types';
 import { UtFlawDetectorDevice } from './UtFlawDetectorDevice';
 import { PautOmniScanDevice } from './PautOmniScanDevice';
+import { EddyCurrentDeviceConsole } from './EddyCurrentDeviceConsole';
 import { ComprehensiveWeldUtSimulator } from './ComprehensiveWeldUtSimulator';
 import { DacCalibrationBuilder } from './DacCalibrationBuilder';
 import { V1V2CalibrationLab } from './V1V2CalibrationLab';
@@ -57,6 +58,7 @@ export const NdtVirtualLabWorkbench: React.FC<NdtVirtualLabWorkbenchProps> = ({ 
     | 'dac_builder'
     | 'ut_conventional'
     | 'paut_phased_array'
+    | 'eddy_current_console'
     | 'beam_cone_defects'
     | 'ar_camera_ndt'
     | 'ar_4d_all_branches'
@@ -318,6 +320,24 @@ export const NdtVirtualLabWorkbench: React.FC<NdtVirtualLabWorkbenchProps> = ({ 
 
             <button
               type="button"
+              data-testid="lab-mode-eddy-current-console"
+              onClick={() => setActiveLabMode('eddy_current_console')}
+              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border whitespace-nowrap ${
+                activeLabMode === 'eddy_current_console'
+                  ? 'bg-amber-400 text-slate-950 font-black border-amber-300 shadow-lg shadow-amber-950/50'
+                  : 'bg-slate-950 text-amber-300 border-amber-500/40 hover:text-white hover:border-amber-400'
+              }`}
+            >
+              <Compass className="w-4 h-4" />
+              <span>
+                {isAr
+                  ? 'جهاز التيارات الدوامية الكامل (ET/RFT — فحص داخلي وخارجي)'
+                  : 'Complete ET/RFT Device (Internal & External)'}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveLabMode('beam_cone_defects')}
               className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border whitespace-nowrap ${
                 activeLabMode === 'beam_cone_defects'
@@ -439,6 +459,8 @@ export const NdtVirtualLabWorkbench: React.FC<NdtVirtualLabWorkbenchProps> = ({ 
         <UtFlawDetectorDevice language={language} />
       ) : activeLabMode === 'paut_phased_array' ? (
         <PautOmniScanDevice language={language} />
+      ) : activeLabMode === 'eddy_current_console' ? (
+        <EddyCurrentDeviceConsole language={language} />
       ) : activeLabMode === 'ar_camera_ndt' ? (
         <NdtCameraArOverlayLab
           language={language}

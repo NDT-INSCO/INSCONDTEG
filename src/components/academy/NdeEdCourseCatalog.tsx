@@ -51,6 +51,8 @@ import {
 import { loadEdbIndex, textOf } from '../../utils/edbLibrary';
 import { getNdeEdLessonQuizPack } from '../../data/curriculumLessonQuizzes';
 import { PostLessonQuizPanel } from './PostLessonQuizPanel';
+import { InteractiveBookExperiment } from './InteractiveBookExperiment';
+import { getNdeEdLessonExperimentId } from '../../data/lessonSimulatorMap';
 
 interface NdeEdCourseCatalogProps {
   language: Language;
@@ -751,6 +753,14 @@ const LessonPlayer: React.FC<LessonPlayerProps> = ({
         <h3 className="text-sm font-black text-emerald-300 flex items-center gap-2 mb-2"><Sparkles className="w-4 h-4" />{isAr ? 'مثال محلول' : 'Worked example'}</h3>
         <p className="text-sm font-bold text-white leading-7">{textOf(lesson.workedExample.prompt, language)}</p>
         <p className="mt-2 text-sm text-slate-200 leading-8">{textOf(lesson.workedExample.solution, language)}</p>
+      </section>
+
+      <section data-testid="nde-ed-lesson-simulator" className="space-y-2">
+        <h3 className="text-sm font-black text-amber-300 flex items-center gap-2"><FlaskConical className="w-4 h-4" />{isAr ? 'المحاكي التفاعلي للدرس' : 'Interactive lesson simulator'}</h3>
+        <InteractiveBookExperiment
+          experimentId={getNdeEdLessonExperimentId(lesson.id)}
+          language={language}
+        />
       </section>
 
       <section className="rounded-2xl border border-[#29315b] bg-[#0b0d1e] p-5 space-y-3">

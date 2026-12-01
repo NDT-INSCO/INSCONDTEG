@@ -27,6 +27,7 @@ import {
   MissingNdtMethodId,
   evaluateMissingNdtMethod,
 } from '../../../data/missingNdtTestsEngine';
+import { EddyCurrentDeviceConsole } from './EddyCurrentDeviceConsole';
 
 export interface MissingNdtTestsSimulatorProps {
   language: Language;
@@ -1095,6 +1096,10 @@ export const MissingNdtTestsSimulator: React.FC<MissingNdtTestsSimulatorProps> =
           </div>
         </div>
       </div>
+
+      {selectedMethodId === 'et_rft' && (
+        <EddyCurrentDeviceConsole language={language} variant="full" />
+      )}
 
       {/* Live 5-Code Acceptance Clauses Matrix */}
       <div className="space-y-3">

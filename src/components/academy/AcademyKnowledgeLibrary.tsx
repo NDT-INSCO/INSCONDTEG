@@ -9,6 +9,8 @@ import { getKnowledgeLessonQuizPack } from '../../data/curriculumLessonQuizzes';
 import { PostLessonQuizPanel } from './PostLessonQuizPanel';
 import { useDriveAcademyLibrary } from '../../utils/driveAcademyStore';
 import type { ImportedVocationalBookEntry } from '../../utils/driveAcademyImporter';
+import { InteractiveBookExperiment } from './InteractiveBookExperiment';
+import { ALL_LESSON_EXPERIMENT_IDS, getKnowledgeLessonExperimentId } from '../../data/lessonSimulatorMap';
 
 const STORAGE_KEY = 'insco_knowledge_read_v1';
 const normalize = (value: string) => value.toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي');
@@ -25,6 +27,7 @@ export function AcademyKnowledgeLibrary({ language, onCurriculum, onOpenLeaderbo
   const [discipline, setDiscipline] = useState('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedVocationalId, setSelectedVocationalId] = useState<string | null>(null);
+  const [activeVocationalExpId, setActiveVocationalExpId] = useState<string | null>(null);
   const [mode, setMode] = useState<'lessons' | 'sources' | 'roadmap' | 'cases'>('lessons');
   const [read, setRead] = useState(readProgress);
   const [storageWarning, setStorageWarning] = useState(false);
@@ -116,15 +119,27 @@ export function AcademyKnowledgeLibrary({ language, onCurriculum, onOpenLeaderbo
                 return <div key={bIdx} className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">{block.text[language]}</div>;
               }
               if (block.type === 'experiment') {
+                const canInline = (ALL_LESSON_EXPERIMENT_IDS as string[]).includes(block.experimentId);
+                const isOpen = activeVocationalExpId === block.experimentId;
                 return (
-                  <button
-                    key={bIdx}
-                    type="button"
-                    onClick={() => { window.location.hash = `#${block.experimentId}`; }}
-                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3 py-1.5 text-xs font-black text-slate-950 cursor-pointer"
-                  >
-                    {block.label[language]}
-                  </button>
+                  <div key={bIdx} className="space-y-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (canInline) {
+                          setActiveVocationalExpId(isOpen ? null : block.experimentId);
+                        } else {
+                          window.location.hash = `#${block.experimentId}`;
+                        }
+                      }}
+                      className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 px-3 py-1.5 text-xs font-black text-slate-950 cursor-pointer"
+                    >
+                      {block.label[language]}
+                    </button>
+                    {canInline && isOpen && (
+                      <InteractiveBookExperiment experimentId={block.experimentId} language={language} />
+                    )}
+                  </div>
                 );
               }
               return null;
@@ -137,6 +152,13 @@ export function AcademyKnowledgeLibrary({ language, onCurriculum, onOpenLeaderbo
       <header><h4 ref={headingRef} tabIndex={-1} className="text-2xl font-black text-white outline-none">{selected.title[language]}</h4><p className="text-slate-400 text-sm mt-2">{isAr ? 'المتطلبات السابقة: ' : 'Prerequisites: '}{selected.prerequisites[language]}</p><p className="text-slate-400 text-xs mt-2">{isAr ? 'زمن دراسة مقترح يشمل التمرين: نحو ' : 'Suggested study time including practice: about '}{selected.minutes} {isAr ? 'دقائق' : 'minutes'}</p></header>
       {selected.sections.map((section, i) => <section key={i}><h5 className="text-amber-300 font-bold mb-2">{section.heading[language]}</h5><p className="text-slate-200 text-sm sm:text-base leading-loose whitespace-pre-line">{section.body[language]}</p></section>)}
       <section className="rounded-xl bg-[#0b0d1e] border-s-4 border-emerald-400 p-4"><h5 className="text-emerald-300 font-bold mb-2">{isAr ? 'مثال تطبيقي' : 'Worked example'}</h5><p className="text-slate-200 leading-loose text-sm">{selected.example[language]}</p></section>
+      <section data-testid="knowledge-lesson-simulator" className="space-y-2">
+        <h5 className="text-amber-300 font-bold text-sm">{isAr ? 'المحاكي التفاعلي للدرس' : 'Interactive lesson simulator'}</h5>
+        <InteractiveBookExperiment
+          experimentId={getKnowledgeLessonExperimentId(selected.id)}
+          language={language}
+        />
+      </section>
       <form onSubmit={e => { e.preventDefault(); if (choice !== null) setSubmitted(true); }} className="bg-[#0b0d1e] rounded-xl p-4 space-y-3">
         <fieldset><legend className="text-white font-bold mb-3">{isAr ? 'اختبر فهمك: ' : 'Check your understanding: '}{selected.question[language]}</legend><div className="space-y-2">{selected.options.map((option, i) => <label key={i} className="flex items-start gap-3 border border-[#29315b] rounded-lg p-3 text-sm text-slate-200 cursor-pointer"><input type="radio" name={`check-${selected.id}`} value={i} checked={choice === i} disabled={submitted} onChange={() => setChoice(i)} className="mt-1 accent-amber-500" />{option[language]}</label>)}</div></fieldset>
         {!submitted ? <button type="submit" disabled={choice === null} className="bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-lg disabled:opacity-40">{isAr ? 'راجع الإجابة' : 'Check answer'}</button> : <div role="status" className="space-y-2"><p className={choice === selected.answer ? 'text-emerald-300' : 'text-amber-300'}>{choice === selected.answer ? (isAr ? 'إجابة صحيحة' : 'Correct') : (isAr ? 'راجع الفكرة وحاول مرة أخرى' : 'Review the concept and try again')}</p><p className="text-slate-300 text-sm leading-relaxed">{selected.explanation[language]}</p><p className="text-emerald-300 text-sm">{isAr ? 'الإجابة الصحيحة: ' : 'Correct answer: '}{selected.options[selected.answer][language]}</p><button type="button" onClick={() => { setChoice(null); setSubmitted(false); }} className="text-amber-400 underline text-sm">{isAr ? 'إعادة المحاولة' : 'Try again'}</button></div>}

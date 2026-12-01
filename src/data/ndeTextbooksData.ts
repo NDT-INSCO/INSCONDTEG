@@ -494,7 +494,8 @@ Adjust crack aperture width, penetrant viscosity, and contact angle to visualize
         keyPointsEn: [
           'Spraying solvent directly into flaws causes over-washing, washing away indications.',
           'Excessively thick developer blankets flaws, suppressing capillary bleed-out.'
-        ]
+        ],
+        experimentId: 'exp-pt-capillary-lab'
       },
       {
         pageNumber: 5,
@@ -711,7 +712,8 @@ Adjust crack angle and current mode (AC for surface vs DC for subsurface) to vie
         keyPointsEn: [
           'Yoke dead-weight lift test (10 lb AC) is mandatory at the start of each work shift.',
           'AC current is the global standard for detecting surface weld cracks.'
-        ]
+        ],
+        experimentId: 'exp-mt-flux-leakage'
       },
       {
         pageNumber: 4,
@@ -780,7 +782,8 @@ Verification: Calibrated gaussmeter must read <= +/-3 Gauss (+/-2 Gauss for crit
         keyPointsEn: [
           'Arc blow during welding is a primary indicator of excessive residual magnetism.',
           'High-carbon alloys exhibit high retentivity and coercive force, demanding stronger demagnetizing fields.'
-        ]
+        ],
+        experimentId: 'exp-mt-flux-leakage'
       },
       {
         pageNumber: 6,
@@ -1265,7 +1268,8 @@ Engineering Rules:
           latex: '\\delta = \\frac{1}{\\sqrt{\\pi f \\mu \\sigma}} = 50 \\sqrt{\\frac{\\rho}{f \\cdot \\mu_r}} \\quad [\\text{mm}]',
           descriptionAr: 'معادلة عمق التغلغل القياسي للتيارات الدوامية بدلالة التردد والنفاذية والتوصيلية',
           descriptionEn: 'Standard depth of penetration formula delta'
-        }
+        },
+        experimentId: 'exp-et-skin-depth'
       },
       {
         pageNumber: 4,
@@ -1295,7 +1299,8 @@ Engineering Rules:
         keyPointsEn: [
           'Phase angle rotation is the primary step in eddy current calibration.',
           'Surface flaws project orthogonal to the horizontal lift-off vector, maximizing signal-to-noise ratio.'
-        ]
+        ],
+        experimentId: 'exp-et-skin-depth'
       },
       {
         pageNumber: 5,
@@ -1330,7 +1335,8 @@ Engineering Rules:
         keyPointsEn: [
           'Differentiating baffle/support plate signals from flaws requires multi-frequency mixing.',
           'Probe pull speed must remain constant (~1 m/s) using mechanical automated pullers.'
-        ]
+        ],
+        experimentId: 'exp-et-skin-depth'
       },
       {
         pageNumber: 6,
@@ -1853,7 +1859,8 @@ Standard Cycle:
         keyPointsEn: [
           'Post-PWHT hardness testing is mandatory; maximum hardness must remain <= 200-225 HB per NACE MR0175.',
           'Excessive heating or cooling rates cause thermal shock and crack induction.'
-        ]
+        ],
+        experimentId: 'exp-pwht-thermal-lab'
       },
       {
         pageNumber: 7,
@@ -2042,7 +2049,8 @@ Three Certification Tiers:
         keyPointsEn: [
           'Level I personnel are legally prohibited from signing final pass/fail code evaluation reports.',
           'Level II inspectors represent the core operational backbone of field engineering inspection.'
-        ]
+        ],
+        experimentId: 'exp-safety-qualification-lab'
       },
       {
         pageNumber: 4,
@@ -2080,7 +2088,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
           latex: 'K_I = Y \\cdot \\sigma \\sqrt{\\pi a} \\le K_{IC}',
           descriptionAr: 'معامل شدة الإجهاد K_I ومقارنته بمتانة الكسر الحرجة للمادة K_IC',
           descriptionEn: 'Stress intensity factor equation K_I <= K_IC'
-        }
+        },
+        experimentId: 'exp-rbi-ffs-lab'
       },
       {
         pageNumber: 5,
@@ -2145,7 +2154,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
         keyPointsEn: [
           'Level III written approval of inspection procedures is a statutory contractual requirement.',
           'Incomplete inspection reports are legally void in industrial arbitration and insurance claims.'
-        ]
+        ],
+        experimentId: 'exp-qaqc-itp-lab'
       },
       {
         pageNumber: 7,

@@ -611,11 +611,16 @@ export function calculateGeRadiographicExposure(input: GeExposureInput): GeExpos
       film2PredictedDensity = input.targetOpticalDensity;
       film1PredictedDensity = Number(Math.min(4.8, Math.max(0.8, input.targetOpticalDensity / (speedRatio * interleafFactor))).toFixed(2));
     } else {
-      // Balanced wide-latitude compromise
+      // Balanced wide-latitude compromise scaled by actual film speed ratio and interleaf attenuation
+      const effectiveSpeedRatio = Math.max(0.2, speedRatio * interleafFactor);
       effectiveFilmFactor = Math.sqrt(primaryFilmSpec.relativeExposureFactor * (secFilm.relativeExposureFactor / interleafFactor));
       multiFilmTimeFactor = Number((effectiveFilmFactor / primaryFilmSpec.relativeExposureFactor).toFixed(2));
-      film1PredictedDensity = Number(Math.max(1.8, input.targetOpticalDensity * 0.88).toFixed(2));
-      film2PredictedDensity = Number(Math.min(4.2, input.targetOpticalDensity * 1.35 * interleafFactor).toFixed(2));
+      film1PredictedDensity = Number(
+        Math.min(4.8, Math.max(0.9, input.targetOpticalDensity / Math.sqrt(effectiveSpeedRatio))).toFixed(2)
+      );
+      film2PredictedDensity = Number(
+        Math.min(4.8, Math.max(0.9, input.targetOpticalDensity * Math.sqrt(effectiveSpeedRatio))).toFixed(2)
+      );
     }
     compositeSuperimposedDensity = Number((film1PredictedDensity + film2PredictedDensity).toFixed(2));
     speedRatioDescription = `Wide-Latitude: ${primaryFilmSpec.code} + ${secFilm.code} (Speed ratio: ${speedRatio}×)`;

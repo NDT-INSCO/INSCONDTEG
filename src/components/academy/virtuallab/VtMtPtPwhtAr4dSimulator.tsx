@@ -49,6 +49,9 @@ import {
   VtMtPtPwhtAr4dThreeScene,
   VtMtPtPwhtBackdropMode,
 } from './VtMtPtPwhtAr4dThreeScene';
+import { PwhtInsideWeldInspectorPanel } from '../PwhtInsideWeldLab';
+import { MtInsidePartInspectorPanel } from '../MtInsidePartLab';
+import { PtInsideCrackInspectorPanel } from '../PtInsideCrackLab';
 
 export interface VtMtPtPwhtAr4dSimulatorProps {
   language: Language;
@@ -1623,6 +1626,57 @@ export const VtMtPtPwhtAr4dSimulator: React.FC<VtMtPtPwhtAr4dSimulatorProps> = (
           </div>
         </div>
       </div>
+
+      {/* LIVE INSIDE-THE-PART & INSIDE-THE-CRACK PHYSICS INSPECTORS (MT / PT / PWHT) */}
+      {selectedDiscipline === 'mt' && (
+        <MtInsidePartInspectorPanel
+          language={language}
+          mode={mtInput.mode}
+          crackAngleDeg={mtInput.twoDirectionScan ? 85 : 35}
+          yokeSpacingMm={mtInput.poleSpacingMm}
+          yokeLiftKg={mtInput.yokeLiftKg}
+          twoDirectionScan={mtInput.twoDirectionScan}
+          residualGauss={mtInput.residualGauss}
+          uvaIntensityUwCm2={mtInput.uvaIntensityUwCm2}
+          mediaKind={mtInput.uvaIntensityUwCm2 >= 800 ? 'wet_fluorescent' : 'dry_visible'}
+          cycleProgress01={telemetry.timeProgress01}
+          isLight={isLight}
+        />
+      )}
+
+      {selectedDiscipline === 'pt' && (
+        <PtInsideCrackInspectorPanel
+          language={language}
+          systemType={ptInput.systemType}
+          alloyGroup={ptInput.alloyGroup}
+          flawWidthUm={Math.max(1.5, Math.min(18, ptInput.indicationSizeMm * 2.5))}
+          contactAngleDeg={12}
+          surfaceTensionMnM={34}
+          viscosityCst={15}
+          surfaceTempC={ptInput.surfaceTempC}
+          dwellTimeMin={ptInput.dwellTimeMin}
+          halogenSulfurPpm={ptInput.halogenSulfurPpm}
+          lightLevel={ptInput.lightLevel}
+          cycleProgress01={telemetry.timeProgress01}
+          isLight={isLight}
+        />
+      )}
+
+      {selectedDiscipline === 'pwht' && (
+        <PwhtInsideWeldInspectorPanel
+          language={language}
+          alloyFamily={pwhtInput.pNumber}
+          liveTempC={telemetry.visualState.liveTempC}
+          targetSoakC={pwhtInput.targetSoakC}
+          soakMin={pwhtInput.soakHoldMin}
+          cycleProgress01={telemetry.timeProgress01}
+          rampRateCPerHr={pwhtInput.rampRateCPerHr}
+          tcSpreadC={pwhtInput.tcSpreadDeltaC}
+          finalStressReliefPct={pwhtDerivatives.finalStressReliefPct}
+          postHardnessHv={pwhtDerivatives.postHardnessHv}
+          isLight={isLight}
+        />
+      )}
 
       {/* LIVE MULTI-CODE ACCEPTANCE REVIEW BOARD (ALL 5 CODES FOR SELECTED DISCIPLINE) */}
       <div

@@ -279,18 +279,27 @@ test('VtMtPtPwhtAr4dSimulator renders AR+3D+4D visuals, switches all 4 disciplin
   assert.ok(view.getByTestId('code-review-ASME_V_ART9'));
   assert.ok(view.getByTestId('code-review-ISO_5817_B'));
 
-  // Switch to MT -> PT -> PWHT and verify dedicated 3D/4D layers and 5 code cards
+  // Switch to MT -> PT -> PWHT and verify dedicated 3D/4D layers, internal physics panels, and 5 code cards
   fireEvent.click(view.getByTestId('vtmtptpwht-tab-mt'));
   assert.ok(view.getByTestId('svg-4d-mt-layer'));
   assert.ok(view.getByTestId('code-review-ASME_VIII_APP6'));
+  assert.ok(view.getByTestId('mt-inside-part-panel'));
+  fireEvent.click(view.getByTestId('mt-zone-btn-demagnetization'));
+  assert.ok(view.getByTestId('mt-zone-explanation-box').textContent?.includes('Gauss'));
 
   fireEvent.click(view.getByTestId('vtmtptpwht-tab-pt'));
   assert.ok(view.getByTestId('svg-4d-pt-layer'));
   assert.ok(view.getByTestId('code-review-ASTM_E165'));
+  assert.ok(view.getByTestId('pt-inside-crack-panel'));
+  fireEvent.click(view.getByTestId('pt-zone-btn-temp_chemistry'));
+  assert.ok(view.getByTestId('pt-zone-explanation-box').textContent?.includes('250 ppm'));
 
   fireEvent.click(view.getByTestId('vtmtptpwht-tab-pwht'));
   assert.ok(view.getByTestId('svg-4d-pwht-layer'));
   assert.ok(view.getByTestId('code-review-NACE_MR0175'));
+  assert.ok(view.getByTestId('pwht-inside-weld-panel'));
+  fireEvent.click(view.getByTestId('pwht-zone-btn-weld_metal'));
+  assert.ok(view.getByTestId('pwht-zone-explanation-box').textContent?.includes('معدن اللحام'));
 
   // Inject code violation preset and confirm rejection flags appear across matrix
   fireEvent.click(view.getByTestId('vtmtptpwht-preset-fault'));

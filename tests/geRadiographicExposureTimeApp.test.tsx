@@ -3652,4 +3652,161 @@ test('custom user presets JSON backup export: disabled when empty, exports all s
   cleanup();
 });
 
+test('custom user presets category dropdown: categorize on save, filter saved presets, preserve legacy presets, and render EN/AR labels', () => {
+  localStorage.removeItem(GE_CUSTOM_PRESETS_STORAGE_KEY);
+
+  // Seed one legacy preset without a category field to verify backward compatibility
+  const legacyEntry = {
+    id: 'legacy-vessel-1',
+    name: 'Legacy Shell Shot',
+    createdAt: '2026-11-20T10:00:00.000Z',
+    updatedAt: '2026-11-20T10:00:00.000Z',
+    inputs: {
+      sourceType: 'co60',
+      materialId: 'carbon_steel',
+      filmId: 'd7',
+      technique: 'swsi_plate',
+      filmLoadingMode: 'single',
+      secondaryFilmId: 'd7',
+      hasInterleafScreen: false,
+      wideLatitudeGov: 'primary_film',
+      compositeTimeCorrectionFactor: 0.55,
+      materialThicknessMm: 50,
+      weldReinforcementMm: 2,
+      sfdCm: 80,
+      pipeOuterDiameterMm: 600,
+      initialActivityCi: 50,
+      initialCalibrationDate: '2026-11-01',
+      measurementDate: '2026-11-20',
+      tubeKv: 220,
+      tubeMa: 4,
+      targetOpticalDensity: 2.5,
+      hasLeadScreens: true,
+      hasCollimator: true,
+    },
+  };
+  localStorage.setItem(GE_CUSTOM_PRESETS_STORAGE_KEY, JSON.stringify([legacyEntry]));
+
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  assert.equal(ui.getByTestId('ge-custom-presets-count').textContent, '1');
+  assert.equal(ui.getByTestId('ge-custom-preset-category-badge-legacy-vessel-1').textContent, 'Other / General');
+
+  const categorySelect = ui.getByTestId('ge-custom-preset-category-select') as HTMLSelectElement;
+  const filterSelect = ui.getByTestId('ge-custom-preset-filter-category-select') as HTMLSelectElement;
+  assert.equal(categorySelect.value, 'pipe');
+  assert.equal(filterSelect.value, 'all');
+
+  // Save a Plate preset and a Vessel preset
+  fireEvent.change(categorySelect, { target: { value: 'plate' } });
+  fireEvent.change(ui.getByTestId('ge-custom-preset-name-input'), { target: { value: 'Deck Plate 14mm' } });
+  fireEvent.click(ui.getByTestId('ge-custom-preset-save-btn'));
+
+  fireEvent.change(categorySelect, { target: { value: 'vessel' } });
+  fireEvent.change(ui.getByTestId('ge-custom-preset-name-input'), { target: { value: 'Drum Nozzle Co60' } });
+  fireEvent.click(ui.getByTestId('ge-custom-preset-save-btn'));
+
+  assert.equal(ui.getByTestId('ge-custom-presets-count').textContent, '3');
+  const storedPresets = readCustomUserPresetsFromStorage();
+  const platePreset = storedPresets.find((p) => p.name === 'Deck Plate 14mm');
+  const vesselPreset = storedPresets.find((p) => p.name === 'Drum Nozzle Co60');
+  assert.equal(platePreset?.category, 'plate');
+  assert.equal(vesselPreset?.category, 'vessel');
+
+  assert.equal(ui.getByTestId(`ge-custom-preset-category-badge-${platePreset!.id}`).textContent, 'Plate');
+  assert.equal(ui.getByTestId(`ge-custom-preset-category-badge-${vesselPreset!.id}`).textContent, 'Vessel');
+
+  // Filter to Plate only
+  fireEvent.change(filterSelect, { target: { value: 'plate' } });
+  assert.ok(ui.queryByTestId(`ge-custom-preset-item-${platePreset!.id}`));
+  assert.equal(ui.queryByTestId(`ge-custom-preset-item-${vesselPreset!.id}`), null);
+  assert.equal(ui.queryByTestId('ge-custom-preset-item-legacy-vessel-1'), null);
+
+  // Filter to X-Ray (0 items) -> empty filter message & reset works
+  fireEvent.change(filterSelect, { target: { value: 'xray' } });
+  assert.ok(ui.getByTestId('ge-custom-presets-filter-empty'));
+  fireEvent.change(filterSelect, { target: { value: 'all' } });
+  assert.ok(ui.queryByTestId(`ge-custom-preset-item-${vesselPreset!.id}`));
+
+  // Verify JSON export includes category on each preset
+  const exported = JSON.parse(buildCustomPresetsJson(storedPresets, '2026-11-30T10:00:00.000Z'));
+  assert.equal(exported.presets.find((p: any) => p.name === 'Deck Plate 14mm')?.category, 'plate');
+  assert.equal(exported.presets.find((p: any) => p.name === 'Drum Nozzle Co60')?.category, 'vessel');
+
+  // Verify Arabic category options and badges
+  cleanup();
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.equal(uiAr.getByTestId(`ge-custom-preset-category-badge-${platePreset!.id}`).textContent, 'ألواح');
+  assert.equal(uiAr.getByTestId(`ge-custom-preset-category-badge-${vesselPreset!.id}`).textContent, 'أوعية ضغط');
+  const arCategorySelect = uiAr.getByTestId('ge-custom-preset-category-select') as HTMLSelectElement;
+  assert.ok(Array.from(arCategorySelect.options).some((opt) => opt.textContent?.includes('أنابيب')));
+  assert.ok(Array.from(arCategorySelect.options).some((opt) => opt.textContent?.includes('أوعية ضغط')));
+
+  localStorage.removeItem(GE_CUSTOM_PRESETS_STORAGE_KEY);
+  cleanup();
+});
+
+test('MultiFilmLoadingVisualizer toggles single, dual-composite, and wide-latitude modes and updates exposure duration from film speed ratios', () => {
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const visualizer = ui.getByTestId('ge-multi-film-loading-visualizer');
+  assert.ok(visualizer);
+  assert.ok(ui.getByTestId('ge-mfl-cassette-svg'));
+  assert.ok(ui.getByTestId('ge-mfl-latitude-svg'));
+
+  // 1. Initial Single Film state (D7 only, no F2 layer)
+  const singleBtn = ui.getByTestId('ge-mfl-vis-mode-single');
+  assert.equal(singleBtn.getAttribute('aria-pressed'), 'true');
+  assert.ok(ui.getByTestId('ge-mfl-layer-f1'));
+  assert.equal(ui.queryByTestId('ge-mfl-layer-f2'), null);
+  const singleDuration = ui.getByTestId('ge-mfl-active-duration').textContent;
+  assert.equal(ui.getByTestId('ge-mfl-time-multiplier').textContent, '×1.00');
+
+  // 2. Toggle to Dual-Composite -> renders F2 layer & reduces duration via 0.55x ASME T-282.1 factor
+  fireEvent.click(ui.getByTestId('ge-mfl-vis-mode-dual-composite'));
+  assert.equal(ui.getByTestId('ge-mfl-vis-mode-dual-composite').getAttribute('aria-pressed'), 'true');
+  assert.ok(ui.getByTestId('ge-mfl-layer-f2'));
+  assert.equal(ui.getByTestId('ge-mfl-time-multiplier').textContent, '×0.55');
+  const dualCompDuration = ui.getByTestId('ge-mfl-active-duration').textContent;
+  assert.notEqual(dualCompDuration, singleDuration);
+
+  // Switch preset factor to 0.70x in visualizer
+  fireEvent.click(ui.getByTestId('ge-mfl-vis-comp-preset-0.7'));
+  assert.equal(ui.getByTestId('ge-mfl-time-multiplier').textContent, '×0.70');
+  assert.notEqual(ui.getByTestId('ge-mfl-active-duration').textContent, dualCompDuration);
+
+  // 3. Toggle to Wide-Latitude -> auto-pairs contrasting film speed (D7 + D4) and recalculates duration from speed ratio
+  fireEvent.click(ui.getByTestId('ge-mfl-vis-mode-wide-latitude'));
+  assert.equal(ui.getByTestId('ge-mfl-vis-mode-wide-latitude').getAttribute('aria-pressed'), 'true');
+  assert.ok(ui.getByTestId('ge-mfl-speed-ratio').textContent?.includes('0.43×'));
+  const wideLatDuration = ui.getByTestId('ge-mfl-active-duration').textContent;
+  assert.notEqual(wideLatDuration, singleDuration);
+  assert.equal(ui.getByTestId('ge-calculated-exposure-display').textContent?.trim(), wideLatDuration?.split('(')[0].trim());
+
+  // Change secondary film speed to D2 (very slow, 4.2x) -> exposure duration lengthens significantly
+  fireEvent.change(ui.getByTestId('ge-mfl-vis-secondary-film'), { target: { value: 'd2' } });
+  const d7d2Duration = ui.getByTestId('ge-mfl-active-duration').textContent;
+  assert.notEqual(d7d2Duration, wideLatDuration);
+  assert.ok(ui.getByTestId('ge-mfl-speed-ratio').textContent?.includes('0.15×'));
+
+  // Swap Front F1 <-> Back F2 films -> updates speed ratio & multiplier relative to new primary film
+  fireEvent.click(ui.getByTestId('ge-mfl-vis-swap-films-btn'));
+  assert.equal((ui.getByTestId('ge-mfl-vis-primary-film') as HTMLSelectElement).value, 'd2');
+  assert.equal((ui.getByTestId('ge-mfl-vis-secondary-film') as HTMLSelectElement).value, 'd7');
+  assert.ok(ui.getByTestId('ge-mfl-speed-ratio').textContent?.includes('6.46×'));
+
+  // Toggle Interleaf 0.025mm Pb foil inside visualizer -> updates cassette layer & duration
+  fireEvent.click(ui.getByTestId('ge-mfl-vis-interleaf-toggle'));
+  assert.ok(ui.getByTestId('ge-mfl-cassette-svg').textContent?.includes('0.025 Pb'));
+  cleanup();
+
+  // 4. Verify Arabic localization renders cleanly
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok(uiAr.getByTestId('ge-multi-film-loading-visualizer').textContent?.includes('عارض تحميل الأفلام المتعددة'));
+  fireEvent.click(uiAr.getByTestId('ge-mfl-vis-mode-wide-latitude'));
+  assert.ok(uiAr.getByTestId('ge-mfl-vis-mode-wide-latitude').getAttribute('aria-pressed'), 'true');
+  cleanup();
+});
+
+
+
 

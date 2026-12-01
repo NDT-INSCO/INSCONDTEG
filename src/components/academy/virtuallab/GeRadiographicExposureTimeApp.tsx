@@ -75,6 +75,7 @@ import {
 } from '../../../utils/geRadiographicExposurePdfGenerator';
 import { IsotopeDecayCurveChart } from './IsotopeDecayCurveChart';
 import { LongitudinalWavePenetrationSim } from './LongitudinalWavePenetrationSim';
+import { MultiFilmLoadingVisualizer } from './MultiFilmLoadingVisualizer';
 
 export type GeUnitSystem = 'metric' | 'imperial';
 
@@ -195,6 +196,33 @@ export const GE_INDUSTRY_PRESETS: GeIndustryPresetMeta[] = [
 
 export const GE_CUSTOM_PRESETS_STORAGE_KEY = 'ge_app_custom_user_presets_v1';
 
+export type GeCustomPresetCategory = 'pipe' | 'plate' | 'vessel' | 'xray' | 'other';
+
+export interface GeCustomPresetCategoryMeta {
+  id: GeCustomPresetCategory;
+  labelEn: string;
+  labelAr: string;
+}
+
+export const GE_CUSTOM_PRESET_CATEGORIES: GeCustomPresetCategoryMeta[] = [
+  { id: 'pipe', labelEn: 'Pipe', labelAr: 'أنابيب' },
+  { id: 'plate', labelEn: 'Plate', labelAr: 'ألواح' },
+  { id: 'vessel', labelEn: 'Vessel', labelAr: 'أوعية ضغط' },
+  { id: 'xray', labelEn: 'X-Ray Tube', labelAr: 'أشعة سينية' },
+  { id: 'other', labelEn: 'Other / General', labelAr: 'أخرى / عام' },
+];
+
+export const isGeCustomPresetCategory = (value: unknown): value is GeCustomPresetCategory =>
+  value === 'pipe' || value === 'plate' || value === 'vessel' || value === 'xray' || value === 'other';
+
+export const normalizeCustomPresetCategory = (
+  value: unknown,
+  _inputs?: Partial<GeCustomPresetInputs>
+): GeCustomPresetCategory => {
+  if (isGeCustomPresetCategory(value)) return value;
+  return 'other';
+};
+
 export interface GeCustomPresetInputs {
   sourceType: GeSourceType;
   materialId: GeMaterialId;
@@ -222,6 +250,7 @@ export interface GeCustomPresetInputs {
 export interface GeCustomUserPreset {
   id: string;
   name: string;
+  category: GeCustomPresetCategory;
   createdAt: string;
   updatedAt: string;
   inputs: GeCustomPresetInputs;
@@ -235,7 +264,7 @@ export function readCustomUserPresetsFromStorage(): GeCustomUserPreset[] {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed
-      .filter((item): item is GeCustomUserPreset => {
+      .filter((item): item is Omit<GeCustomUserPreset, 'category'> & { category?: unknown } => {
         if (!item || typeof item !== 'object') return false;
         const candidate = item as Partial<GeCustomUserPreset>;
         if (typeof candidate.id !== 'string' || typeof candidate.name !== 'string' || !candidate.name.trim()) {
@@ -256,6 +285,10 @@ export function readCustomUserPresetsFromStorage(): GeCustomUserPreset[] {
           Number.isFinite(inp.sfdCm)
         );
       })
+      .map((item) => ({
+        ...item,
+        category: normalizeCustomPresetCategory(item.category, item.inputs),
+      }))
       .slice(0, 25);
   } catch {
     return [];
@@ -291,7 +324,10 @@ export const buildCustomPresetsJson = (
     exportedAt: exportedAt ?? new Date().toISOString(),
     storageKey: GE_CUSTOM_PRESETS_STORAGE_KEY,
     presetCount: presets.length,
-    presets,
+    presets: presets.map((p) => ({
+      ...p,
+      category: normalizeCustomPresetCategory(p.category, p.inputs),
+    })),
   };
   return JSON.stringify(doc, null, 2);
 };
@@ -3078,6 +3114,18 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   const [wideLatitudeGov, setWideLatitudeGov] = useState<GeWideLatitudeGoverning>('primary_film');
   const [compositeTimeCorrectionFactor, setCompositeTimeCorrectionFactor] = useState<number>(0.55);
 
+  const handleSelectFilmLoadingMode = (nextMode: GeFilmLoadingMode) => {
+    setFilmLoadingMode(nextMode);
+    if (nextMode === 'dual_different') {
+      if (secondaryFilmId === filmId) {
+        setSecondaryFilmId(filmId === 'd4' ? 'd7' : 'd4');
+      }
+      if (wideLatitudeGov === 'primary_film') {
+        setWideLatitudeGov('balanced_latitude');
+      }
+    }
+  };
+
   // Recent Sources tracking (tracks last 3 selected sources)
   const [recentSources, setRecentSources] = useState<GeSourceType[]>(() => {
     try {
@@ -3232,6 +3280,10 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   );
   const [activeCustomPresetId, setActiveCustomPresetId] = useState<string | null>(null);
   const [customPresetNameInput, setCustomPresetNameInput] = useState<string>('');
+  const [customPresetCategoryInput, setCustomPresetCategoryInput] =
+    useState<GeCustomPresetCategory>('pipe');
+  const [customPresetCategoryFilter, setCustomPresetCategoryFilter] =
+    useState<'all' | GeCustomPresetCategory>('all');
   const [renamingCustomPresetId, setRenamingCustomPresetId] = useState<string | null>(null);
   const [renamingCustomPresetName, setRenamingCustomPresetName] = useState<string>('');
   const [pendingDeleteCustomPreset, setPendingDeleteCustomPreset] =
@@ -3346,6 +3398,20 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   const calcResult: GeExposureResult = useMemo(
     () => calculateGeRadiographicExposure(exposureInput),
     [exposureInput]
+  );
+
+  const singleBaselineResult: GeExposureResult = useMemo(
+    () =>
+      exposureInput.multiFilmConfig?.mode === 'single'
+        ? calcResult
+        : calculateGeRadiographicExposure({
+            ...exposureInput,
+            multiFilmConfig: {
+              mode: 'single',
+              primaryFilmId: filmId,
+            },
+          }),
+    [exposureInput, calcResult, filmId]
   );
 
   // Live Beer-Lambert / HVL Beam Intensity Decay Profile along the Exposure Path
@@ -4131,6 +4197,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     const nextEntry: GeCustomUserPreset = {
       id: savedId,
       name: trimmedName,
+      category: customPresetCategoryInput,
       createdAt: existingMatch?.createdAt ?? nowIso,
       updatedAt: nowIso,
       inputs: snapshotInputs,
@@ -4146,6 +4213,9 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     setActivePresetId(null);
     setActiveCustomPresetId(savedId);
     setCustomPresetNameInput('');
+    if (customPresetCategoryFilter !== 'all' && customPresetCategoryFilter !== customPresetCategoryInput) {
+      setCustomPresetCategoryFilter('all');
+    }
     showCustomPresetNotice(
       'saved',
       isAr ? `تم حفظ النموذج "${trimmedName}".` : `Saved preset "${trimmedName}".`
@@ -5319,8 +5389,22 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                       ? 'اسم النموذج (مثال: أنبوب 8 بوصة Ir-192)...'
                       : 'Name current setup (e.g. 8in Pipe Ir-192)...'
                   }
-                  className="min-w-[190px] flex-1 sm:w-56 px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-amber-500"
+                  className="min-w-[180px] flex-1 sm:w-52 px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-amber-500"
                 />
+                <select
+                  value={customPresetCategoryInput}
+                  onChange={(e) => setCustomPresetCategoryInput(e.target.value as GeCustomPresetCategory)}
+                  data-testid="ge-custom-preset-category-select"
+                  aria-label={isAr ? 'فئة النموذج المخصص' : 'Preset Category'}
+                  title={isAr ? 'فئة النموذج المخصص' : 'Preset Category'}
+                  className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-[11px] font-semibold focus:outline-none focus:border-amber-500 cursor-pointer"
+                >
+                  {GE_CUSTOM_PRESET_CATEGORIES.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {isAr ? cat.labelAr : cat.labelEn}
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="submit"
                   data-testid="ge-custom-preset-save-btn"
@@ -5330,6 +5414,27 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                   <span>{isAr ? 'حفظ الإعدادات' : 'Save Preset'}</span>
                 </button>
               </form>
+
+              <select
+                value={customPresetCategoryFilter}
+                onChange={(e) =>
+                  setCustomPresetCategoryFilter(e.target.value as 'all' | GeCustomPresetCategory)
+                }
+                data-testid="ge-custom-preset-filter-category-select"
+                aria-label={isAr ? 'تصفية النماذج المخصصة حسب الفئة' : 'Filter presets by category'}
+                title={isAr ? 'تصفية النماذج المخصصة حسب الفئة' : 'Filter presets by category'}
+                className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 text-[11px] font-semibold focus:outline-none focus:border-amber-500 cursor-pointer"
+              >
+                <option value="all">{isAr ? 'كل الفئات' : 'All Categories'}</option>
+                {GE_CUSTOM_PRESET_CATEGORIES.map((cat) => {
+                  const catCount = customPresets.filter((p) => p.category === cat.id).length;
+                  return (
+                    <option key={cat.id} value={cat.id}>
+                      {isAr ? cat.labelAr : cat.labelEn} ({catCount})
+                    </option>
+                  );
+                })}
+              </select>
 
               <button
                 type="button"
@@ -5369,114 +5474,154 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
           )}
 
           {customPresets.length > 0 ? (
-            <div
-              data-testid="ge-custom-presets-list"
-              className="flex flex-wrap items-center gap-2"
-            >
-              {customPresets.map((preset) => {
-                const isActive = activeCustomPresetId === preset.id;
-                const isRenaming = renamingCustomPresetId === preset.id;
-                const isoMeta = GE_ISOTOPES[preset.inputs.sourceType];
-                const filmMeta = GE_STRUCTURIX_FILMS[preset.inputs.filmId];
+            (() => {
+              const filteredCustomPresets =
+                customPresetCategoryFilter === 'all'
+                  ? customPresets
+                  : customPresets.filter((p) => p.category === customPresetCategoryFilter);
+
+              if (filteredCustomPresets.length === 0) {
                 return (
                   <div
-                    key={preset.id}
-                    data-testid={`ge-custom-preset-item-${preset.id}`}
-                    className={`inline-flex items-center rounded-xl border transition ${
-                      isActive
-                        ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-200'
-                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-amber-500/60'
-                    }`}
+                    data-testid="ge-custom-presets-filter-empty"
+                    className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400"
                   >
-                    {isRenaming ? (
-                      <form
-                        data-testid={`ge-custom-preset-rename-form-${preset.id}`}
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          handleConfirmRenameCustomPreset(preset.id);
-                        }}
-                        className="flex items-center gap-1 px-2 py-1"
-                      >
-                        <input
-                          type="text"
-                          maxLength={60}
-                          autoFocus
-                          value={renamingCustomPresetName}
-                          onChange={(e) => setRenamingCustomPresetName(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Escape') {
-                              e.preventDefault();
-                              handleCancelRenameCustomPreset();
-                            }
-                          }}
-                          data-testid={`ge-custom-preset-rename-input-${preset.id}`}
-                          aria-label={
-                            isAr ? `الاسم الجديد للنموذج ${preset.name}` : `New name for ${preset.name}`
-                          }
-                          className="w-36 sm:w-44 px-2 py-0.5 rounded-lg border border-amber-500/60 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500"
-                        />
-                        <button
-                          type="submit"
-                          data-testid={`ge-custom-preset-rename-confirm-${preset.id}`}
-                          aria-label={
-                            isAr ? `حفظ الاسم الجديد للنموذج ${preset.name}` : `Save new name for ${preset.name}`
-                          }
-                          className="p-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer"
-                        >
-                          <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          data-testid={`ge-custom-preset-rename-cancel-${preset.id}`}
-                          onClick={handleCancelRenameCustomPreset}
-                          aria-label={isAr ? 'إلغاء إعادة التسمية' : 'Cancel rename'}
-                          className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        </button>
-                      </form>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          data-testid={`ge-custom-preset-apply-${preset.id}`}
-                          onClick={() => applyCustomPreset(preset)}
-                          className="px-2.5 py-1 text-start inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <span className="font-bold">{preset.name}</span>
-                          <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                            {isoMeta.chemicalSymbol} · {preset.inputs.materialThicknessMm.toFixed(1)}mm ·{' '}
-                            {filmMeta.code}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          data-testid={`ge-custom-preset-rename-${preset.id}`}
-                          onClick={() => handleStartRenameCustomPreset(preset)}
-                          aria-label={
-                            isAr ? `إعادة تسمية النموذج ${preset.name}` : `Rename preset ${preset.name}`
-                          }
-                          className="px-2 py-1 border-s border-slate-200/80 dark:border-slate-800 text-slate-400 hover:text-amber-500 transition cursor-pointer"
-                        >
-                          <Pencil className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          data-testid={`ge-custom-preset-delete-${preset.id}`}
-                          onClick={() => handleRequestDeleteCustomPreset(preset)}
-                          aria-label={
-                            isAr ? `حذف النموذج ${preset.name}` : `Delete preset ${preset.name}`
-                          }
-                          className="px-2 py-1 border-s border-slate-200/80 dark:border-slate-800 text-slate-400 hover:text-rose-500 transition cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        </button>
-                      </>
-                    )}
+                    <span>
+                      {isAr
+                        ? 'لا توجد نماذج مخصصة محفوظة ضمن هذه الفئة.'
+                        : 'No saved custom presets match the selected category.'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCustomPresetCategoryFilter('all')}
+                      className="text-amber-600 dark:text-amber-400 font-bold underline cursor-pointer"
+                    >
+                      {isAr ? 'عرض كل الفئات' : 'Show all categories'}
+                    </button>
                   </div>
                 );
-              })}
-            </div>
+              }
+
+              return (
+                <div
+                  data-testid="ge-custom-presets-list"
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  {filteredCustomPresets.map((preset) => {
+                    const isActive = activeCustomPresetId === preset.id;
+                    const isRenaming = renamingCustomPresetId === preset.id;
+                    const isoMeta = GE_ISOTOPES[preset.inputs.sourceType];
+                    const filmMeta = GE_STRUCTURIX_FILMS[preset.inputs.filmId];
+                    const catMeta =
+                      GE_CUSTOM_PRESET_CATEGORIES.find((c) => c.id === preset.category) ??
+                      GE_CUSTOM_PRESET_CATEGORIES[4];
+                    return (
+                      <div
+                        key={preset.id}
+                        data-testid={`ge-custom-preset-item-${preset.id}`}
+                        className={`inline-flex items-center rounded-xl border transition ${
+                          isActive
+                            ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-200'
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-amber-500/60'
+                        }`}
+                      >
+                        {isRenaming ? (
+                          <form
+                            data-testid={`ge-custom-preset-rename-form-${preset.id}`}
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              handleConfirmRenameCustomPreset(preset.id);
+                            }}
+                            className="flex items-center gap-1 px-2 py-1"
+                          >
+                            <input
+                              type="text"
+                              maxLength={60}
+                              autoFocus
+                              value={renamingCustomPresetName}
+                              onChange={(e) => setRenamingCustomPresetName(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Escape') {
+                                  e.preventDefault();
+                                  handleCancelRenameCustomPreset();
+                                }
+                              }}
+                              data-testid={`ge-custom-preset-rename-input-${preset.id}`}
+                              aria-label={
+                                isAr ? `الاسم الجديد للنموذج ${preset.name}` : `New name for ${preset.name}`
+                              }
+                              className="w-36 sm:w-44 px-2 py-0.5 rounded-lg border border-amber-500/60 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500"
+                            />
+                            <button
+                              type="submit"
+                              data-testid={`ge-custom-preset-rename-confirm-${preset.id}`}
+                              aria-label={
+                                isAr ? `حفظ الاسم الجديد للنموذج ${preset.name}` : `Save new name for ${preset.name}`
+                              }
+                              className="p-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer"
+                            >
+                              <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              data-testid={`ge-custom-preset-rename-cancel-${preset.id}`}
+                              onClick={handleCancelRenameCustomPreset}
+                              aria-label={isAr ? 'إلغاء إعادة التسمية' : 'Cancel rename'}
+                              className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            </button>
+                          </form>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              data-testid={`ge-custom-preset-apply-${preset.id}`}
+                              onClick={() => applyCustomPreset(preset)}
+                              className="px-2.5 py-1 text-start inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <span
+                                data-testid={`ge-custom-preset-category-badge-${preset.id}`}
+                                className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300"
+                              >
+                                {isAr ? catMeta.labelAr : catMeta.labelEn}
+                              </span>
+                              <span className="font-bold">{preset.name}</span>
+                              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                                {isoMeta.chemicalSymbol} · {preset.inputs.materialThicknessMm.toFixed(1)}mm ·{' '}
+                                {filmMeta.code}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              data-testid={`ge-custom-preset-rename-${preset.id}`}
+                              onClick={() => handleStartRenameCustomPreset(preset)}
+                              aria-label={
+                                isAr ? `إعادة تسمية النموذج ${preset.name}` : `Rename preset ${preset.name}`
+                              }
+                              className="px-2 py-1 border-s border-slate-200/80 dark:border-slate-800 text-slate-400 hover:text-amber-500 transition cursor-pointer"
+                            >
+                              <Pencil className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              data-testid={`ge-custom-preset-delete-${preset.id}`}
+                              onClick={() => handleRequestDeleteCustomPreset(preset)}
+                              aria-label={
+                                isAr ? `حذف النموذج ${preset.name}` : `Delete preset ${preset.name}`
+                              }
+                              className="px-2 py-1 border-s border-slate-200/80 dark:border-slate-800 text-slate-400 hover:text-rose-500 transition cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()
           ) : (
             <p
               data-testid="ge-custom-presets-empty"
@@ -7230,7 +7375,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
               <button
                 type="button"
                 data-testid="ge-film-loading-mode-single"
-                onClick={() => setFilmLoadingMode('single')}
+                onClick={() => handleSelectFilmLoadingMode('single')}
                 className={`py-1.5 px-1 rounded-lg font-bold transition text-center cursor-pointer ${
                   filmLoadingMode === 'single'
                     ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
@@ -7242,7 +7387,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
               <button
                 type="button"
                 data-testid="ge-film-loading-mode-dual-composite"
-                onClick={() => setFilmLoadingMode('dual_composite')}
+                onClick={() => handleSelectFilmLoadingMode('dual_composite')}
                 className={`py-1.5 px-1 rounded-lg font-bold transition text-center cursor-pointer ${
                   filmLoadingMode === 'dual_composite'
                     ? 'bg-amber-500 text-slate-950 shadow-sm font-black'
@@ -7254,7 +7399,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
               <button
                 type="button"
                 data-testid="ge-film-loading-mode-dual-different"
-                onClick={() => setFilmLoadingMode('dual_different')}
+                onClick={() => handleSelectFilmLoadingMode('dual_different')}
                 className={`py-1.5 px-1 rounded-lg font-bold transition text-center cursor-pointer ${
                   filmLoadingMode === 'dual_different'
                     ? 'bg-sky-500 text-white shadow-sm font-black'
@@ -7505,6 +7650,30 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
           </div>
         </div>
       </div>
+
+      {/* -------------------------------------------------------------------
+          MULTI-FILM LOADING VISUALIZER (SINGLE / DUAL-COMPOSITE / WIDE-LATITUDE)
+      ------------------------------------------------------------------- */}
+      <MultiFilmLoadingVisualizer
+        language={language}
+        filmLoadingMode={filmLoadingMode}
+        onSelectFilmLoadingMode={handleSelectFilmLoadingMode}
+        primaryFilmId={filmId}
+        onChangePrimaryFilmId={setFilmId}
+        secondaryFilmId={secondaryFilmId}
+        onChangeSecondaryFilmId={setSecondaryFilmId}
+        hasLeadScreens={hasLeadScreens}
+        hasInterleafScreen={hasInterleafScreen}
+        onToggleInterleafScreen={setHasInterleafScreen}
+        wideLatitudeGov={wideLatitudeGov}
+        onChangeWideLatitudeGov={setWideLatitudeGov}
+        compositeTimeCorrectionFactor={compositeTimeCorrectionFactor}
+        onChangeCompositeTimeCorrectionFactor={setCompositeTimeCorrectionFactor}
+        targetOpticalDensity={targetOpticalDensity}
+        calcResult={calcResult}
+        singleBaselineResult={singleBaselineResult}
+        sourceChemicalSymbol={selectedIsotope.chemicalSymbol}
+      />
 
       {/* -------------------------------------------------------------------
           LIVE EXPOSURE PATH & BEAM INTENSITY DECAY OVERLAY

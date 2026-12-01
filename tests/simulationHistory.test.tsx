@@ -78,7 +78,8 @@ afterEach(() => {
 test('EducationalAcademy exposes Simulation History sub-tab and opens empty state cleanly with Level 1 milestone', () => {
   const ui = render(<EducationalAcademy language="en" />);
 
-  // Click the 'Simulation History' sub-tab button
+  // Simulation History now lives under the Practice · Labs station.
+  fireEvent.click(ui.getByRole('button', { name: /Practice · Labs/i }));
   const simHistoryBtn = ui.getByRole('button', { name: /Simulation History/i });
   fireEvent.click(simHistoryBtn);
 

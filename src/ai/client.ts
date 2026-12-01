@@ -7,8 +7,7 @@
  *     unreachable, rate-limited or out of budget, the UI must say exactly that.
  *  2. Never hold an API key. The browser only talks to our own gateway, whose
  *     address comes from `VITE_AI_BASE_URL`; empty means same origin (the
- *     bundled Express server) and a static-only deploy correctly reports itself
- *     as unconfigured.
+ *     bundled Express server), while a static Pages build uses the hosted gateway.
  */
 import { isStaticPages } from '../utils/staticPages';
 import { resolveGatewayBase } from './pagesGateway';
@@ -61,9 +60,8 @@ export function offlineStatus(reason: TutorStatus['reason'] = 'unreachable'): Tu
 }
 
 /**
- * Asks the gateway whether it can answer. A static deployment has no gateway,
- * so this resolves to `unreachable` instead of throwing — the UI then explains
- * the situation instead of pretending.
+ * Asks the hosted gateway whether it can answer. Network failures resolve to
+ * `unreachable` instead of throwing so the UI can explain the real situation.
  */
 export async function fetchTutorStatus(timeoutMs = 2500): Promise<TutorStatus> {
   if (!gatewayBase() && isStaticPages()) return offlineStatus();

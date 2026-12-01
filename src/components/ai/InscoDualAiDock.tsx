@@ -527,27 +527,14 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
                 : 'max-w-xl h-full border-s border-slate-800'
             }`}
           >
-            {/* A static Pages build ships no gateway at all: say so instead of letting
-                every request fail with a network error the reader cannot act on. */}
-            {!gatewayBase() && isStaticPages() && (
-              <p
-                data-testid="ai-gateway-unavailable"
-                className="m-3 rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-[11px] font-bold text-amber-300"
-              >
-                {isAr
-                  ? 'هذا البناء ثابت (static) ولا يحتوي بوابة الذكاء الاصطناعي. الوكلاء يعملون على نسخة Vercel المستضافة.'
-                  : 'This static build has no AI gateway. The agents need the hosted INSCO AI gateway.'}
-              </p>
-            )}
-
             {isStaticPages() && (
               <p
-                data-testid="ai-local-brain"
+                data-testid="ai-hosted-gateway"
                 className="mx-3 mt-3 rounded-lg border border-cyan-400/30 bg-cyan-500/5 px-3 py-2 text-[11px] text-cyan-100"
               >
                 {isAr
-                  ? 'المساعد والوكلاء التشغيليون يعملون من مكتبة الموقع وقواعده دون مفتاح نموذج؛ مساحة ChatGPT تستخدم البوابة المستضافة عند تهيئتها.'
-                  : 'The copilot and operational agents use the site library and rules without a key or model call. ChatGPT workspace uses the hosted gateway when configured.'}
+                  ? 'تتصل واجهات الذكاء الاصطناعي ببوابة إنسكو المستضافة لتقديم الإجابات المباشرة. تتطلب الخدمة اتصالاً بالإنترنت.'
+                  : 'AI agents connect to the hosted INSCO gateway for live answers. An internet connection is required.'}
               </p>
             )}
 

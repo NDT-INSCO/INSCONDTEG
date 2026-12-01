@@ -81,7 +81,7 @@ import { NDE_ED_COURSES } from '../data/ndeEd';
 import { LEARNING_PATHS } from '../data/learningPaths';
 import { NDT_TEXTBOOKS } from '../data/ndeTextbooksData';
 import { EdbLibraryView } from './academy/EdbLibraryView';
-import { DriveLearnCurriculaHub } from './academy/DriveLearnCurriculaHub';
+
 import { useDriveAcademyLibrary } from '../utils/driveAcademyStore';
 import { PautInspectorController } from './academy/PautInspectorController';
 import { ComprehensiveWeldUtSimulator } from './academy/virtuallab/ComprehensiveWeldUtSimulator';
@@ -588,15 +588,6 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
           />
         </div>
 
-        )}
-
-        {isLearnContext && (
-          <DriveLearnCurriculaHub
-            language={language}
-            compact={activeSubTab === 'edb'}
-            onOpenLab={tab => setActiveSubTab(tab)}
-            onOpenEdbTab={activeSubTab !== 'edb' ? () => setActiveSubTab('edb') : undefined}
-          />
         )}
 
         {/* Sub-Tab 0A: All Disciplines & Career Roadmaps Curriculum */}

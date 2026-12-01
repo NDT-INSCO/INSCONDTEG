@@ -15,7 +15,7 @@ import {
 } from '../../src/ai/agentsContract.js';
 import { failureMessage, type TutorErrorCode } from '../../src/ai/contract.js';
 import type { SearchHit } from '../../src/ai/search.js';
-import { isModelMissing } from '../../src/ai/transport.js';
+import { isInterfaceUnavailable, isModelMissing } from '../../src/ai/transport.js';
 import {
   buildArchitectureBlueprint,
   buildResponseLogicContract,
@@ -114,6 +114,102 @@ const CHATGPT_TOOL_DECLARATIONS: FunctionDeclaration[] = [
 function sendChatGptSse(res: Response, event: ChatGptStreamEvent): void {
   if (res.writableEnded) return;
   res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
+}
+
+type StreamedChatEvent = {
+  text?: string;
+  thought?: boolean;
+  sources?: ChatGptGroundingSource[];
+  functionCalls?: Array<{ name?: string; args?: Record<string, unknown> }>;
+};
+
+function toInteractionInput(contents: Array<Record<string, unknown>>): Array<Record<string, unknown>> {
+  return contents.map(message => {
+    const parts = Array.isArray(message.parts) ? message.parts : [];
+    const content: Array<Record<string, unknown>> = [];
+    for (const part of parts) {
+      if (!part || typeof part !== 'object') continue;
+      const value = part as Record<string, unknown>;
+      if (typeof value.text === 'string') content.push({ type: 'text', text: value.text });
+      const inline = value.inlineData as { mimeType?: unknown; data?: unknown } | undefined;
+      if (inline && typeof inline.data === 'string' && typeof inline.mimeType === 'string') {
+        content.push({
+          type: inline.mimeType === 'application/pdf' ? 'document' : 'image',
+          data: inline.data,
+          mime_type: inline.mimeType,
+        });
+      }
+    }
+    return { type: message.role === 'model' ? 'model_output' : 'user_input', content };
+  });
+}
+
+function toInteractionTools(tools: Array<Record<string, unknown>>): Array<Record<string, unknown>> {
+  const result: Array<Record<string, unknown>> = [];
+  for (const tool of tools) {
+    if (tool.googleSearch) result.push({ type: 'google_search' });
+    if (tool.urlContext) result.push({ type: 'url_context' });
+    if (Array.isArray(tool.functionDeclarations)) {
+      for (const raw of tool.functionDeclarations) {
+        if (!raw || typeof raw !== 'object') continue;
+        const declaration = raw as FunctionDeclaration;
+        result.push({
+          type: 'function', name: declaration.name, description: declaration.description,
+          parameters: normaliseInteractionSchema(declaration.parameters),
+        });
+      }
+    }
+  }
+  return result;
+}
+
+function normaliseInteractionSchema(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(normaliseInteractionSchema);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, child]) => [
+    key, key === 'type' && typeof child === 'string' ? child.toLowerCase() : normaliseInteractionSchema(child),
+  ]));
+}
+
+async function* readInteractionEvents(stream: AsyncIterable<unknown>): AsyncGenerator<StreamedChatEvent> {
+  for await (const raw of stream) {
+    const event = raw as {
+      event_type?: string; error?: { message?: string };
+      delta?: { type?: string; text?: string; annotations?: Array<{ type?: string; url?: string; title?: string }> };
+      step?: { type?: string; name?: string; arguments?: Record<string, unknown> };
+    };
+    if (event.event_type === 'error') throw new Error(event.error?.message || 'Interactions stream reported an error');
+    if (event.event_type === 'step.start' && event.step?.type === 'function_call') {
+      yield { functionCalls: [{ name: event.step.name, args: event.step.arguments }] };
+    }
+    if (event.event_type === 'step.delta' && event.delta?.type === 'text' && event.delta.text) yield { text: event.delta.text };
+    for (const annotation of event.delta?.annotations ?? []) {
+      if (annotation.type !== 'url_citation') continue;
+      const uri = normaliseSafeExternalUrl(annotation.url);
+      if (uri) yield { sources: [{ uri, title: (annotation.title || uri).slice(0, 120) }] };
+    }
+  }
+}
+
+async function* readLegacyEvents(stream: AsyncIterable<unknown>): AsyncGenerator<StreamedChatEvent> {
+  for await (const raw of stream) {
+    const chunk = raw as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> }; groundingMetadata?: { groundingChunks?: unknown[] } }>;
+      functionCalls?: Array<{ name?: string; args?: Record<string, unknown> }>;
+    };
+    const candidate = chunk.candidates?.[0];
+    for (const part of candidate?.content?.parts ?? []) {
+      if (typeof part.text === 'string' && part.text) yield { text: part.text, thought: part.thought };
+    }
+    const sources: ChatGptGroundingSource[] = [];
+    for (const rawGrounding of candidate?.groundingMetadata?.groundingChunks ?? []) {
+      const web = (rawGrounding as { web?: { uri?: string; title?: string } }).web;
+      const uri = normaliseSafeExternalUrl(web?.uri);
+      if (uri) sources.push({ uri, title: (web?.title || uri).slice(0, 120) });
+    }
+    if (sources.length) yield { sources };
+    if (chunk.functionCalls?.length) yield { functionCalls: chunk.functionCalls };
+  }
 }
 
 router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) => {
@@ -324,75 +420,84 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
     for (const model of candidates) {
       usedModel = model;
       try {
-        const stream = await ai.models.generateContentStream({
-          model,
-          contents: contents as never,
-          config: {
-            systemInstruction,
-            thinkingConfig: {
-              thinkingLevel: thinkingEnum,
-              includeThoughts: input.thinkingEffort !== 'low' || Boolean(input.verifyTargetTurn),
+        let events: AsyncIterable<StreamedChatEvent>;
+        let usedInteractions = false;
+        if (typeof ai.interactions?.create === 'function') {
+          try {
+            const interaction = await ai.interactions.create({
+              model,
+              input: toInteractionInput(contents as unknown as Array<Record<string, unknown>>),
+              system_instruction: systemInstruction,
+              generation_config: {
+                thinking_level: thinkingEnum.toLowerCase(),
+              },
+              tools: toInteractionTools(tools),
+              stream: true,
+              store: false,
+            } as never, { signal: controller.signal });
+            events = readInteractionEvents(interaction as unknown as AsyncIterable<unknown>);
+            usedInteractions = true;
+          } catch (error) {
+            if (!isInterfaceUnavailable(error)) throw error;
+            console.warn('[ai] chatgpt-stream Interactions API unavailable, using legacy transport');
+            const legacy = await ai.models.generateContentStream({
+              model,
+              contents: contents as never,
+              config: {
+                systemInstruction,
+                thinkingConfig: {
+                  thinkingLevel: thinkingEnum,
+                  includeThoughts: input.thinkingEffort !== 'low' || Boolean(input.verifyTargetTurn),
+                },
+                tools: tools as never,
+                toolConfig: { includeServerSideToolInvocations: true } as never,
+                abortSignal: controller.signal,
+              },
+            });
+            events = readLegacyEvents(legacy as AsyncIterable<unknown>);
+          }
+        } else {
+          const legacy = await ai.models.generateContentStream({
+            model,
+            contents: contents as never,
+            config: {
+              systemInstruction,
+              thinkingConfig: {
+                thinkingLevel: thinkingEnum,
+                includeThoughts: input.thinkingEffort !== 'low' || Boolean(input.verifyTargetTurn),
+              },
+              tools: tools as never,
+              toolConfig: { includeServerSideToolInvocations: true } as never,
+              abortSignal: controller.signal,
             },
-            tools: tools as never,
-            toolConfig: {
-              includeServerSideToolInvocations: true,
-            } as never,
-            abortSignal: controller.signal,
-          },
-        });
+          });
+          events = readLegacyEvents(legacy as AsyncIterable<unknown>);
+        }
 
         const seenSources = new Map<string, ChatGptGroundingSource>();
         let artifactSeq = 1;
 
-        for await (const chunk of stream) {
+        for await (const event of events) {
           if (controller.signal.aborted) break;
+          if (event.text && !event.thought) sendChatGptSse(res, { type: 'token', delta: event.text });
 
-          const parts = chunk.candidates?.[0]?.content?.parts ?? [];
-          for (const part of parts) {
-            const p = part as { thought?: boolean; text?: string };
-            if (typeof p.text === 'string' && p.text.length > 0) {
-              if (!p.thought) {
-                sendChatGptSse(res, { type: 'token', delta: p.text });
-              }
+          let addedNew = false;
+          for (const source of event.sources ?? []) {
+            const uri = normaliseSafeExternalUrl(source.uri);
+            if (uri && !seenSources.has(uri)) {
+              seenSources.set(uri, { uri, title: (source.title || uri).slice(0, 120) });
+              addedNew = true;
             }
           }
-
-          // Collect live grounding citations cleanly
-          const gChunks = chunk.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
-          if (Array.isArray(gChunks) && gChunks.length > 0) {
-            let addedNew = false;
-            for (const gc of gChunks) {
-              const web = (gc as { web?: { uri?: string; title?: string } }).web;
-              const safeUri = normaliseSafeExternalUrl(web?.uri);
-              if (safeUri && !seenSources.has(safeUri)) {
-                seenSources.set(safeUri, {
-                  uri: safeUri,
-                  title: (web?.title || safeUri).slice(0, 120),
-                });
-                addedNew = true;
-              }
-            }
-            if (addedNew) {
-              sendChatGptSse(res, {
-                type: 'sources',
-                sources: Array.from(seenSources.values()).slice(0, 8),
-              });
-            }
+          if (addedNew) {
+            sendChatGptSse(res, { type: 'sources', sources: Array.from(seenSources.values()).slice(0, 8) });
           }
 
-          // Handle INSCO tool / canvas / memory calls cleanly
-          const fnCalls = chunk.functionCalls ?? [];
-          for (const fc of fnCalls) {
+          for (const fc of event.functionCalls ?? []) {
             const args = (fc.args && typeof fc.args === 'object' ? fc.args : {}) as Record<string, unknown>;
             if (fc.name === 'open_canvas_document' && typeof args.content === 'string') {
-              const kind =
-                args.kind === 'code' ||
-                args.kind === 'table' ||
-                args.kind === 'html' ||
-                args.kind === 'svg' ||
-                args.kind === 'report'
-                  ? args.kind
-                  : 'markdown';
+              const kind = args.kind === 'code' || args.kind === 'table' || args.kind === 'html' || args.kind === 'svg' || args.kind === 'report'
+                ? args.kind : 'markdown';
               sendChatGptSse(res, {
                 type: 'artifact',
                 artifact: {
@@ -410,12 +515,8 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
                   label: isAr ? 'إدراج المسودة في مجتمع INSCO' : 'Insert Draft into INSCO Community',
                   actionType: 'apply_post_draft',
                   draftPost: {
-                    postType:
-                      args.postType === 'job_tender' ||
-                      args.postType === 'discussion' ||
-                      args.postType === 'equipment_review'
-                        ? args.postType
-                        : 'technical_case',
+                    postType: args.postType === 'job_tender' || args.postType === 'discussion' || args.postType === 'equipment_review'
+                      ? args.postType : 'technical_case',
                     ndtMethod: typeof args.ndtMethod === 'string' ? args.ndtMethod : 'GENERAL',
                     title: args.title,
                     body: args.body,
@@ -424,13 +525,8 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
                 },
               });
             } else if (fc.name === 'open_platform_destination' && typeof args.label === 'string') {
-              const allowedAction =
-                args.actionType === 'open_rfq' ||
-                args.actionType === 'open_ar_lab' ||
-                args.actionType === 'open_community' ||
-                args.actionType === 'open_workshop'
-                  ? args.actionType
-                  : 'navigate';
+              const allowedAction = args.actionType === 'open_rfq' || args.actionType === 'open_ar_lab' || args.actionType === 'open_community' || args.actionType === 'open_workshop'
+                ? args.actionType : 'navigate';
               sendChatGptSse(res, {
                 type: 'tool_action',
                 action: {
@@ -440,14 +536,11 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
                 },
               });
             } else if (fc.name === 'save_user_memory' && typeof args.memory === 'string' && args.memory.trim()) {
-              sendChatGptSse(res, {
-                type: 'memory_saved',
-                memory: args.memory.trim().slice(0, 240),
-              });
+              sendChatGptSse(res, { type: 'memory_saved', memory: args.memory.trim().slice(0, 240) });
             }
           }
         }
-
+        if (usedInteractions) console.info(`[ai] chatgpt-stream used Interactions API for ${model}`);
         streamedSuccessfully = true;
         break;
       } catch (err) {

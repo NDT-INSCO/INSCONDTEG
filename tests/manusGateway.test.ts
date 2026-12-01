@@ -429,15 +429,32 @@ test('the tutor keeps its source and constraints on a Manus answer', async () =>
 });
 
 test('the community uses Manus only when a local code check has no matching library source', async () => {
+  // NB: keep the sentinel fully unmatched everywhere — including the Robotic University
+  // seed (a plain word like "GENERAL" legitimately matches an NDE seed record and the
+  // local-first path will answer from it).
   const response = await fetch(`${base}/api/ai/community/assist`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'code_check', ndtMethod: 'GENERAL', title: 'ZXQ-997', body: 'qwertyuiop malvidium spectroscopy ZXQ-997', language: 'en' }),
+    body: JSON.stringify({ action: 'code_check', ndtMethod: 'ZXQ', title: 'ZXQ-997', body: 'qwertyuiop malvidium spectroscopy ZXQ-997', language: 'en' }),
   });
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.model, 'manus');
   assert.equal(body.reply, answer);
   assert.equal(body.suggestedActions, undefined);
+});
+
+test('the community answers a code check locally from the Robotic University archive when it matches', async () => {
+  // The university bus is part of local retrieval: a question the NDE seed covers must
+  // NOT escalate to Manus, and the reader keeps the local engine label.
+  const before = upstream.length;
+  const response = await fetch(`${base}/api/ai/community/assist`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'code_check', ndtMethod: 'UT', title: 'ISO 9712 personnel qualification', body: 'ISO 9712 personnel qualification UT', language: 'en' }),
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.model, 'insco-local-1');
+  assert.equal(upstream.length, before, 'a university-grounded local answer must not consume a provider task');
 });
 
 test('the copilot keeps admin and client portal context local when Manus is the only external key', async () => {

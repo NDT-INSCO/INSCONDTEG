@@ -444,7 +444,9 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
   };
 
   const openCitation = (citation: TutorCitation) => {
-    if (citation.sourceType === 'private-drive' && citation.url) {
+    if ((citation.sourceType === 'private-drive'
+      || citation.sourceType === 'university-seed'
+      || citation.sourceType === 'university-live') && citation.url) {
       window.open(citation.url, '_blank', 'noopener,noreferrer');
       return;
     }
@@ -1633,6 +1635,8 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
                       title={citation.id}
                     >
                       {citation.sourceType === 'private-drive' ? (isAr ? 'Drive خاص · ' : 'private Drive · ') : ''}
+                      {citation.sourceType === 'university-seed' ? (isAr ? 'جامعة INSCO · ' : 'University · ') : ''}
+                      {citation.sourceType === 'university-live' ? (isAr ? 'جامعة INSCO — قيد المراجعة · ' : 'University — pending review · ') : ''}
                       {citation.reviewed === false ? (isAr ? 'غير مُراجَع · ' : 'unreviewed · ') : ''}
                       {isAr ? 'ص' : 'p'}
                       {citation.pageNumber ?? '—'} · {citation.title[language] || citation.title.ar}

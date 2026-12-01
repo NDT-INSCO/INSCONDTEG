@@ -42,6 +42,7 @@ import {
   buildAgentTeachingPack,
   collectDocumentedKnowledge,
   fetchUniversityArchive,
+  fetchUniversityRetrieval,
   fetchUniversityStatus,
   organizeArchive,
   synthesizeDepartment,
@@ -50,6 +51,7 @@ import {
 import type {
   UniversityCollectResponse,
   UniversityOrganizeResponse,
+  UniversityRetrievalStatus,
   UniversityStatus,
   UniversitySynthesizeResponse,
   UniversityTeachResponse,
@@ -64,6 +66,14 @@ import {
 } from './InscoUniversityTabs';
 
 type UnivTab = 'council' | 'departments' | 'collect' | 'neural' | 'archive' | 'lab';
+
+const RETRIEVAL_ROLE_LABELS: Record<string, { ar: string; en: string }> = {
+  tutor: { ar: 'المستشار الأكاديمي', en: 'Academic tutor' },
+  user_copilot: { ar: 'المساعد الشخصي للمستخدم', en: 'User copilot' },
+  community_assist: { ar: 'روبوت المجتمع', en: 'Community assist' },
+  chatgpt_agent: { ar: 'وكيل ChatGPT (البث)', en: 'ChatGPT agent (stream)' },
+  site_manager: { ar: 'وكيل إدارة الموقع', en: 'Site manager' },
+};
 
 const TABS: { id: UnivTab; ar: string; en: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'council', ar: 'العمادة والمجلس', en: 'The Council', icon: Landmark },
@@ -111,6 +121,19 @@ export const InscoUniversity: React.FC<{ language: Language }> = ({ language }) 
   const [archiveQuery, setArchiveQuery] = useState('');
   const [archiveDept, setArchiveDept] = useState<string>('all');
   const [archiveStatus, setArchiveStatus] = useState<'all' | 'reviewed' | 'pending-review'>('all');
+  const [retrieval, setRetrieval] = useState<UniversityRetrievalStatus | null>(null);
+  const [retrievalLoading, setRetrievalLoading] = useState(false);
+  const [retrievalTried, setRetrievalTried] = useState(false);
+
+  const loadRetrieval = useCallback(async () => {
+    setRetrievalLoading(true);
+    try {
+      setRetrieval(await fetchUniversityRetrieval());
+    } finally {
+      setRetrievalLoading(false);
+      setRetrievalTried(true);
+    }
+  }, []);
 
   const pushLog = useCallback((line: string) => {
     const time = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -596,6 +619,62 @@ export const InscoUniversity: React.FC<{ language: Language }> = ({ language }) 
           onDownload={downloadPack}
         />
       )}
+
+      {/* ------------- retrieval audit: what actually fed the agents ------------- */}
+      <details
+        className="rounded-2xl border border-[#232a4e] bg-[#05061a] p-3"
+        onToggle={event => {
+          const open = (event.target as HTMLDetailsElement).open;
+          if (open && !retrievalTried && !retrievalLoading) void loadRetrieval();
+        }}
+      >
+        <summary className="cursor-pointer text-[10px] font-mono-code font-bold uppercase tracking-[0.2em] text-slate-500 hover:text-amber-300">
+          {isAr ? 'سجل تغذية الوكلاء (agents ← archive)' : 'Agents retrieval audit (agents ← archive)'}
+        </summary>
+        <div className="mt-2 space-y-2 text-[10px] leading-5 text-slate-400">
+          <p>
+            {isAr
+              ? 'لا يخزّن هذا السجل نصوص الأسئلة — فقط من استدعى، وكم مقطعًا عاد، وما حكم مراجعتها. السجلات حسب عملية الخادم: قد تصفر عند إعادة النشر.'
+              : 'This log never stores question text — only which agent fetched, how many passages came back, and their review verdict. The ring is per server process and may reset on redeploy.'}
+          </p>
+          {retrievalLoading && <p>{isAr ? 'جارٍ التحميل…' : 'Loading…'}</p>}
+          {!retrievalLoading && retrieval === null && retrievalTried && (
+            <p>
+              {isAr
+                ? 'السجل متاح فقط عبر خادم الذكاء الاصطناعي — غير متاح على النسخة الثابتة.'
+                : 'Available only through the AI server — not on the static Pages build.'}
+            </p>
+          )}
+          {!retrievalLoading && retrieval && (
+            retrieval.total === 0
+              ? <p>{isAr ? 'لم يسترجع أي وكيل من الأرشيف بعد في هذه العملية.' : 'No agent has retrieved from the archive yet in this process.'}</p>
+              : (
+                <>
+                  <p className="font-mono-code text-emerald-300/90">
+                    {isAr
+                      ? `استدعاءات (آخر ${retrieval.total}): بذور مُراجَعة ${retrieval.bySourceType['university-seed'] ?? 0} مقطعًا · حية ${retrieval.bySourceType['university-live'] ?? 0} مقطعًا · مُستهلَك غير المراجَع ${retrieval.pendingReviewHits}`
+                      : `Retrievals (last ${retrieval.total}): ${retrieval.bySourceType['university-seed'] ?? 0} seed passage(s) · ${retrieval.bySourceType['university-live'] ?? 0} live · ${retrieval.pendingReviewHits} consumed unreviewed`}
+                  </p>
+                  <ul className="max-h-44 space-y-1 overflow-y-auto font-mono-code" dir="auto">
+                    {retrieval.recent.map(entry => (
+                      <li key={entry.id}>
+                        <span className="text-cyan-300">
+                          {RETRIEVAL_ROLE_LABELS[entry.role]?.[isAr ? 'ar' : 'en'] ?? entry.role}
+                        </span>
+                        {' ← '}
+                        {entry.hits.length === 0
+                          ? (isAr ? 'بلا مقاطع مطابقة' : 'no passages matched')
+                          : entry.hits
+                              .map(hit => `${hit.code ?? hit.id}${hit.reviewed ? '' : (isAr ? ' (قيد المراجعة)' : ' (pending)')}`)
+                              .join(isAr ? '، ' : ', ')}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )
+          )}
+        </div>
+      </details>
 
       {/* --------------------------- live activity log -------------------------- */}
       {log.length > 0 && (

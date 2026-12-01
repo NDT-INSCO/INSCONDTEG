@@ -39,6 +39,7 @@ import {
 
 import { answerCopilot, answerSiteManager, answerCommunity, copilotSearchQuery } from './src/ai/agentBrain.js';
 import { searchPrivateKnowledge } from './server/ai/privateKnowledge.js';
+import { universityKnowledgeHits, formatUniversityHits } from './server/university/agentsKnowledge.js';
 import { buildIndex, searchLibrary, type SearchHit } from './src/ai/search.js';
 import { composeSelfAnswer } from './src/ai/selfAnswer.js';
 import { isModelMissing, streamTutorText, TutorAiClient, TutorTransportMode } from './src/ai/transport.js';
@@ -254,7 +255,10 @@ function toCitation(hit: SearchHit, reviewed: boolean): TutorCitation {
     courseId: document.courseId,
     score: Math.round(hit.score * 100) / 100,
     reviewed,
-    ...(document.id.startsWith('drive:') ? { sourceType: 'private-drive' as const } : { sourceType: 'site-library' as const }),
+    ...(document.sourceUrl ? { url: document.sourceUrl } : {}),
+    ...(document.id.startsWith('drive:') ? { sourceType: 'private-drive' as const }
+      : document.id.startsWith('kb-') ? { sourceType: document.id.includes('-live-') ? 'university-live' as const : 'university-seed' as const }
+      : { sourceType: 'site-library' as const }),
   };
 }
 
@@ -349,7 +353,7 @@ interface TutorPayload {
   citations: TutorCitation[];
   confident: boolean;
   /** Which corpus answered: the reviewed one, the academy one, or neither. */
-  source: TutorLibrary['source'] | 'private-drive' | 'mixed';
+  source: TutorLibrary['source'] | 'private-drive' | 'mixed' | 'university';
   hits: SearchHit[];
   documents: number;
   prompt: string;
@@ -381,18 +385,36 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
   const question = latestQuestion(request);
   const publicHits = library.retrieve(question);
   const privateHits = await privateKnowledgeHits(question, idToken);
-  const hits = [...publicHits, ...privateHits].sort((a, b) => b.score - a.score).slice(0, TUTOR_LIMITS.passages);
-  const citations = hits.map(hit => toCitation(hit, library.source === 'reviewed' && library.reviewedDocuments > 0 && !hit.document.id.startsWith('drive:')));
+  // The Robotic University archive is the third retrieval source: reviewed seed
+  // records plus clearly-labelled live ones — never blended into "site-library".
+  const universityHits = await universityKnowledgeHits(question, { role: 'tutor', limit: 3 });
+  const universityById = new Map(universityHits.map(hit => [hit.document.id, hit]));
+  const hits = [...publicHits, ...privateHits, ...universityHits].sort((a, b) => b.score - a.score).slice(0, TUTOR_LIMITS.passages);
+  const inContextUniversity = hits.filter(hit => universityById.has(hit.document.id)).length;
+  const citations = hits.map(hit => {
+    const university = universityById.get(hit.document.id);
+    if (university) {
+      return { ...toCitation(hit, university.reviewed), sourceType: university.sourceType };
+    }
+    return toCitation(hit, library.source === 'reviewed' && library.reviewedDocuments > 0 && !hit.document.id.startsWith('drive:'));
+  });
   const source: TutorPayload['source'] = privateHits.length
-    ? (publicHits.length ? 'mixed' : 'private-drive')
-    : library.source;
+    ? ((publicHits.length + inContextUniversity) > 0 ? 'mixed' : 'private-drive')
+    : inContextUniversity
+      ? (publicHits.length ? 'mixed' : 'university')
+      : library.source;
   const context = buildContext(hits, request.language);
   const confident = Boolean(context);
   const hint = MODE_HINT[request.mode]?.[request.language] ?? '';
+  const uniNote = inContextUniversity
+    ? request.language === 'ar'
+      ? ' ويتضمن السياق أيضًا مقاطع من أرشيف الجامعة الروبوتية — السجلات الحية «قيد المراجعة» غير معتمدة ولا تُقدَّم كمرجع نهائي.'
+      : ' The context also includes INSCO Robotic University passages — live "pending review" items are unverified and must not be presented as an approved reference.'
+    : '';
   const header =
-    request.language === 'ar'
+    (request.language === 'ar'
       ? 'مقاطع من مكتبة إنسكو (استخدم معرّفاتها في الاستشهاد):'
-      : 'Passages from the INSCO library (cite these ids):';
+      : 'Passages from the INSCO library (cite these ids):') + uniNote;
   const prompt = confident
     ? `${header}\n\n${context}\n\n---\n\n${hint}\n\n${
         request.language === 'ar' ? 'السؤال' : 'Question'
@@ -826,6 +848,17 @@ app.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) => {
     libraryHits = [];
   }
 
+  let universityContext = '';
+  try {
+    const universityHits = await universityKnowledgeHits(
+      input.verifyTargetTurn?.question || input.message,
+      { role: 'chatgpt_agent', limit: 3 },
+    );
+    universityContext = formatUniversityHits(universityHits, input.language);
+  } catch {
+    universityContext = '';
+  }
+
   const architectureBlueprint = buildArchitectureBlueprint(
     activeArch,
     input.language,
@@ -884,6 +917,7 @@ app.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) => {
     architectureBlueprint,
     logicContract,
     trainedKnowledge,
+    universityContext,
     `Active Mode Guidance: ${modeDirectiveMap[input.mode] || modeDirectiveMap.auto}`,
     isAr
       ? 'استخدم تنسيق Markdown الغني (عناوين، قوائم، جداول، وكتل كود محددة اللغة). إذا طلب المستخدم إنشاء تقرير/إجراء/كود/مستند طويل أو تعديل وثيقة Canvas الحالية، استدعِ أداة open_canvas_document بجانب ردك الموجز في الدردشة.'

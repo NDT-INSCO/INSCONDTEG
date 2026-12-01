@@ -22,6 +22,7 @@ import {
   buildTrainedKnowledgeContext,
   selectAdaptiveArchitecture,
 } from './cognitiveArchitecture.js';
+import { universityKnowledgeHits, formatUniversityHits } from '../university/agentsKnowledge.js';
 
 export interface ChatGptLibrary {
   retrieve(query: string): SearchHit[];
@@ -261,6 +262,19 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
     libraryHits = [];
   }
 
+  // Robotic University archive: reviewed seeds plus clearly-labelled live records,
+  // injected as their own labelled block — never blended into the "reviewed library" wording.
+  let universityContext = '';
+  try {
+    const universityHits = await universityKnowledgeHits(
+      input.verifyTargetTurn?.question || input.message,
+      { role: 'chatgpt_agent', limit: 3 },
+    );
+    universityContext = formatUniversityHits(universityHits, input.language);
+  } catch {
+    universityContext = '';
+  }
+
   const architectureBlueprint = buildArchitectureBlueprint(
     activeArch,
     input.language,
@@ -319,6 +333,7 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
     architectureBlueprint,
     logicContract,
     trainedKnowledge,
+    universityContext,
     `Active Mode Guidance: ${modeDirectiveMap[input.mode] || modeDirectiveMap.auto}`,
     isAr
       ? 'استخدم تنسيق Markdown الغني (عناوين، قوائم، جداول، وكتل كود محددة اللغة). إذا طلب المستخدم إنشاء تقرير/إجراء/كود/مستند طويل أو تعديل وثيقة Canvas الحالية، استدعِ أداة open_canvas_document بجانب ردك الموجز في الدردشة.'

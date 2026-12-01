@@ -276,6 +276,12 @@ const MIN_COVERAGE = 0.5;
 
 export function composeTutorAnswer(input: ComposeInput): ComposedAnswer | null {
   if (input.hits.length === 0) return null;
+  // A selector request needs an explicit, bounded rule or direct method-specific evidence.
+  // Generic top-ranked passages often share words like "weld", "defect" and "inspection"
+  // while answering a different question (e.g. repair procedure instead of NDT selection).
+  // Let the copilot's method-selection rules handle it; the tutor must decline rather than
+  // presenting a coincidental retrieval as a confident recommendation.
+  if (detectIntent(input.question).intent === 'selector') return null;
   if (coverage(input.question, input.hits) < MIN_COVERAGE) return null;
   const terms = tokenize(input.question);
   switch (input.mode) {

@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import express from 'express';
+import { after, test } from 'node:test';
+import { createChatGptStreamRouter } from '../server/ai/chatgptStream.ts';
+
+const servers: Server[] = [];
+after(async () => {
+  await Promise.all(servers.map(server => new Promise<void>(resolve => server.close(() => resolve()))));
+});
+
+async function requestChatGpt(ai: unknown, body: unknown): Promise<Response> {
+  const app = express();
+  app.use(express.json());
+  app.use(createChatGptStreamRouter({
+    ai: ai as never,
+    guardAgentPreconditions: (_req, _res, _lang) => true,
+    loadAiLibrary: async () => ({ retrieve: () => [], source: 'none' }),
+    requestTimeoutMs: 20_000,
+  }));
+  const server = createServer(app as never);
+  servers.push(server);
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  return fetch(`http://127.0.0.1:${port}/api/ai/agent/chatgpt-stream`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+test('ChatGPT stream uses Interactions first, converting history, grounding, tools and stream events', async () => {
+  let interactionParams: Record<string, unknown> | undefined;
+  let legacyCalls = 0;
+  const ai = {
+    interactions: {
+      async create(params: Record<string, unknown>) {
+        interactionParams = params;
+        return (async function* () {
+          yield { event_type: 'step.delta', delta: { type: 'text', text: 'A streamed answer.' } };
+          yield {
+            event_type: 'step.start',
+            step: { type: 'function_call', name: 'open_canvas_document', arguments: { title: 'Inspection plan', kind: 'markdown', content: '# Plan' } },
+          };
+          yield {
+            event_type: 'step.delta',
+            delta: { type: 'text_annotation_delta', annotations: [{ type: 'url_citation', url: 'https://example.org/source', title: 'Source' }] },
+          };
+          yield { event_type: 'interaction.completed' };
+        })();
+      },
+    },
+    models: {
+      async generateContentStream() {
+        legacyCalls++;
+        throw new Error('legacy transport must not run');
+      },
+    },
+  };
+
+  const response = await requestChatGpt(ai, {
+    message: 'Explain this image and search latest guidance: https://example.org/spec',
+    language: 'en',
+    mode: 'web_search',
+    history: [{ role: 'assistant', content: 'Earlier answer' }],
+    attachments: [{ name: 'weld.png', mimeType: 'image/png', dataBase64: 'aGVsbG8=' }],
+  });
+  const body = await response.text();
+
+  assert.equal(response.status, 200);
+  assert.match(body, /event: token/);
+  assert.match(body, /A streamed answer\./);
+  assert.match(body, /event: done/);
+  assert.match(body, /event: artifact/);
+  assert.match(body, /Inspection plan/);
+  assert.match(body, /event: sources/);
+  assert.ok(body.includes('https://example.org/source'));
+  assert.equal(legacyCalls, 0);
+  assert.equal(interactionParams?.store, false);
+  assert.equal(interactionParams?.stream, true);
+  assert.equal(interactionParams?.system_instruction && typeof interactionParams.system_instruction, 'string');
+  const input = interactionParams?.input as Array<{ type: string; content: Array<Record<string, unknown>> }>;
+  assert.equal(input[0].type, 'model_output');
+  assert.equal(input[0].content[0].text, 'Earlier answer');
+  assert.equal(input[1].content.some(part => part.type === 'image' && part.mime_type === 'image/png'), true);
+  const tools = interactionParams?.tools as Array<Record<string, unknown>>;
+  assert.ok(tools.some(tool => tool.type === 'google_search'));
+  assert.ok(tools.some(tool => tool.type === 'url_context'));
+  assert.ok(tools.some(tool => tool.type === 'function' && tool.name === 'open_canvas_document'));
+});
+
+test('ChatGPT stream falls back to the legacy API only when Interactions is unavailable', async () => {
+  let legacyCalls = 0;
+  const ai = {
+    interactions: {
+      async create() { throw new Error('404 method not found'); },
+    },
+    models: {
+      async generateContentStream() {
+        legacyCalls++;
+        return (async function* () {
+          yield { candidates: [{ content: { parts: [{ text: 'Legacy response' }] } }] };
+        })();
+      },
+    },
+  };
+
+  const response = await requestChatGpt(ai, { message: 'Give a short answer', language: 'en' });
+  const body = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(body, /Legacy response/);
+  assert.match(body, /event: done/);
+  assert.equal(legacyCalls, 1);
+});
+
+test('ChatGPT stream exposes actual Interactions failures instead of masking them with legacy retries', async () => {
+  let legacyCalls = 0;
+  const ai = {
+    interactions: { async create() { throw new Error('401 invalid API key'); } },
+    models: {
+      async generateContentStream() { legacyCalls++; throw new Error('must not run'); },
+    },
+  };
+  const response = await requestChatGpt(ai, { message: 'Test request', language: 'en' });
+  const body = await response.text();
+  assert.match(body, /event: error/);
+  assert.equal(legacyCalls, 0);
+});

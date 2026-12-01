@@ -56,7 +56,7 @@ import { searchPublicWeb, WebSearchError } from './webResearch.js';
 import { createChatGptStreamRouter } from './chatgptStream.js';
 import { buildGoogleGroundingPrompt, extractGoogleGroundingCitations, shouldUseGoogleGrounding } from './googleGrounding.js';
 import { answerCopilot, answerCommunity, copilotSearchQuery } from '../../src/ai/agentBrain.js';
-import { HOSTED_GATEWAY_URL, PAGES_SITE_ORIGIN } from '../../src/ai/pagesGateway.js';
+import { createAiCorsMiddleware } from './cors.js';
 import {
   MANUS_BASE_URL,
   MANUS_ENDPOINTS,
@@ -123,42 +123,9 @@ export function isTutorConfigured(env: NodeJS.ProcessEnv): boolean {
  * Nothing secret travels in the other direction: the key stays on this server, the CORS
  * grant only lets a page the project owns read answers, and per-IP limits are unchanged.
  */
-const ALLOWED_ORIGINS = [PAGES_SITE_ORIGIN, HOSTED_GATEWAY_URL];
-
-function allowedOrigin(origin: string | undefined): string | null {
-  if (!origin) return null;
-  const extra = (process.env.AI_ALLOWED_ORIGINS ?? '')
-    .split(',')
-    .map(value => value.trim())
-    .filter(Boolean);
-  if (ALLOWED_ORIGINS.includes(origin) || extra.includes(origin)) return origin;
-  // Preview deployments of this project, and the local dev servers.
-  if (/^https:\/\/inscondteg-[a-z0-9-]+-ndt-insco\.vercel\.app$/i.test(origin)) return origin;
-  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return origin;
-  return null;
-}
-
 export function createAiGateway(edbRoot: string): express.Router {
   const router = express.Router();
-
-  router.use((req, res, next) => {
-    // `Vary` matters: without it a CDN may hand a Pages response to a Vercel caller.
-    res.setHeader('Vary', 'Origin');
-    const origin = allowedOrigin(req.headers.origin);
-    if (origin) {
-      res.setHeader('Access-Control-Allow-Origin', origin);
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', req.path === MANUS_ENDPOINTS.task
-        ? `Content-Type, Accept, ${MANUS_TASK_RECEIPT_HEADER}`
-        : 'Content-Type, Accept');
-      res.setHeader('Access-Control-Max-Age', '600');
-    }
-    if (req.method === 'OPTIONS') {
-      res.status(origin ? 204 : 403).end();
-      return;
-    }
-    next();
-  });
+  router.use(createAiCorsMiddleware());
 
   // A static import on purpose. This used to be `await import('../tutor/reviewedLibrary.js')`,
   // which `tsx` resolves but a bundled serverless runtime does not: the request died with
@@ -1607,7 +1574,7 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
       hits,
     });
     const intent = detectIntent(input.message).intent;
-    const localActionHandled = ['greeting', 'post', 'summarize', 'navigate', 'rfq'].includes(intent);
+    const localActionHandled = ['greeting', 'post', 'summarize', 'navigate', 'rfq', 'selector'].includes(intent);
     const groundedLocalAnswer = composeTutorAnswer({
       question: input.message,
       hits,
@@ -1759,6 +1726,16 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
         suggestedActions: [],
         model: 'manus',
         elapsedMs: fallback.elapsedMs,
+      } satisfies UserCopilotResponse);
+      return;
+    }
+    const learned = learnedMemory.lookup(input.message, 'user_copilot');
+    if (learned) {
+      res.json({
+        reply: learned.entry.answer,
+        suggestedActions: [],
+        model: 'insco-learned-memory',
+        elapsedMs: Date.now() - started,
       } satisfies UserCopilotResponse);
       return;
     }

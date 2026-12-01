@@ -1,8 +1,6 @@
 /**
- * Browser client for «جامعة إنسكو الروبوتية». Mirrors the tutor client's
- * honesty posture: on the static GitHub Pages build there is no gateway, so
- * dynamic calls fail with `not_configured` before a byte hits the network,
- * and the UI keeps showing the reviewed archive bundled with the app.
+ * Browser client for «جامعة إنسكو الروبوتية». Static GitHub Pages builds
+ * route dynamic requests to the hosted gateway, just like the tutor and agents.
  */
 import {
   UNIVERSITY_ENDPOINTS,
@@ -19,7 +17,6 @@ import {
   type UniversityTeachResponse,
 } from './universityContract';
 import { gatewayBase } from './client';
-import { isStaticPages } from '../utils/staticPages';
 
 export class UniversityApiError extends Error {
   readonly status: number;
@@ -46,10 +43,7 @@ const offlineStatus = (note: UniversityStatus['mode'] = 'not_configured'): Unive
   version: 'university-1',
 });
 
-const staticHost = (): boolean => !gatewayBase() && isStaticPages();
-
 export async function fetchUniversityStatus(timeoutMs = 2500): Promise<UniversityStatus> {
-  if (staticHost()) return offlineStatus('not_configured');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -81,13 +75,6 @@ async function postUniversity<TReq, TRes>(
   payload: TReq,
   signal?: AbortSignal
 ): Promise<TRes> {
-  if (staticHost()) {
-    throw new UniversityApiError(
-      'The university gateway requires the INSCO AI server. This static build serves the reviewed archive only.',
-      503,
-      'not_configured'
-    );
-  }
   const response = await fetch(universityUrl(endpoint), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -111,10 +98,10 @@ async function postUniversity<TReq, TRes>(
 
 /**
  * Aggregated retrieval audit (who the agents fetched, never the questions themselves).
- * Returns null on the static Pages build or any failure — the UI simply hides the panel.
+ * Returns null on any failure — including an unreachable hosted gateway — and the UI
+ * simply hides the panel.
  */
 export async function fetchUniversityRetrieval(timeoutMs = 2500): Promise<UniversityRetrievalStatus | null> {
-  if (staticHost()) return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -145,7 +132,6 @@ export async function fetchUniversityRetrieval(timeoutMs = 2500): Promise<Univer
 }
 
 export const fetchUniversityArchive = async (signal?: AbortSignal): Promise<UniversityArchiveResponse> => {
-  if (staticHost()) return { ok: true, records: [], persisted: false };
   const response = await fetch(universityUrl(UNIVERSITY_ENDPOINTS.archive), {
     signal,
     headers: { Accept: 'application/json' },

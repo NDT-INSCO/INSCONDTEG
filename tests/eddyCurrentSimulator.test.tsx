@@ -1,0 +1,246 @@
+import React from 'react';
+import { afterEach, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+
+const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+  url: 'https://example.org/-Project-/#academy',
+});
+Object.assign(globalThis, {
+  window: dom.window,
+  document: dom.window.document,
+  localStorage: dom.window.localStorage,
+  HTMLElement: dom.window.HTMLElement,
+  HTMLInputElement: dom.window.HTMLInputElement,
+  HTMLSelectElement: dom.window.HTMLSelectElement,
+  SVGElement: dom.window.SVGElement,
+  Event: dom.window.Event,
+});
+
+const { render, fireEvent, cleanup } = await import('@testing-library/react');
+const {
+  computeSkinDepthMm,
+  evaluateEddyCurrentSimulation,
+  ET_PRESET_SCENARIOS,
+  ET_MODERN_INSTRUMENTS,
+  ET_MECHANISM_STEPS,
+  ET_TRAINING_MISSIONS,
+  ET_DEFECT_TRAINING_SIGNATURES,
+  ET_DEFECT_INTERPRETATION_STEPS,
+  buildDefectOverlayPoints,
+} = await import('../src/data/eddyCurrentEngine');
+const { EddyCurrentDeviceConsole } = await import(
+  '../src/components/academy/virtuallab/EddyCurrentDeviceConsole'
+);
+const { InteractiveBookExperiment } = await import(
+  '../src/components/academy/InteractiveBookExperiment'
+);
+const { NdtVirtualLabWorkbench } = await import(
+  '../src/components/academy/virtuallab/NdtVirtualLabWorkbench'
+);
+const { NDT_TEXTBOOKS } = await import('../src/data/ndeTextbooksData');
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+test('eddyCurrentEngine computes accurate skin depth, internal TEMA plugging, baffle mix suppression, external Lift-Off, and training fleet catalog', () => {
+  assert.equal(ET_MODERN_INSTRUMENTS.length, 4);
+  assert.equal(ET_MECHANISM_STEPS.length, 5);
+  assert.equal(ET_TRAINING_MISSIONS.length, 6);
+  assert.equal(ET_DEFECT_TRAINING_SIGNATURES.length, 5);
+  assert.equal(ET_DEFECT_INTERPRETATION_STEPS.length, 4);
+  assert.ok(ET_DEFECT_TRAINING_SIGNATURES.some((s) => s.id === 'pitting'));
+  assert.ok(ET_DEFECT_TRAINING_SIGNATURES.some((s) => s.id === 'intergranular_corrosion'));
+
+  const pitSig = ET_DEFECT_TRAINING_SIGNATURES.find((s) => s.id === 'pitting')!;
+  const pathAt0 = buildDefectOverlayPoints(pitSig, 0);
+  const pathAt35 = buildDefectOverlayPoints(pitSig, 35);
+  assert.ok(pathAt0.startsWith('M '));
+  assert.ok(pathAt0.includes(' L '));
+  assert.notEqual(pathAt0, pathAt35);
+
+  // Higher frequency decreases skin depth
+  const dLow = computeSkinDepthMm(74, 20, 1);
+  const dHigh = computeSkinDepthMm(74, 200, 1);
+  assert.ok(dLow > dHigh * 2.5);
+
+  // Internal 52% OD pit at 650mm triggers TEMA PLUG_OR_REJECT
+  const internalPit = evaluateEddyCurrentSimulation({
+    domain: 'internal',
+    mode: 'bobbin_diff',
+    alloyId: '316l_ss',
+    frequencyKhz: 140,
+    mixFrequencyKhz: 45,
+    gainDb: 40,
+    phaseRotationDeg: 0,
+    liftOffMm: 0.1,
+    fillFactorPct: 86,
+    probePositionMm: 650,
+    nullOffsetX: 0,
+    nullOffsetY: 0,
+    mixEnabled: false,
+    highPassHz: 0,
+    lowPassHz: 450,
+    alarmThresholdPct: 40,
+  });
+  assert.equal(internalPit.codeVerdict, 'PLUG_OR_REJECT');
+  assert.ok(internalPit.amplitudeV > 1);
+  assert.ok(internalPit.stripChart.length > 20);
+  assert.equal(internalPit.estimatedWallLossPct, 52);
+  assert.equal(internalPit.cscanGrid.length, 72);
+
+  // Dual-frequency Mix at baffle (470mm) suppresses carbon steel support plate noise
+  const baffleMix = evaluateEddyCurrentSimulation({
+    domain: 'internal',
+    mode: 'bobbin_diff',
+    alloyId: 'inconel_600',
+    frequencyKhz: 160,
+    mixFrequencyKhz: 40,
+    gainDb: 40,
+    phaseRotationDeg: 10,
+    liftOffMm: 0.1,
+    fillFactorPct: 85,
+    probePositionMm: 470,
+    nullOffsetX: 0,
+    nullOffsetY: 0,
+    mixEnabled: true,
+    highPassHz: 0,
+    lowPassHz: 450,
+    alarmThresholdPct: 40,
+  });
+  assert.ok(baffleMix.baffleSuppressionPct >= 75);
+
+  // External painted weld toe crack at 575mm
+  const extCrack = evaluateEddyCurrentSimulation({
+    domain: 'external',
+    mode: 'weld_scan',
+    alloyId: 'carbon_steel_sa179',
+    frequencyKhz: 220,
+    mixFrequencyKhz: 60,
+    gainDb: 44,
+    phaseRotationDeg: 0,
+    liftOffMm: 0.8,
+    fillFactorPct: 85,
+    probePositionMm: 575,
+    nullOffsetX: 0,
+    nullOffsetY: 0,
+    mixEnabled: false,
+    highPassHz: 0,
+    lowPassHz: 450,
+    alarmThresholdPct: 40,
+  });
+  assert.equal(extCrack.codeVerdict, 'PLUG_OR_REJECT');
+  assert.ok(extCrack.insideMetalPhysicsEn.includes('Lift-Off'));
+  assert.equal(ET_PRESET_SCENARIOS.length, 6);
+});
+
+test('EddyCurrentDeviceConsole switches modern instruments, mechanism steps, and practical missions in AR & EN', () => {
+  const ui = render(<EddyCurrentDeviceConsole language="ar" />);
+  assert.ok(ui.getByTestId('et-hardware-chassis'));
+  assert.ok(ui.getByTestId('et-instrument-screen-svg'));
+  assert.ok(ui.getByTestId('et-worktable-svg-internal'));
+  assert.ok(ui.getByTestId('et-inside-metal-physics'));
+  assert.ok(ui.getByTestId('et-mechanism-training-panel'));
+
+  // Select Zetec MIZ-200 MRPC instrument & verify nameplate + C-Scan
+  fireEvent.click(ui.getByTestId('et-instrument-card-miz_200'));
+  assert.ok(ui.getByTestId('et-active-instrument-badge').textContent?.includes('MIZ'));
+
+  // Test mechanism step & flaw condition toggle
+  fireEvent.click(ui.getByTestId('et-mech-step-4'));
+  fireEvent.click(ui.getByTestId('et-mech-demo-od_pit'));
+  assert.ok(ui.getByTestId('et-mechanism-diagram-svg'));
+
+  // Switch to guided missions tab, load & verify Mission 3 (MRPC 52% OD Pit)
+  fireEvent.click(ui.getByTestId('et-tab-missions'));
+  fireEvent.click(ui.getByTestId('et-mission-load-mission_mrpc_plug'));
+  fireEvent.click(ui.getByTestId('et-mission-verify-mission_mrpc_plug'));
+  assert.ok(ui.getByTestId('et-mission-feedback').textContent?.includes('أحسنت'));
+
+  // Test device hardkeys (MIX, FREEZE) & External mode + PEC CUI
+  fireEvent.click(ui.getByTestId('et-hardkey-mix'));
+  assert.ok(ui.getByTestId('et-hardkey-mix').textContent?.includes('ON'));
+  fireEvent.click(ui.getByTestId('et-domain-external-btn'));
+  assert.ok(ui.getByTestId('et-worktable-svg-external'));
+  fireEvent.click(ui.getByTestId('et-instrument-card-eddyfi_lyft'));
+  assert.ok(ui.getByTestId('et-active-instrument-badge').textContent?.includes('Lyft'));
+  fireEvent.click(ui.getByTestId('et-verdict-choice-PLUG_OR_REJECT'));
+  fireEvent.click(ui.getByTestId('et-submit-xp-btn'));
+  assert.ok(ui.getByTestId('et-xp-logged-banner'));
+  cleanup();
+
+  // English render + softkeys + missions
+  const enUi = render(<EddyCurrentDeviceConsole language="en" initialDomain="external" />);
+  assert.ok(enUi.getByTestId('et-worktable-svg-external'));
+  fireEvent.click(enUi.getByTestId('et-softkey-phase_null'));
+  assert.ok(enUi.getByTestId('et-slider-phase'));
+  fireEvent.click(enUi.getByTestId('et-tab-missions'));
+  fireEvent.click(enUi.getByTestId('et-mission-load-mission_ext_pec_cui'));
+  fireEvent.click(enUi.getByTestId('et-mission-verify-mission_ext_pec_cui'));
+  assert.ok(enUi.getByTestId('et-mission-feedback').textContent?.includes('Verified'));
+});
+
+test('EddyCurrentDeviceConsole Defects Training Mode overlays defect signals and runs step-by-step tooltip guide in EN & AR', () => {
+  const enUi = render(<EddyCurrentDeviceConsole language="en" />);
+  const toggleBtn = enUi.getByTestId('et-defects-training-toggle');
+  assert.equal(toggleBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(enUi.queryByTestId('et-defects-overlay-group'), null);
+  assert.equal(enUi.queryByTestId('et-defects-tooltip-guide'), null);
+
+  // Switch to strip_skin (where XY plane is hidden), then activate Defects Training Mode -> should auto-switch to dual & show overlay
+  fireEvent.click(enUi.getByTestId('et-screen-layout-strip_skin'));
+  fireEvent.click(toggleBtn);
+  assert.equal(toggleBtn.getAttribute('aria-pressed'), 'true');
+  assert.ok(enUi.getByTestId('et-defects-overlay-group'));
+  const guide = enUi.getByTestId('et-defects-tooltip-guide');
+  assert.ok(guide.textContent?.includes('STEP 1/4'));
+  assert.ok(guide.textContent?.includes('Flaw vs Base Metal Interference'));
+
+  // Step forward & backward through tooltip guide
+  fireEvent.click(enUi.getByTestId('et-tooltip-next-btn'));
+  assert.ok(enUi.getByTestId('et-defects-tooltip-guide').textContent?.includes('STEP 2/4'));
+  fireEvent.click(enUi.getByTestId('et-tooltip-prev-btn'));
+  assert.ok(enUi.getByTestId('et-defects-tooltip-guide').textContent?.includes('STEP 1/4'));
+
+  // Click Pitting and Intergranular Corrosion overlay chips
+  fireEvent.click(enUi.getByTestId('et-overlay-sig-pitting'));
+  assert.ok(enUi.getByTestId('et-defects-tooltip-guide').textContent?.includes('Pitting Corrosion'));
+  assert.ok(enUi.getByTestId('et-defects-tooltip-guide').textContent?.includes('STEP 3/4'));
+
+  fireEvent.click(enUi.getByTestId('et-overlay-sig-intergranular_corrosion'));
+  assert.ok(enUi.getByTestId('et-defects-tooltip-guide').textContent?.includes('Intergranular Corrosion (IGC)'));
+
+  // Close via tooltip X button
+  fireEvent.click(enUi.getByTestId('et-tooltip-close-btn'));
+  assert.equal(enUi.queryByTestId('et-defects-overlay-group'), null);
+  assert.equal(enUi.queryByTestId('et-defects-tooltip-guide'), null);
+  cleanup();
+
+  // Arabic render verification
+  const arUi = render(<EddyCurrentDeviceConsole language="ar" />);
+  fireEvent.click(arUi.getByTestId('et-defects-training-toggle'));
+  assert.ok(arUi.getByTestId('et-defects-overlay-group'));
+  assert.ok(arUi.getByTestId('et-defects-tooltip-guide').textContent?.includes('دليل التفسير 1/4'));
+});
+
+test('NdtVirtualLabWorkbench opens full ET/RFT device and book-et links chapters 2-5 to upgraded simulator', () => {
+  const wb = render(<NdtVirtualLabWorkbench language="ar" />);
+  fireEvent.click(wb.getByTestId('lab-mode-eddy-current-console'));
+  assert.ok(wb.getByTestId('eddy-current-device-console'));
+  cleanup();
+
+  const bookEt = NDT_TEXTBOOKS.find((b) => b.id === 'book-et');
+  assert.ok(bookEt);
+  for (const pageNum of [2, 3, 4, 5]) {
+    assert.equal(
+      bookEt!.pages.find((p) => p.pageNumber === pageNum)?.experimentId,
+      'exp-et-skin-depth'
+    );
+  }
+
+  const expUi = render(<InteractiveBookExperiment experimentId="exp-et-skin-depth" language="ar" />);
+  assert.ok(expUi.getByTestId('simulator-exp-et-skin-depth'));
+  assert.ok(expUi.getByTestId('et-hardware-chassis'));
+});

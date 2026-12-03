@@ -247,7 +247,7 @@ test('cognitiveArchitecture selects adaptive reasoning strategies, builds playbo
   assert.ok(knowledge.includes('USER FORMATTING PREFERENCES'));
   assert.ok(knowledge.includes('NOT FACTUAL SOURCES'));
   assert.ok(knowledge.includes('Equation -> Assumptions -> Arithmetic -> Verified Criterion only after source check'));
-  assert.doesNotMatch(knowledge, /0\\.51|0\\.76|595-650|750-775|T-274\\.2/, 'training context must not seed unsourced numerical code limits');
+  assert.doesNotMatch(knowledge, /0\.51|0\.76|595-650|750-775|T-274\.2/, 'training context must not seed unsourced numerical code limits');
   assert.match(knowledge, /identify the governing construction code/i);
   assert.match(knowledge, /do not infer a flaw identity from morphology alone/i);
   assert.match(knowledge, /do not convert a calculation into a compliance or acceptance verdict/i);

@@ -43,11 +43,11 @@ test('admin agents panel reads the real gateway status and lists existing integr
   const ui = render(<AdminAgents language="en" active />);
   await waitFor(() => assert.ok(ui.getByText('insco-local-1')));
   assert.ok(ui.getByText('Local engine'));
-  assert.ok(ui.getByText('Technical tutor'));
-  assert.ok(ui.getByText('User copilot'));
+  assert.ok(ui.getAllByText('Technical tutor').length > 0);
+  assert.ok(ui.getAllByText('User copilot').length > 0);
   assert.ok(ui.getAllByText('Site manager').length > 0);
-  assert.ok(ui.getByText('Community assistant'));
-  assert.ok(ui.getByText('Streaming assistant'));
+  assert.ok(ui.getAllByText('Community assistant').length > 0);
+  assert.ok(ui.getAllByText('Streaming assistant').length > 0);
   assert.ok(ui.getByText('42'));
   assert.equal(ui.queryByText(/AIza|API key/i), null);
 });

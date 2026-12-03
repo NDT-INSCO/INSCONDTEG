@@ -114,8 +114,8 @@
         "ar",
         "en"
       ],
-      "bytes": 30665,
-      "checksum": "cb7e047b0529df147b043f832823ab751af3fb836718c45d88fa99737b291663",
+      "bytes": 31298,
+      "checksum": "1073e9117ea18b5cd74697b9455ec1451d680762fba846d217878942aa4f6751",
       "untranslated": 27,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -255,6 +255,52 @@
       "bytes": 33705,
       "checksum": "bc8493881f991bdfce0c798418040a5361bebf1f362d0540868ab729632b68ef",
       "untranslated": 7,
+      "modified": "2026-10-21T00:00:00Z"
+    },
+    {
+      "id": "edb-book-api-integrity",
+      "file": "book-api-integrity.epub",
+      "kind": "textbook",
+      "title": {
+        "ar": "المرجع الهندسي في سلامة المعدات وأكواد API 510/570/653 و FFS",
+        "en": "API 510/570/653 Integrity, Damage Mechanisms & Fitness-For-Service"
+      },
+      "subtitle": {
+        "ar": "حسابات السماكة الدنيا، العمر المتبقي، آليات التلف API 571، والتفتيش المبني على المخاطر RBI",
+        "en": "Minimum Wall Thickness, Remaining Life, API 571 Damage Mechanisms, RBI & API 579 FFS"
+      },
+      "discipline": "API_INTEGRITY",
+      "pages": 9,
+      "languages": [
+        "ar",
+        "en"
+      ],
+      "bytes": 31746,
+      "checksum": "3f499152d57110c5867e2f9bc5e6a3ab75546ee20302699f7452a440a9c715b5",
+      "untranslated": 0,
+      "modified": "2026-10-21T00:00:00Z"
+    },
+    {
+      "id": "edb-book-coating-qaqc",
+      "file": "book-coating-qaqc.epub",
+      "kind": "textbook",
+      "title": {
+        "ar": "المرجع الهندسي في هندسة الطلاء والحماية من التآكل وضمان الجودة QA/QC",
+        "en": "Industrial Coatings, Corrosion Protection & QA/QC Engineering"
+      },
+      "subtitle": {
+        "ar": "نقطة الندى ISO 8501-1، سمك الطلاء SSPC-PA 2، فحص NACE SP0188، وخطط الجودة ITP و ISO 17025",
+        "en": "Dew Point, ISO 8501-1 Blast Grades, SSPC-PA 2 DFT, NACE SP0188 Holiday Testing & ITP / ISO 17025 QA/QC"
+      },
+      "discipline": "COATING_QAQC",
+      "pages": 9,
+      "languages": [
+        "ar",
+        "en"
+      ],
+      "bytes": 34348,
+      "checksum": "224862b36d64d677d5a1f00dd32a1d6162468590601544c61c2736e0122c618d",
+      "untranslated": 0,
       "modified": "2026-10-21T00:00:00Z"
     },
     {

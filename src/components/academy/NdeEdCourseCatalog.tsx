@@ -36,11 +36,18 @@ import {
   courseMinutes,
   getSource,
 } from '../../data/ndeEd';
+import {
+  ADVANCED_COURSE_SOURCE_MAP,
+  ADVANCED_COURSE_SOURCES,
+  ADVANCED_NDE_COURSES,
+  ADVANCED_NDE_LESSONS,
+} from '../../data/inscoAdvancedCourses';
 import { NDE_ED_REVIEW_REGISTER, REVIEW_STAGE_LABEL, reviewFor, reviewedCourseIds } from '../../data/ndeEd/review';
 import {
   NdeEdProgressState,
   getCourseProgress,
   markExerciseRevealed,
+  overallAllCoursesProgress,
   overallNdeEdProgress,
   readNdeEdProgress,
   recordFinalScore,
@@ -80,9 +87,27 @@ function disciplineName(id: string, language: Language): string {
   return id;
 }
 
+const ALL_COURSES: NdeEdCourse[] = [...NDE_ED_COURSES, ...ADVANCED_NDE_COURSES];
+const NDE_ED_COURSE_IDS = new Set(NDE_ED_COURSES.map(c => c.id));
+const ALL_LESSONS_COUNT = NDE_ED_LESSONS.length + ADVANCED_NDE_LESSONS.length;
+const ALL_SOURCES_COUNT = NDE_ED_SOURCES.length + ADVANCED_COURSE_SOURCES.length;
+const ALL_TOTAL_MINUTES = NDE_ED_TOTAL_MINUTES + ADVANCED_NDE_LESSONS.reduce((sum, l) => sum + l.minutes, 0);
+
+function resolveAnySource(sourceId: string) {
+  return getSource(sourceId) || ADVANCED_COURSE_SOURCE_MAP[sourceId];
+}
+
+function sourceDomainLabel(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return 'reference';
+  }
+}
+
 const SourceLink: React.FC<{ sourceId: string; language: Language; compact?: boolean }> = ({ sourceId, language, compact }) => {
   const isAr = language === 'ar';
-  const source = getSource(sourceId);
+  const source = resolveAnySource(sourceId);
   if (!source) return null;
   return (
     <a
@@ -324,15 +349,17 @@ export const NdeEdCourseCatalog: React.FC<NdeEdCourseCatalogProps> = ({
   const [coverage, setCoverage] = useState(false);
   const [query, setQuery] = useState('');
   const [levelFilter, setLevelFilter] = useState<'all' | 'foundation' | 'level1' | 'level2'>('all');
+  const [trackFilter, setTrackFilter] = useState<'all' | 'nde-ed' | 'advanced'>('all');
   const [state, setState] = useState<NdeEdProgressState>(() => readNdeEdProgress());
 
   useEffect(() => {
     if (initialCourseId) setCourseId(initialCourseId);
   }, [initialCourseId]);
 
-  const course = courseId ? NDE_ED_COURSES.find(item => item.id === courseId) : null;
+  const course = courseId ? ALL_COURSES.find(item => item.id === courseId) : null;
   const lesson = course && lessonId ? course.lessons.find(item => item.id === lessonId) : null;
-  const overall = overallNdeEdProgress(state);
+  const overall = overallAllCoursesProgress(state);
+  const ndeEdOnlyProgress = overallNdeEdProgress(state);
   const [currentReviews, setCurrentReviews] = useState<Set<string>>(() => new Set());
   useEffect(() => {
     if (!NDE_ED_REVIEW_REGISTER.some(entry => entry.stage === 'reviewed')) return;
@@ -343,18 +370,20 @@ export const NdeEdCourseCatalog: React.FC<NdeEdCourseCatalogProps> = ({
     return () => { active = false; };
   }, []);
   const reviewLabel = {
-    ar: `${currentReviews.size}/${NDE_ED_COURSES.length} مراجعة فنية موثقة لهذه النسخة`,
-    en: `${currentReviews.size}/${NDE_ED_COURSES.length} verified technical reviews for this edition`,
+    ar: `${currentReviews.size}/${NDE_ED_COURSES.length} مراجعة فنية موثقة لـ NDE-Ed`,
+    en: `${currentReviews.size}/${NDE_ED_COURSES.length} verified technical reviews for NDE-Ed`,
   };
 
   const filteredCourses = useMemo(() => {
     const q = normalize(query.trim());
-    return NDE_ED_COURSES.filter(item => {
+    return ALL_COURSES.filter(item => {
+      if (trackFilter === 'nde-ed' && !NDE_ED_COURSE_IDS.has(item.id)) return false;
+      if (trackFilter === 'advanced' && NDE_ED_COURSE_IDS.has(item.id)) return false;
       if (levelFilter !== 'all' && item.level !== levelFilter) return false;
       if (!q) return true;
       return normalize(`${item.title.ar} ${item.title.en} ${item.subtitle.ar} ${item.subtitle.en} ${item.code} ${item.description.ar} ${item.description.en}`).includes(q);
     });
-  }, [levelFilter, query]);
+  }, [levelFilter, trackFilter, query]);
 
   const update = (next: NdeEdProgressState) => setState(next);
 
@@ -493,9 +522,15 @@ export const NdeEdCourseCatalog: React.FC<NdeEdCourseCatalogProps> = ({
               <h3 className="text-sm font-black text-white">{isAr ? 'صفحة المصدر الرئيسية' : 'Course source landing page'}</h3>
               <a href={course.sourceLanding} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-xl border border-[#2a335c] bg-[#0b0d1e] p-3 text-xs text-slate-200 hover:border-amber-400/70">
                 <ExternalLink className="w-4 h-4 text-amber-400" />
-                <span dir="ltr">nde-ed.org</span>
+                <span dir="ltr">{NDE_ED_COURSE_IDS.has(course.id) ? 'nde-ed.org' : sourceDomainLabel(course.sourceLanding)}</span>
               </a>
-              <p className="text-[10px] text-slate-500 leading-5">{textOf(NDE_ED_ATTRIBUTION.statement, language)}</p>
+              <p className="text-[10px] text-slate-500 leading-5">
+                {NDE_ED_COURSE_IDS.has(course.id)
+                  ? textOf(NDE_ED_ATTRIBUTION.statement, language)
+                  : (isAr
+                    ? 'مقرر هندسي تطبيقي أصلي الصياغة مستند إلى مراجع TWI / ASNT / API / AMPP / ISO للتعلم الذاتي.'
+                    : 'Original applied engineering syllabus grounded in TWI / ASNT / API / AMPP / ISO technical references for self-study.')}
+              </p>
             </section>
           </aside>
         </div>
@@ -521,7 +556,7 @@ export const NdeEdCourseCatalog: React.FC<NdeEdCourseCatalogProps> = ({
           <table className="w-full text-xs text-start">
             <thead className="bg-[#151a38] text-slate-300">
               <tr>
-                <th className="p-3 text-start">{isAr ? 'المقرر' : 'Course'}</th>
+                <th className="p-3 text-start">{isAr ? 'المقرر (مسار NDE-Ed)' : 'Course (NDE-Ed Track)'}</th>
                 <th className="p-3 text-start">{isAr ? 'المجال' : 'Discipline'}</th>
                 <th className="p-3 text-start">{isAr ? 'المستوى' : 'Level'}</th>
                 <th className="p-3 text-start">{isAr ? 'الدروس' : 'Lessons'}</th>
@@ -543,8 +578,36 @@ export const NdeEdCourseCatalog: React.FC<NdeEdCourseCatalogProps> = ({
             </tbody>
           </table>
         </div>
+
+        <div className="overflow-x-auto rounded-2xl border border-emerald-500/30">
+          <table className="w-full text-xs text-start">
+            <thead className="bg-[#0e2220] text-emerald-200">
+              <tr>
+                <th className="p-3 text-start">{isAr ? 'المقررات الهندسية التطبيقية والمتقدمة (INSCO)' : 'INSCO Applied & Advanced Engineering Track'}</th>
+                <th className="p-3 text-start">{isAr ? 'المجال' : 'Discipline'}</th>
+                <th className="p-3 text-start">{isAr ? 'المستوى' : 'Level'}</th>
+                <th className="p-3 text-start">{isAr ? 'الدروس' : 'Lessons'}</th>
+                <th className="p-3 text-start">{isAr ? 'الدقائق' : 'Minutes'}</th>
+                <th className="p-3 text-start">{isAr ? 'روابط المنهج' : 'Curriculum links'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ADVANCED_NDE_COURSES.map(item => (
+                <tr key={item.id} className="border-t border-emerald-500/20 text-slate-300">
+                  <td className="p-3 font-bold text-white">{textOf(item.title, language)}</td>
+                  <td className="p-3">{disciplineName(item.disciplineId, language)}</td>
+                  <td className="p-3">{textOf(LEVEL_LABEL[item.level], language)}</td>
+                  <td className="p-3 font-mono">{item.lessons.length}</td>
+                  <td className="p-3 font-mono">{courseMinutes(item)}</td>
+                  <td className="p-3 font-mono text-[10px]">{item.lessons.filter(lessonItem => lessonItem.curriculum).length}/{item.lessons.length}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
         <section className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
-          <h3 className="text-sm font-black text-amber-200 mb-2">{isAr ? 'ما لم يغطّه NDE-Ed بعد' : 'Not yet covered by NDE-Ed'}</h3>
+          <h3 className="text-sm font-black text-amber-200 mb-2">{isAr ? 'ما لم يغطّه NDE-Ed أصلاً (وأُكمل ضمن مسار INSCO المتقدم)' : 'Not yet covered by NDE-Ed (completed via INSCO Applied Track)'}</h3>
           <ul className="grid sm:grid-cols-2 gap-2 text-xs text-amber-100/90 leading-6 list-disc ps-5">
             {(isAr ? [
               'التقنيات المتقدمة FMC/TFM والموجات الموجهة والميكروويف والتصوير الحراري والانبعاث الصوتي.',
@@ -559,7 +622,7 @@ export const NdeEdCourseCatalog: React.FC<NdeEdCourseCatalogProps> = ({
             ]).map((item, index) => <li key={index}>{item}</li>)}
           </ul>
           <p className="text-[10px] text-amber-100/70 mt-3">
-            {isAr ? 'nde-ed.org لا يضم وحدة VT منفصلة في فهرسه؛ استُخدمت صفحات الإبصار والتباين والإضاءة، وأُكملت هندسة الوصلات من المنهج الأصلي.' : 'nde-ed.org has no separate VT module in its index; its vision, contrast and lighting pages were used, with weld geometry added from INSCO’s own curriculum.'}
+            {isAr ? 'nde-ed.org لا يضم وحدة VT منفصلة في فهرسه؛ استُخدمت صفحات الإبصار والتباين والإضاءة، وأُكملت هندسة الوصلات والمقررات الهندسية المتقدمة من المنهج التطبيقي لإنسكو.' : 'nde-ed.org has no separate VT module in its index; its vision, contrast and lighting pages were used, with weld geometry and applied engineering tracks built directly into INSCO’s expanded catalog.'}
           </p>
         </section>
       </div>
@@ -572,27 +635,32 @@ export const NdeEdCourseCatalog: React.FC<NdeEdCourseCatalogProps> = ({
         <div className="absolute -top-20 -end-10 h-64 w-64 rounded-full bg-cyan-400/10 blur-3xl pointer-events-none" />
         <div className="relative">
           <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-cyan-300">
-            <GraduationCap className="w-4 h-4" /> NDE-ED.ORG • STRUCTURED COURSES
+            <GraduationCap className="w-4 h-4" /> NDE-ED.ORG + INSCO • COMPLETE ENGINEERING COURSES
           </div>
           <h2 className="mt-4 text-2xl sm:text-4xl font-black text-white leading-tight">
-            {isAr ? 'من قائمة موضوعات إلى مقرر: درس، تمرين، وفحص فهم' : 'From a topic list to a course: lesson, exercise, self-check'}
+            {isAr ? 'منظومة المقررات الهندسية الكاملة: درس تفاعلي، معمل، وفحص فهم' : 'Complete Engineering Courses: lesson, simulator lab, and self-check'}
           </h2>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-slate-300">
             {isAr
-              ? `${NDE_ED_COURSES.length} مقررات و${NDE_ED_LESSONS.length} درساً أصلي الصياغة، مبنية على هيكل موضوعات nde-ed.org: أهداف قابلة للقياس، شرح، مثال محلول، تمرين، سؤال فهم، ومصادر قراءة. التقدم محلي ومنفصل عن المناهج وإفادة التعلم الذاتي.`
-              : `${NDE_ED_COURSES.length} courses and ${NDE_ED_LESSONS.length} original lessons structured from nde-ed.org topics: measurable objectives, explanation, worked example, exercise, knowledge check and reading sources. Progress is separate from curricula and the self-study statement; it is kept in this browser for guests or in the current signed-in session.`}
+              ? `${ALL_COURSES.length} مقرراً هندسياً و${ALL_LESSONS_COUNT} درساً أصلي الصياغة تغطي كافة فحوصات NDT التقليدية والمتقدمة (PAUT/TOFD/AE/LT/IRT) واللحام والمعالجة الحرارية API وعلوم الطلاء والجودة: أهداف قابلة للقياس، شرح، مثال محلول، محاكي تفاعلي، تمرين، وفحص فهم (بينها ${ndeEdOnlyProgress.completed}/${ndeEdOnlyProgress.total} لـ NDE-Ed).`
+              : `${ALL_COURSES.length} structured courses and ${ALL_LESSONS_COUNT} original lessons spanning NDE-Ed core sciences plus advanced NDT (PAUT/TOFD/AE/LT/IRT), welding/PWHT metallurgy, API integrity, coatings, and QA/QC: measurable objectives, worked examples, live simulators, exercises, and self-checks (${ndeEdOnlyProgress.completed}/${ndeEdOnlyProgress.total} NDE-Ed core complete).`}
           </p>
-          <div className="mt-5 flex flex-wrap gap-2 text-[11px] text-slate-200">
-            <span className="rounded-lg border border-[#303961] px-3 py-1.5">{NDE_ED_COURSES.length} {isAr ? 'مقررات' : 'courses'}</span>
-            <span className="rounded-lg border border-[#303961] px-3 py-1.5">{NDE_ED_LESSONS.length} {isAr ? 'درساً' : 'lessons'}</span>
-            <span className="rounded-lg border border-[#303961] px-3 py-1.5">{NDE_ED_SOURCES.length} {isAr ? 'مصدر قراءة' : 'reading sources'}</span>
-            <span className="rounded-lg border border-[#303961] px-3 py-1.5">{Math.round(NDE_ED_TOTAL_MINUTES / 60)}h {isAr ? 'دراسة مقترحة' : 'suggested study'}</span>
-            <span className="rounded-lg border border-emerald-400/30 px-3 py-1.5 text-emerald-300">{overall.completed}/{overall.total} {isAr ? 'درساً مكتملاً' : 'lessons complete'}</span>
-            <span className="rounded-lg border border-amber-400/30 bg-amber-400/5 px-3 py-1.5 text-amber-200">{textOf(reviewLabel, language)}</span>
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-medium text-slate-200 border-y border-white/10 py-2.5">
+            <span><strong className="text-cyan-300 font-mono">{ALL_COURSES.length}</strong> {isAr ? 'مقرراً' : 'courses'}</span>
+            <span className="text-slate-600">·</span>
+            <span><strong className="text-cyan-300 font-mono">{ALL_LESSONS_COUNT}</strong> {isAr ? 'درساً' : 'lessons'}</span>
+            <span className="text-slate-600">·</span>
+            <span><strong className="text-cyan-300 font-mono">{ALL_SOURCES_COUNT}</strong> {isAr ? 'مصدر قراءة' : 'reading sources'}</span>
+            <span className="text-slate-600">·</span>
+            <span><strong className="text-cyan-300 font-mono">{Math.round(ALL_TOTAL_MINUTES / 60)}h</strong> {isAr ? 'دراسة مقترحة' : 'suggested study'}</span>
+            <span className="text-slate-600">·</span>
+            <span className="text-emerald-300 font-mono">{overall.completed}/{overall.total} {isAr ? 'درساً مكتملاً' : 'lessons complete'}</span>
+            <span className="text-slate-600">·</span>
+            <span className="text-amber-200">{textOf(reviewLabel, language)}</span>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={() => setCoverage(true)} className="rounded-lg bg-cyan-400 px-3 py-2 text-xs font-black text-slate-950">{isAr ? 'خريطة التغطية' : 'Coverage map'}</button>
-            <button type="button" onClick={() => { if (window.confirm(isAr ? 'مسح تقدم مقررات NDE-Ed المحلي؟' : 'Clear local NDE-Ed course progress?')) setState(resetNdeEdProgress()); }} className="rounded-lg border border-[#343d65] px-3 py-2 text-[11px] text-slate-300">{isAr ? 'مسح تقدمي المحلي' : 'Clear local progress'}</button>
+            <button type="button" onClick={() => { if (window.confirm(isAr ? 'مسح تقدم مقررات NDE-Ed والمقررات التطبيقية المحلي؟' : 'Clear local course progress?')) setState(resetNdeEdProgress()); }} className="rounded-lg border border-[#343d65] px-3 py-2 text-[11px] text-slate-300">{isAr ? 'مسح تقدمي المحلي' : 'Clear local progress'}</button>
           </div>
         </div>
       </section>
@@ -602,17 +670,36 @@ export const NdeEdCourseCatalog: React.FC<NdeEdCourseCatalogProps> = ({
         <p>{textOf(NDE_ED_ATTRIBUTION.statement, language)} {isAr ? 'تاريخ البحث التحريري: ' : 'Editorial research (not technical sign-off): '}{NDE_ED_EDITORIAL_DATE}.</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="relative min-w-[220px] flex-1">
-          <span className="sr-only">{isAr ? 'ابحث في المقررات' : 'Search courses'}</span>
-          <Search className="absolute top-3 start-3 w-4 h-4 text-slate-400" />
-          <input value={query} onChange={event => setQuery(event.target.value)} placeholder={isAr ? 'ابحث عن مقرر أو موضوع…' : 'Search a course or topic…'} className="w-full rounded-xl border border-[#29315b] bg-[#0b0d1e] py-2.5 ps-9 pe-3 text-sm text-white" />
-        </label>
-        {(['all', 'foundation', 'level1', 'level2'] as const).map(level => (
-          <button key={level} type="button" onClick={() => setLevelFilter(level)} aria-pressed={levelFilter === level} className={`rounded-lg px-3 py-2 text-xs font-bold ${levelFilter === level ? 'bg-cyan-400 text-slate-950' : 'bg-[#151a38] text-slate-200'}`}>
-            {level === 'all' ? (isAr ? 'كل المستويات' : 'All levels') : textOf(LEVEL_LABEL[level], language)}
-          </button>
-        ))}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative min-w-[220px] flex-1">
+            <span className="sr-only">{isAr ? 'ابحث في المقررات' : 'Search courses'}</span>
+            <Search className="absolute top-3 start-3 w-4 h-4 text-slate-400" />
+            <input value={query} onChange={event => setQuery(event.target.value)} placeholder={isAr ? 'ابحث عن مقرر أو موضوع…' : 'Search a course or topic…'} className="w-full rounded-xl border border-[#29315b] bg-[#0b0d1e] py-2.5 ps-9 pe-3 text-sm text-white" />
+          </label>
+          {(['all', 'foundation', 'level1', 'level2'] as const).map(level => (
+            <button key={level} type="button" onClick={() => setLevelFilter(level)} aria-pressed={levelFilter === level} className={`rounded-lg px-3 py-2 text-xs font-bold ${levelFilter === level ? 'bg-cyan-400 text-slate-950' : 'bg-[#151a38] text-slate-200'}`}>
+              {level === 'all' ? (isAr ? 'كل المستويات' : 'All levels') : textOf(LEVEL_LABEL[level], language)}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {([
+            { id: 'all', ar: `جميع المسارات (${ALL_COURSES.length})`, en: `All Tracks (${ALL_COURSES.length})` },
+            { id: 'nde-ed', ar: `علوم NDE-Ed الأساسية (${NDE_ED_COURSES.length})`, en: `NDE-Ed Core Sciences (${NDE_ED_COURSES.length})` },
+            { id: 'advanced', ar: `المقررات المتقدمة والهندسية (${ADVANCED_NDE_COURSES.length})`, en: `Advanced & Applied Engineering (${ADVANCED_NDE_COURSES.length})` },
+          ] as const).map(track => (
+            <button
+              key={track.id}
+              type="button"
+              onClick={() => setTrackFilter(track.id)}
+              aria-pressed={trackFilter === track.id}
+              className={`rounded-lg px-3 py-1.5 text-xs font-bold border transition ${trackFilter === track.id ? 'border-amber-400 bg-amber-400/15 text-amber-200' : 'border-[#29315b] bg-[#0b0d1e] text-slate-300 hover:border-slate-500'}`}
+            >
+              {isAr ? track.ar : track.en}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -631,7 +718,7 @@ export const NdeEdCourseCatalog: React.FC<NdeEdCourseCatalogProps> = ({
       {filteredCourses.length === 0 && (
         <div className="rounded-2xl border border-dashed border-[#343d65] p-8 text-center text-sm text-slate-300">
           <p>{isAr ? 'لا توجد مقررات مطابقة.' : 'No matching courses.'}</p>
-          <button type="button" onClick={() => { setQuery(''); setLevelFilter('all'); }} className="mt-3 text-amber-400 underline">{isAr ? 'إعادة الضبط' : 'Reset'}</button>
+          <button type="button" onClick={() => { setQuery(''); setLevelFilter('all'); setTrackFilter('all'); }} className="mt-3 text-amber-400 underline">{isAr ? 'إعادة الضبط' : 'Reset'}</button>
         </div>
       )}
 

@@ -621,3 +621,74 @@
   white-space: nowrap !important;
   border: 0 !important;
 }
+
+/* Archival editorial drop cap on the opening body paragraph */
+.insco-book-dropcap::first-letter {
+  float: inline-start;
+  font-family: Georgia, "Noto Naskh Arabic", serif;
+  font-size: 2.75em;
+  font-weight: 800;
+  line-height: 0.88;
+  margin-inline-end: 0.28em;
+  color: var(--reader-accent, #9b642f);
+}
+
+/* Crisp Studio White daylight paper theme */
+.insco-book-reader[data-paper-theme="studio-white"] .insco-book-page {
+  color: #111827 !important;
+  border-color: #d9e2ec !important;
+  background:
+    linear-gradient(90deg, rgba(15,23,42,.03), transparent 3%, transparent 97%, rgba(15,23,42,.02)),
+    #ffffff !important;
+}
+.insco-book-reader[data-paper-theme="studio-white"] .insco-book-page::before {
+  border-color: rgba(100,116,139,.16);
+}
+.insco-book-reader[data-paper-theme="studio-white"] .insco-book-page h2 {
+  color: #0f172a !important;
+}
+.insco-book-reader[data-paper-theme="studio-white"] .insco-book-page p.whitespace-pre-line {
+  color: #1e293b !important;
+}
+
+/* Deep Sapphire Dark Engineering drafting sheet theme */
+.insco-book-reader[data-paper-theme="dark-engineering"] .insco-book-page {
+  color: #e2e8f0 !important;
+  border-color: #243069 !important;
+  background:
+    linear-gradient(90deg, rgba(56,189,248,.04), transparent 4%, transparent 96%, rgba(56,189,248,.03)),
+    repeating-linear-gradient(0deg, transparent 0 35px, rgba(148,163,184,.05) 36px),
+    linear-gradient(145deg, #0c122e 0%, #070b1e 100%) !important;
+}
+.insco-book-reader[data-paper-theme="dark-engineering"] .insco-book-page::before {
+  border-color: rgba(245,158,11,.22);
+}
+.insco-book-reader[data-paper-theme="dark-engineering"] .insco-book-page h2 {
+  color: #f8fafc !important;
+}
+.insco-book-reader[data-paper-theme="dark-engineering"] .insco-book-page p.whitespace-pre-line,
+.insco-book-reader[data-paper-theme="dark-engineering"] .insco-book-page .text-justify {
+  color: #cbd5e1 !important;
+}
+.insco-book-reader[data-paper-theme="dark-engineering"] .insco-book-page .text-white,
+.insco-book-reader[data-paper-theme="dark-engineering"] .insco-book-page .text-slate-100 {
+  color: #f8fafc !important;
+}
+.insco-book-reader[data-paper-theme="dark-engineering"] .insco-book-page .text-slate-300 {
+  color: #cbd5e1 !important;
+}
+.insco-book-reader[data-paper-theme="dark-engineering"] .insco-book-page .text-slate-400 {
+  color: #94a3b8 !important;
+}
+.insco-book-reader[data-paper-theme="dark-engineering"] .insco-math-display {
+  color: #fcd34d;
+}
+.insco-book-reader[data-paper-theme="dark-engineering"] .insco-book-page .border-b,
+.insco-book-reader[data-paper-theme="dark-engineering"] .insco-book-page .border-t {
+  border-color: rgba(56,189,248,.22) !important;
+}
+.insco-book-reader[data-paper-theme="dark-engineering"] .insco-book-page-controls button:not(:disabled):first-child {
+  background: #141d45 !important;
+  color: #e2e8f0 !important;
+  border-color: #2c3e85 !important;
+}

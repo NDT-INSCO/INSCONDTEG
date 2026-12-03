@@ -1,61 +1,85 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { clickable, clickableRow } from '../../utils/a11y';
-import { 
-  BookOpen, 
-  ChevronRight, 
-  ChevronLeft, 
-  Bookmark, 
-  BookmarkCheck, 
-  Sliders, 
-  Maximize2, 
-  Minimize2, 
-  RotateCcw, 
-  CheckCircle2, 
-  HelpCircle, 
-  Sparkles, 
-  Clock, 
-  Award, 
-  Compass, 
-  Layers, 
-  ArrowRight, 
+import {
+  BookOpen,
+  ChevronRight,
+  ChevronLeft,
+  Bookmark,
+  Maximize2,
+  Minimize2,
+  CheckCircle2,
+  HelpCircle,
+  Clock,
+  ArrowRight,
   ArrowLeft,
   X,
   Menu,
-  GraduationCap
+  GraduationCap,
+  Search,
+  Columns2,
+  FileText,
+  Printer,
+  StickyNote,
+  LayoutGrid,
+  List,
+  Sparkles,
 } from 'lucide-react';
 import { Language } from '../../types';
 import { NDT_TEXTBOOKS, NdtTextbook, BookPage } from '../../data/ndeTextbooksData';
 import { InteractiveBookExperiment } from './InteractiveBookExperiment';
+import { FormulaDisplay } from '../FormulaDisplay';
 
-interface NdtTextbookReaderProps {
+export interface NdtTextbookReaderProps {
   language: Language;
   initialBookId?: string;
   onOpenQuiz?: (disciplineId: string) => void;
+  onOpenIn3DBook?: (bookId: string, pageNumber?: number) => void;
 }
 
-export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({ 
+type ShelfCategory = 'all' | 'core_ndt' | 'advanced_ndt' | 'welding_metallurgy' | 'integrity_qaqc';
+type PaperTheme = 'parchment' | 'studio-white' | 'midnight-ink';
+
+const SHELF_CATEGORIES: Array<{
+  id: ShelfCategory;
+  labelAr: string;
+  labelEn: string;
+  disciplines: NdtTextbook['discipline'][];
+}> = [
+  { id: 'all', labelAr: 'كل المجلدات', labelEn: 'All Volumes', disciplines: [] },
+  { id: 'core_ndt', labelAr: 'الاختبارات الأساسية', labelEn: 'Core NDT', disciplines: ['INTRO', 'UT', 'RT', 'MT', 'PT', 'VT'] },
+  { id: 'advanced_ndt', labelAr: 'الطرق المتقدمة', labelEn: 'Advanced NDT', disciplines: ['ET', 'PAUT_TOFD', 'AE_LT'] },
+  { id: 'welding_metallurgy', labelAr: 'اللحام والمعادن', labelEn: 'Welding & Metallurgy', disciplines: ['WELDING_CODES', 'MATERIALS'] },
+  { id: 'integrity_qaqc', labelAr: 'سلامة الأصول والجودة', labelEn: 'Integrity & QA/QC', disciplines: ['API_INTEGRITY', 'COATING_QAQC'] },
+];
+
+export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
   language,
   initialBookId,
-  onOpenQuiz 
+  onOpenQuiz,
+  onOpenIn3DBook,
 }) => {
   const isAr = language === 'ar';
 
-  // Selected book state
+  // Shelf Controls
+  const [shelfCategory, setShelfCategory] = useState<ShelfCategory>('all');
+  const [shelfSearch, setShelfSearch] = useState<string>('');
+  const [shelfViewMode, setShelfViewMode] = useState<'covers' | 'ledger'>('covers');
+
+  // Selected book & page state
   const [activeBookId, setActiveBookId] = useState<string | null>(initialBookId || null);
   const activeBook = useMemo(() => {
-    return NDT_TEXTBOOKS.find(b => b.id === activeBookId) || null;
+    return NDT_TEXTBOOKS.find((b) => b.id === activeBookId) || null;
   }, [activeBookId]);
 
-  // Current page index (0-based)
   const [currentPageIndex, setCurrentPageIndex] = useState<number>(0);
 
-  // Table of Contents drawer
+  // Reader appearance & tools
+  const [paperTheme, setPaperTheme] = useState<PaperTheme>('parchment');
+  const [spreadMode, setSpreadMode] = useState<'single' | 'spread'>('spread');
   const [isTocOpen, setIsTocOpen] = useState<boolean>(false);
-
-  // Fullscreen mode
+  const [isBookSearchOpen, setIsBookSearchOpen] = useState<boolean>(false);
+  const [bookSearchQuery, setBookSearchQuery] = useState<string>('');
+  const [isNotesOpen, setIsNotesOpen] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
-
-  // Font size multiplier
   const [fontSize, setFontSize] = useState<'sm' | 'md' | 'lg'>('md');
 
   // Bookmarks in localStorage: Record<bookId, pageNumber[]>
@@ -70,14 +94,39 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
   });
 
   const toggleBookmark = (bookId: string, pageNum: number) => {
-    setBookmarks(prev => {
+    setBookmarks((prev) => {
       const currentList = prev[bookId] || [];
-      const updatedList = currentList.includes(pageNum) 
-        ? currentList.filter(p => p !== pageNum)
+      const updatedList = currentList.includes(pageNum)
+        ? currentList.filter((p) => p !== pageNum)
         : [...currentList, pageNum];
       const next = { ...prev, [bookId]: updatedList };
       try {
         localStorage.setItem(BOOKMARK_STORAGE_KEY, JSON.stringify(next));
+      } catch (e) {
+        console.error(e);
+      }
+      return next;
+    });
+  };
+
+  // Margin notes in localStorage: Record<`${bookId}_${pageNumber}`, string>
+  const NOTES_STORAGE_KEY = 'insco_ndt_textbook_notes_v1';
+  const [marginNotes, setMarginNotes] = useState<Record<string, string>>(() => {
+    try {
+      const saved = localStorage.getItem(NOTES_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const updateMarginNote = (bookId: string, pageNum: number, text: string) => {
+    const key = `${bookId}_${pageNum}`;
+    setMarginNotes((prev) => {
+      const next = { ...prev, [key]: text };
+      if (!text.trim()) delete next[key];
+      try {
+        localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(next));
       } catch (e) {
         console.error(e);
       }
@@ -97,7 +146,7 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
   });
 
   const markPageRead = (bookId: string, pageNum: number) => {
-    setReadPages(prev => {
+    setReadPages((prev) => {
       const currentList = prev[bookId] || [];
       if (currentList.includes(pageNum)) return prev;
       const next = { ...prev, [bookId]: [...currentList, pageNum] };
@@ -110,12 +159,12 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
     });
   };
 
-  // User answers for embedded quizzes in pages: Record<pageNumber, selectedIndex>
-  const [pageQuizAnswers, setPageQuizAnswers] = useState<Record<number, number>>({});
-  const handleQuizAnswer = (pageNum: number, optionIdx: number) => {
-    setPageQuizAnswers(prev => ({
+  // User answers for embedded quizzes in pages: Record<`${bookId}_${pageNumber}`, selectedIndex>
+  const [pageQuizAnswers, setPageQuizAnswers] = useState<Record<string, number>>({});
+  const handleQuizAnswer = (bookId: string, pageNum: number, optionIdx: number) => {
+    setPageQuizAnswers((prev) => ({
       ...prev,
-      [pageNum]: optionIdx
+      [`${bookId}_${pageNum}`]: optionIdx,
     }));
   };
 
@@ -123,19 +172,42 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
   const [isFlipping, setIsFlipping] = useState<boolean>(false);
   const [flipDirection, setFlipDirection] = useState<'next' | 'prev'>('next');
 
+  const openBookAt = useCallback((book: NdtTextbook, targetPageNum?: number) => {
+    setActiveBookId(book.id);
+    setIsTocOpen(false);
+    setIsBookSearchOpen(false);
+    if (targetPageNum && targetPageNum >= 1 && targetPageNum <= book.pages.length) {
+      setCurrentPageIndex(targetPageNum - 1);
+    } else {
+      try {
+        const saved = JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}');
+        const lastPage = Number(saved[book.id]);
+        if (Number.isInteger(lastPage) && lastPage >= 1 && lastPage <= book.pages.length) {
+          setCurrentPageIndex(lastPage - 1);
+        } else {
+          setCurrentPageIndex(0);
+        }
+      } catch {
+        setCurrentPageIndex(0);
+      }
+    }
+    if (typeof window !== 'undefined' && window.scrollTo) {
+      window.scrollTo({ top: 220, behavior: 'smooth' });
+    }
+  }, []);
+
   const goToNextPage = useCallback(() => {
     if (!activeBook) return;
     if (currentPageIndex < activeBook.pages.length - 1) {
       setFlipDirection('next');
       setIsFlipping(true);
       setTimeout(() => {
-        setCurrentPageIndex(prev => {
+        setCurrentPageIndex((prev) => {
           const nextIdx = prev + 1;
           markPageRead(activeBook.id, activeBook.pages[nextIdx].pageNumber);
           return nextIdx;
         });
         setIsFlipping(false);
-        window.scrollTo({ top: 250, behavior: 'smooth' });
       }, 150);
     }
   }, [activeBook, currentPageIndex]);
@@ -146,17 +218,18 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
       setFlipDirection('prev');
       setIsFlipping(true);
       setTimeout(() => {
-        setCurrentPageIndex(prev => prev - 1);
+        setCurrentPageIndex((prev) => prev - 1);
         setIsFlipping(false);
-        window.scrollTo({ top: 250, behavior: 'smooth' });
       }, 150);
     }
   }, [activeBook, currentPageIndex]);
 
-  // Keyboard navigation (ArrowLeft & ArrowRight)
+  // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!activeBook) return;
+      if (!activeBook || isTocOpen || isBookSearchOpen) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.matches('input, textarea, select') || target.isContentEditable)) return;
       if (e.key === 'ArrowRight') {
         if (isAr) goToPrevPage();
         else goToNextPage();
@@ -167,230 +240,644 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeBook, isAr, goToNextPage, goToPrevPage]);
+  }, [activeBook, isAr, isTocOpen, isBookSearchOpen, goToNextPage, goToPrevPage]);
 
-  // Current page object
   const currentPage: BookPage | null = useMemo(() => {
     if (!activeBook) return null;
     return activeBook.pages[currentPageIndex] || activeBook.pages[0];
   }, [activeBook, currentPageIndex]);
 
-  // Track page reading automatically upon landing
+  const facingPage: BookPage | null = useMemo(() => {
+    if (!activeBook || currentPageIndex <= 0) return null;
+    return activeBook.pages[currentPageIndex - 1] || null;
+  }, [activeBook, currentPageIndex]);
+
+  // Sync read state & reading progress
   useEffect(() => {
     if (activeBook && currentPage) {
       markPageRead(activeBook.id, currentPage.pageNumber);
+      try {
+        const saved = JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}');
+        localStorage.setItem(
+          'insco_book_reading_progress',
+          JSON.stringify({ ...saved, [activeBook.id]: currentPage.pageNumber })
+        );
+      } catch {
+        // Ignore storage errors
+      }
     }
   }, [activeBook, currentPage]);
+
+  // Filtered textbooks for Shelf
+  const filteredBooks = useMemo(() => {
+    const q = shelfSearch.trim().toLowerCase();
+    const catConfig = SHELF_CATEGORIES.find((c) => c.id === shelfCategory);
+
+    return NDT_TEXTBOOKS.filter((book) => {
+      if (catConfig && catConfig.id !== 'all' && !catConfig.disciplines.includes(book.discipline)) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        book.titleAr.toLowerCase().includes(q) ||
+        book.titleEn.toLowerCase().includes(q) ||
+        book.subtitleAr.toLowerCase().includes(q) ||
+        book.subtitleEn.toLowerCase().includes(q) ||
+        book.discipline.toLowerCase().includes(q) ||
+        book.applicableStandards.some((s) => s.toLowerCase().includes(q)) ||
+        book.pages.some(
+          (p) =>
+            p.pageTitleAr.toLowerCase().includes(q) ||
+            p.pageTitleEn.toLowerCase().includes(q)
+        )
+      );
+    });
+  }, [shelfCategory, shelfSearch]);
+
+  // In-book search matches
+  const bookSearchMatches = useMemo(() => {
+    if (!activeBook) return [];
+    const q = bookSearchQuery.trim().toLowerCase();
+    if (!q) return activeBook.pages.map((p, index) => ({ page: p, index }));
+    return activeBook.pages
+      .map((page, index) => ({ page, index }))
+      .filter(
+        ({ page }) =>
+          page.pageTitleAr.toLowerCase().includes(q) ||
+          page.pageTitleEn.toLowerCase().includes(q) ||
+          page.chapterTitleAr.toLowerCase().includes(q) ||
+          page.chapterTitleEn.toLowerCase().includes(q) ||
+          page.contentAr.toLowerCase().includes(q) ||
+          page.contentEn.toLowerCase().includes(q)
+      );
+  }, [activeBook, bookSearchQuery]);
 
   // Font size classes
   const fontClasses = useMemo(() => {
     if (fontSize === 'sm') return 'text-xs sm:text-sm leading-relaxed';
     if (fontSize === 'lg') return 'text-base sm:text-lg leading-loose';
-    return 'text-sm sm:text-base leading-relaxed';
+    return 'text-sm sm:text-base leading-loose';
   }, [fontSize]);
+
+  // Paper theme palette
+  const paperPalette = useMemo(() => {
+    if (paperTheme === 'studio-white') {
+      return {
+        sheet: 'bg-white text-slate-900 border-slate-200 shadow-[0_24px_60px_rgba(0,0,0,0.22)]',
+        facing: 'bg-[#F8FAFC] text-slate-800 border-slate-200',
+        border: 'border-slate-200',
+        heading: 'text-slate-900',
+        kicker: 'text-amber-700',
+        muted: 'text-slate-500',
+        body: 'text-slate-800',
+        formulaBox: 'bg-slate-50 border-slate-200 text-slate-900',
+        keyPointsBox: 'bg-amber-50/60 border-amber-200/80 text-slate-800',
+        quizBox: 'bg-slate-50 border-slate-200 text-slate-900',
+        quizOpt: 'bg-white border-slate-200 text-slate-800 hover:border-amber-500',
+        gutter: 'from-slate-300/40 via-white/80 to-slate-300/40',
+      };
+    }
+    if (paperTheme === 'midnight-ink') {
+      return {
+        sheet: 'bg-gradient-to-br from-[#0c102b] via-[#090c20] to-[#060817] text-slate-100 border-[#202859] shadow-2xl',
+        facing: 'bg-[#080b1d] text-slate-200 border-[#1c234f]',
+        border: 'border-[#1d2554]',
+        heading: 'text-white',
+        kicker: 'text-amber-400',
+        muted: 'text-slate-400',
+        body: 'text-slate-200',
+        formulaBox: 'bg-[#060714] border-amber-500/40 text-amber-300',
+        keyPointsBox: 'bg-[#0d1230] border-[#1e265c] text-slate-200',
+        quizBox: 'bg-[#090c24] border-[#21295e] text-white',
+        quizOpt: 'bg-[#0e1233] border-[#1e2759] text-slate-200 hover:bg-[#151c4a]',
+        gutter: 'from-black/50 via-slate-800/30 to-black/50',
+      };
+    }
+    // Archival Parchment (default)
+    return {
+      sheet: 'bg-[#FBF8F1] text-[#28231c] border-[#E4D9C7] shadow-[0_24px_60px_rgba(20,14,6,0.28)]',
+      facing: 'bg-[#F6F0E3] text-[#352E25] border-[#DFD2BE]',
+      border: 'border-[#E2D6C2]',
+      heading: 'text-[#241C14]',
+      kicker: 'text-[#92561B]',
+      muted: 'text-[#736759]',
+      body: 'text-[#312A21]',
+      formulaBox: 'bg-[#F3ECE0] border-[#D9C8B2] text-[#6B3710]',
+      keyPointsBox: 'bg-[#F4ECDF] border-[#DDD0BC] text-[#312A21]',
+      quizBox: 'bg-[#F5EDE0] border-[#DCCDB8] text-[#241C14]',
+      quizOpt: 'bg-[#FFFDF8] border-[#D8C8B2] text-[#2C241B] hover:border-[#A66A2B]',
+      gutter: 'from-[#C8B9A3]/35 via-[#FFFDF7]/65 to-[#C8B9A3]/35',
+    };
+  }, [paperTheme]);
+
+  // Progress store helper for "Continue Page X"
+  const savedLastPages = useMemo(() => {
+    try {
+      return JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}') as Record<string, number>;
+    } catch {
+      return {};
+    }
+  }, [activeBookId]);
+
+  const currentNoteKey = activeBook && currentPage ? `${activeBook.id}_${currentPage.pageNumber}` : '';
+  const currentNoteText = currentNoteKey ? marginNotes[currentNoteKey] || '' : '';
 
   return (
     <div dir={isAr ? 'rtl' : 'ltr'} className="space-y-6 animate-fadeIn text-slate-100">
       {/* ========================================================================= */}
-      {/* VIEW 1: BOOKSHELF / LIBRARY OF TEXTBOOKS */}
+      {/* VIEW 1: CURATED HARDCOVER LIBRARY SHELF */}
       {/* ========================================================================= */}
       {!activeBook ? (
-        <div className="space-y-8">
-          {/* Library Hero Banner */}
-          <div className="relative overflow-hidden rounded-3xl border border-amber-500/30 bg-gradient-to-br from-[#101538] via-[#0b0e26] to-[#070918] p-6 sm:p-10 shadow-2xl">
+        <div className="space-y-6">
+          {/* Library Hero Header */}
+          <div className="relative overflow-hidden rounded-3xl border border-amber-500/30 bg-gradient-to-br from-[#101538] via-[#0b0e26] to-[#070918] p-6 sm:p-8 shadow-2xl">
             <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-            <div className="relative z-10 max-w-4xl space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-black tracking-wider uppercase">
-                <BookOpen className="w-4 h-4 text-amber-400" />
-                <span>{isAr ? 'مكتبة الكتب الدراسية الهندسية التفاعلية • INSCO NDT TEXTBOOKS' : 'INSCO Interactive Engineering Textbooks Library'}</span>
+            <div className="relative z-10 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="max-w-3xl space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-bold text-amber-300">
+                  <BookOpen className="w-4 h-4 text-amber-400" />
+                  <span>{isAr ? 'مكتبة المجلدات الهندسية المعتمدة' : 'INSCO ARCHIVAL ENGINEERING LIBRARY'}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{NDT_TEXTBOOKS.length} {isAr ? 'مجلدات تفاعلية' : 'Interactive Volumes'}</span>
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                  {isAr ? 'مكتبة المراجع والكتب الدراسية لعلوم NDT وسلامة الأصول' : 'NDT, Metallurgy & Asset Integrity Textbooks Shelf'}
+                </h2>
+                <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
+                  {isAr
+                    ? 'اختر أي كتاب للتصفح بنمط الكتاب المفتوح (صفحة أو صفحتين) مع معادلات هندسية منسقة، تدوين الملاحظات الهامشية، معامل محاكاة حية، واختبارات فهم ذاتي لكل فصل.'
+                    : 'Open any textbook in curated archival spread view (1-page or 2-page), inspect typeset equations, record margin study notes, run embedded virtual labs, or launch the 3D flip-book.'}
+                </p>
               </div>
-              <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
-                {isAr ? 'المكتبة الأكاديمية: كتب دراسية تفاعلية لكل تخصص NDT' : 'NDT Academic Textbooks & Virtual Labs Library'}
-              </h2>
-              <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
-                {isAr 
-                  ? 'تم تحويل كافة علوم وفحوصات NDT إلى كتب دراسية أكاديمية متكاملة وقابلة لتقليب الصفحات يدوياً؛ يحتوي كل كتاب على فصول دراسية، تجارب ومعامل تفاعلية حية مدمجة بالصفحات، كودات القبول والرفض، واختبارات فهم ذاتي.'
-                  : 'Complete NDT curriculum converted into standalone digital flip-books. Each discipline has its dedicated textbook featuring flippable pages, live virtual labs embedded in the pages, ASME/AWS code limits, and self-assessment exams.'}
-              </p>
+
+              {/* Search & Layout Mode Controls */}
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div className="relative min-w-[230px]">
+                  <Search className={`absolute top-2.5 ${isAr ? 'right-3' : 'left-3'} w-3.5 h-3.5 text-slate-400`} />
+                  <input
+                    type="search"
+                    data-testid="bookshelf-search-input"
+                    value={shelfSearch}
+                    onChange={(e) => setShelfSearch(e.target.value)}
+                    placeholder={isAr ? 'ابحث باسم الكتاب أو الكود (API, UT, SSPC)…' : 'Search titles, standards, topics…'}
+                    className={`w-full bg-[#0a0d24] border border-[#232c66] rounded-xl py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 ${
+                      isAr ? 'pr-9 pl-3' : 'pl-9 pr-3'
+                    }`}
+                  />
+                </div>
+
+                <div className="flex items-center bg-[#0a0d24] border border-[#232c66] rounded-xl p-1">
+                  <button
+                    type="button"
+                    data-testid="shelf-view-covers"
+                    onClick={() => setShelfViewMode('covers')}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition ${
+                      shelfViewMode === 'covers' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                    }`}
+                    title={isAr ? 'عرض الأغلفة المجلدة' : 'Hardcover Cards View'}
+                  >
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">{isAr ? 'أغلفة' : 'Covers'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="shelf-view-ledger"
+                    onClick={() => setShelfViewMode('ledger')}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition ${
+                      shelfViewMode === 'ledger' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                    }`}
+                    title={isAr ? 'عرض الفهرس المضغوط' : 'Compact Ledger View'}
+                  >
+                    <List className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">{isAr ? 'فهرس' : 'Ledger'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Discipline Category Filter Strip */}
+            <div className="relative z-10 flex flex-wrap items-center gap-2 pt-5 mt-5 border-t border-white/10">
+              {SHELF_CATEGORIES.map((cat) => {
+                const isActive = shelfCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    data-testid={`shelf-filter-${cat.id}`}
+                    onClick={() => setShelfCategory(cat.id)}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                      isActive
+                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-sm'
+                        : 'bg-[#0b102c] text-slate-300 border-[#222a60] hover:border-amber-400/50 hover:text-white'
+                    }`}
+                  >
+                    {isAr ? cat.labelAr : cat.labelEn}
+                  </button>
+                );
+              })}
+              <span className="ms-auto text-xs font-mono text-amber-400/90">
+                {filteredBooks.length} / {NDT_TEXTBOOKS.length} {isAr ? 'مجلد' : 'Volumes'}
+              </span>
             </div>
           </div>
 
-          {/* Bookshelf Grid */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between px-2">
-              <h3 className="text-xs font-black uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                <GraduationCap className="w-4 h-4 text-amber-400" />
-                <span>{isAr ? 'اختر الكتاب الدراسي لبدء القراءة وتقليب الصفحات:' : 'Select a Textbook to Open & Flip Pages:'}</span>
-              </h3>
-              <span className="text-xs text-amber-400/90 font-mono">
-                {NDT_TEXTBOOKS.length} {isAr ? 'كتب دراسية تخصصية' : 'Textbooks Available'}
-              </span>
+          {/* Shelf Grid or Compact Ledger */}
+          {filteredBooks.length === 0 ? (
+            <div className="rounded-3xl border border-[#1e265c] bg-[#0a0d24] p-10 text-center space-y-2">
+              <p className="text-sm font-bold text-slate-300">
+                {isAr ? 'لا توجد مجلدات مطابقة لعبارة البحث الحالية.' : 'No textbook volumes match the current filter.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setShelfCategory('all');
+                  setShelfSearch('');
+                }}
+                className="text-xs font-bold text-amber-400 hover:underline cursor-pointer"
+              >
+                {isAr ? 'إعادة ضبط البحث والفلاتر' : 'Reset search and filters'}
+              </button>
             </div>
-
+          ) : shelfViewMode === 'covers' ? (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {NDT_TEXTBOOKS.map((book) => {
+              {filteredBooks.map((book) => {
                 const bookReadPages = readPages[book.id] || [];
                 const readProgressPct = Math.round((bookReadPages.length / book.totalPages) * 100);
+                const resumePage = savedLastPages[book.id];
 
                 return (
-                  <div
+                  <article
                     key={book.id}
-                    {...clickable(() => {
-                      setActiveBookId(book.id);
-                      setCurrentPageIndex(0);
-                      window.scrollTo({ top: 300, behavior: 'smooth' });
-                    }, isAr ? 'فتح الكتاب' : 'Open the book')}
-                    className="group relative bg-[#0c102a] hover:bg-[#12173d] border-2 border-[#1e265c] hover:border-amber-400/80 rounded-3xl p-5 transition-all duration-300 cursor-pointer shadow-xl flex flex-col justify-between hover:-translate-y-1.5"
+                    data-testid={`book-shelf-card-${book.id}`}
+                    className="group relative bg-[#0c102a] hover:bg-[#111639] border border-[#202960] hover:border-amber-400/70 rounded-3xl p-5 transition-all duration-300 shadow-xl flex flex-col justify-between"
                   >
-                    {/* Realistic Book Spine Effect */}
-                    <div className="absolute top-0 bottom-0 left-0 w-3 rounded-l-3xl bg-gradient-to-r from-black/60 to-transparent" />
-
                     <div className="space-y-4">
-                      {/* Top Badges */}
-                      <div className="flex items-center justify-between gap-2">
-                        <span className={`px-2.5 py-1 rounded-xl text-[10px] font-black uppercase tracking-wider border ${book.colorTheme.badgeBg} ${book.colorTheme.badgeText} ${book.colorTheme.border}`}>
-                          {book.discipline} Textbook
-                        </span>
-                        <div className="flex items-center gap-1 text-[11px] text-slate-400 font-mono">
-                          <Clock className="w-3 h-3 text-slate-500" />
-                          <span>~{book.estimatedHours}h</span>
+                      {/* Hardcover Embossed Book Cover Plate */}
+                      <button
+                        type="button"
+                        onClick={() => openBookAt(book)}
+                        className={`relative w-full text-start p-5 rounded-2xl bg-gradient-to-br ${book.colorTheme.gradient} border ${book.colorTheme.border} shadow-lg overflow-hidden cursor-pointer transition-transform group-hover:-translate-y-0.5`}
+                      >
+                        {/* Cloth spine binding groove & headband */}
+                        <div className="absolute inset-y-0 start-0 w-3.5 bg-gradient-to-r from-black/45 via-black/15 to-transparent border-e border-white/15 pointer-events-none" />
+                        <div className="ps-2 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-wider text-amber-300/90">
+                            <span>{book.discipline.replace('_', ' ')}</span>
+                            <span>{book.edition}</span>
+                          </div>
+                          <div className="h-px w-12 bg-amber-400/60" />
+                          <h4 className="text-base font-black text-white group-hover:text-amber-300 transition leading-snug">
+                            {isAr ? book.titleAr : book.titleEn}
+                          </h4>
+                          <p className="text-[11px] text-slate-300 line-clamp-2 leading-relaxed">
+                            {isAr ? book.subtitleAr : book.subtitleEn}
+                          </p>
+                        </div>
+                      </button>
+
+                      {/* Editorial Metadata Line (Zero Pill Clutter) */}
+                      <div className="text-[11px] font-mono text-slate-400 flex flex-wrap items-center gap-1.5">
+                        <span>{book.totalPages} {isAr ? 'صفحة' : 'Pages'}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>~{book.estimatedHours}h</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="truncate text-slate-300">{book.applicableStandards.slice(0, 2).join(' · ')}</span>
+                      </div>
+
+                      <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
+                        {isAr ? book.coverSummaryAr : book.coverSummaryEn}
+                      </p>
+                    </div>
+
+                    {/* Footer Progress & Actions */}
+                    <div className="pt-4 mt-4 border-t border-[#1b224d] space-y-3">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="text-slate-400">
+                            {resumePage && resumePage > 1
+                              ? (isAr ? `متابعة من صفحة ${resumePage}` : `Resume Page ${resumePage}`)
+                              : (isAr ? 'جاهز للقراءة' : 'Ready to Study')}
+                          </span>
+                          <span className="text-amber-400 font-mono font-bold tabular-nums">{readProgressPct}%</span>
+                        </div>
+                        <div className="w-full bg-[#141838] h-1.5 rounded-full overflow-hidden">
+                          <div className="bg-amber-400 h-full rounded-full transition-all" style={{ width: `${readProgressPct}%` }} />
                         </div>
                       </div>
 
-                      {/* Book Cover Design */}
-                      <div className={`p-5 rounded-2xl bg-gradient-to-br ${book.colorTheme.gradient} border ${book.colorTheme.border} shadow-inner space-y-3`}>
-                        <div className="w-8 h-1 bg-amber-400 rounded-full" />
-                        <h4 className="text-base sm:text-lg font-black text-white group-hover:text-amber-300 transition leading-snug">
-                          {isAr ? book.titleAr : book.titleEn}
-                        </h4>
-                        <p className="text-[11px] text-slate-300 line-clamp-2">
-                          {isAr ? book.subtitleAr : book.subtitleEn}
-                        </p>
-                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openBookAt(book)}
+                          className="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+                        >
+                          <span>{isAr ? 'افتح القارئ التحريري' : 'Open Reader'}</span>
+                          <ArrowRight className={`w-3.5 h-3.5 ${isAr ? 'rotate-180' : ''}`} />
+                        </button>
 
-                      <p className="text-xs text-slate-400 line-clamp-3 leading-relaxed">
-                        {isAr ? book.coverSummaryAr : book.coverSummaryEn}
-                      </p>
-
-                      {/* Standards */}
-                      <div className="flex flex-wrap gap-1">
-                        {book.applicableStandards.slice(0, 3).map(st => (
-                          <span key={st} className="px-2 py-0.5 rounded bg-[#151c47] text-[10px] text-slate-300 font-mono">
-                            {st}
-                          </span>
-                        ))}
+                        {onOpenIn3DBook && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenIn3DBook(book.id, resumePage || 1)}
+                            title={isAr ? 'فتح في الكتاب ثلاثي الأبعاد' : 'Open in 3D Spread'}
+                            className="py-2 px-2.5 rounded-xl bg-[#141a42] hover:bg-[#1e265c] border border-[#2a3578] text-[11px] font-bold text-amber-300 transition cursor-pointer"
+                          >
+                            3D
+                          </button>
+                        )}
                       </div>
                     </div>
-
-                    {/* Footer Progress & Action */}
-                    <div className="pt-4 mt-4 border-t border-[#1b224d] space-y-2">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-slate-400">{book.totalPages} {isAr ? 'صفحات دراسية' : 'Pages'}</span>
-                        <span className="text-amber-400 font-mono font-bold">{readProgressPct}% {isAr ? 'تمت دراسته' : 'Read'}</span>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            /* Compact Ledger View */
+            <div className="rounded-3xl border border-[#1e265c] bg-[#0a0d24] divide-y divide-[#19204d] overflow-hidden">
+              {filteredBooks.map((book) => {
+                const bookReadPages = readPages[book.id] || [];
+                const readProgressPct = Math.round((bookReadPages.length / book.totalPages) * 100);
+                return (
+                  <div
+                    key={book.id}
+                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#101538] transition"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-mono font-bold text-amber-400">{book.discipline}</span>
+                        <span aria-hidden="true" className="text-slate-600">·</span>
+                        <span className="font-bold text-white">{isAr ? book.titleAr : book.titleEn}</span>
                       </div>
-                      <div className="w-full bg-[#141838] h-1.5 rounded-full overflow-hidden">
-                        <div className="bg-amber-400 h-full rounded-full transition-all" style={{ width: `${readProgressPct}%` }} />
-                      </div>
-
-                      <div className="pt-2 flex items-center justify-between text-xs font-bold text-amber-400 group-hover:text-amber-300">
-                        <span>{isAr ? 'افتح الكتاب وابدأ التصفح' : 'Open & Flip Pages'}</span>
-                        <ArrowRight className={`w-4 h-4 transition-transform group-hover:translate-x-1 ${isAr ? 'rotate-180 group-hover:-translate-x-1' : ''}`} />
-                      </div>
+                      <p className="text-[11px] text-slate-400 font-mono truncate">
+                        {book.applicableStandards.join(' · ')} · {book.totalPages} {isAr ? 'صفحة' : 'pages'} · {readProgressPct}%
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openBookAt(book)}
+                        className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition cursor-pointer"
+                      >
+                        {isAr ? 'فتح الكتاب' : 'Open'}
+                      </button>
+                      {onOpenIn3DBook && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenIn3DBook(book.id, savedLastPages[book.id] || 1)}
+                          className="px-3 py-2 rounded-xl bg-[#141a42] hover:bg-[#1d2660] border border-[#293575] text-amber-300 font-bold text-xs transition cursor-pointer"
+                        >
+                          {isAr ? 'عرض 3D' : '3D View'}
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
               })}
             </div>
-          </div>
+          )}
         </div>
       ) : (
         /* ========================================================================= */
-        /* VIEW 2: FLIPPABLE DIGITAL BOOK READER */
+        /* VIEW 2: ARCHIVAL EDITORIAL BOOK READER (1-PAGE & 2-PAGE SPREAD) */
         /* ========================================================================= */
         <div className={`space-y-4 ${isFullscreen ? 'fixed inset-0 z-50 bg-[#060814] p-4 sm:p-8 overflow-y-auto' : ''}`}>
-          {/* Reader Top Bar */}
+          {/* Reader Top Utility Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3 bg-[#0a0d24] border border-[#1e265c] p-3 sm:p-4 rounded-2xl shadow-xl">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <button
+                type="button"
+                data-testid="reader-back-to-shelf"
                 onClick={() => setActiveBookId(null)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#141b47] hover:bg-[#1d2766] text-xs font-bold text-amber-300 transition cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#141b47] hover:bg-[#1d2766] text-xs font-bold text-amber-300 transition cursor-pointer shrink-0"
               >
                 <ArrowLeft className={`w-3.5 h-3.5 ${isAr ? 'rotate-180' : ''}`} />
                 <span>{isAr ? 'رف الكتب' : 'Bookshelf'}</span>
               </button>
 
-              <div className="hidden sm:block border-l border-[#202758] pl-3">
+              <div className="hidden sm:block border-s border-[#202758] ps-3 min-w-0">
                 <span className="text-xs font-bold text-white block truncate max-w-xs lg:max-w-md">
                   {isAr ? activeBook.titleAr : activeBook.titleEn}
                 </span>
-                <span className="text-[10px] text-slate-400 font-mono">
-                  {activeBook.edition} • {isAr ? activeBook.authorAr : activeBook.authorEn}
+                <span className="text-[10px] text-slate-400 font-mono block truncate">
+                  {activeBook.edition} · {isAr ? activeBook.authorAr : activeBook.authorEn}
                 </span>
               </div>
             </div>
 
-            {/* Reader Utilities */}
-            <div className="flex items-center gap-2">
-              {/* Table of Contents Drawer Button */}
+            {/* Reader Controls */}
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Paper Theme Selector */}
+              <div className="flex items-center bg-[#12163b] border border-[#232c66] rounded-xl p-0.5 text-[11px] font-bold">
+                {(
+                  [
+                    { id: 'parchment', labelAr: 'ورقي', labelEn: 'Parchment' },
+                    { id: 'studio-white', labelAr: 'أبيض', labelEn: 'Studio' },
+                    { id: 'midnight-ink', labelAr: 'ليلي', labelEn: 'Night' },
+                  ] as const
+                ).map((themeOpt) => (
+                  <button
+                    key={themeOpt.id}
+                    type="button"
+                    data-testid={`reader-theme-${themeOpt.id}`}
+                    onClick={() => setPaperTheme(themeOpt.id)}
+                    className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
+                      paperTheme === themeOpt.id
+                        ? 'bg-amber-500 text-slate-950 font-black'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {isAr ? themeOpt.labelAr : themeOpt.labelEn}
+                  </button>
+                ))}
+              </div>
+
+              {/* 1-Page / 2-Page Spread Toggle */}
               <button
-                onClick={() => setIsTocOpen(prev => !prev)}
+                type="button"
+                data-testid="reader-toggle-spread"
+                onClick={() => setSpreadMode((prev) => (prev === 'spread' ? 'single' : 'spread'))}
+                className={`hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                  spreadMode === 'spread'
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-400/50'
+                    : 'bg-[#12163b] text-slate-300 border-[#232c66]'
+                }`}
+                title={isAr ? 'تبديل بين صفحة مفردة وصفحتين متقابلتين' : 'Toggle Single Page / 2-Page Book Spread'}
+              >
+                {spreadMode === 'spread' ? <Columns2 className="w-3.5 h-3.5" /> : <FileText className="w-3.5 h-3.5" />}
+                <span>{spreadMode === 'spread' ? (isAr ? 'صفحتان' : '2-Page') : (isAr ? 'صفحة' : '1-Page')}</span>
+              </button>
+
+              {/* In-book Search */}
+              <button
+                type="button"
+                data-testid="reader-toggle-search"
+                onClick={() => {
+                  setIsBookSearchOpen((prev) => !prev);
+                  setIsTocOpen(false);
+                }}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs transition cursor-pointer ${
+                  isBookSearchOpen
+                    ? 'bg-sky-500/20 text-sky-300 border-sky-400'
+                    : 'bg-[#12163b] text-slate-200 border-[#232c66] hover:bg-[#191f52]'
+                }`}
+                title={isAr ? 'البحث داخل صفحات الكتاب' : 'Search Inside Book'}
+              >
+                <Search className="w-3.5 h-3.5 text-sky-400" />
+              </button>
+
+              {/* Table of Contents */}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsTocOpen((prev) => !prev);
+                  setIsBookSearchOpen(false);
+                }}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#12163b] hover:bg-[#191f52] border border-[#232c66] text-xs text-slate-200 transition cursor-pointer"
-                title={isAr ? 'فهرس فصول وصفحات الكتاب' : 'Table of Contents'}
+                title={isAr ? 'فهرس الكتاب' : 'Table of Contents'}
               >
                 <Menu className="w-3.5 h-3.5 text-amber-400" />
                 <span className="hidden md:inline">{isAr ? 'فهرس الكتاب' : 'Index'}</span>
               </button>
 
+              {/* Margin Study Notes Toggle */}
+              {currentPage && (
+                <button
+                  type="button"
+                  data-testid="reader-toggle-notes"
+                  onClick={() => setIsNotesOpen((prev) => !prev)}
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                    isNotesOpen || currentNoteText
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/60'
+                      : 'bg-[#12163b] text-slate-300 border-[#232c66] hover:text-white'
+                  }`}
+                  title={isAr ? 'ملاحظات الدراسة الهامشية' : 'Page Margin Study Notes'}
+                >
+                  <StickyNote className="w-3.5 h-3.5 text-emerald-400" />
+                  <span className="hidden xl:inline">{isAr ? 'ملاحظات' : 'Notes'}</span>
+                </button>
+              )}
+
               {/* Bookmark Toggle */}
               {currentPage && (
                 <button
+                  type="button"
                   onClick={() => toggleBookmark(activeBook.id, currentPage.pageNumber)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
                     (bookmarks[activeBook.id] || []).includes(currentPage.pageNumber)
                       ? 'bg-amber-500/20 text-amber-300 border-amber-400'
                       : 'bg-[#12163b] text-slate-400 border-[#232c66] hover:text-white'
                   }`}
-                  title={isAr ? 'إضافة علامة مرجعية' : 'Bookmark Page'}
+                  title={isAr ? 'علامة مرجعية' : 'Bookmark Page'}
                 >
                   <Bookmark className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="hidden md:inline">{isAr ? 'إشارة مرجعية' : 'Bookmark'}</span>
                 </button>
               )}
 
               {/* Font Size Adjuster */}
               <div className="flex items-center bg-[#12163b] border border-[#232c66] rounded-xl p-0.5 text-xs font-bold">
                 <button
+                  type="button"
                   onClick={() => setFontSize('sm')}
-                  className={`px-2 py-1 rounded-lg ${fontSize === 'sm' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'}`}
+                  className={`px-2 py-1 rounded-lg cursor-pointer ${fontSize === 'sm' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'}`}
                 >
                   A-
                 </button>
                 <button
+                  type="button"
                   onClick={() => setFontSize('md')}
-                  className={`px-2 py-1 rounded-lg ${fontSize === 'md' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'}`}
+                  className={`px-2 py-1 rounded-lg cursor-pointer ${fontSize === 'md' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'}`}
                 >
                   A
                 </button>
                 <button
+                  type="button"
                   onClick={() => setFontSize('lg')}
-                  className={`px-2 py-1 rounded-lg ${fontSize === 'lg' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'}`}
+                  className={`px-2 py-1 rounded-lg cursor-pointer ${fontSize === 'lg' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'}`}
                 >
                   A+
                 </button>
               </div>
 
+              {/* Print Chapter */}
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="p-2 rounded-xl bg-[#12163b] hover:bg-[#191f52] border border-[#232c66] text-slate-200 transition cursor-pointer"
+                title={isAr ? 'طباعة الفصل' : 'Print Chapter'}
+              >
+                <Printer className="w-3.5 h-3.5 text-slate-300" />
+              </button>
+
               {/* Fullscreen Toggle */}
               <button
-                onClick={() => setIsFullscreen(prev => !prev)}
+                type="button"
+                onClick={() => setIsFullscreen((prev) => !prev)}
                 className="p-2 rounded-xl bg-[#12163b] hover:bg-[#191f52] border border-[#232c66] text-slate-200 transition cursor-pointer"
                 title={isAr ? 'ملء الشاشة' : 'Fullscreen'}
               >
                 {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-emerald-400" /> : <Maximize2 className="w-3.5 h-3.5 text-emerald-400" />}
               </button>
+
+              {onOpenIn3DBook && currentPage && (
+                <button
+                  type="button"
+                  onClick={() => onOpenIn3DBook(activeBook.id, currentPage.pageNumber)}
+                  className="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-xs font-bold text-amber-300 transition cursor-pointer"
+                >
+                  {isAr ? 'الوضع 3D' : '3D Spread'}
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Table of Contents Drawer Modal */}
+          {/* Search Inside Book Panel */}
+          {isBookSearchOpen && (
+            <div className="bg-[#0c0f2b] border border-sky-500/40 rounded-3xl p-5 shadow-2xl space-y-3 animate-fadeIn">
+              <div className="flex items-center justify-between gap-3">
+                <div className="relative flex-1">
+                  <Search className={`absolute top-2.5 ${isAr ? 'right-3' : 'left-3'} w-4 h-4 text-sky-400`} />
+                  <input
+                    type="search"
+                    value={bookSearchQuery}
+                    onChange={(e) => setBookSearchQuery(e.target.value)}
+                    placeholder={isAr ? 'ابحث داخل فصول ونصوص الكتاب الحالي…' : 'Search inside this textbook…'}
+                    className={`w-full bg-[#090c22] border border-[#242e68] rounded-xl py-2 text-xs text-white focus:outline-none focus:border-sky-400 ${
+                      isAr ? 'pr-9 pl-3' : 'pl-9 pr-3'
+                    }`}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsBookSearchOpen(false)}
+                  className="p-2 rounded-xl bg-[#14193d] text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-2 max-h-60 overflow-y-auto">
+                {bookSearchMatches.map(({ page, index }) => (
+                  <button
+                    key={page.pageNumber}
+                    type="button"
+                    onClick={() => {
+                      setCurrentPageIndex(index);
+                      setIsBookSearchOpen(false);
+                    }}
+                    className="text-start p-3 rounded-xl bg-[#090c22] hover:bg-[#141a44] border border-[#1f275c] text-xs transition cursor-pointer"
+                  >
+                    <span className="font-mono text-amber-400 font-bold block">
+                      {isAr ? `صفحة ${page.pageNumber}` : `Page ${page.pageNumber}`} · {isAr ? page.chapterTitleAr : page.chapterTitleEn}
+                    </span>
+                    <span className="text-white font-bold block truncate mt-0.5">
+                      {isAr ? page.pageTitleAr : page.pageTitleEn}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Table of Contents Drawer */}
           {isTocOpen && (
             <div className="bg-[#0c0f2b] border-2 border-amber-500/50 rounded-3xl p-5 sm:p-7 shadow-2xl space-y-4 animate-fadeIn">
               <div className="flex items-center justify-between pb-3 border-b border-[#21295c]">
@@ -401,8 +888,9 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                   </h4>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setIsTocOpen(false)}
-                  className="p-1.5 rounded-lg bg-[#14193d] hover:bg-[#1e2554] text-slate-400 hover:text-white"
+                  className="p-1.5 rounded-lg bg-[#14193d] hover:bg-[#1e2554] text-slate-400 hover:text-white cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -417,10 +905,10 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                   return (
                     <button
                       key={p.pageNumber}
+                      type="button"
                       onClick={() => {
                         setCurrentPageIndex(idx);
                         setIsTocOpen(false);
-                        window.scrollTo({ top: 300, behavior: 'smooth' });
                       }}
                       className={`text-start p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-3 ${
                         isCurrent
@@ -430,7 +918,7 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                     >
                       <div className="min-w-0">
                         <span className="text-[10px] font-mono text-amber-400 block font-bold">
-                          {isAr ? `صفحة ${p.pageNumber}` : `Page ${p.pageNumber}`} • {isAr ? p.chapterTitleAr : p.chapterTitleEn}
+                          {isAr ? `صفحة ${p.pageNumber}` : `Page ${p.pageNumber}`} · {isAr ? p.chapterTitleAr : p.chapterTitleEn}
                         </span>
                         <span className="text-xs font-bold truncate block">
                           {isAr ? p.pageTitleAr : p.pageTitleEn}
@@ -448,174 +936,316 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
             </div>
           )}
 
-          {/* ================= FLIPPABLE BOOK PAGE CONTAINER ================= */}
+          {/* Margin Study Notes Panel */}
+          {isNotesOpen && currentPage && (
+            <div
+              data-testid="reader-margin-notes-panel"
+              className="bg-[#0b1128] border border-emerald-500/40 rounded-2xl p-4 sm:p-5 space-y-2.5 shadow-xl animate-fadeIn"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-bold text-emerald-300 flex items-center gap-2">
+                  <StickyNote className="w-4 h-4" />
+                  <span>
+                    {isAr
+                      ? `ملاحظات هامشية — صفحة ${currentPage.pageNumber}: ${currentPage.pageTitleAr}`
+                      : `Personal Margin Notes — Page ${currentPage.pageNumber}: ${currentPage.pageTitleEn}`}
+                  </span>
+                </label>
+                <span className="text-[10px] font-mono text-slate-400">
+                  {isAr ? 'تُحفظ تلقائياً محلياً' : 'Auto-saved locally'}
+                </span>
+              </div>
+              <textarea
+                rows={3}
+                value={currentNoteText}
+                onChange={(e) => updateMarginNote(activeBook.id, currentPage.pageNumber, e.target.value)}
+                placeholder={
+                  isAr
+                    ? 'سجّل هنا تلخيص المعادلات، حدود الكود ASME/API، أو ملاحظاتك الميدانية…'
+                    : 'Record governing formulas, ASME/API limits, or inspection notes for this page…'
+                }
+                className="w-full rounded-xl bg-[#070a18] border border-[#1d2852] p-3 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-400 leading-relaxed"
+              />
+            </div>
+          )}
+
+          {/* ================= ARCHIVAL EDITORIAL BOOK SPREAD ================= */}
           {currentPage && (
-            <div className="relative">
-              {/* Flippable Page Sheet with Texture & Shadows */}
-              <div 
-                className={`relative bg-gradient-to-br from-[#0c0f2b] via-[#090b20] to-[#060817] border-2 border-[#202859] rounded-3xl p-6 sm:p-12 shadow-2xl min-h-[600px] flex flex-col justify-between transition-all duration-300 ${
-                  isFlipping 
-                    ? flipDirection === 'next' ? 'opacity-40 translate-x-3 scale-[0.99]' : 'opacity-40 -translate-x-3 scale-[0.99]'
-                    : 'opacity-100 translate-x-0 scale-100'
+            <div
+              data-testid="archival-book-stage"
+              data-paper-theme={paperTheme}
+              data-spread-mode={spreadMode}
+              className="relative rounded-[28px] p-2 sm:p-3 bg-gradient-to-br from-[#2a1f16] via-[#4a3522] to-[#231911] border border-[#6e5034]/60 shadow-[0_28px_70px_rgba(0,0,0,0.45)]"
+            >
+              <div
+                className={`relative rounded-2xl overflow-hidden grid ${
+                  spreadMode === 'spread' ? 'lg:grid-cols-2' : 'grid-cols-1 max-w-4xl mx-auto'
+                } transition-all duration-200 ${
+                  isFlipping
+                    ? flipDirection === 'next'
+                      ? 'opacity-60 scale-[0.995]'
+                      : 'opacity-60 scale-[0.995]'
+                    : 'opacity-100 scale-100'
                 }`}
               >
-                {/* Book Page Header */}
-                <div className="border-b border-[#1b224d] pb-4 mb-6">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="text-amber-400 font-mono font-bold tracking-wider">
-                      {isAr ? currentPage.chapterTitleAr : currentPage.chapterTitleEn}
-                    </span>
-                    <span className="text-slate-400 font-mono">
-                      {isAr ? `صفحة ${currentPage.pageNumber} من ${activeBook.totalPages}` : `Page ${currentPage.pageNumber} of ${activeBook.totalPages}`}
-                    </span>
-                  </div>
+                {/* Central Book Spine Gutter Shadow in 2-Page Spread */}
+                {spreadMode === 'spread' && (
+                  <div
+                    aria-hidden="true"
+                    className={`hidden lg:block pointer-events-none absolute inset-y-0 start-1/2 -translate-x-1/2 w-8 z-20 bg-gradient-to-r ${paperPalette.gutter}`}
+                  />
+                )}
 
-                  <h2 className="text-xl sm:text-3xl font-black text-white mt-3">
-                    {isAr ? currentPage.pageTitleAr : currentPage.pageTitleEn}
-                  </h2>
-                </div>
-
-                {/* Main Content Area */}
-                <div className={`space-y-6 ${fontClasses}`}>
-                  <p className="text-slate-200 whitespace-pre-line font-sans leading-loose">
-                    {isAr ? currentPage.contentAr : currentPage.contentEn}
-                  </p>
-
-                  {/* Governing Formula if available */}
-                  {currentPage.formula && (
-                    <div className="p-4 rounded-2xl bg-[#060714] border border-amber-500/40 text-center space-y-1 shadow-inner">
-                      <span className="text-[11px] text-slate-400 block font-sans">
-                        {isAr ? currentPage.formula.descriptionAr : currentPage.formula.descriptionEn}
-                      </span>
-                      <div className="text-base sm:text-xl font-mono text-amber-300 font-black">
-                        {currentPage.formula.latex}
+                {/* FACING LEFT/RIGHT PREVIOUS PAGE IN 2-PAGE SPREAD */}
+                {spreadMode === 'spread' && (
+                  <aside
+                    aria-label={isAr ? 'الصفحة المقابلة في الكتاب المفتوح' : 'Facing previous page'}
+                    className={`hidden lg:flex flex-col justify-between p-8 xl:p-10 border ${paperPalette.facing} min-h-[640px]`}
+                  >
+                    {facingPage ? (
+                      <>
+                        <div className="space-y-5">
+                          <div className={`flex items-center justify-between gap-2 pb-3 border-b text-[11px] font-mono ${paperPalette.border}`}>
+                            <span className={`font-bold ${paperPalette.kicker}`}>
+                              {isAr ? facingPage.chapterTitleAr : facingPage.chapterTitleEn}
+                            </span>
+                            <span className={paperPalette.muted}>{facingPage.pageNumber}</span>
+                          </div>
+                          <h3 className={`text-xl font-serif font-bold leading-snug ${paperPalette.heading}`}>
+                            {isAr ? facingPage.pageTitleAr : facingPage.pageTitleEn}
+                          </h3>
+                          <p className={`text-sm font-serif leading-[1.95] whitespace-pre-line ${paperPalette.body}`}>
+                            {isAr ? facingPage.contentAr : facingPage.contentEn}
+                          </p>
+                          {facingPage.formula && (
+                            <div className={`p-4 rounded-xl border text-center space-y-1.5 ${paperPalette.formulaBox}`}>
+                              <FormulaDisplay latex={facingPage.formula.latex} />
+                              <span className={`text-[11px] block ${paperPalette.muted}`}>
+                                {isAr ? facingPage.formula.descriptionAr : facingPage.formula.descriptionEn}
+                              </span>
+                            </div>
+                          )}
+                          {facingPage.keyPointsAr && (
+                            <div className={`p-4 rounded-xl border space-y-2 ${paperPalette.keyPointsBox}`}>
+                              <span className={`text-[11px] font-black uppercase tracking-wider block ${paperPalette.kicker}`}>
+                                {isAr ? 'مبادئ الفصل:' : 'Chapter Highlights:'}
+                              </span>
+                              <ul className="space-y-1.5 text-xs">
+                                {(isAr ? facingPage.keyPointsAr : facingPage.keyPointsEn || facingPage.keyPointsAr).map((kp, i) => (
+                                  <li key={i} className="flex items-start gap-2">
+                                    <span className="text-amber-600 font-bold">◆</span>
+                                    <span>{kp}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
+                        <div className={`pt-4 mt-6 border-t flex items-center justify-between text-[11px] font-mono ${paperPalette.border} ${paperPalette.muted}`}>
+                          <span>{isAr ? activeBook.titleAr : activeBook.titleEn}</span>
+                          <span>{facingPage.pageNumber}</span>
+                        </div>
+                      </>
+                    ) : (
+                      /* Engraved Inside Front Cover Flyleaf on Page 1 */
+                      <div className="h-full flex flex-col items-center justify-center text-center px-6 py-10 space-y-4">
+                        <div className={`w-16 h-16 rounded-2xl border flex items-center justify-center ${paperPalette.border}`}>
+                          <BookOpen className={`w-8 h-8 ${paperPalette.kicker}`} />
+                        </div>
+                        <span className={`text-[11px] font-mono tracking-[0.22em] uppercase ${paperPalette.muted}`}>
+                          INSCO ARCHIVAL EDITION · {activeBook.edition}
+                        </span>
+                        <h3 className={`text-2xl font-serif font-bold leading-snug max-w-sm ${paperPalette.heading}`}>
+                          {isAr ? activeBook.titleAr : activeBook.titleEn}
+                        </h3>
+                        <p className={`text-xs max-w-sm leading-relaxed ${paperPalette.muted}`}>
+                          {isAr ? activeBook.coverSummaryAr : activeBook.coverSummaryEn}
+                        </p>
+                        <div className={`pt-3 border-t w-48 text-[11px] font-mono ${paperPalette.border} ${paperPalette.muted}`}>
+                          {activeBook.applicableStandards.slice(0, 3).join(' · ')}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </aside>
+                )}
 
-                  {/* Key Takeaways */}
-                  {currentPage.keyPointsAr && (
-                    <div className="p-4 sm:p-5 rounded-2xl bg-[#0d1230] border border-[#1e265c] space-y-2">
-                      <span className="text-xs font-black uppercase tracking-wider text-amber-400 block">
-                        {isAr ? 'النقاط الهندسية الحاكمة:' : 'Governing Engineering Principles:'}
-                      </span>
-                      <ul className="space-y-2 text-xs sm:text-sm text-slate-300">
-                        {(isAr ? currentPage.keyPointsAr : currentPage.keyPointsEn || currentPage.keyPointsAr).map((kp, kIdx) => (
-                          <li key={kIdx} className="flex items-start gap-2">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                            <span>{kp}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {/* ================= EMBEDDED LIVE VIRTUAL EXPERIMENT ================= */}
-                  {currentPage.experimentId && (
-                    <InteractiveBookExperiment
-                      experimentId={currentPage.experimentId}
-                      language={language}
-                    />
-                  )}
-
-                  {/* ================= EMBEDDED SELF-ASSESSMENT QUIZ ================= */}
-                  {currentPage.quizQuestion && (
-                    <div className="p-5 sm:p-6 rounded-2xl bg-[#090c24] border border-[#21295e] space-y-4 my-6">
-                      <div className="flex items-center gap-2">
-                        <HelpCircle className="w-5 h-5 text-amber-400" />
-                        <h4 className="text-sm sm:text-base font-bold text-white">
-                          {isAr ? 'اختبار الفهم المعياري للصفحة' : 'Page Self-Assessment Review'}
-                        </h4>
+                {/* ACTIVE READING SHEET */}
+                <article
+                  className={`p-6 sm:p-9 xl:p-11 border flex flex-col justify-between min-h-[640px] ${paperPalette.sheet}`}
+                >
+                  <div className="space-y-6">
+                    {/* Running Chapter Header */}
+                    <div className={`border-b pb-4 ${paperPalette.border}`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                        <span className={`font-bold tracking-wider ${paperPalette.kicker}`}>
+                          {isAr ? currentPage.chapterTitleAr : currentPage.chapterTitleEn}
+                        </span>
+                        <span className={paperPalette.muted}>
+                          {isAr
+                            ? `صفحة ${currentPage.pageNumber} من ${activeBook.totalPages}`
+                            : `Page ${currentPage.pageNumber} of ${activeBook.totalPages}`}
+                        </span>
                       </div>
 
-                      <p className="text-xs sm:text-sm font-semibold text-slate-200">
-                        {isAr ? currentPage.quizQuestion.questionAr : currentPage.quizQuestion.questionEn}
+                      <h2 className={`text-2xl sm:text-3xl font-serif font-black mt-3 leading-tight ${paperPalette.heading}`}>
+                        {isAr ? currentPage.pageTitleAr : currentPage.pageTitleEn}
+                      </h2>
+                    </div>
+
+                    {/* Editorial Body Typography with First-Letter Drop Cap */}
+                    <div className={`space-y-6 ${fontClasses}`}>
+                      <p
+                        className={`whitespace-pre-line font-serif leading-[2.05] ${paperPalette.body} first-letter:text-4xl first-letter:font-black first-letter:float-start first-letter:me-2.5 first-letter:leading-none ${
+                          paperTheme === 'midnight-ink' ? 'first-letter:text-amber-400' : 'first-letter:text-[#92561B]'
+                        }`}
+                      >
+                        {isAr ? currentPage.contentAr : currentPage.contentEn}
                       </p>
 
-                      <div className="space-y-2">
-                        {(isAr ? currentPage.quizQuestion.optionsAr : currentPage.quizQuestion.optionsEn).map((opt, oIdx) => {
-                          const selected = pageQuizAnswers[currentPage.pageNumber];
-                          const hasAnswered = selected !== undefined;
-                          const isCorrect = oIdx === currentPage.quizQuestion?.correctIndex;
+                      {/* Typeset Governing Formula */}
+                      {currentPage.formula && (
+                        <div className={`p-5 rounded-2xl border text-center space-y-2 shadow-inner ${paperPalette.formulaBox}`}>
+                          <span className={`text-[11px] block font-sans ${paperPalette.muted}`}>
+                            {isAr ? currentPage.formula.descriptionAr : currentPage.formula.descriptionEn}
+                          </span>
+                          <FormulaDisplay latex={currentPage.formula.latex} />
+                        </div>
+                      )}
 
-                          let btnClasses = 'bg-[#0e1233] border-[#1e2759] text-slate-300 hover:bg-[#151c4a] hover:text-white';
-                          if (hasAnswered) {
-                            if (isCorrect) {
-                              btnClasses = 'bg-emerald-950/60 border-emerald-500 text-emerald-200 font-bold';
-                            } else if (selected === oIdx) {
-                              btnClasses = 'bg-rose-950/60 border-rose-500 text-rose-200 font-bold';
-                            } else {
-                              btnClasses = 'bg-[#0a0d24] border-transparent text-slate-500 opacity-50';
-                            }
-                          }
+                      {/* Governing Key Principles */}
+                      {currentPage.keyPointsAr && (
+                        <div className={`p-4 sm:p-5 rounded-2xl border space-y-2 ${paperPalette.keyPointsBox}`}>
+                          <span className={`text-xs font-black uppercase tracking-wider flex items-center gap-1.5 ${paperPalette.kicker}`}>
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>{isAr ? 'النقاط الهندسية الحاكمة:' : 'Governing Engineering Principles:'}</span>
+                          </span>
+                          <ul className="space-y-2 text-xs sm:text-sm">
+                            {(isAr ? currentPage.keyPointsAr : currentPage.keyPointsEn || currentPage.keyPointsAr).map((kp, kIdx) => (
+                              <li key={kIdx} className="flex items-start gap-2">
+                                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                                <span>{kp}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
 
-                          return (
-                            <button
-                              key={oIdx}
-                              onClick={() => handleQuizAnswer(currentPage.pageNumber, oIdx)}
-                              className={`w-full text-start p-3 rounded-xl border text-xs leading-relaxed transition-all cursor-pointer flex items-center justify-between gap-3 ${btnClasses}`}
-                            >
-                              <span>{opt}</span>
-                              {hasAnswered && isCorrect && <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />}
-                            </button>
-                          );
-                        })}
-                      </div>
+                      {/* Embedded Virtual Lab */}
+                      {currentPage.experimentId && (
+                        <InteractiveBookExperiment experimentId={currentPage.experimentId} language={language} />
+                      )}
 
-                      {/* Explanation box */}
-                      {pageQuizAnswers[currentPage.pageNumber] !== undefined && (
-                        <div className="p-3.5 rounded-xl bg-[#0e163d] border border-amber-400/40 text-xs text-amber-200 leading-relaxed">
-                          <strong className="block mb-1">{isAr ? 'التفسير العلمي المعتمد:' : 'Certified Technical Explanation:'}</strong>
-                          {isAr ? currentPage.quizQuestion.explanationAr : currentPage.quizQuestion.explanationEn}
+                      {/* Page Self-Assessment Quiz */}
+                      {currentPage.quizQuestion && (
+                        <div className={`p-5 rounded-2xl border space-y-4 ${paperPalette.quizBox}`}>
+                          <div className="flex items-center gap-2">
+                            <HelpCircle className="w-5 h-5 text-amber-500" />
+                            <h4 className="text-sm sm:text-base font-bold">
+                              {isAr ? 'اختبار الفهم المعياري للصفحة' : 'Page Self-Assessment Review'}
+                            </h4>
+                          </div>
+
+                          <p className="text-xs sm:text-sm font-semibold">
+                            {isAr ? currentPage.quizQuestion.questionAr : currentPage.quizQuestion.questionEn}
+                          </p>
+
+                          <div className="space-y-2">
+                            {(isAr ? currentPage.quizQuestion.optionsAr : currentPage.quizQuestion.optionsEn).map((opt, oIdx) => {
+                              const answerKey = `${activeBook.id}_${currentPage.pageNumber}`;
+                              const selected = pageQuizAnswers[answerKey];
+                              const hasAnswered = selected !== undefined;
+                              const isCorrect = oIdx === currentPage.quizQuestion?.correctIndex;
+
+                              let btnClasses = paperPalette.quizOpt;
+                              if (hasAnswered) {
+                                if (isCorrect) {
+                                  btnClasses = 'bg-emerald-600/20 border-emerald-500 text-emerald-700 dark:text-emerald-200 font-bold';
+                                } else if (selected === oIdx) {
+                                  btnClasses = 'bg-rose-600/20 border-rose-500 text-rose-700 dark:text-rose-200 font-bold';
+                                } else {
+                                  btnClasses = `${paperPalette.quizOpt} opacity-50`;
+                                }
+                              }
+
+                              return (
+                                <button
+                                  key={oIdx}
+                                  type="button"
+                                  onClick={() => handleQuizAnswer(activeBook.id, currentPage.pageNumber, oIdx)}
+                                  className={`w-full text-start p-3 rounded-xl border text-xs leading-relaxed transition-all cursor-pointer flex items-center justify-between gap-3 ${btnClasses}`}
+                                >
+                                  <span>{opt}</span>
+                                  {hasAnswered && isCorrect && <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          {pageQuizAnswers[`${activeBook.id}_${currentPage.pageNumber}`] !== undefined && (
+                            <div className={`p-3.5 rounded-xl border text-xs leading-relaxed ${paperPalette.formulaBox}`}>
+                              <strong className="block mb-1">
+                                {isAr ? 'التفسير العلمي المعتمد:' : 'Certified Technical Explanation:'}
+                              </strong>
+                              {isAr ? currentPage.quizQuestion.explanationAr : currentPage.quizQuestion.explanationEn}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
-                  )}
-                </div>
-
-                {/* Book Page Footer with Navigation */}
-                <div className="border-t border-[#1b224d] pt-6 mt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-                  {/* Previous Page Button */}
-                  <button
-                    onClick={goToPrevPage}
-                    disabled={currentPageIndex === 0}
-                    className={`flex items-center gap-2 px-5 py-3 rounded-2xl text-xs font-bold transition cursor-pointer ${
-                      currentPageIndex === 0
-                        ? 'bg-[#101438] text-slate-600 border border-transparent cursor-not-allowed opacity-40'
-                        : 'bg-[#12173f] hover:bg-[#1b235e] border border-[#242e70] text-slate-200'
-                    }`}
-                  >
-                    <ChevronLeft className={`w-4 h-4 text-amber-400 ${isAr ? 'rotate-180' : ''}`} />
-                    <span>{isAr ? '← الصفحة السابقة' : '← Previous Page'}</span>
-                  </button>
-
-                  {/* Page Indicator and Slider */}
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs font-mono font-bold text-amber-400">
-                      {currentPage.pageNumber} / {activeBook.totalPages}
-                    </span>
-                    <div className="w-32 bg-[#12163b] h-2 rounded-full overflow-hidden">
-                      <div 
-                        className="bg-amber-400 h-full rounded-full transition-all"
-                        style={{ width: `${(currentPage.pageNumber / activeBook.totalPages) * 100}%` }}
-                      />
-                    </div>
                   </div>
 
-                  {/* Next Page Button */}
-                  <button
-                    onClick={goToNextPage}
-                    disabled={currentPageIndex === activeBook.pages.length - 1}
-                    className={`flex items-center gap-2 px-6 py-3 rounded-2xl text-xs font-black transition cursor-pointer ${
-                      currentPageIndex === activeBook.pages.length - 1
-                        ? 'bg-[#101438] text-slate-600 border border-transparent cursor-not-allowed opacity-40'
-                        : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20'
-                    }`}
-                  >
-                    <span>{isAr ? 'الصفحة التالية →' : 'Next Page →'}</span>
-                    <ChevronRight className={`w-4 h-4 ${isAr ? 'rotate-180' : ''}`} />
-                  </button>
-                </div>
+                  {/* Running Folio Footer & Navigation Controls */}
+                  <div className={`border-t pt-5 mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 ${paperPalette.border}`}>
+                    <button
+                      type="button"
+                      onClick={goToPrevPage}
+                      disabled={currentPageIndex === 0}
+                      className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                        currentPageIndex === 0
+                          ? 'opacity-40 cursor-not-allowed'
+                          : 'bg-slate-800/10 hover:bg-slate-800/20 dark:bg-white/10 dark:hover:bg-white/15'
+                      }`}
+                    >
+                      <ChevronLeft className={`w-4 h-4 ${isAr ? 'rotate-180' : ''}`} />
+                      <span>{isAr ? 'الصفحة السابقة' : 'Previous Page'}</span>
+                    </button>
+
+                    <div className="flex items-center gap-3">
+                      <span className={`text-xs font-mono font-bold ${paperPalette.kicker}`}>
+                        {currentPage.pageNumber} / {activeBook.totalPages}
+                      </span>
+                      <div className="w-28 bg-black/15 dark:bg-white/10 h-1.5 rounded-full overflow-hidden">
+                        <div
+                          className="bg-amber-500 h-full rounded-full transition-all"
+                          style={{ width: `${(currentPage.pageNumber / activeBook.totalPages) * 100}%` }}
+                        />
+                      </div>
+                      {onOpenQuiz && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenQuiz(activeBook.discipline)}
+                          className={`text-[11px] font-bold hover:underline cursor-pointer ${paperPalette.kicker}`}
+                        >
+                          {isAr ? 'اختبار التخصص' : 'Track Exam'}
+                        </button>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={goToNextPage}
+                      disabled={currentPageIndex === activeBook.pages.length - 1}
+                      className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black transition cursor-pointer ${
+                        currentPageIndex === activeBook.pages.length - 1
+                          ? 'opacity-40 cursor-not-allowed bg-amber-500/40 text-slate-900'
+                          : 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md'
+                      }`}
+                    >
+                      <span>{isAr ? 'الصفحة التالية' : 'Next Page'}</span>
+                      <ChevronRight className={`w-4 h-4 ${isAr ? 'rotate-180' : ''}`} />
+                    </button>
+                  </div>
+                </article>
               </div>
             </div>
           )}

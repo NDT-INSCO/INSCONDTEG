@@ -22,6 +22,11 @@ import {
 import { MtInsidePartInspectorPanel } from './MtInsidePartLab';
 import { PtInsideCrackInspectorPanel, PtSystemKind } from './PtInsideCrackLab';
 import { EddyCurrentDeviceConsole } from './virtuallab/EddyCurrentDeviceConsole';
+import {
+  EDDY_CURRENT_SUB_EXPERIMENT_TITLES,
+  EddyCurrentLessonSimulators,
+  isEddyCurrentSubExperimentId,
+} from './EddyCurrentLessonSimulators';
 
 interface InteractiveBookExperimentProps {
   experimentId: string;
@@ -662,6 +667,7 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
               {experimentId === 'exp-lt-vacuum-leak' && (isAr ? 'محاكاة كاشف تسريب مطياف كتلة الهيليوم (HMSLD Vacuum Leak Rate)' : 'Helium Mass Spectrometer Leak Detection Lab')}
               {experimentId === 'exp-irt-blackbody-emissivity' && (isAr ? 'محاكاة إشعاع الجسم الأسود وقانون ستيفان-بولتزمان (Stefan-Boltzmann Emissivity)' : 'Stefan-Boltzmann Emissivity & Radiation Physics Lab')}
               {experimentId === 'exp-irt-electrical-hotspot' && (isAr ? 'مقيّم النقاط الساخنة بالقواطع الكهربائية وفروق الحرارة (ΔT Hotspot Evaluator)' : 'Electrical Hotspot & Delta-T Severity Evaluator (NFPA 70B)')}
+              {isEddyCurrentSubExperimentId(experimentId) && (isAr ? EDDY_CURRENT_SUB_EXPERIMENT_TITLES[experimentId].ar : EDDY_CURRENT_SUB_EXPERIMENT_TITLES[experimentId].en)}
             </h4>
           </div>
         </div>
@@ -1647,6 +1653,10 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
         <div data-testid="simulator-exp-et-skin-depth">
           <EddyCurrentDeviceConsole language={language} variant="compact" />
         </div>
+      )}
+
+      {isEddyCurrentSubExperimentId(experimentId) && (
+        <EddyCurrentLessonSimulators experimentId={experimentId} language={language} />
       )}
 
       {/* ========================================================================= */}

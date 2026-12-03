@@ -244,3 +244,71 @@ test('NdtVirtualLabWorkbench opens full ET/RFT device and book-et links chapters
   assert.ok(expUi.getByTestId('simulator-exp-et-skin-depth'));
   assert.ok(expUi.getByTestId('et-hardware-chassis'));
 });
+
+test('All 5 Eddy Current NDE-Ed lessons & book-et chapters render dedicated interactive ET simulators in AR & EN', async () => {
+  const { NDE_ED_LESSON_SIMULATOR_MAP } = await import('../src/data/lessonSimulatorMap');
+  const { NdeEdCourseCatalog } = await import('../src/components/academy/NdeEdCourseCatalog');
+
+  assert.equal(NDE_ED_LESSON_SIMULATOR_MAP['et-principles'], 'exp-et-skin-depth');
+  assert.equal(NDE_ED_LESSON_SIMULATOR_MAP['et-probes'], 'exp-et-probes-liftoff');
+  assert.equal(NDE_ED_LESSON_SIMULATOR_MAP['et-impedance'], 'exp-et-impedance-phase');
+  assert.equal(NDE_ED_LESSON_SIMULATOR_MAP['et-applications'], 'exp-et-applications-crack-tube');
+  assert.equal(NDE_ED_LESSON_SIMULATOR_MAP['et-advanced'], 'exp-et-advanced-multifreq-pec-rft');
+
+  const bookEt = NDT_TEXTBOOKS.find((b) => b.id === 'book-et');
+  assert.equal(
+    bookEt!.pages.find((p) => p.pageNumber === 6)?.experimentId,
+    'exp-et-applications-crack-tube'
+  );
+  assert.equal(
+    bookEt!.pages.find((p) => p.pageNumber === 7)?.experimentId,
+    'exp-et-advanced-multifreq-pec-rft'
+  );
+
+  // 1. Probes & Lift-Off Lab (EN & AR)
+  const probesUi = render(<InteractiveBookExperiment experimentId="exp-et-probes-liftoff" language="en" />);
+  assert.ok(probesUi.getByTestId('simulator-exp-et-probes-liftoff'));
+  assert.ok(probesUi.getByTestId('et-probe-cross-section-svg'));
+  fireEvent.click(probesUi.getByTestId('et-probe-feature-gradual_thinning'));
+  assert.ok(probesUi.getByTestId('et-probe-diagnostic-box').textContent?.includes('Critical pitfall'));
+  fireEvent.click(probesUi.getByTestId('et-probe-type-absolute'));
+  assert.ok(probesUi.getByTestId('et-probe-diagnostic-box').textContent?.includes('Absolute mode excels'));
+  cleanup();
+
+  // 2. Complex Impedance Plane & Filtering Lab
+  const impUi = render(<InteractiveBookExperiment experimentId="exp-et-impedance-phase" language="en" />);
+  assert.ok(impUi.getByTestId('simulator-exp-et-impedance-phase'));
+  fireEvent.click(impUi.getByTestId('et-imp-align-liftoff-btn'));
+  assert.ok(impUi.getByText(/Lift-Off Horizontal ✓/));
+  fireEvent.change(impUi.getByTestId('et-imp-hp-slider'), { target: { value: '38' } });
+  assert.ok(impUi.getByTestId('et-imp-overfilter-warning'));
+  cleanup();
+
+  // 3. Applications: Crack Orientation & ASME/API Tube Plugging
+  const appUi = render(<InteractiveBookExperiment experimentId="exp-et-applications-crack-tube" language="ar" />);
+  assert.ok(appUi.getByTestId('simulator-exp-et-applications-crack-tube'));
+  fireEvent.click(appUi.getByTestId('et-app-twopass-btn'));
+  assert.ok(appUi.getByTestId('et-app-crack-svg'));
+  fireEvent.click(appUi.getByTestId('et-app-mode-tube_plugging'));
+  assert.equal(appUi.getByTestId('et-app-tube-verdict').textContent, 'PLUG');
+  fireEvent.click(appUi.getByTestId('et-app-tube-ind-od_18'));
+  assert.equal(appUi.getByTestId('et-app-tube-verdict').textContent, 'ACCEPT');
+  cleanup();
+
+  // 4. Advanced: Multi-Frequency Mixing Auto-Mix, PEC, RFT & Limits
+  const advUi = render(<InteractiveBookExperiment experimentId="exp-et-advanced-multifreq-pec-rft" language="en" />);
+  assert.ok(advUi.getByTestId('simulator-exp-et-advanced-multifreq-pec-rft'));
+  fireEvent.click(advUi.getByTestId('et-adv-automix-btn'));
+  assert.ok(advUi.getByTestId('et-adv-mix-suppression').textContent?.includes('100%'));
+  fireEvent.click(advUi.getByTestId('et-adv-mode-rft_steel'));
+  assert.ok(advUi.getByTestId('et-adv-rft-svg'));
+  fireEvent.click(advUi.getByTestId('et-adv-mode-explicit_limits'));
+  assert.ok(advUi.getByTestId('et-adv-limits-statement'));
+  cleanup();
+
+  // 5. Verify NdeEdCourseCatalog opens ET lessons with dedicated embedded simulators
+  const catalogUi = render(<NdeEdCourseCatalog language="en" initialCourseId="nde-et" />);
+  fireEvent.click(catalogUi.getByRole('button', { name: /Probes, coupling and lift-off/i }));
+  assert.ok(catalogUi.getByTestId('nde-ed-lesson-simulator'));
+  assert.ok(catalogUi.getByTestId('simulator-exp-et-probes-liftoff'));
+});

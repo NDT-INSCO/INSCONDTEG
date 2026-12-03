@@ -180,7 +180,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Paper Appearance Theme
-  type PaperTheme = 'dark-engineering' | 'parchment' | 'midnight-slate';
+  type PaperTheme = 'dark-engineering' | 'parchment' | 'studio-white' | 'midnight-slate';
   const [paperTheme, setPaperTheme] = useState<PaperTheme>('parchment');
 
   // Bookmarks in localStorage: Record<bookId, pageNumber[]>
@@ -329,6 +329,20 @@ export const BookViewer: React.FC<BookViewerProps> = ({
   // Theme styling configurations
   const themeStyles = useMemo(() => {
     switch (paperTheme) {
+      case 'studio-white':
+        return {
+          bookCover: 'bg-gradient-to-r from-[#1e293b] via-[#334155] to-[#1e293b] border-[#64748b]',
+          pagePaper: 'bg-white text-[#111827] border-[#e2e8f0] shadow-[inset_0_0_30px_rgba(15,23,42,0.05)]',
+          pageHeaderBorder: 'border-[#e2e8f0]',
+          textColor: 'text-[#1e293b]',
+          headingColor: 'text-[#0f172a]',
+          formulaBg: 'bg-[#f8fafc] border-[#cbd5e1] text-[#0f172a]',
+          calloutBg: 'bg-[#f8fafc] border-[#cbd5e1]',
+          pageNumberColor: 'text-[#64748b]',
+          quizCardBg: 'bg-[#f1f5f9] border-[#cbd5e1]',
+          quizOptionDefault: 'bg-white border-[#cbd5e1] text-[#0f172a] hover:bg-[#f8fafc]',
+          spineShadow: 'linear-gradient(to right, rgba(15,23,42,0.22), transparent 8%, transparent 92%, rgba(15,23,42,0.22))'
+        };
       case 'parchment':
         return {
           bookCover: 'bg-gradient-to-r from-[#2c1c0c] via-[#452b12] to-[#2c1c0c] border-[#8c6239]',
@@ -385,6 +399,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
     <div 
       ref={containerRef}
       dir={isAr ? 'rtl' : 'ltr'} 
+      data-paper-theme={paperTheme}
       className={`insco-book-reader relative font-sans text-slate-100 ${isFullscreen ? 'fixed inset-0 z-50 bg-[#04050d] p-4 sm:p-8 overflow-y-auto' : ''} ${className}`}
     >
       {/* ========================================================================= */}
@@ -394,6 +409,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
         {/* Book Selector Trigger */}
         <div className="relative">
           <button
+            type="button"
             onClick={() => setIsBookSelectorOpen(prev => !prev)}
             className="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-[#14193d] hover:bg-[#1d255c] border border-amber-500/40 text-xs sm:text-sm font-bold text-white transition-all shadow-md cursor-pointer"
           >
@@ -404,40 +420,66 @@ export const BookViewer: React.FC<BookViewerProps> = ({
             <ChevronDown className={`w-3.5 h-3.5 text-amber-400 transition-transform ${isBookSelectorOpen ? 'rotate-180' : ''}`} />
           </button>
 
-          {/* Book Selector Dropdown Menu */}
+          {/* Visual Library Shelf Switcher */}
           {isBookSelectorOpen && (
-            <div className="absolute top-full mt-2 z-40 w-72 sm:w-80 bg-[#0d112d] border-2 border-amber-500/40 rounded-3xl p-3 shadow-2xl space-y-1.5 animate-fadeIn">
-              <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 px-3 py-1 block">
-                {isAr ? 'اختر الكتاب الدراسي التخصصي:' : 'Select NDT Textbook:'}
-              </span>
-              <div className="max-h-72 overflow-y-auto space-y-1 pr-1">
-                {NDT_TEXTBOOKS.map(b => (
-                  <button
-                    key={b.id}
-                    onClick={() => {
-                      setSelectedBookId(b.id);
-                      try {
-                        const saved = JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}');
-                        const savedPage = Number(saved[b.id]);
-                        jumpToPage(Number.isInteger(savedPage) && savedPage >= 1 && savedPage <= b.pages.length ? savedPage - 1 : 0);
-                      } catch {
-                        jumpToPage(0);
-                      }
-                      setIsBookSelectorOpen(false);
-                      if (soundEnabled) playPageFlipSound();
-                    }}
-                    className={`w-full text-start p-2.5 rounded-xl border text-xs font-bold transition flex items-center justify-between gap-2 cursor-pointer ${
-                      b.id === activeBook.id
-                        ? 'bg-[#202966] text-amber-300 border-amber-400'
-                        : 'bg-[#101435] text-slate-300 hover:bg-[#182050] hover:text-white border-transparent'
-                    }`}
-                  >
-                    <span className="truncate">{isAr ? b.titleAr : b.titleEn}</span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/40 text-amber-400 font-mono">
-                      {b.discipline}
-                    </span>
-                  </button>
-                ))}
+            <div className="absolute top-full mt-2 z-40 w-80 sm:w-[440px] bg-[#0d112d] border-2 border-amber-500/40 rounded-3xl p-3.5 shadow-2xl space-y-2 animate-fadeIn">
+              <div className="flex items-center justify-between px-2 py-1">
+                <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                  {isAr ? `رف الكتب التخصصية (${NDT_TEXTBOOKS.length} مجلدات)` : `NDT Library Shelf (${NDT_TEXTBOOKS.length} Volumes)`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsBookSelectorOpen(false)}
+                  aria-label={isAr ? 'إغلاق رف الكتب' : 'Close bookshelf'}
+                  className="text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="max-h-80 overflow-y-auto space-y-1.5 pr-1">
+                {NDT_TEXTBOOKS.map(b => {
+                  let savedPg = 0;
+                  try {
+                    const saved = JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}');
+                    savedPg = Number(saved[b.id]) || 0;
+                  } catch {
+                    savedPg = 0;
+                  }
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedBookId(b.id);
+                        jumpToPage(savedPg >= 1 && savedPg <= b.pages.length ? savedPg - 1 : 0);
+                        setIsBookSelectorOpen(false);
+                        if (soundEnabled) playPageFlipSound();
+                      }}
+                      className={`w-full text-start p-2.5 rounded-2xl border text-xs font-bold transition flex items-center gap-3 cursor-pointer ${
+                        b.id === activeBook.id
+                          ? 'bg-[#202966] text-amber-300 border-amber-400'
+                          : 'bg-[#101435] text-slate-300 hover:bg-[#182050] hover:text-white border-transparent'
+                      }`}
+                    >
+                      <span
+                        className={`w-7 h-9 rounded-lg bg-gradient-to-br ${b.colorTheme.gradient} border ${b.colorTheme.border} shrink-0 flex items-center justify-center text-[9px] font-mono font-black text-white/90 shadow-inner`}
+                        aria-hidden="true"
+                      >
+                        {b.discipline.slice(0, 3)}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <span className="truncate block">{isAr ? b.titleAr : b.titleEn}</span>
+                        <span className="text-[10px] font-mono text-slate-400 font-normal block mt-0.5">
+                          {b.totalPages} {isAr ? 'صفحة' : 'pp'} · {b.edition}
+                          {savedPg > 1 ? ` · ${isAr ? `ص ${savedPg}` : `p.${savedPg}`}` : ''}
+                        </span>
+                      </div>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/40 text-amber-400 font-mono shrink-0">
+                        {b.discipline}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -522,18 +564,29 @@ export const BookViewer: React.FC<BookViewerProps> = ({
           {/* Theme Switcher */}
           <div className="hidden sm:flex items-center bg-[#12163b] border border-[#232c66] rounded-xl p-0.5">
             <button
+              type="button"
               onClick={() => setPaperTheme('dark-engineering')}
-              className={`px-2 py-1 rounded-lg text-[10px] font-bold ${paperTheme === 'dark-engineering' ? 'bg-amber-500 text-slate-950' : 'text-slate-400'}`}
+              className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${paperTheme === 'dark-engineering' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
               title={isAr ? 'ورق هندسي ليلي' : 'Dark Engineering Paper'}
             >
               Dark
             </button>
             <button
+              type="button"
               onClick={() => setPaperTheme('parchment')}
-              className={`px-2 py-1 rounded-lg text-[10px] font-bold ${paperTheme === 'parchment' ? 'bg-amber-500 text-slate-950' : 'text-slate-400'}`}
+              className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${paperTheme === 'parchment' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
               title={isAr ? 'ورق عتيق كلاسيكي' : 'Classic Parchment'}
             >
               Classic
+            </button>
+            <button
+              type="button"
+              data-testid="bookviewer-theme-studio"
+              onClick={() => setPaperTheme('studio-white')}
+              className={`px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${paperTheme === 'studio-white' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
+              title={isAr ? 'ورق أبيض استوديو' : 'Studio White Paper'}
+            >
+              Studio
             </button>
           </div>
 
@@ -778,7 +831,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
 
                 {/* Main Technical Content Text */}
                 <div className={`space-y-6 text-xs sm:text-sm leading-relaxed ${themeStyles.textColor}`}>
-                  <p className="whitespace-pre-line font-sans leading-loose text-justify">
+                  <p className="insco-book-dropcap whitespace-pre-line font-sans leading-loose text-justify">
                     {isAr ? currentPage.contentAr : currentPage.contentEn}
                   </p>
 

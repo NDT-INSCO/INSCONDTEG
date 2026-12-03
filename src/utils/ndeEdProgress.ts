@@ -1,5 +1,6 @@
 import { academyActivityStorage } from '../account/academyAccountProgress';
 import { NDE_ED_COURSES, NDE_ED_LESSONS } from '../data/ndeEd';
+import { ADVANCED_NDE_COURSES, ADVANCED_NDE_LESSONS } from '../data/inscoAdvancedCourses';
 
 export const NDE_ED_PROGRESS_KEY = 'insco_nde_ed_progress_v1';
 
@@ -31,8 +32,12 @@ const EMPTY: NdeEdProgressState = {
   updatedAt: '',
 };
 
-const validLessonIds = new Set(NDE_ED_LESSONS.map(lesson => lesson.id));
-const validCourseIds = new Set(NDE_ED_COURSES.map(course => course.id));
+const ALL_CATALOG_COURSES = [...NDE_ED_COURSES, ...ADVANCED_NDE_COURSES];
+const ALL_CATALOG_LESSONS = [...NDE_ED_LESSONS, ...ADVANCED_NDE_LESSONS];
+const ndeEdLessonIds = new Set(NDE_ED_LESSONS.map(lesson => lesson.id));
+
+const validLessonIds = new Set(ALL_CATALOG_LESSONS.map(lesson => lesson.id));
+const validCourseIds = new Set(ALL_CATALOG_COURSES.map(course => course.id));
 
 export function readNdeEdProgress(): NdeEdProgressState {
   try {
@@ -136,7 +141,7 @@ export function recordFinalScore(courseId: string, score: number, total: number)
 }
 
 export function getCourseProgress(courseId: string, state = readNdeEdProgress()) {
-  const course = NDE_ED_COURSES.find(item => item.id === courseId);
+  const course = ALL_CATALOG_COURSES.find(item => item.id === courseId);
   const lessonIds = course?.lessons.map(lesson => lesson.id) || [];
   const completed = lessonIds.filter(id => state.completedLessons.includes(id)).length;
   const total = lessonIds.length;
@@ -159,6 +164,12 @@ export function resetNdeEdProgress(): NdeEdProgressState {
 
 export function overallNdeEdProgress(state = readNdeEdProgress()) {
   const total = NDE_ED_LESSONS.length;
-  const completed = state.completedLessons.length;
+  const completed = state.completedLessons.filter(id => ndeEdLessonIds.has(id)).length;
+  return { completed, total, percent: total ? Math.round((completed / total) * 100) : 0 };
+}
+
+export function overallAllCoursesProgress(state = readNdeEdProgress()) {
+  const total = ALL_CATALOG_LESSONS.length;
+  const completed = state.completedLessons.filter(id => validLessonIds.has(id)).length;
   return { completed, total, percent: total ? Math.round((completed / total) * 100) : 0 };
 }

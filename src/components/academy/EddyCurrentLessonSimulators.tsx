@@ -1,0 +1,1518 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  ClipboardCheck,
+  Compass,
+  Gauge,
+  Layers,
+  Radio,
+  ShieldCheck,
+  Sliders,
+} from 'lucide-react';
+import { Language } from '../../types';
+
+export const EDDY_CURRENT_SUB_EXPERIMENT_IDS = [
+  'exp-et-probes-liftoff',
+  'exp-et-impedance-phase',
+  'exp-et-applications-crack-tube',
+  'exp-et-advanced-multifreq-pec-rft',
+] as const;
+
+export type EddyCurrentSubExperimentId = (typeof EDDY_CURRENT_SUB_EXPERIMENT_IDS)[number];
+
+export function isEddyCurrentSubExperimentId(id: string): id is EddyCurrentSubExperimentId {
+  return (EDDY_CURRENT_SUB_EXPERIMENT_IDS as readonly string[]).includes(id);
+}
+
+export const EDDY_CURRENT_SUB_EXPERIMENT_TITLES: Record<
+  EddyCurrentSubExperimentId,
+  { ar: string; en: string }
+> = {
+  'exp-et-probes-liftoff': {
+    ar: 'معمل مجسات ET: المطلق والتفاضلي، معامل الامتلاء، وتأثير رفع الملف (Lift-Off)',
+    en: 'ET Probes Lab: Absolute vs Differential, Bobbin Fill Factor & Lift-Off',
+  },
+  'exp-et-impedance-phase': {
+    ar: 'معمل مستوى الممانعة المركبة (R–XL) وتدوير الطور والمرشحات',
+    en: 'Complex Impedance Plane (R–XL), Phase Lag & Bandpass Filtering Lab',
+  },
+  'exp-et-applications-crack-tube': {
+    ar: 'معمل تطبيقات ET: الشروخ السطحية، فحص الأنابيب ومعايير ASME/API، وقياس التوصيلية',
+    en: 'ET Applications Lab: Crack Orientation, Tube Plugging Codes & %IACS Metrology',
+  },
+  'exp-et-advanced-multifreq-pec-rft': {
+    ar: 'معمل ET المتقدم: المزج متعدد الترددات، النبضي (PEC)، الحقل البعيد (RFT)، والحدود الصريحة',
+    en: 'Advanced ET Lab: Multi-Frequency Mixing, PEC, Remote Field (RFT) & Limits',
+  },
+};
+
+interface EddyCurrentLessonSimulatorsProps {
+  experimentId: EddyCurrentSubExperimentId;
+  language: Language;
+}
+
+export const EddyCurrentLessonSimulators: React.FC<EddyCurrentLessonSimulatorsProps> = ({
+  experimentId,
+  language,
+}) => {
+  const isAr = language === 'ar';
+
+  return (
+    <div data-testid={`simulator-${experimentId}`} className="space-y-5">
+      {experimentId === 'exp-et-probes-liftoff' && <ProbesAndLiftOffLab isAr={isAr} />}
+      {experimentId === 'exp-et-impedance-phase' && <ImpedanceAndFilteringLab isAr={isAr} />}
+      {experimentId === 'exp-et-applications-crack-tube' && <ApplicationsCrackTubeLab isAr={isAr} />}
+      {experimentId === 'exp-et-advanced-multifreq-pec-rft' && <AdvancedMultiFreqPecRftLab isAr={isAr} />}
+    </div>
+  );
+};
+
+/* ============================================================================
+ * 1. ET PROBES, FILL FACTOR & LIFT-OFF LAB
+ * ========================================================================== */
+type ProbeArch = 'absolute' | 'differential' | 'bobbin' | 'shielded_pancake';
+type ProbeFeature = 'local_crack' | 'gradual_thinning' | 'plate_edge' | 'coating_step';
+
+const ProbesAndLiftOffLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
+  const [probeType, setProbeType] = useState<ProbeArch>('differential');
+  const [liftOffMm, setLiftOffMm] = useState<number>(0.2);
+  const [fillFactorPct, setFillFactorPct] = useState<number>(84);
+  const [feature, setFeature] = useState<ProbeFeature>('local_crack');
+
+  const metrics = useMemo(() => {
+    const gapCoupling = Math.exp(-liftOffMm / 0.65);
+    const fillCoupling = probeType === 'bobbin' ? Math.pow(fillFactorPct / 100, 1.45) : 1;
+    const couplingPct = Math.round(gapCoupling * fillCoupling * 100);
+
+    let signalGain = 0;
+    let driftOrNoisePct = 0;
+    let verdictTone: 'emerald' | 'amber' | 'rose' = 'emerald';
+    let explanationAr = '';
+    let explanationEn = '';
+
+    if (feature === 'local_crack') {
+      if (probeType === 'differential') {
+        signalGain = 0.98 * gapCoupling;
+        driftOrNoisePct = Math.round(6 + liftOffMm * 10);
+        verdictTone = liftOffMm > 1.2 ? 'amber' : 'emerald';
+        explanationAr =
+          'المسبار التفاضلي يلغي الانزياح الحراري البطيء ويُنتج نبضة ثنائية القطبية حادة عند عبور الشق الموضعي.';
+        explanationEn =
+          'Differential coils cancel slow temperature drift and generate a crisp bipolar pulse as each coil crosses the local crack.';
+      } else if (probeType === 'shielded_pancake') {
+        signalGain = 0.92 * gapCoupling;
+        driftOrNoisePct = Math.round(10 + liftOffMm * 12);
+        verdictTone = liftOffMm > 1.2 ? 'amber' : 'emerald';
+        explanationAr =
+          'التدريع بالفيريت يركز المجال المغناطيسي أسفل الملف مباشرةً، مما يرفع دقة كشف الشروخ الضيقة قرب الحواف.';
+        explanationEn =
+          'Ferrite shielding concentrates magnetic flux directly under the coil, sharpening detection of tight cracks near geometry changes.';
+      } else if (probeType === 'bobbin') {
+        signalGain = 0.72 * fillCoupling * gapCoupling;
+        driftOrNoisePct = Math.round(8 + (100 - fillFactorPct) * 1.1);
+        verdictTone = fillFactorPct < 75 ? 'amber' : 'emerald';
+        explanationAr =
+          'ملف البوبين الداخلي يفحص كامل محيط الأنبوب؛ ارتفاع معامل الامتلاء يقلل تذبذب المجس ويرفع نسبة الإشارة للضوضاء.';
+        explanationEn =
+          'An internal bobbin coil inspects 360° around the tube bore; a higher fill factor (d/D_ID)^2 reduces wobble noise and boosts sensitivity.';
+      } else {
+        signalGain = 0.78 * gapCoupling;
+        driftOrNoisePct = Math.round(24 + liftOffMm * 14);
+        verdictTone = 'amber';
+        explanationAr =
+          'المسبار المطلق يرصد الشق الموضعي لكنه يعاني من انزياح بطيء مع الحرارة وتغير المسافة اليدوية.';
+        explanationEn =
+          'An absolute coil detects the crack, but gradual thermal drift and hand lift-off fluctuations raise background noise.';
+      }
+    } else if (feature === 'gradual_thinning') {
+      if (probeType === 'absolute') {
+        signalGain = 0.9 * gapCoupling;
+        driftOrNoisePct = Math.round(12 + liftOffMm * 10);
+        verdictTone = 'emerald';
+        explanationAr =
+          'المسبار المطلق هو الأنسب لقياس التآكل التدريجي وسماكة الجدار أو الموصلية لأنه يقارن بإشارة مرجعية ثابتة.';
+        explanationEn =
+          'Absolute mode excels at gradual wall thinning, conductivity, and thickness tracking because it measures against a fixed null reference.';
+      } else if (probeType === 'differential') {
+        signalGain = 0.14 * gapCoupling;
+        driftOrNoisePct = Math.round(15 + liftOffMm * 8);
+        verdictTone = 'rose';
+        explanationAr =
+          'تحذير هندسي: الملفان التفاضليان المتجاوران يريان نفس التآكل التدريجي فيتلاشى الفرق وتضيع الإشارة تقريباً!';
+        explanationEn =
+          'Critical pitfall: both differential coils sit over the same gradual thinning zone, cancelling each other and hiding the wall loss!';
+      } else {
+        signalGain = 0.45 * gapCoupling * fillCoupling;
+        driftOrNoisePct = 18;
+        verdictTone = 'amber';
+        explanationAr =
+          'يمكن التقدير الجزئي إذا قورنت القناة المطلقة؛ تأكد من معايرة السماكة على أنبوب مرجعي مطابق.';
+        explanationEn =
+          'Partial sensitivity unless paired with an absolute reference channel; calibrate against a matching tapered wall-loss standard.';
+      }
+    } else if (feature === 'plate_edge') {
+      if (probeType === 'shielded_pancake') {
+        signalGain = 0.28 * gapCoupling;
+        driftOrNoisePct = 14;
+        verdictTone = 'emerald';
+        explanationAr =
+          'الغلاف المدرّع (Shielded) يحجب 75% من تسرب المجال عند حافة اللوح، مما يسمح بالفحص حتى مسافة ~2 ملم من الحافة.';
+        explanationEn =
+          'Ferrite shielding suppresses ~75% of stray edge-effect distortion, letting you inspect reliably within ~2 mm of plate edges or bolt holes.';
+      } else {
+        signalGain = 0.94 * gapCoupling;
+        driftOrNoisePct = 82;
+        verdictTone = 'rose';
+        explanationAr =
+          'المجس غير المدرّع يتعرض لـ"تأثير الحافة" الهائل فتتشبع الشاشة ولا يمكن تمييز الشروخ القريبة من الحافة.';
+        explanationEn =
+          'An unshielded coil suffers massive Edge Effect saturation as eddy loops hit the plate boundary, masking nearby cracks.';
+      }
+    } else {
+      // coating_step
+      if (probeType === 'absolute') {
+        signalGain = Math.min(0.96, 0.25 + liftOffMm * 0.45);
+        driftOrNoisePct = 10;
+        verdictTone = 'emerald';
+        explanationAr =
+          'استغلال رفع الملف إيجابياً: المسبار المطلق المعاير على طلاء عازل يقيس سماكة الدهان/العازل بدقة دون تلامس.';
+        explanationEn =
+          'Constructive Lift-Off: an absolute probe calibrated on non-conductive shims measures paint or coating thickness directly.';
+      } else {
+        signalGain = 0.35;
+        driftOrNoisePct = 42;
+        verdictTone = 'amber';
+        explanationAr =
+          'المسبار التفاضلي يستجيب فقط لحظة الانتقال عند حافة الطلاء ولا يعطي قراءة مستقرة لسماكة الطلاء الممتدة.';
+        explanationEn =
+          'A differential probe spikes only at the coating boundary step rather than holding a steady coating thickness reading.';
+      }
+    }
+
+    const snrDb = Math.max(2, Math.round(20 * Math.log10(Math.max(0.08, signalGain) / Math.max(0.06, driftOrNoisePct / 100)) * 10) / 10);
+    const waveformPoints: string[] = [];
+    for (let i = 0; i <= 40; i++) {
+      const x = 16 + (i / 40) * 268;
+      const u = (i - 20) / 5.5;
+      let val = 0;
+      if (feature === 'local_crack') {
+        if (probeType === 'differential') {
+          val = -u * Math.exp(-(u * u) / 2) * 1.45 * signalGain;
+        } else {
+          val = Math.exp(-(u * u) / 2.2) * signalGain;
+        }
+      } else if (feature === 'gradual_thinning') {
+        const ramp = 1 / (1 + Math.exp(-u * 0.65));
+        val = probeType === 'differential' ? (0.14 * Math.exp(-(u * u) / 5)) : ramp * signalGain;
+      } else if (feature === 'plate_edge') {
+        const edge = 1 / (1 + Math.exp(-(i - 26) / 2.2));
+        val = probeType === 'shielded_pancake' ? edge * 0.28 : edge * 0.95;
+      } else {
+        const step = 1 / (1 + Math.exp(-u * 1.4));
+        val = probeType === 'differential' ? Math.exp(-(u * u) / 1.5) * 0.45 : step * signalGain;
+      }
+      const noise = Math.sin(i * 1.9) * (driftOrNoisePct / 100) * 0.14;
+      const y = 78 - Math.max(-0.95, Math.min(0.95, val + noise)) * 52;
+      waveformPoints.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+    }
+
+    return {
+      couplingPct,
+      snrDb,
+      driftOrNoisePct,
+      verdictTone,
+      explanationAr,
+      explanationEn,
+      waveformPath: waveformPoints.join(' '),
+    };
+  }, [probeType, liftOffMm, fillFactorPct, feature]);
+
+  const probeLabels: Array<{ id: ProbeArch; ar: string; en: string }> = [
+    { id: 'absolute', ar: 'مسبار مطلق (Absolute)', en: 'Absolute Coil' },
+    { id: 'differential', ar: 'مسبار تفاضلي (Differential)', en: 'Differential Coil' },
+    { id: 'bobbin', ar: 'ملف داخلي للأنابيب (Bobbin)', en: 'Internal Bobbin' },
+    { id: 'shielded_pancake', ar: 'مسطح مدرّع (Shielded Pancake)', en: 'Shielded Pancake' },
+  ];
+
+  const featureLabels: Array<{ id: ProbeFeature; ar: string; en: string }> = [
+    { id: 'local_crack', ar: 'شرخ سطحي موضعي', en: 'Local Crack' },
+    { id: 'gradual_thinning', ar: 'تآكل تدريجي ممتد', en: 'Gradual Thinning' },
+    { id: 'plate_edge', ar: 'قرب حافة اللوح', en: 'Near Plate Edge' },
+    { id: 'coating_step', ar: 'تدرج طلاء عازل', en: 'Non-Conductive Coating' },
+  ];
+
+  const gapPx = Math.round(liftOffMm * 14);
+  const bobbinHeight = Math.round(18 + ((fillFactorPct - 50) / 45) * 20);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {probeLabels.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            data-testid={`et-probe-type-${item.id}`}
+            aria-pressed={probeType === item.id}
+            onClick={() => setProbeType(item.id)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+              probeType === item.id
+                ? 'bg-amber-500 text-slate-950 border-amber-400'
+                : 'bg-[#0e1233] text-slate-200 border-[#29315b] hover:border-amber-400/50'
+            }`}
+          >
+            {isAr ? item.ar : item.en}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid sm:grid-cols-3 gap-3">
+        <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+          <div className="flex justify-between text-xs">
+            <label htmlFor="et-probe-liftoff" className="font-bold text-slate-200">
+              {isAr ? 'مسافة الرفع / الطلاء (Lift-Off):' : 'Lift-Off / Coating Gap:'}
+            </label>
+            <span className="font-mono tabular-nums text-amber-400 font-bold">{liftOffMm.toFixed(1)} mm</span>
+          </div>
+          <input
+            id="et-probe-liftoff"
+            data-testid="et-probe-liftoff-slider"
+            type="range"
+            min={0}
+            max={2.0}
+            step={0.1}
+            value={liftOffMm}
+            onChange={(e) => setLiftOffMm(parseFloat(e.target.value) || 0)}
+            className="w-full accent-amber-400 cursor-pointer"
+          />
+          <span className="text-[10px] text-slate-400 block">
+            {isAr ? 'الرفع يضعف الاقتران الحثي أُسياً' : 'Coupling decays exponentially with air/paint gap'}
+          </span>
+        </div>
+
+        <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+          <div className="flex justify-between text-xs">
+            <label htmlFor="et-probe-fillfactor" className="font-bold text-slate-200">
+              {isAr ? 'معامل الامتلاء (Fill Factor):' : 'Bobbin Fill Factor:'}
+            </label>
+            <span className="font-mono tabular-nums text-cyan-300 font-bold">{fillFactorPct}%</span>
+          </div>
+          <input
+            id="et-probe-fillfactor"
+            data-testid="et-probe-fillfactor-slider"
+            type="range"
+            min={50}
+            max={95}
+            step={1}
+            value={fillFactorPct}
+            onChange={(e) => setFillFactorPct(parseInt(e.target.value, 10) || 80)}
+            className="w-full accent-cyan-400 cursor-pointer"
+          />
+          <span className="text-[10px] text-slate-400 block font-mono">
+            FF = (d / D_ID)^2
+          </span>
+        </div>
+
+        <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-2">
+          <span className="text-xs font-bold text-slate-200 block">
+            {isAr ? 'المعلم المفحوص (Test Feature):' : 'Target Specimen Feature:'}
+          </span>
+          <div className="grid grid-cols-2 gap-1.5">
+            {featureLabels.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                data-testid={`et-probe-feature-${item.id}`}
+                aria-pressed={feature === item.id}
+                onClick={() => setFeature(item.id)}
+                className={`px-2 py-1 rounded-md text-[10px] font-bold border text-start transition ${
+                  feature === item.id
+                    ? 'bg-cyan-400/20 text-cyan-200 border-cyan-400/60'
+                    : 'bg-[#090c22] text-slate-400 border-[#1e2759] hover:text-slate-200'
+                }`}
+              >
+                {isAr ? item.ar : item.en}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-4">
+        <div className="bg-[#050714] border border-[#1b224d] rounded-2xl p-3">
+          <div className="text-[11px] font-bold text-slate-300 mb-2 flex items-center justify-between">
+            <span>{isAr ? 'مقطع هندسة المجس والاقتران المغناطيسي' : 'Probe Cross-Section & Coupling Field'}</span>
+            <span className="font-mono text-amber-300 tabular-nums">{probeType.toUpperCase()}</span>
+          </div>
+          <svg
+            data-testid="et-probe-cross-section-svg"
+            viewBox="0 0 320 156"
+            className="w-full h-40"
+            role="img"
+            aria-label={isAr ? 'مقطع هندسي لمجس التيارات الدوامية' : 'Eddy current probe cross-section'}
+          >
+            {/* Metal work-piece */}
+            {probeType === 'bobbin' ? (
+              <>
+                <rect x={20} y={18} width={280} height={18} fill="#1e293b" stroke="#475569" />
+                <rect x={20} y={118} width={280} height={18} fill="#1e293b" stroke="#475569" />
+                <rect x={20} y={36} width={280} height={82} fill="#090d1f" />
+                {/* Bobbin cylinder inside bore */}
+                <rect
+                  x={118}
+                  y={77 - bobbinHeight}
+                  width={84}
+                  height={bobbinHeight * 2}
+                  rx={4}
+                  fill="#0f172a"
+                  stroke="#38bdf8"
+                  strokeWidth={1.5}
+                />
+                <rect x={128} y={77 - bobbinHeight + 4} width={26} height={bobbinHeight * 2 - 8} fill="#f59e0b" opacity={0.75} />
+                <rect x={166} y={77 - bobbinHeight + 4} width={26} height={bobbinHeight * 2 - 8} fill="#fbbf24" opacity={0.75} />
+                <text x={160} y={148} textAnchor="middle" fill="#94a3b8" fontSize="9">
+                  {isAr ? `معامل الامتلاء ${fillFactorPct}%` : `Tube Bore Fill Factor ${fillFactorPct}%`}
+                </text>
+              </>
+            ) : (
+              <>
+                {/* Coating if coating_step or liftOff > 0 */}
+                {liftOffMm > 0 && (
+                  <rect
+                    x={20}
+                    y={88 - gapPx}
+                    width={feature === 'coating_step' ? 165 : 280}
+                    height={gapPx}
+                    fill="#334155"
+                    opacity={0.75}
+                  />
+                )}
+                {/* Conductor plate */}
+                <rect
+                  x={20}
+                  y={88}
+                  width={feature === 'plate_edge' ? 190 : 280}
+                  height={48}
+                  fill="#1e293b"
+                  stroke="#475569"
+                />
+                {/* Feature geometry */}
+                {feature === 'local_crack' && (
+                  <path d="M 160 88 L 164 114 L 157 114 Z" fill="#f43f5e" />
+                )}
+                {feature === 'gradual_thinning' && (
+                  <path d="M 90 136 Q 175 104 260 136 Z" fill="#050714" stroke="#f59e0b" strokeDasharray="3 2" />
+                )}
+                {/* Shielding sleeve for shielded_pancake */}
+                {probeType === 'shielded_pancake' && (
+                  <rect x={132} y={32 - gapPx} width={56} height={54} rx={3} fill="none" stroke="#38bdf8" strokeWidth={3} />
+                )}
+                {/* Coils */}
+                {probeType === 'differential' ? (
+                  <>
+                    <rect x={135} y={40 - gapPx} width={20} height={42} rx={2} fill="#f59e0b" opacity={0.85} />
+                    <rect x={165} y={40 - gapPx} width={20} height={42} rx={2} fill="#22d3ee" opacity={0.85} />
+                  </>
+                ) : (
+                  <rect x={144} y={40 - gapPx} width={32} height={42} rx={2} fill="#f59e0b" opacity={0.85} />
+                )}
+                {/* Eddy flux arcs */}
+                <ellipse
+                  cx={160}
+                  cy={96}
+                  rx={probeType === 'shielded_pancake' ? 22 : 44}
+                  ry={11}
+                  fill="none"
+                  stroke="#38bdf8"
+                  strokeWidth={1.4}
+                  strokeDasharray="4 2"
+                  opacity={Math.max(0.2, 1 - liftOffMm / 2.4)}
+                />
+              </>
+            )}
+          </svg>
+        </div>
+
+        <div className="bg-[#050714] border border-[#1b224d] rounded-2xl p-3">
+          <div className="text-[11px] font-bold text-slate-300 mb-2 flex items-center justify-between">
+            <span>{isAr ? 'مخرج الإشارة عبر مسار المسح (Strip Trace)' : 'Scanner Output Response (Strip Trace)'}</span>
+            <span className="font-mono text-cyan-300 tabular-nums">SNR {metrics.snrDb} dB</span>
+          </div>
+          <svg
+            data-testid="et-probe-response-svg"
+            viewBox="0 0 300 156"
+            className="w-full h-40"
+            role="img"
+            aria-label={isAr ? 'استجابة إشارة مجس التيارات الدوامية' : 'Eddy current probe strip response'}
+          >
+            <line x1={16} y1={78} x2={284} y2={78} stroke="#1e293b" strokeDasharray="3 3" />
+            <line x1={16} y1={24} x2={16} y2={132} stroke="#334155" />
+            <path d={metrics.waveformPath} fill="none" stroke="#22d3ee" strokeWidth={2.3} />
+            <text x={24} y={20} fill="#94a3b8" fontSize="9" fontFamily="monospace">
+              V_out ({probeType})
+            </text>
+          </svg>
+        </div>
+      </div>
+
+      <div className="grid sm:grid-cols-3 gap-3 text-center">
+        <div className="bg-[#0e1233] border border-[#1e2759] rounded-xl p-3">
+          <span className="text-[11px] text-slate-400 block">{isAr ? 'كفاءة الاقتران الحثي' : 'Inductive Coupling'}</span>
+          <span className="text-xl font-black font-mono tabular-nums text-amber-300">{metrics.couplingPct}%</span>
+        </div>
+        <div className="bg-[#0e1233] border border-[#1e2759] rounded-xl p-3">
+          <span className="text-[11px] text-slate-400 block">{isAr ? 'ضوضاء الحافة / التذبذب' : 'Edge / Drift Noise'}</span>
+          <span className="text-xl font-black font-mono tabular-nums text-cyan-300">{metrics.driftOrNoisePct}%</span>
+        </div>
+        <div className="bg-[#0e1233] border border-[#1e2759] rounded-xl p-3">
+          <span className="text-[11px] text-slate-400 block">{isAr ? 'نسبة الإشارة للضوضاء' : 'Signal-to-Noise (SNR)'}</span>
+          <span className="text-xl font-black font-mono tabular-nums text-emerald-300">{metrics.snrDb} dB</span>
+        </div>
+      </div>
+
+      <div
+        data-testid="et-probe-diagnostic-box"
+        className={`rounded-xl border p-3.5 text-xs leading-6 flex items-start gap-2.5 ${
+          metrics.verdictTone === 'emerald'
+            ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-100'
+            : metrics.verdictTone === 'amber'
+            ? 'bg-amber-950/30 border-amber-500/40 text-amber-100'
+            : 'bg-rose-950/35 border-rose-500/50 text-rose-100'
+        }`}
+      >
+        {metrics.verdictTone === 'emerald' ? (
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+        ) : (
+          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+        )}
+        <p>{isAr ? metrics.explanationAr : metrics.explanationEn}</p>
+      </div>
+    </div>
+  );
+};
+
+/* ============================================================================
+ * 2. COMPLEX IMPEDANCE PLANE, PHASE LAG & FILTERING LAB
+ * ========================================================================== */
+type ImpTarget = 'surface_0d' | 'subsurface_05d' | 'deep_12d' | 'lift_off' | 'conductivity';
+
+const ImpedanceAndFilteringLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
+  const [target, setTarget] = useState<ImpTarget>('subsurface_05d');
+  const [phaseRotDeg, setPhaseRotDeg] = useState<number>(38);
+  const [highPassHz, setHighPassHz] = useState<number>(2);
+  const [lowPassHz, setLowPassHz] = useState<number>(300);
+  const [scanSpeedMs, setScanSpeedMs] = useState<number>(1.0);
+
+  // Raw lift-off natively points toward -38 deg; rotating +38 deg maps lift-off to 0 deg or +218 maps it to 180 deg.
+  // Aligning lift-off to 180 deg horizontal (-X) uses rotation = 218 deg.
+  const sim = useMemo(() => {
+    const baseVectors: Record<ImpTarget, { rawDeg: number; mag: number; depthDelta: number; labelAr: string; labelEn: string }> = {
+      surface_0d: { rawDeg: 52, mag: 78, depthDelta: 0.0, labelAr: 'شرخ سطحي (0δ)', labelEn: 'Surface Crack (0δ)' },
+      subsurface_05d: { rawDeg: 29, mag: 62, depthDelta: 0.5, labelAr: 'عيب تحت السطح (0.5δ)', labelEn: 'Subsurface Flaw (0.5δ)' },
+      deep_12d: { rawDeg: -2, mag: 44, depthDelta: 1.2, labelAr: 'عيب عميق داخلي (1.2δ)', labelEn: 'Deep ID Flaw (1.2δ)' },
+      lift_off: { rawDeg: -38, mag: 70, depthDelta: 0, labelAr: 'متجه رفع الملف (Lift-Off)', labelEn: 'Lift-Off Vector' },
+      conductivity: { rawDeg: 18, mag: 58, depthDelta: 0, labelAr: 'انزياح الموصلية (%IACS)', labelEn: 'Conductivity Shift (%IACS)' },
+    };
+
+    const chosen = baseVectors[target];
+    const rotatedDeg = ((chosen.rawDeg + phaseRotDeg) % 360 + 360) % 360;
+    const liftOffRotatedDeg = ((-38 + phaseRotDeg) % 360 + 360) % 360;
+    const isLiftOffHorizontal = Math.abs(liftOffRotatedDeg - 180) <= 3 || Math.abs(liftOffRotatedDeg) <= 3 || Math.abs(liftOffRotatedDeg - 360) <= 3;
+
+    // Signal frequency scales with scan speed (~28 Hz at 1.0 m/s)
+    const sigFreqHz = scanSpeedMs * 28;
+    const hpAtten = 1 / Math.sqrt(1 + Math.pow(highPassHz / Math.max(1, sigFreqHz), 2));
+    const lpAtten = 1 / Math.sqrt(1 + Math.pow(sigFreqHz / Math.max(10, lowPassHz), 2));
+    const retentionPct = Math.round(hpAtten * lpAtten * 100);
+
+    // Filter induces phase distortion (HP leads, LP lags)
+    const hpLeadDeg = Math.atan(highPassHz / Math.max(1, sigFreqHz)) * (180 / Math.PI);
+    const lpLagDeg = Math.atan(sigFreqHz / Math.max(10, lowPassHz)) * (180 / Math.PI);
+    const filterPhaseSkewDeg = Math.round((hpLeadDeg - lpLagDeg) * 10) / 10;
+
+    const displayedDeg = ((rotatedDeg + filterPhaseSkewDeg) % 360 + 360) % 360;
+    const rad = (displayedDeg * Math.PI) / 180;
+    const scaledMag = chosen.mag * (retentionPct / 100);
+    const tipX = 110 + Math.cos(rad) * scaledMag;
+    const tipY = 100 - Math.sin(rad) * scaledMag;
+
+    const liftRad = (liftOffRotatedDeg * Math.PI) / 180;
+    const liftTipX = 110 + Math.cos(liftRad) * 76;
+    const liftTipY = 100 - Math.sin(liftRad) * 76;
+
+    const overFiltered = retentionPct < 68 || Math.abs(filterPhaseSkewDeg) > 15;
+
+    // Build unfiltered vs filtered pulse trace
+    const rawPts: string[] = [];
+    const filtPts: string[] = [];
+    for (let i = 0; i <= 40; i++) {
+      const x = 14 + (i / 40) * 260;
+      const u = (i - 20) / 4.2;
+      const rawY = 74 - Math.exp(-(u * u) / 2) * 52;
+      const shiftU = u - filterPhaseSkewDeg / 45;
+      const filtY = 74 - Math.exp(-(shiftU * shiftU) / (2 + (lowPassHz < 80 ? 1.4 : 0))) * 52 * (retentionPct / 100);
+      rawPts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${rawY.toFixed(1)}`);
+      filtPts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${filtY.toFixed(1)}`);
+    }
+
+    return {
+      chosen,
+      liftOffRotatedDeg: Math.round(liftOffRotatedDeg),
+      isLiftOffHorizontal,
+      displayedDeg: Math.round(displayedDeg),
+      retentionPct,
+      filterPhaseSkewDeg,
+      tipX,
+      tipY,
+      liftTipX,
+      liftTipY,
+      overFiltered,
+      rawPath: rawPts.join(' '),
+      filtPath: filtPts.join(' '),
+    };
+  }, [target, phaseRotDeg, highPassHz, lowPassHz, scanSpeedMs]);
+
+  const targets: Array<{ id: ImpTarget; ar: string; en: string }> = [
+    { id: 'surface_0d', ar: 'شرخ سطحي (0δ)', en: 'Surface (0δ)' },
+    { id: 'subsurface_05d', ar: 'عيب 0.5δ (~25°)', en: 'Subsurface (0.5δ)' },
+    { id: 'deep_12d', ar: 'عيب عميق 1.2δ (~54°)', en: 'Deep Flaw (1.2δ)' },
+    { id: 'lift_off', ar: 'متجه Lift-Off', en: 'Lift-Off Vector' },
+    { id: 'conductivity', ar: 'تغير الموصلية', en: 'Conductivity' },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          {targets.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              data-testid={`et-imp-feature-${item.id}`}
+              aria-pressed={target === item.id}
+              onClick={() => setTarget(item.id)}
+              className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition ${
+                target === item.id
+                  ? 'bg-cyan-400 text-slate-950 border-cyan-300'
+                  : 'bg-[#0e1233] text-slate-200 border-[#29315b] hover:border-cyan-400/50'
+              }`}
+            >
+              {isAr ? item.ar : item.en}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          data-testid="et-imp-align-liftoff-btn"
+          onClick={() => setPhaseRotDeg(218)}
+          className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition"
+        >
+          {isAr ? 'ضبط Lift-Off أفقياً (180°)' : 'Align Lift-Off Horizontal (180°)'}
+        </button>
+      </div>
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-[#0e1233] p-3 rounded-2xl border border-[#1e2759] space-y-1">
+          <div className="flex justify-between text-xs">
+            <label htmlFor="et-imp-phase" className="font-bold text-slate-200">{isAr ? 'تدوير الطور:' : 'Phase Rotation:'}</label>
+            <span className="font-mono tabular-nums text-amber-400 font-bold">{phaseRotDeg}°</span>
+          </div>
+          <input
+            id="et-imp-phase"
+            data-testid="et-imp-phase-slider"
+            type="range"
+            min={0}
+            max={359}
+            value={phaseRotDeg}
+            onChange={(e) => setPhaseRotDeg(parseInt(e.target.value, 10) || 0)}
+            className="w-full accent-amber-400 cursor-pointer"
+          />
+        </div>
+
+        <div className="bg-[#0e1233] p-3 rounded-2xl border border-[#1e2759] space-y-1">
+          <div className="flex justify-between text-xs">
+            <label htmlFor="et-imp-hp" className="font-bold text-slate-200">{isAr ? 'مرشح التردد العالي (HP):' : 'High-Pass Filter:'}</label>
+            <span className="font-mono tabular-nums text-rose-300 font-bold">{highPassHz} Hz</span>
+          </div>
+          <input
+            id="et-imp-hp"
+            data-testid="et-imp-hp-slider"
+            type="range"
+            min={0}
+            max={40}
+            value={highPassHz}
+            onChange={(e) => setHighPassHz(parseInt(e.target.value, 10) || 0)}
+            className="w-full accent-rose-400 cursor-pointer"
+          />
+        </div>
+
+        <div className="bg-[#0e1233] p-3 rounded-2xl border border-[#1e2759] space-y-1">
+          <div className="flex justify-between text-xs">
+            <label htmlFor="et-imp-lp" className="font-bold text-slate-200">{isAr ? 'مرشح التردد المنخفض (LP):' : 'Low-Pass Filter:'}</label>
+            <span className="font-mono tabular-nums text-cyan-300 font-bold">{lowPassHz} Hz</span>
+          </div>
+          <input
+            id="et-imp-lp"
+            data-testid="et-imp-lp-slider"
+            type="range"
+            min={20}
+            max={500}
+            step={10}
+            value={lowPassHz}
+            onChange={(e) => setLowPassHz(parseInt(e.target.value, 10) || 300)}
+            className="w-full accent-cyan-400 cursor-pointer"
+          />
+        </div>
+
+        <div className="bg-[#0e1233] p-3 rounded-2xl border border-[#1e2759] space-y-1">
+          <div className="flex justify-between text-xs">
+            <label htmlFor="et-imp-speed" className="font-bold text-slate-200">{isAr ? 'سرعة المسح:' : 'Scan Speed:'}</label>
+            <span className="font-mono tabular-nums text-emerald-300 font-bold">{scanSpeedMs.toFixed(1)} m/s</span>
+          </div>
+          <input
+            id="et-imp-speed"
+            data-testid="et-imp-speed-slider"
+            type="range"
+            min={0.2}
+            max={2.0}
+            step={0.1}
+            value={scanSpeedMs}
+            onChange={(e) => setScanSpeedMs(parseFloat(e.target.value) || 1.0)}
+            className="w-full accent-emerald-400 cursor-pointer"
+          />
+        </div>
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-4">
+        <div className="bg-[#050714] border border-[#1b224d] rounded-2xl p-3">
+          <div className="text-[11px] font-bold text-slate-300 mb-2 flex items-center justify-between">
+            <span>{isAr ? 'مستوى الممانعة المركبة (R مقابل XL)' : 'Complex Impedance Plane (R vs XL)'}</span>
+            <span className="font-mono text-xs text-amber-300 tabular-nums">
+              {sim.isLiftOffHorizontal ? (isAr ? 'Lift-Off أفقي ✓' : 'Lift-Off Horizontal ✓') : `LO: ${sim.liftOffRotatedDeg}°`}
+            </span>
+          </div>
+          <svg
+            data-testid="et-imp-plane-svg"
+            viewBox="0 0 220 200"
+            className="w-full h-48"
+            role="img"
+            aria-label={isAr ? 'مستوى الممانعة المركبة للتيارات الدوامية' : 'Complex impedance plane'}
+          >
+            <line x1={18} y1={100} x2={202} y2={100} stroke="#334155" strokeDasharray="3 3" />
+            <line x1={110} y1={14} x2={110} y2={186} stroke="#334155" strokeDasharray="3 3" />
+            <text x={196} y={95} fill="#64748b" fontSize="9" fontFamily="monospace">R</text>
+            <text x={115} y={24} fill="#64748b" fontSize="9" fontFamily="monospace">XL</text>
+            {/* Reference Lift-Off vector */}
+            <line x1={110} y1={100} x2={sim.liftTipX} y2={sim.liftTipY} stroke="#64748b" strokeWidth={1.6} strokeDasharray="4 2" />
+            {/* Active Signal Loop */}
+            <line x1={110} y1={100} x2={sim.tipX} y2={sim.tipY} stroke="#22d3ee" strokeWidth={2.5} />
+            <circle cx={sim.tipX} cy={sim.tipY} r={4.5} fill="#fbbf24" />
+            <circle cx={110} cy={100} r={3.5} fill="#e2e8f0" />
+            <text x={14} y={188} fill="#94a3b8" fontSize="9" fontFamily="monospace">
+              Phase: {sim.displayedDeg}° | Depth lag ~45°/δ
+            </text>
+          </svg>
+        </div>
+
+        <div className="bg-[#050714] border border-[#1b224d] rounded-2xl p-3">
+          <div className="text-[11px] font-bold text-slate-300 mb-2 flex items-center justify-between">
+            <span>{isAr ? 'تشوه السعة والطور بالمرشحات' : 'Filter Attenuation & Phase Skew'}</span>
+            <span className="font-mono text-xs text-cyan-300 tabular-nums">{sim.retentionPct}% Amp</span>
+          </div>
+          <svg
+            data-testid="et-imp-filter-svg"
+            viewBox="0 0 288 156"
+            className="w-full h-48"
+            role="img"
+            aria-label={isAr ? 'تأثير المرشحات على إشارة العيب' : 'Unfiltered vs filtered eddy current flaw pulse'}
+          >
+            <line x1={14} y1={74} x2={274} y2={74} stroke="#1e293b" />
+            <path d={sim.rawPath} fill="none" stroke="#64748b" strokeWidth={1.8} strokeDasharray="4 3" />
+            <path d={sim.filtPath} fill="none" stroke="#fbbf24" strokeWidth={2.5} />
+            <text x={18} y={20} fill="#94a3b8" fontSize="9" fontFamily="monospace">
+              Dashed: Raw | Gold: Filtered ({sim.retentionPct}%)
+            </text>
+          </svg>
+        </div>
+      </div>
+
+      <div className="grid sm:grid-cols-3 gap-3 text-center">
+        <div className="bg-[#0e1233] border border-[#1e2759] rounded-xl p-3">
+          <span className="text-[11px] text-slate-400 block">{isAr ? 'زاوية الطور الظاهرة' : 'Displayed Phase Angle'}</span>
+          <span className="text-xl font-black font-mono tabular-nums text-amber-300">{sim.displayedDeg}°</span>
+        </div>
+        <div className="bg-[#0e1233] border border-[#1e2759] rounded-xl p-3">
+          <span className="text-[11px] text-slate-400 block">{isAr ? 'بقاء السعة بعد الترشيح' : 'Amplitude Retention'}</span>
+          <span className="text-xl font-black font-mono tabular-nums text-cyan-300">{sim.retentionPct}%</span>
+        </div>
+        <div className="bg-[#0e1233] border border-[#1e2759] rounded-xl p-3">
+          <span className="text-[11px] text-slate-400 block">{isAr ? 'انزياح الطور بالمرشح' : 'Filter Phase Distortion'}</span>
+          <span className="text-xl font-black font-mono tabular-nums text-rose-300">{sim.filterPhaseSkewDeg > 0 ? `+${sim.filterPhaseSkewDeg}` : sim.filterPhaseSkewDeg}°</span>
+        </div>
+      </div>
+
+      {sim.overFiltered && (
+        <div
+          data-testid="et-imp-overfilter-warning"
+          className="rounded-xl border border-rose-500/50 bg-rose-950/35 p-3 text-xs text-rose-100 flex items-center gap-2"
+        >
+          <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+          <span>
+            {isAr
+              ? 'تحذير ترشيح مفرط: إعداد المرشحات يُضعف السعة بأكثر من 30% أو يُزيح الطور؛ قد يختفي عيب صغير أو يتشوه تقدير العمق!'
+              : 'Over-filtering warning: filter settings attenuate amplitude or skew phase enough to miss small flaws or bias depth sizing!'}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ============================================================================
+ * 3. APPLICATIONS LAB: CRACK ORIENTATION, TUBE PLUGGING & METROLOGY
+ * ========================================================================== */
+type AppMode = 'crack_orientation' | 'tube_plugging' | 'metrology';
+type TubeIndication = 'support_baffle' | 'od_18' | 'id_32' | 'od_52' | 'axial_crack';
+
+const ApplicationsCrackTubeLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
+  const [mode, setMode] = useState<AppMode>('crack_orientation');
+  const [crackAngleDeg, setCrackAngleDeg] = useState<number>(15);
+  const [crackDepthMm, setCrackDepthMm] = useState<number>(1.2);
+  const [twoPassScan, setTwoPassScan] = useState<boolean>(false);
+
+  const [tubeIndication, setTubeIndication] = useState<TubeIndication>('od_52');
+  const [bundlePluggedPct, setBundlePluggedPct] = useState<number>(8);
+
+  const [alloyId, setAlloyId] = useState<'al2024' | 'al6061' | 'cu_etp' | 'ti64' | 'ss316'>('al2024');
+  const [partTempC, setPartTempC] = useState<number>(38);
+  const [paintUm, setPaintUm] = useState<number>(180);
+  const [tempCompEnabled, setTempCompEnabled] = useState<boolean>(false);
+
+  const crackSim = useMemo(() => {
+    const rad = (crackAngleDeg * Math.PI) / 180;
+    const pass1Pct = Math.round((0.12 + 0.85 * Math.abs(Math.sin(rad))) * Math.min(1, crackDepthMm / 1.4) * 100);
+    const pass2Pct = Math.round((0.12 + 0.85 * Math.abs(Math.cos(rad))) * Math.min(1, crackDepthMm / 1.4) * 100);
+    const effectivePct = twoPassScan ? Math.max(pass1Pct, pass2Pct) : pass1Pct;
+    const missedRisk = effectivePct < 45;
+    return { pass1Pct, pass2Pct, effectivePct, missedRisk };
+  }, [crackAngleDeg, crackDepthMm, twoPassScan]);
+
+  const tubeSim = useMemo(() => {
+    const specs: Record<TubeIndication, { wallPct: number; phaseDeg: number; verdict: 'ACCEPT' | 'MONITOR' | 'PLUG' | 'GEOMETRIC'; ar: string; en: string }> = {
+      support_baffle: { wallPct: 0, phaseDeg: 185, verdict: 'GEOMETRIC', ar: 'إشارة لوح داعم هندسية متكررة — تُفحص بالمزج الترددي قبل التسجيل', en: 'Periodic Carbon Steel Support Plate — verify via frequency mix before logging flaw' },
+      od_18: { wallPct: 18, phaseDeg: 112, verdict: 'ACCEPT', ar: 'تآكل خارجي 18% (< 20%) — مقبول ويُترك بالخدمة دون قيود (ASME Sec XI / API 510)', en: '18% OD Wall Loss (< 20%) — Acceptable for continued service without restriction' },
+      id_32: { wallPct: 32, phaseDeg: 44, verdict: 'MONITOR', ar: 'تآكل داخلي 32% (20%–39%) — يُسجَّل ويُراقب في خطة الصيانة التنبؤية القادمة', en: '32% ID Wall Loss (20%–39%) — Record and monitor in predictive turnaround plan' },
+      od_52: { wallPct: 52, phaseDeg: 138, verdict: 'PLUG', ar: 'تآكل خارجي 52% (≥ 40%) — حرج! يُلزم الكود بسد الأنبوب من الطرفين فوراً (Tube Plugging)', en: '52% OD Pit (≥ 40%) — Critical threshold! Immediate mechanical/hydraulic tube plugging required' },
+      axial_crack: { wallPct: 65, phaseDeg: 72, verdict: 'PLUG', ar: 'شرخ حلقي/طولي — أي شرخ بالأنبوب يوجب السد الفوري بغض النظر عن عمقه', en: 'Axial/Circumferential Crack — Mandatory immediate plugging regardless of % depth' },
+    };
+    const item = specs[tubeIndication];
+    const retubeAlert = bundlePluggedPct >= 15;
+    const retubeWatch = bundlePluggedPct >= 10 && bundlePluggedPct < 15;
+    return { ...item, retubeAlert, retubeWatch };
+  }, [tubeIndication, bundlePluggedPct]);
+
+  const metrologySim = useMemo(() => {
+    const baseIacs: Record<typeof alloyId, number> = {
+      al2024: 32.5,
+      al6061: 43.0,
+      cu_etp: 100.0,
+      ti64: 1.0,
+      ss316: 2.3,
+    };
+    const nominal = baseIacs[alloyId];
+    const driftDelta = (partTempC - 20) * -0.0038 * nominal;
+    const measuredIacs = tempCompEnabled ? nominal : Math.max(0.5, nominal + driftDelta);
+    const estCoatingUm = Math.round(paintUm * (1 + (tempCompEnabled ? 0.01 : 0.04)));
+    return {
+      nominal,
+      measuredIacs: Math.round(measuredIacs * 100) / 100,
+      estCoatingUm,
+      tempErrorPct: tempCompEnabled ? 0 : Math.round((Math.abs(driftDelta) / nominal) * 1000) / 10,
+    };
+  }, [alloyId, partTempC, paintUm, tempCompEnabled]);
+
+  const modeTabs: Array<{ id: AppMode; ar: string; en: string }> = [
+    { id: 'crack_orientation', ar: '1. اتجاه الشروخ السطحية', en: '1. Surface Crack Angle' },
+    { id: 'tube_plugging', ar: '2. فحص الأنابيب (ASME/API)', en: '2. Tube Plugging Codes' },
+    { id: 'metrology', ar: '3. قياس التوصيلية والطلاء', en: '3. %IACS & Coating' },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {modeTabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            data-testid={`et-app-mode-${item.id}`}
+            aria-pressed={mode === item.id}
+            onClick={() => setMode(item.id)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+              mode === item.id
+                ? 'bg-amber-500 text-slate-950 border-amber-400'
+                : 'bg-[#0e1233] text-slate-200 border-[#29315b] hover:border-amber-400/50'
+            }`}
+          >
+            {isAr ? item.ar : item.en}
+          </button>
+        ))}
+      </div>
+
+      {mode === 'crack_orientation' && (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-3 gap-3">
+            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <label htmlFor="et-app-crack-angle" className="font-bold text-slate-200">{isAr ? 'زاوية الشق مقابل التيار:' : 'Crack Angle vs Current:'}</label>
+                <span className="font-mono tabular-nums text-amber-300 font-bold">{crackAngleDeg}°</span>
+              </div>
+              <input
+                id="et-app-crack-angle"
+                data-testid="et-app-crack-angle-slider"
+                type="range"
+                min={0}
+                max={90}
+                value={crackAngleDeg}
+                onChange={(e) => setCrackAngleDeg(parseInt(e.target.value, 10) || 0)}
+                className="w-full accent-amber-400 cursor-pointer"
+              />
+              <span className="text-[10px] text-slate-400 block">{isAr ? '0° موازٍ للتيار | 90° عمودي قاطع' : '0° Parallel | 90° Perpendicular'}</span>
+            </div>
+
+            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <label htmlFor="et-app-crack-depth" className="font-bold text-slate-200">{isAr ? 'عمق الشق:' : 'Crack Depth:'}</label>
+                <span className="font-mono tabular-nums text-cyan-300 font-bold">{crackDepthMm.toFixed(1)} mm</span>
+              </div>
+              <input
+                id="et-app-crack-depth"
+                type="range"
+                min={0.2}
+                max={3.0}
+                step={0.1}
+                value={crackDepthMm}
+                onChange={(e) => setCrackDepthMm(parseFloat(e.target.value) || 1.0)}
+                className="w-full accent-cyan-400 cursor-pointer"
+              />
+            </div>
+
+            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] flex flex-col justify-center gap-2">
+              <button
+                type="button"
+                data-testid="et-app-twopass-btn"
+                aria-pressed={twoPassScan}
+                onClick={() => setTwoPassScan((v) => !v)}
+                className={`px-3 py-2 rounded-xl text-xs font-black border transition ${
+                  twoPassScan
+                    ? 'bg-emerald-400 text-slate-950 border-emerald-300'
+                    : 'bg-[#090c22] text-slate-200 border-[#29315b]'
+                }`}
+              >
+                {twoPassScan
+                  ? (isAr ? '✓ مسح باتجاهين متعامدين (X+Y)' : '✓ 2-Pass Orthogonal Scan (X+Y)')
+                  : (isAr ? 'تفعيل المسح المتعامد (X+Y)' : 'Enable 2-Pass Orthogonal Scan')}
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-[#050714] border border-[#1b224d] rounded-2xl p-3 flex flex-col sm:flex-row items-center gap-4">
+            <svg
+              data-testid="et-app-crack-svg"
+              viewBox="0 0 220 150"
+              className="w-56 h-36 shrink-0"
+              role="img"
+              aria-label={isAr ? 'اتجاه الشق مقابل حلقات التيارات الدوامية' : 'Crack angle vs circular eddy loops'}
+            >
+              <circle cx={110} cy={75} r={54} fill="none" stroke="#38bdf8" strokeWidth={1.6} strokeDasharray="5 3" />
+              <circle cx={110} cy={75} r={34} fill="none" stroke="#22d3ee" strokeWidth={1.4} />
+              {twoPassScan && (
+                <ellipse cx={110} cy={75} rx={58} ry={22} fill="none" stroke="#34d399" strokeWidth={1.2} strokeDasharray="3 3" />
+              )}
+              <g transform={`translate(110 75) rotate(${90 - crackAngleDeg})`}>
+                <line x1={0} y1={-40} x2={0} y2={40} stroke="#f43f5e" strokeWidth={4} strokeLinecap="round" />
+              </g>
+            </svg>
+            <div className="space-y-2 text-xs">
+              <div className="font-mono text-lg font-black text-amber-300 tabular-nums">
+                {isAr ? 'اعتراض المسار الحثي:' : 'Eddy Loop Interruption:'} {crackSim.effectivePct}%
+              </div>
+              <p className="text-slate-300 leading-6">
+                {crackSim.missedRisk
+                  ? (isAr
+                      ? 'شق موازٍ تقريباً لخطوط التيار — إشارته ضعيفة جداً في المسح الأحادي! فعّل المسح باتجاهين متعامدين لضمان قطعه.'
+                      : 'Crack is nearly parallel to eddy current streamlines — weak single-pass signal! Enable 2-pass orthogonal scanning.')
+                  : (isAr
+                      ? 'قاطعت خطوط التيار مسار الشق بفاعلية عالية، ما يرفع المقاومة الظاهرة ويُصدر إشارة كشف واضحة.'
+                      : 'Eddy currents strongly intersect the crack plane, elevating coil resistance and producing a high-SNR crack signal.')}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {mode === 'tube_plugging' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-1.5">
+            {([
+              { id: 'support_baffle', ar: 'لوح تثبيت (Support)', en: 'Support Plate' },
+              { id: 'od_18', ar: '18% تآكل خارجي', en: '18% OD Thinning' },
+              { id: 'id_32', ar: '32% تآكل داخلي', en: '32% ID Wall Loss' },
+              { id: 'od_52', ar: '52% تنقير خارجي', en: '52% OD Pit' },
+              { id: 'axial_crack', ar: 'شرخ طولي', en: 'Axial Crack' },
+            ] as const).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                data-testid={`et-app-tube-ind-${item.id}`}
+                aria-pressed={tubeIndication === item.id}
+                onClick={() => setTubeIndication(item.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+                  tubeIndication === item.id
+                    ? 'bg-cyan-400 text-slate-950 border-cyan-300'
+                    : 'bg-[#0e1233] text-slate-200 border-[#29315b]'
+                }`}
+              >
+                {isAr ? item.ar : item.en}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <label htmlFor="et-app-bundle-pct" className="font-bold text-slate-200">
+                  {isAr ? 'نسبة الأنابيب المسدودة بالحزمة:' : 'Bundle Plugged Tubes %:'}
+                </label>
+                <span className="font-mono tabular-nums text-amber-300 font-bold">{bundlePluggedPct}%</span>
+              </div>
+              <input
+                id="et-app-bundle-pct"
+                data-testid="et-app-bundle-pct-slider"
+                type="range"
+                min={0}
+                max={20}
+                step={1}
+                value={bundlePluggedPct}
+                onChange={(e) => setBundlePluggedPct(parseInt(e.target.value, 10) || 0)}
+                className="w-full accent-amber-400 cursor-pointer"
+              />
+              <span className="text-[10px] text-slate-400 block">
+                {isAr ? 'الحد التحذيري لاستبدال الحزمة (Retubing): 10% – 15%' : 'Bundle Retubing Threshold: > 10–15%'}
+              </span>
+            </div>
+
+            <div className="bg-[#050714] border border-[#1b224d] rounded-2xl p-3 flex items-center justify-between">
+              <svg
+                data-testid="et-app-tube-svg"
+                viewBox="0 0 180 90"
+                className="w-44 h-24"
+                role="img"
+                aria-label={isAr ? 'طور الإشارة في الأنبوب' : 'Tube OD/ID phase response'}
+              >
+                <rect x={10} y={14} width={160} height={14} fill="#334155" />
+                <rect x={10} y={62} width={160} height={14} fill="#334155" />
+                {tubeIndication !== 'support_baffle' && (
+                  <circle
+                    cx={90}
+                    cy={tubeIndication === 'id_32' ? 62 : 14}
+                    r={tubeIndication === 'od_18' ? 4 : 7}
+                    fill={tubeSim.verdict === 'PLUG' ? '#f43f5e' : '#fbbf24'}
+                  />
+                )}
+                <text x={90} y={48} textAnchor="middle" fill="#22d3ee" fontSize="10" fontFamily="monospace">
+                  Phase {tubeSim.phaseDeg}° · {tubeSim.wallPct}% WL
+                </text>
+              </svg>
+              <div className="text-end font-mono">
+                <span className="text-[10px] text-slate-400 block">{isAr ? 'قرار الكود' : 'Code Verdict'}</span>
+                <span
+                  data-testid="et-app-tube-verdict"
+                  className={`text-sm font-black ${
+                    tubeSim.verdict === 'PLUG'
+                      ? 'text-rose-400'
+                      : tubeSim.verdict === 'MONITOR'
+                      ? 'text-amber-300'
+                      : 'text-emerald-300'
+                  }`}
+                >
+                  {tubeSim.verdict}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div
+            className={`rounded-xl border p-3 text-xs leading-6 ${
+              tubeSim.verdict === 'PLUG' || tubeSim.retubeAlert
+                ? 'bg-rose-950/35 border-rose-500/50 text-rose-100'
+                : tubeSim.verdict === 'MONITOR' || tubeSim.retubeWatch
+                ? 'bg-amber-950/30 border-amber-500/40 text-amber-100'
+                : 'bg-emerald-950/30 border-emerald-500/40 text-emerald-100'
+            }`}
+          >
+            <p className="font-bold">{isAr ? tubeSim.ar : tubeSim.en}</p>
+            {(tubeSim.retubeAlert || tubeSim.retubeWatch) && (
+              <p className="mt-1 text-[11px] font-mono">
+                {tubeSim.retubeAlert
+                  ? (isAr ? `⚠ تجاوزت نسبة السد ${bundlePluggedPct}% (≥15%): يلزم تقييم استبدال الحزمة بالكامل (Retubing)!` : `⚠ Plugged ratio ${bundlePluggedPct}% (≥15%): Mandatory Bundle Retubing Evaluation!`)
+                  : (isAr ? `تنبيه الكود: نسبة السد ${bundlePluggedPct}% دخلت نطاق 10%–15% — راجع كفاءة التبادل الحراري.` : `Code Watch: ${bundlePluggedPct}% plugged (10–15% range) — evaluate thermal capacity & retube plan.`)}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {mode === 'metrology' && (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-4 gap-3">
+            <div className="bg-[#0e1233] p-3 rounded-2xl border border-[#1e2759]">
+              <label htmlFor="et-app-alloy" className="text-xs font-bold text-slate-200 block mb-1">{isAr ? 'السبيكة / المعالجة:' : 'Alloy / Temper:'}</label>
+              <select
+                id="et-app-alloy"
+                value={alloyId}
+                onChange={(e) => setAlloyId(e.target.value as any)}
+                className="w-full bg-[#090c22] border border-[#29315b] rounded-lg px-2 py-1.5 text-xs text-white"
+              >
+                <option value="al2024">Al 2024-T3 (32.5% IACS)</option>
+                <option value="al6061">Al 6061-T6 (43.0% IACS)</option>
+                <option value="cu_etp">Cu-ETP (100% IACS)</option>
+                <option value="ti64">Ti-6Al-4V (1.0% IACS)</option>
+                <option value="ss316">316L SS (2.3% IACS)</option>
+              </select>
+            </div>
+            <div className="bg-[#0e1233] p-3 rounded-2xl border border-[#1e2759] space-y-1">
+              <div className="flex justify-between text-xs">
+                <label htmlFor="et-app-temp" className="font-bold text-slate-200">{isAr ? 'حرارة القطعة:' : 'Part Temp:'}</label>
+                <span className="font-mono tabular-nums text-amber-300 font-bold">{partTempC}°C</span>
+              </div>
+              <input
+                id="et-app-temp"
+                data-testid="et-app-temp-slider"
+                type="range"
+                min={10}
+                max={65}
+                value={partTempC}
+                onChange={(e) => setPartTempC(parseInt(e.target.value, 10) || 20)}
+                className="w-full accent-amber-400 cursor-pointer"
+              />
+            </div>
+            <div className="bg-[#0e1233] p-3 rounded-2xl border border-[#1e2759] space-y-1">
+              <div className="flex justify-between text-xs">
+                <label htmlFor="et-app-paint" className="font-bold text-slate-200">{isAr ? 'سماكة الطلاء:' : 'Paint Thickness:'}</label>
+                <span className="font-mono tabular-nums text-cyan-300 font-bold">{paintUm} µm</span>
+              </div>
+              <input
+                id="et-app-paint"
+                data-testid="et-app-paint-slider"
+                type="range"
+                min={0}
+                max={1500}
+                step={20}
+                value={paintUm}
+                onChange={(e) => setPaintUm(parseInt(e.target.value, 10) || 0)}
+                className="w-full accent-cyan-400 cursor-pointer"
+              />
+            </div>
+            <div className="bg-[#0e1233] p-3 rounded-2xl border border-[#1e2759] flex items-center">
+              <button
+                type="button"
+                data-testid="et-app-tempcomp-btn"
+                aria-pressed={tempCompEnabled}
+                onClick={() => setTempCompEnabled((v) => !v)}
+                className={`w-full py-2 px-2.5 rounded-lg text-xs font-bold border transition ${
+                  tempCompEnabled
+                    ? 'bg-emerald-400 text-slate-950 border-emerald-300'
+                    : 'bg-[#090c22] text-slate-200 border-[#29315b]'
+                }`}
+              >
+                {tempCompEnabled ? (isAr ? '✓ تعويض الحرارة مفعّل' : '✓ Temp Comp ON') : (isAr ? 'تفعيل تعويض الحرارة (20°C)' : 'Enable Temp Comp (20°C)')}
+              </button>
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-3 gap-3 text-center">
+            <div className="bg-[#0e1233] border border-[#1e2759] rounded-xl p-3">
+              <span className="text-[11px] text-slate-400 block">{isAr ? 'التوصيلية المقاسة' : 'Measured %IACS'}</span>
+              <span className="text-xl font-black font-mono tabular-nums text-amber-300">{metrologySim.measuredIacs}%</span>
+            </div>
+            <div className="bg-[#0e1233] border border-[#1e2759] rounded-xl p-3">
+              <span className="text-[11px] text-slate-400 block">{isAr ? 'سماكة الطلاء المقدّرة' : 'Measured Coating'}</span>
+              <span className="text-xl font-black font-mono tabular-nums text-cyan-300">{metrologySim.estCoatingUm} µm</span>
+            </div>
+            <div className="bg-[#0e1233] border border-[#1e2759] rounded-xl p-3">
+              <span className="text-[11px] text-slate-400 block">{isAr ? 'خطأ الحرارة المتبقي' : 'Thermal Drift Error'}</span>
+              <span className="text-xl font-black font-mono tabular-nums text-emerald-300">{metrologySim.tempErrorPct}%</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ============================================================================
+ * 4. ADVANCED ET LAB: MULTI-FREQ MIXING, PEC, RFT & EXPLICIT LIMITS
+ * ========================================================================== */
+type AdvMode = 'multifreq_mix' | 'pec_cui' | 'rft_steel' | 'explicit_limits';
+
+const ET_EXPLICIT_LIMITS = [
+  { id: 'conductive_only', ar: 'يقتصر على المواد الموصلة كهربائياً فقط (لا يصلح للـ PVC/الخرسانة).', en: 'Conductive materials only (inapplicable to plastics, ceramics, or concrete).' },
+  { id: 'skin_depth_cap', ar: 'عمق الاختراق محدود بـ ~3δ مالم تُستخدم تقنيات PEC أو RFT.', en: 'Penetration depth is bounded by ~3δ unless PEC or RFT is applied.' },
+  { id: 'permeability_noise', ar: 'تغير النفاذية المغناطيسية μr في الفولاذ الكربوني يرفع الضوضاء ويتطلب تشبعاً مغناطيسياً أو RFT.', en: 'Permeability μr swings in carbon steel generate heavy noise without DC saturation or RFT.' },
+  { id: 'crack_orientation', ar: 'الشروخ الموازية لمسار التيار تعطي إشارة ضعيفة — يلزم مسح بمسارين متعامدين.', en: 'Cracks parallel to eddy streamlines produce weak signals — scan in two orthogonal passes.' },
+  { id: 'liftoff_geometry', ar: 'تغير الرفع والحواف وألواح الدعم يُحدث إشارات هندسية يجب عزلها بالطور أو المزج الترددي.', en: 'Lift-off, plate edges, and support plates create geometric signals requiring phase/mix separation.' },
+  { id: 'ref_calibration', ar: 'زاوية الطور تُقدّر العمق نسبياً فقط وتستلزم معايرة كل 2–4 ساعات على كتلة مطابقة.', en: 'Phase lag estimates relative depth only; requires 2–4 hour verification on a matching reference standard.' },
+] as const;
+
+const AdvancedMultiFreqPecRftLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
+  const [mode, setMode] = useState<AdvMode>('multifreq_mix');
+  const [mixGain, setMixGain] = useState<number>(0.75);
+  const [mixPhaseOffsetDeg, setMixPhaseOffsetDeg] = useState<number>(0);
+
+  const [insulMm, setInsulMm] = useState<number>(45);
+  const [pecWallMm, setPecWallMm] = useState<number>(8.5);
+
+  const [rftSpacingD, setRftSpacingD] = useState<number>(2.5);
+  const [checkedLimits, setCheckedLimits] = useState<Record<string, boolean>>({
+    conductive_only: true,
+    skin_depth_cap: true,
+  });
+
+  const mixSim = useMemo(() => {
+    const optimalGain = 1.18;
+    const optimalPhase = 14;
+    const gainErr = Math.abs(mixGain - optimalGain);
+    const phaseErr = Math.abs(mixPhaseOffsetDeg - optimalPhase) / 35;
+    const residualRatio = Math.min(1, Math.sqrt(gainErr * gainErr + phaseErr * phaseErr));
+    const suppressionPct = Math.max(0, Math.round((1 - residualRatio) * 100));
+
+    const ch1Pts: string[] = [];
+    const mixPts: string[] = [];
+    for (let i = 0; i <= 48; i++) {
+      const x = 14 + (i / 48) * 260;
+      const uBaffle = (i - 22) / 3.8;
+      const uFlaw = (i - 29) / 2.2;
+      const baffle = Math.exp(-(uBaffle * uBaffle) / 2) * 0.92;
+      const flaw = Math.exp(-(uFlaw * uFlaw) / 2) * 0.36;
+
+      const y1 = 84 - (baffle + flaw) * 62;
+      const residualBaffle = baffle * residualRatio;
+      const preservedFlaw = flaw * (0.94 - gainErr * 0.15);
+      const yMix = 84 - (residualBaffle + preservedFlaw) * 62;
+
+      ch1Pts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y1.toFixed(1)}`);
+      mixPts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${yMix.toFixed(1)}`);
+    }
+
+    return {
+      suppressionPct,
+      flawSnrClear: suppressionPct >= 80,
+      ch1Path: ch1Pts.join(' '),
+      mixPath: mixPts.join(' '),
+    };
+  }, [mixGain, mixPhaseOffsetDeg]);
+
+  const pecSim = useMemo(() => {
+    const nominalWall = 12.0;
+    const wallLossPct = Math.max(0, Math.round(((nominalWall - pecWallMm) / nominalWall) * 100));
+    const nomPts: string[] = [];
+    const curPts: string[] = [];
+    for (let i = 0; i <= 32; i++) {
+      const x = 20 + (i / 32) * 250;
+      const tNorm = i / 32;
+      const yNom = 22 + Math.pow(tNorm, 1.35) * 96;
+      const kneeFactor = 1.0 + (nominalWall - pecWallMm) * 0.14 + insulMm * 0.002;
+      const yCur = Math.min(126, 22 + Math.pow(tNorm * kneeFactor, 1.45) * 96);
+      nomPts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${yNom.toFixed(1)}`);
+      curPts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${yCur.toFixed(1)}`);
+    }
+    return {
+      wallLossPct,
+      nomPath: nomPts.join(' '),
+      curPath: curPts.join(' '),
+    };
+  }, [insulMm, pecWallMm]);
+
+  const rftSim = useMemo(() => {
+    const isRemoteFieldZone = rftSpacingD >= 2.0;
+    const directFieldPct = Math.round(Math.exp(-rftSpacingD * 1.45) * 100);
+    const throughWallSensitivityPct = isRemoteFieldZone ? 96 : Math.round(35 + (rftSpacingD / 2) * 45);
+    return { isRemoteFieldZone, directFieldPct, throughWallSensitivityPct };
+  }, [rftSpacingD]);
+
+  const checkedCount = ET_EXPLICIT_LIMITS.filter((item) => checkedLimits[item.id]).length;
+
+  const modeTabs: Array<{ id: AdvMode; ar: string; en: string }> = [
+    { id: 'multifreq_mix', ar: '1. المزج متعدد الترددات (Mix)', en: '1. Multi-Freq Mixing' },
+    { id: 'pec_cui', ar: '2. التيار النبضي (PEC CUI)', en: '2. Pulsed ET (PEC)' },
+    { id: 'rft_steel', ar: '3. الحقل البعيد (RFT)', en: '3. Remote Field (RFT)' },
+    { id: 'explicit_limits', ar: '4. الحدود الصريحة بالتقرير', en: '4. Explicit ET Limits' },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {modeTabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            data-testid={`et-adv-mode-${item.id}`}
+            aria-pressed={mode === item.id}
+            onClick={() => setMode(item.id)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+              mode === item.id
+                ? 'bg-amber-500 text-slate-950 border-amber-400'
+                : 'bg-[#0e1233] text-slate-200 border-[#29315b] hover:border-amber-400/50'
+            }`}
+          >
+            {isAr ? item.ar : item.en}
+          </button>
+        ))}
+      </div>
+
+      {mode === 'multifreq_mix' && (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-3 gap-3">
+            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <label htmlFor="et-adv-mix-gain" className="font-bold text-slate-200">{isAr ? 'معامل المزج k (f1 - k·f2):' : 'Mix Ratio k (f1 - k·f2):'}</label>
+                <span className="font-mono tabular-nums text-amber-300 font-bold">{mixGain.toFixed(2)}</span>
+              </div>
+              <input
+                id="et-adv-mix-gain"
+                data-testid="et-adv-mix-gain-slider"
+                type="range"
+                min={0.2}
+                max={2.0}
+                step={0.02}
+                value={mixGain}
+                onChange={(e) => setMixGain(parseFloat(e.target.value) || 1.0)}
+                className="w-full accent-amber-400 cursor-pointer"
+              />
+            </div>
+
+            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <label htmlFor="et-adv-mix-phase" className="font-bold text-slate-200">{isAr ? 'إزاحة طور المزج:' : 'Mix Phase Offset:'}</label>
+                <span className="font-mono tabular-nums text-cyan-300 font-bold">{mixPhaseOffsetDeg}°</span>
+              </div>
+              <input
+                id="et-adv-mix-phase"
+                data-testid="et-adv-mix-phase-slider"
+                type="range"
+                min={-45}
+                max={45}
+                step={1}
+                value={mixPhaseOffsetDeg}
+                onChange={(e) => setMixPhaseOffsetDeg(parseInt(e.target.value, 10) || 0)}
+                className="w-full accent-cyan-400 cursor-pointer"
+              />
+            </div>
+
+            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] flex items-center">
+              <button
+                type="button"
+                data-testid="et-adv-automix-btn"
+                onClick={() => {
+                  setMixGain(1.18);
+                  setMixPhaseOffsetDeg(14);
+                }}
+                className="w-full py-2 px-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-black transition"
+              >
+                {isAr ? 'ضبط تلقائي وإلغاء لوح الدعم' : 'Auto-Mix Null Support Plate'}
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-[#050714] border border-[#1b224d] rounded-2xl p-3">
+            <div className="text-[11px] font-bold text-slate-300 mb-2 flex items-center justify-between">
+              <span>{isAr ? 'مقارنة القناة المفردة (160 kHz) مقابل قناة المزج (Mix)' : 'Single Ch1 (160 kHz) vs Subtracted Mix Channel'}</span>
+              <span data-testid="et-adv-mix-suppression" className="font-mono text-emerald-300 tabular-nums">
+                {isAr ? `كبت لوح التثبيت: ${mixSim.suppressionPct}%` : `Baffle Suppression: ${mixSim.suppressionPct}%`}
+              </span>
+            </div>
+            <svg
+              data-testid="et-adv-mix-svg"
+              viewBox="0 0 288 120"
+              className="w-full h-36"
+              role="img"
+              aria-label={isAr ? 'مخطط إلغاء إشارة لوح التثبيت بالمزج متعدد الترددات' : 'Multi-frequency baffle cancellation trace'}
+            >
+              <line x1={14} y1={84} x2={274} y2={84} stroke="#1e293b" />
+              <path d={mixSim.ch1Path} fill="none" stroke="#64748b" strokeWidth={1.8} strokeDasharray="4 3" />
+              <path d={mixSim.mixPath} fill="none" stroke="#34d399" strokeWidth={2.5} />
+              <text x={18} y={18} fill="#94a3b8" fontSize="9" fontFamily="monospace">
+                Dashed: Ch1 (Baffle + 35% Fretting) | Green: Mix Output
+              </text>
+            </svg>
+          </div>
+        </div>
+      )}
+
+      {mode === 'pec_cui' && (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <label htmlFor="et-adv-pec-insul" className="font-bold text-slate-200">{isAr ? 'سماكة العزل الحراري والتغليف:' : 'Insulation + Aluminum Cladding:'}</label>
+                <span className="font-mono tabular-nums text-amber-300 font-bold">{insulMm} mm</span>
+              </div>
+              <input
+                id="et-adv-pec-insul"
+                data-testid="et-adv-pec-insul-slider"
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={insulMm}
+                onChange={(e) => setInsulMm(parseInt(e.target.value, 10) || 0)}
+                className="w-full accent-amber-400 cursor-pointer"
+              />
+            </div>
+
+            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <label htmlFor="et-adv-pec-wall" className="font-bold text-slate-200">{isAr ? 'السماكة المتبقية لجدار الفولاذ:' : 'Remaining Steel Wall:'}</label>
+                <span className="font-mono tabular-nums text-cyan-300 font-bold">{pecWallMm.toFixed(1)} mm ({pecSim.wallLossPct}% loss)</span>
+              </div>
+              <input
+                id="et-adv-pec-wall"
+                data-testid="et-adv-pec-wall-slider"
+                type="range"
+                min={4.0}
+                max={12.0}
+                step={0.5}
+                value={pecWallMm}
+                onChange={(e) => setPecWallMm(parseFloat(e.target.value) || 8.0)}
+                className="w-full accent-cyan-400 cursor-pointer"
+              />
+            </div>
+          </div>
+
+          <div className="bg-[#050714] border border-[#1b224d] rounded-2xl p-3">
+            <svg
+              data-testid="et-adv-pec-svg"
+              viewBox="0 0 288 136"
+              className="w-full h-36"
+              role="img"
+              aria-label={isAr ? 'منحنى اضمحلال النبضة في PEC تحت العزل' : 'Pulsed eddy current decay curve under insulation'}
+            >
+              <line x1={20} y1={18} x2={20} y2={124} stroke="#334155" />
+              <line x1={20} y1={124} x2={274} y2={124} stroke="#334155" />
+              <path d={pecSim.nomPath} fill="none" stroke="#64748b" strokeWidth={2} strokeDasharray="4 3" />
+              <path d={pecSim.curPath} fill="none" stroke="#fbbf24" strokeWidth={2.5} />
+              <text x={28} y={20} fill="#94a3b8" fontSize="9" fontFamily="monospace">
+                PEC Decay (Log V vs t) · Dashed: 12mm Nominal · Gold: {pecWallMm.toFixed(1)}mm Wall
+              </text>
+            </svg>
+          </div>
+        </div>
+      )}
+
+      {mode === 'rft_steel' && (
+        <div className="space-y-4">
+          <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+            <div className="flex justify-between text-xs">
+              <label htmlFor="et-adv-rft-spacing" className="font-bold text-slate-200">{isAr ? 'المسافة بين ملف الإثارة والاستقبال (قطر الأنبوب D):' : 'Exciter-Receiver Spacing (Tube OD Multiple):'}</label>
+              <span className="font-mono tabular-nums text-amber-300 font-bold">{rftSpacingD.toFixed(1)} D</span>
+            </div>
+            <input
+              id="et-adv-rft-spacing"
+              data-testid="et-adv-rft-spacing-slider"
+              type="range"
+              min={1.0}
+              max={3.5}
+              step={0.1}
+              value={rftSpacingD}
+              onChange={(e) => setRftSpacingD(parseFloat(e.target.value) || 2.5)}
+              className="w-full accent-amber-400 cursor-pointer"
+            />
+          </div>
+
+          <div className="bg-[#050714] border border-[#1b224d] rounded-2xl p-3">
+            <svg
+              data-testid="et-adv-rft-svg"
+              viewBox="0 0 300 130"
+              className="w-full h-36"
+              role="img"
+              aria-label={isAr ? 'مسار الحقل البعيد المزدوج في الأنابيب الحديدية' : 'RFT dual through-wall energy path in ferromagnetic tubing'}
+            >
+              <rect x={16} y={32} width={268} height={12} fill="#334155" />
+              <rect x={16} y={86} width={268} height={12} fill="#334155" />
+              {/* Exciter & Receiver */}
+              <rect x={44} y={48} width={26} height={34} rx={3} fill="#f59e0b" opacity={0.85} />
+              <rect x={70 + rftSpacingD * 50} y={48} width={26} height={34} rx={3} fill="#22d3ee" opacity={0.85} />
+              {/* External 2-delta energy path */}
+              <path
+                d={`M 57 48 C 68 12, ${62 + rftSpacingD * 50} 12, ${83 + rftSpacingD * 50} 48`}
+                fill="none"
+                stroke="#34d399"
+                strokeWidth={2.2}
+                strokeDasharray="5 3"
+              />
+              <text x={150} y={118} textAnchor="middle" fill="#cbd5e1" fontSize="9.5" fontFamily="monospace">
+                {rftSim.isRemoteFieldZone
+                  ? `Remote Field Zone (>=2.0D): Equal ID/OD sensitivity (${rftSim.throughWallSensitivityPct}%)`
+                  : `Transition Zone (<2.0D): Direct flux interference (${rftSim.directFieldPct}%)`}
+              </text>
+            </svg>
+          </div>
+        </div>
+      )}
+
+      {mode === 'explicit_limits' && (
+        <div className="space-y-3">
+          <div className="grid sm:grid-cols-2 gap-2">
+            {ET_EXPLICIT_LIMITS.map((item) => {
+              const checked = !!checkedLimits[item.id];
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-testid={`et-adv-limit-${item.id}`}
+                  aria-pressed={checked}
+                  onClick={() => setCheckedLimits((prev) => ({ ...prev, [item.id]: !prev[item.id] }))}
+                  className={`p-3 rounded-xl border text-start text-xs leading-5 transition flex items-start gap-2 ${
+                    checked
+                      ? 'bg-emerald-950/35 border-emerald-500/50 text-emerald-100'
+                      : 'bg-[#0e1233] border-[#1e2759] text-slate-300'
+                  }`}
+                >
+                  <ClipboardCheck className={`w-4 h-4 shrink-0 mt-0.5 ${checked ? 'text-emerald-400' : 'text-slate-500'}`} />
+                  <span>{isAr ? item.ar : item.en}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            data-testid="et-adv-limits-statement"
+            className="rounded-xl border border-amber-500/40 bg-[#050714] p-3.5 text-xs space-y-1.5"
+          >
+            <div className="flex items-center justify-between font-mono text-[11px] text-amber-300">
+              <span>{isAr ? 'بيان حدود فحص ET المعتمد للتقرير:' : 'Drafted ET Inspection Limits Statement:'}</span>
+              <span>{checkedCount}/{ET_EXPLICIT_LIMITS.length}</span>
+            </div>
+            <p className="text-slate-200 leading-6">
+              {checkedCount === 0
+                ? (isAr ? 'حدّد البنود أعلاه لبناء بيان القيود الصريح قبل بدء الفحص.' : 'Select the explicit limits above to assemble the mandatory report statement.')
+                : ET_EXPLICIT_LIMITS.filter((i) => checkedLimits[i.id])
+                    .map((i) => (isAr ? i.ar : i.en))
+                    .join(' ')}
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Suppress unused icon warnings while keeping clean semantic imports available
+void Activity;
+void Compass;
+void Gauge;
+void Layers;
+void Radio;
+void ShieldCheck;
+void Sliders;

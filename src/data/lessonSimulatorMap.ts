@@ -9,6 +9,10 @@ export const CORE_BOOK_EXPERIMENT_IDS = [
   'exp-mt-flux-leakage',
   'exp-rt-shielding-lab',
   'exp-et-skin-depth',
+  'exp-et-probes-liftoff',
+  'exp-et-impedance-phase',
+  'exp-et-applications-crack-tube',
+  'exp-et-advanced-multifreq-pec-rft',
   'exp-vt-optics-lab',
   'exp-materials-phase-lab',
   'exp-paut-beam-steering',
@@ -94,10 +98,45 @@ export const NDE_ED_LESSON_SIMULATOR_MAP: Record<string, BookExperimentId> = {
   'rt-safety': 'exp-safety-qualification-lab',
   // Eddy Current (ET)
   'et-principles': 'exp-et-skin-depth',
-  'et-probes': 'exp-et-skin-depth',
-  'et-impedance': 'exp-et-skin-depth',
-  'et-applications': 'exp-et-skin-depth',
-  'et-advanced': 'exp-et-skin-depth',
+  'et-probes': 'exp-et-probes-liftoff',
+  'et-impedance': 'exp-et-impedance-phase',
+  'et-applications': 'exp-et-applications-crack-tube',
+  'et-advanced': 'exp-et-advanced-multifreq-pec-rft',
+  // PAUT & TOFD
+  'adv-paut-laws': 'exp-paut-beam-steering',
+  'adv-paut-fmc': 'exp-paut-beam-steering',
+  'adv-tofd-diffraction': 'exp-tofd-diffraction-lab',
+  'adv-tofd-deadzone': 'exp-tofd-diffraction-lab',
+  // AE / LT / IRT / Guided Waves
+  'adv-ae-kaiser': 'exp-ae-kaiser-felicity',
+  'adv-ae-tdoa': 'exp-ae-kaiser-felicity',
+  'adv-lt-hmsld': 'exp-lt-vacuum-leak',
+  'adv-irt-guided': 'exp-irt-blackbody-emissivity',
+  // Welding Engineering & WPS/PQR
+  'weld-processes': 'exp-welding-heat-wps',
+  'weld-wps-pqr': 'exp-welding-heat-wps',
+  'weld-heat-input': 'exp-welding-heat-wps',
+  'weld-aws-acceptance': 'exp-welding-flaw-evaluator',
+  // PWHT & Metallurgy
+  'pwht-phase-diagram': 'exp-materials-phase-lab',
+  'pwht-thermal-cycles': 'exp-pwht-thermal-lab',
+  'pwht-crmo-p91': 'exp-pwht-thermal-lab',
+  'pwht-hardness-pmi': 'exp-materials-phase-lab',
+  // API Integrity & FFS
+  'api-tmin-life': 'exp-corrosion-remaining-life',
+  'api-damage-571': 'exp-corrosion-remaining-life',
+  'api-tank-653': 'exp-rbi-ffs-lab',
+  'api-rbi-ffs': 'exp-rbi-ffs-lab',
+  // Coating & Corrosion
+  'coat-electrochem': 'exp-coating-dewpoint-lab',
+  'coat-dewpoint-blast': 'exp-coating-dewpoint-lab',
+  'coat-dft-sspc': 'exp-coating-dewpoint-lab',
+  'coat-holiday-testing': 'exp-coating-dewpoint-lab',
+  // QA/QC, Metrology & Safety
+  'qaqc-itp-mtr': 'exp-qaqc-itp-lab',
+  'qaqc-lab-pod': 'exp-measurement-uncertainty',
+  'qaqc-ncr-capa': 'exp-qaqc-itp-lab',
+  'qaqc-safety-irata': 'exp-safety-qualification-lab',
 };
 
 export function getKnowledgeLessonExperimentId(lessonId: string): BookExperimentId {

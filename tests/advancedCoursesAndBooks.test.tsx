@@ -1,0 +1,124 @@
+import React from 'react';
+import { afterEach, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+
+const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+  url: 'https://example.org/-Project-/#academy',
+});
+Object.assign(globalThis, {
+  window: dom.window,
+  document: dom.window.document,
+  localStorage: dom.window.localStorage,
+  HTMLElement: dom.window.HTMLElement,
+  HTMLInputElement: dom.window.HTMLInputElement,
+  HTMLTextAreaElement: dom.window.HTMLTextAreaElement,
+  HTMLSelectElement: dom.window.HTMLSelectElement,
+  Event: dom.window.Event,
+  CustomEvent: dom.window.CustomEvent,
+});
+
+const { render, fireEvent, cleanup } = await import('@testing-library/react');
+const { ADVANCED_NDE_COURSES, ADVANCED_NDE_LESSONS, ADVANCED_COURSE_SOURCE_MAP } = await import('../src/data/inscoAdvancedCourses');
+const { ALL_LESSON_EXPERIMENT_IDS, NDE_ED_LESSON_SIMULATOR_MAP } = await import('../src/data/lessonSimulatorMap');
+const { ENGINEERING_DISCIPLINES } = await import('../src/data/academyCurriculum');
+const { NDT_TEXTBOOKS } = await import('../src/data/ndeTextbooksData');
+const { textbookToEdb } = await import('../src/edb/convert');
+const { validateEdb } = await import('../src/edb/validate');
+const { NdtTextbookReader } = await import('../src/components/academy/NdtTextbookReader');
+const { NdeEncyclopediaView } = await import('../src/components/academy/NdeEncyclopediaView');
+const { BookViewer } = await import('../src/components/BookViewer');
+
+afterEach(() => {
+  cleanup();
+  dom.window.localStorage.clear();
+});
+
+test('all 7 advanced engineering courses and 28 lessons link to valid curriculum modules, sources, and simulators', () => {
+  assert.equal(ADVANCED_NDE_COURSES.length, 7);
+  assert.equal(ADVANCED_NDE_LESSONS.length, 28);
+
+  const validExpIds = new Set<string>(ALL_LESSON_EXPERIMENT_IDS);
+  const curriculumModuleSet = new Set<string>();
+  for (const d of ENGINEERING_DISCIPLINES) {
+    for (const lvl of d.levels) {
+      for (const m of lvl.modules) {
+        curriculumModuleSet.add(`${d.id}:${m.id}`);
+      }
+    }
+  }
+
+  for (const course of ADVANCED_NDE_COURSES) {
+    assert.ok(course.lessons.length >= 3, `${course.id} must have lessons`);
+    for (const lesson of course.lessons) {
+      assert.ok(
+        curriculumModuleSet.has(`${lesson.curriculum.disciplineId}:${lesson.curriculum.moduleId}`),
+        `Invalid curriculum ref in ${lesson.id}: ${lesson.curriculum.disciplineId}:${lesson.curriculum.moduleId}`
+      );
+      const expId = NDE_ED_LESSON_SIMULATOR_MAP[lesson.id];
+      assert.ok(expId && validExpIds.has(expId), `Missing/invalid simulator for ${lesson.id}: ${expId}`);
+      for (const srcId of lesson.sources) {
+        assert.ok(ADVANCED_COURSE_SOURCE_MAP[srcId], `Missing source ${srcId} in ${lesson.id}`);
+      }
+    }
+  }
+});
+
+test('book-api-integrity and book-coating-qaqc textbooks convert to valid EDB documents', () => {
+  const apiBook = NDT_TEXTBOOKS.find((b) => b.id === 'book-api-integrity');
+  const coatBook = NDT_TEXTBOOKS.find((b) => b.id === 'book-coating-qaqc');
+  assert.ok(apiBook, 'book-api-integrity missing');
+  assert.ok(coatBook, 'book-coating-qaqc missing');
+
+  for (const book of [apiBook!, coatBook!]) {
+    assert.equal(book.pages.length, 8);
+    const edb = textbookToEdb(book);
+    const res = validateEdb(edb);
+    assert.deepEqual(res.errors, [], `${book.id}: ${res.errors.join(' | ')}`);
+  }
+});
+
+test('NdtTextbookReader supports curated shelf filtering, archival paper themes, 2-page spread, and margin study notes', () => {
+  const ui = render(<NdtTextbookReader language="en" />);
+
+  // Filter by Integrity & QA/QC shelf category
+  fireEvent.click(ui.getByTestId('shelf-filter-integrity_qaqc'));
+  assert.ok(ui.getByTestId('book-shelf-card-book-api-integrity'));
+  assert.ok(ui.getByTestId('book-shelf-card-book-coating-qaqc'));
+  assert.equal(ui.queryByTestId('book-shelf-card-book-ut'), null);
+
+  // Open API Integrity book
+  const apiCard = ui.getByTestId('book-shelf-card-book-api-integrity');
+  fireEvent.click(apiCard.querySelector('button')!);
+
+  const stage = ui.getByTestId('archival-book-stage');
+  assert.equal(stage.getAttribute('data-paper-theme'), 'parchment');
+  assert.equal(stage.getAttribute('data-spread-mode'), 'spread');
+
+  // Switch paper theme to Studio White
+  fireEvent.click(ui.getByTestId('reader-theme-studio-white'));
+  assert.equal(ui.getByTestId('archival-book-stage').getAttribute('data-paper-theme'), 'studio-white');
+
+  // Toggle 1-page / 2-page spread
+  fireEvent.click(ui.getByTestId('reader-toggle-spread'));
+  assert.equal(ui.getByTestId('archival-book-stage').getAttribute('data-spread-mode'), 'single');
+
+  // Open and write margin study note
+  fireEvent.click(ui.getByTestId('reader-toggle-notes'));
+  const notesPanel = ui.getByTestId('reader-margin-notes-panel');
+  const textarea = notesPanel.querySelector('textarea')!;
+  fireEvent.change(textarea, { target: { value: 'API 510 Half-Life rule check' } });
+  const savedNotes = JSON.parse(dom.window.localStorage.getItem('insco_ndt_textbook_notes_v1') || '{}');
+  assert.equal(savedNotes['book-api-integrity_1'], 'API 510 Half-Life rule check');
+});
+
+test('BookViewer supports Studio White theme and NdeEncyclopediaView switches cleanly to Shelf view', () => {
+  const bv = render(<BookViewer language="en" initialBookId="book-coating-qaqc" />);
+  fireEvent.click(bv.getByTestId('bookviewer-theme-studio'));
+  assert.equal(bv.container.querySelector('.insco-book-reader')?.getAttribute('data-paper-theme'), 'studio-white');
+  cleanup();
+
+  const enc = render(<NdeEncyclopediaView language="en" />);
+  fireEvent.click(enc.getByTestId('textbook-mode-shelf'));
+  assert.ok(enc.getByTestId('bookshelf-search-input'));
+});

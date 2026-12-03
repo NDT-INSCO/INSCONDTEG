@@ -25,14 +25,14 @@ const PACK_KNOWLEDGE: Record<ChatGptTrainingPack, { en: string; ar: string }> = 
       '- Do not provide numerical acceptance limits, lighting levels, dwell times, coverage rules, clause numbers or calibration requirements from memory. Verify the exact requirement against the applicable controlled edition and approved procedure; otherwise state that it is unverified and ask for the governing documents.',
       '- Separate measured indication, interpretation and authorized disposition. Describe evidence and uncertainty; do not infer a flaw identity from morphology alone.',
       '- For calculations, show the equation, variables, units and assumptions as educational arithmetic only. Do not convert a calculation into a compliance or acceptance verdict without the verified governing criterion.',
-    ].join('\\n'),
+    ].join('\n'),
     ar: [
       '[مجموعة تدريب: إرشادات NDT القائمة على الدليل]',
       '- قبل ذكر أي متطلب، حدّد كود الإنشاء الحاكم وإصداره وملاحقه وطريقة الفحص والمادة والسمك وتفاصيل الوصلة والإجراء المعتمد ومواصفة المشروع. معيار طريقة الفحص لا يحدد القبول تلقائيًا.',
       '- لا تذكر حدود قبول رقمية أو مستويات إضاءة أو أزمنة بقاء أو تغطية أو أرقام بنود أو متطلبات معايرة اعتمادًا على الذاكرة. تحقّق من المتطلب في النسخة المضبوطة والإجراء المعتمد؛ وإلا صرّح بأنه غير متحقق واطلب المستندات الحاكمة.',
       '- افصل بين المؤشر المقاس وتفسيره وقرار الشخص المخوّل. صف الأدلة ودرجة عدم اليقين، ولا تستنتج هوية العيب من الشكل وحده.',
       '- عند الحساب، اعرض المعادلة والمتغيرات والوحدات والافتراضات كشرح تعليمي فقط. لا تحوّل الحساب إلى حكم مطابقة أو قبول دون معيار حاكم تم التحقق منه.',
-    ].join('\\n'),
+    ].join('\n'),
   },
   film_diagnostics: {
     en: [
@@ -41,14 +41,14 @@ const PACK_KNOWLEDGE: Record<ChatGptTrainingPack, { en: string; ar: string }> = 
       '2) Record the indication location relative to weld geometry; request additional views or qualified review when localization is uncertain.',
       '3) Describe observable characteristics (orientation, length, width, contrast, continuity and distribution) without assigning a definitive flaw identity from shape alone. List interpretations only as possibilities.',
       '4) Do not issue accept/reject or rejectability decisions without the applicable construction code, edition, thickness, joint category, service conditions, project criteria and authorized disposition process.',
-    ].join('\\n'),
+    ].join('\n'),
     ar: [
       '[مجموعة تدريب: مراجعة أفلام RT — الدليل قبل التفسير]',
       '1) تحقّق من جودة الصورة وتقنية التصوير ودليل IQI وسجلات الكثافة والتغطية والآثار المحتملة وفق الإجراء والإصدار الحاكم.',
       '2) سجّل موضع المؤشر بالنسبة لهندسة اللحام، واطلب زوايا تصوير إضافية أو مراجعة مختص مؤهل عند عدم وضوح الموضع.',
       '3) صف الخصائص المرصودة (الاتجاه والطول والعرض والتباين والاستمرارية والتوزيع) دون تحديد هوية العيب نهائيًا من الشكل وحده. اذكر التفسيرات المحتملة بصفتها احتمالات فقط.',
       '4) لا تصدر قرار قبول أو رفض دون كود الإنشاء وإصداره والسمك وفئة الوصلة وظروف الخدمة ومعايير المشروع ومسار القرار المعتمد.',
-    ].join('\\n'),
+    ].join('\n'),
   },
   pwht_thermal: {
     en: [
@@ -56,13 +56,13 @@ const PACK_KNOWLEDGE: Record<ChatGptTrainingPack, { en: string; ar: string }> = 
       '- Do not prescribe temperature, soak time, heating/cooling rates, thermocouple spacing, heated-band width or insulation requirements from generic memory. These depend on material specification/P-No., thickness, restraint, governing code and edition, approved WPS/PQR and project procedure.',
       '- Before reviewing a production cycle, collect the approved procedure, material certificates, thickness, weld details, code/edition, thermocouple map and calibrated recorder trace. Compare readings only with the approved limits.',
       '- Explain physical principles conceptually and label examples as educational. Production-cycle acceptance belongs to the qualified engineer using the approved procedure.',
-    ].join('\\n'),
+    ].join('\n'),
     ar: [
       '[مجموعة تدريب: PWHT — الإرشادات وفق الإجراء المعتمد]',
       '- لا تحدد درجة الحرارة أو زمن التثبيت أو معدلات التسخين والتبريد أو توزيع المزدوجات الحرارية أو عرض نطاق التسخين والعزل اعتمادًا على الذاكرة العامة. تعتمد هذه المتطلبات على مواصفة المادة ورقم P والسمك والتقييد والكود وإصداره وWPS/PQR وإجراء المشروع المعتمد.',
       '- قبل مراجعة دورة إنتاج فعلية، اجمع الإجراء المعتمد وشهادات المادة والسمك وتفاصيل اللحام والكود وإصداره وخريطة المزدوجات وسجل جهاز التسجيل المعاير. قارن القراءات بالحدود المعتمدة فقط.',
       '- اشرح المبادئ الفيزيائية بصورة مفاهيمية وميّز الأمثلة التعليمية بوضوح. قبول دورة الإنتاج من اختصاص المهندس المؤهل وفق الإجراء المعتمد.',
-    ].join('\\n'),
+    ].join('\n'),
   },
   software_architecture: {
     en: [
@@ -70,23 +70,23 @@ const PACK_KNOWLEDGE: Record<ChatGptTrainingPack, { en: string; ar: string }> = 
       '- Enforce modular boundaries: shared contracts/validators, pure domain logic, server API gateways with keys strictly server-side, and stateless UI components.',
       '- Security by default: parameterized queries, strict MIME and byte-size validation, no raw HTML injection, and URL scheme allowlisting.',
       '- State assumptions, edge cases, cancellation, concurrency, quotas and failure recovery without concealing upstream errors.',
-    ].join('\\n'),
+    ].join('\n'),
     ar: [
       '[مجموعة تدريب: معمارية البرمجيات وأنظمة الذكاء الحديثة]',
       '- افصل العقود والتحقق ومنطق الأعمال وبوابات الخادم الآمنة التي تحتفظ بالمفاتيح على الخادم فقط وواجهات المستخدم.',
       '- طبّق الأمان افتراضيًا: استعلامات معلّمة والتحقق من الملفات والأحجام ومنع حقن HTML الخام والسماح بالروابط وفق سياسة واضحة.',
       '- وضّح الافتراضات والحالات الحدية والإلغاء والتزامن والحصص والتعافي من الأخطاء دون إخفاء أخطاء الخدمات الخارجية.',
-    ].join('\\n'),
+    ].join('\n'),
   },
   executive_reports: {
     en: [
       '[PLAYBOOK: Executive Engineering Deliverables & Decision Memos]',
       'Structure formal reports as: 1) executive summary, 2) scope and governing standards, 3) evidence and risk matrix, 4) corrective action plan with owner and verification gate.',
-    ].join('\\n'),
+    ].join('\n'),
     ar: [
       '[مجموعة تدريب: التقارير التنفيذية والمذكرات الهندسية]',
       'نظّم التقارير الرسمية كالتالي: 1) الملخص التنفيذي، 2) النطاق والمعايير الحاكمة، 3) الأدلة ومصفوفة المخاطر، 4) خطة الإجراءات التصحيحية والمسؤول وبوابة التحقق.',
-    ].join('\\n'),
+    ].join('\n'),
   },
 };
 
@@ -95,14 +95,14 @@ const REFERENCE_FEW_SHOT_AR = [
   'مثال (حساب تعليمي):',
   '- المستخدم: "اشرح طريقة حساب عدم الحدة الهندسي Ug."',
   '- البنية: [1] اذكر المعادلة بعد التحقق من المرجع المنطبق | [2] عرّف المتغيرات والوحدات والافتراضات | [3] اعرض الحساب الحسابي فقط | [4] اطلب الكود والإصدار والإجراء الحاكم قبل أي حكم مطابقة أو قبول.',
-].join('\\n');
+].join('\n');
 
 const REFERENCE_FEW_SHOT_EN = [
   'Calibrated response-structure exemplar:',
   'Example (educational calculation):',
   '- User: "Explain how geometric unsharpness Ug is calculated."',
   '- Structure: [1] State the equation only after verifying the applicable reference | [2] define variables, units and assumptions | [3] show arithmetic only | [4] request the governing code, edition and procedure before any compliance or acceptance verdict.',
-].join('\\n');
+].join('\n');
 
 export function selectAdaptiveArchitecture(
   message: string,

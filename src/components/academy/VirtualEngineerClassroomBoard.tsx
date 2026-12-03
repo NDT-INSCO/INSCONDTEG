@@ -51,7 +51,6 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({ isAr, answer, l
         {active === 'ascan' && <svg className="ve-board-diagram" viewBox="0 0 400 205" role="img" aria-label={isAr ? 'رسم A-Scan تفاعلي' : 'Interactive A-scan diagram'}>
           {showGrid && <defs><pattern id="ve-smart-grid-a" width="25" height="20" patternUnits="userSpaceOnUse"><path d="M25 0H0V20" fill="none" stroke="#c9d9d4" strokeWidth="1"/></pattern></defs>}
           {showGrid && <rect x="18" y="12" width="360" height="155" fill="url(#ve-smart-grid-a)"/>}
-          <path d={signal} fill="none" stroke="transparent"/>
           <path d={`M24 166 L48 166 L58 166 L66 ${166-pulseHeight} L75 166 L${echoX-12} 166 L${echoX} ${166-pulseHeight*.68} L${echoX+12} 166 L376 166`} fill="none" stroke="#078b80" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round"/>
           <path d="M24 166H378" stroke="#526b68" strokeWidth="1.5"/>
           <path d={`M66 22V176 M${echoX} 40V176`} stroke="#d18b32" strokeDasharray="5 5" strokeWidth="2"/>

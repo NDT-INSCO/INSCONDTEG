@@ -77,7 +77,7 @@ export interface AgentCitation {
   title: string;
   section?: string;
   page?: number;
-  sourceType?: 'site-library' | 'private-drive' | 'web-search';
+  sourceType?: 'site-library' | 'private-drive' | 'web-search' | 'university-seed' | 'university-live';
   url?: string;
 }
 
@@ -591,6 +591,15 @@ export function normaliseSafeExternalUrl(raw: unknown): string | null {
   }
 }
 
+/** Recency cues require live search even when a saved thread is in Auto mode. */
+export function shouldUseLiveSearch(message: string): boolean {
+  const normalized = message.normalize('NFKC');
+  return (
+    /\b(?:latest|current|today|recent|news|right now|this week|updated|breaking)\b/i.test(normalized) ||
+    /(?:آخر|اخر|أحدث|احدث)\s*(?:الأخبار|الاخبار|خبر|اخبار|التطورات|مستجدات)?|(?:اليوم|الآن|الان|حالياً|حاليا|مستجدات|تطورات)/u.test(normalized)
+  );
+}
+
 export function normaliseChatGptStreamRequest(
   raw: unknown
 ): { ok: true; value: ChatGptStreamRequest } | { ok: false; error: string } {
@@ -656,7 +665,7 @@ export function normaliseChatGptStreamRequest(
   // Selecting either research mode is an explicit request to use Google's grounding
   // tool, even if an older persisted thread still carries webSearchEnabled=false.
   const webSearchEnabled =
-    mode === 'web_search' || mode === 'deep_research' || obj.webSearchEnabled === true;
+    mode === 'web_search' || mode === 'deep_research' || obj.webSearchEnabled === true || shouldUseLiveSearch(message);
 
   const history: ChatGptHistoryMessage[] = Array.isArray(obj.history)
     ? obj.history

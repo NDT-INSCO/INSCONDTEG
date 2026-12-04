@@ -325,3 +325,55 @@ test('Submitting an exam saves attempt and updates longitudinal D3 trend history
   assert.equal(updatedSessions, initialSessions + 1);
 });
 
+test('curriculumExamGenerator builds multi-discipline pools for ET, PAUT, WELD, PWHT, API, COAT, and QAQC', () => {
+  const extendedMethods = ['ET', 'PAUT', 'WELD', 'PWHT', 'API', 'COAT', 'QAQC'] as const;
+  for (const method of extendedMethods) {
+    const pool = buildExamQuestionPool('both', method);
+    assert.ok(pool.length >= 6, `${method} pool should contain at least 6 questions, got ${pool.length}`);
+    assert.ok(
+      pool.every((q) => q.method === method || q.method === 'General'),
+      `Unexpected method found in ${method} pool`
+    );
+    const exam = generateRandomizedCertificationExam({
+      level: 'both',
+      method,
+      difficulty: 'standard',
+      questionCount: 10,
+      mode: 'timed',
+    });
+    assert.equal(exam.questions.length, 10, `${method} exam should generate 10 questions`);
+  }
+});
+
+test('CertificationExamSimulation supports Blueprint Presets, Formula Sheet Drawer, Nav Filters, and Option Strike-Through', () => {
+  const ui = render(<CertificationExamSimulation language="en" />);
+
+  // Click API 510/570/653 Blueprint Preset
+  const apiPresetBtn = ui.getByTestId('preset-api_turnaround');
+  fireEvent.click(apiPresetBtn);
+  assert.equal((ui.getByTestId('select-exam-method') as HTMLSelectElement).value, 'API');
+  assert.equal((ui.getByTestId('select-question-count') as HTMLSelectElement).value, '10');
+
+  // Launch exam
+  fireEvent.click(ui.getByTestId('generate-exam-btn'));
+
+  // Toggle Formula & Code Reference Drawer
+  assert.equal(ui.queryByTestId('formula-reference-drawer'), null);
+  fireEvent.click(ui.getByTestId('toggle-formula-sheet-btn'));
+  assert.ok(ui.getByTestId('formula-reference-drawer'));
+  assert.ok(ui.getByTestId('formula-reference-drawer').textContent?.includes('API 510/570'));
+
+  // Toggle distractor strike-through on Option A
+  const elimBtn = ui.getByTestId('eliminate-option-0');
+  assert.equal(elimBtn.getAttribute('aria-pressed'), 'false');
+  fireEvent.click(elimBtn);
+  assert.equal(elimBtn.getAttribute('aria-pressed'), 'true');
+
+  // Flag Q1 then filter navigator to Flagged Only
+  fireEvent.click(ui.getByTestId('flag-question-btn'));
+  fireEvent.click(ui.getByTestId('nav-filter-flagged'));
+  assert.ok(ui.getByTestId('jump-question-0'));
+  assert.equal(ui.queryByTestId('jump-question-1'), null);
+});
+
+

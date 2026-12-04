@@ -1,0 +1,1105 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  ClipboardCheck,
+  Flame,
+  Pause,
+  Play,
+  ShieldAlert,
+  ShieldCheck,
+  Thermometer,
+  Waves,
+} from 'lucide-react';
+import { Language } from '../../types';
+import { PwhtInsideWeldInspectorPanel } from './PwhtInsideWeldLab';
+
+export type RemainingExperimentId =
+  | 'exp-measurement-uncertainty'
+  | 'exp-vt-weld-geometry'
+  | 'exp-acoustic-impedance'
+  | 'exp-welding-heat-wps'
+  | 'exp-pwht-thermal-lab'
+  | 'exp-corrosion-remaining-life'
+  | 'exp-coating-dewpoint-lab'
+  | 'exp-rbi-ffs-lab'
+  | 'exp-qaqc-itp-lab'
+  | 'exp-safety-qualification-lab';
+
+export const REMAINING_EXPERIMENT_TITLES: Record<
+  RemainingExperimentId,
+  { ar: string; en: string }
+> = {
+  'exp-measurement-uncertainty': {
+    ar: 'محاكي القياس وعدم اليقين وقواعد القرار (Calibration & Decision Rule)',
+    en: 'Measurement Uncertainty, Bias & Decision Rule Lab',
+  },
+  'exp-vt-weld-geometry': {
+    ar: 'محاكي قياس هندسة اللحام والمطابقة الكودية (AWS D1.1 / ASME VIII)',
+    en: 'Calibrated Weld Geometry & Code Gauge Lab (AWS / ASME)',
+  },
+  'exp-acoustic-impedance': {
+    ar: 'محاكي المعاوقة الصوتية وانعكاس الموجات واتساع الحزمة',
+    en: 'Acoustic Impedance, Interface Reflection & Beam Spread Lab',
+  },
+  'exp-welding-heat-wps': {
+    ar: 'محاكي طاقة القوس ومدخل الحرارة والتحقق من حدود WPS / PQR',
+    en: 'Arc Energy, Heat Input & WPS/PQR Scope Validator',
+  },
+  'exp-pwht-thermal-lab': {
+    ar: 'محاكي الدورة الحرارية PWHT وتجانس المزدوجات الحرارية',
+    en: 'PWHT Thermal Cycle & Thermocouple Uniformity Lab',
+  },
+  'exp-corrosion-remaining-life': {
+    ar: 'محاكي معدل التآكل والتنقير الموضعي والعمر المتبقي (API 510/570)',
+    en: 'Corrosion Rate, Pitting Grid & API Remaining Life Lab',
+  },
+  'exp-coating-dewpoint-lab': {
+    ar: 'محاكي نقطة الندى وهامش التبخّر وجهد فحص الثقوب (SSPC / ISO 8502)',
+    en: 'Coating Dew-Point Margin, WFT/DFT & Holiday Voltage Lab',
+  },
+  'exp-rbi-ffs-lab': {
+    ar: 'محاكي مصفوفة المخاطر RBI 5×5 وتقييم الصلاحية للخدمة (API 579/580)',
+    en: 'RBI 5×5 Risk Matrix & API 579 Fitness-For-Service Lab',
+  },
+  'exp-qaqc-itp-lab': {
+    ar: 'مدقق خطة الفحص والاختبار ITP ونقاط التوقف والتتبع الفني',
+    en: 'QA/QC ITP Hold/Witness Gate & Traceability Auditor',
+  },
+  'exp-safety-qualification-lab': {
+    ar: 'محاكي ميزانية الأمان الإشعاعي ALARA ونطاق تأهيل ISO 9712 / SNT-TC-1A',
+    en: 'ALARA Radiation Dose Budget & Qualification Authority Lab',
+  },
+};
+
+export function isRemainingExperimentId(id: string): id is RemainingExperimentId {
+  return id in REMAINING_EXPERIMENT_TITLES;
+}
+
+interface RemainingLessonSimulatorsProps {
+  experimentId: RemainingExperimentId;
+  language: Language;
+}
+
+const ACOUSTIC_MEDIA: Record<
+  string,
+  { ar: string; en: string; density: number; velocity: number }
+> = {
+  water: { ar: 'ماء (Water)', en: 'Water', density: 1000, velocity: 1480 },
+  plexiglas: { ar: 'إسفين بلكسي (Plexiglas)', en: 'Plexiglas Wedge', density: 1180, velocity: 2700 },
+  steel: { ar: 'فولاذ كربوني (Carbon Steel)', en: 'Carbon Steel', density: 7850, velocity: 5920 },
+  aluminum: { ar: 'ألمنيوم (Aluminum)', en: 'Aluminum', density: 2700, velocity: 6320 },
+  titanium: { ar: 'تيتانيوم (Titanium)', en: 'Titanium', density: 4510, velocity: 6100 },
+  air: { ar: 'فراغ هوائي (Air Gap)', en: 'Air Gap', density: 1.2, velocity: 343 },
+};
+
+export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps> = ({
+  experimentId,
+  language,
+}) => {
+  const isAr = language === 'ar';
+
+  // 1. Measurement Uncertainty & Guard-Band Lab
+  const [trueThicknessMm, setTrueThicknessMm] = useState(10.0);
+  const [velocityBiasPct, setVelocityBiasPct] = useState(2.5);
+  const [randomJitterMm, setRandomJitterMm] = useState(0.12);
+  const [minAcceptMm, setMinAcceptMm] = useState(9.6);
+  const [decisionRule, setDecisionRule] = useState<'simple' | 'guard_band'>('guard_band');
+
+  const measurementMetrics = useMemo(() => {
+    const offsets = [-1.1, -0.4, 0.1, 0.5, 0.9];
+    const biasedTrue = trueThicknessMm * (1 + velocityBiasPct / 100);
+    const readings = offsets.map((k) => Number((biasedTrue + k * randomJitterMm).toFixed(3)));
+    const mean = readings.reduce((a, b) => a + b, 0) / readings.length;
+    const variance =
+      readings.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / Math.max(1, readings.length - 1);
+    const stdDev = Math.sqrt(variance);
+    const expandedU = Math.max(0.05, 2 * Math.sqrt(Math.pow(stdDev, 2) + Math.pow(0.05, 2)));
+    const guardLimitMm = minAcceptMm + expandedU;
+    const thresholdUsed = decisionRule === 'guard_band' ? guardLimitMm : minAcceptMm;
+    const isMeasuredAccepted = mean >= thresholdUsed;
+    const isActuallyBelowMin = trueThicknessMm < minAcceptMm;
+    const falseAcceptRisk = isMeasuredAccepted && isActuallyBelowMin;
+    const inUncertaintyZone = mean >= minAcceptMm && mean < guardLimitMm;
+    return {
+      readings,
+      mean,
+      stdDev,
+      expandedU,
+      guardLimitMm,
+      isMeasuredAccepted,
+      falseAcceptRisk,
+      inUncertaintyZone,
+    };
+  }, [trueThicknessMm, velocityBiasPct, randomJitterMm, minAcceptMm, decisionRule]);
+
+  // 2. VT Weld Geometry & Calibrated Gauge Lab
+  const [vtCode, setVtCode] = useState<'asme_viii' | 'aws_d11'>('asme_viii');
+  const [vtPlateMm, setVtPlateMm] = useState(16);
+  const [vtHiLoMm, setVtHiLoMm] = useState(1.2);
+  const [vtUndercutMm, setVtUndercutMm] = useState(0.5);
+  const [vtCapMm, setVtCapMm] = useState(2.8);
+  const [vtToeDeg, setVtToeDeg] = useState(128);
+
+  const vtGeoMetrics = useMemo(() => {
+    const maxHiLo = vtCode === 'asme_viii' ? 1.6 : 2.0;
+    const maxUndercut = vtCode === 'asme_viii' ? 0.8 : 1.0;
+    const maxCap = vtPlateMm <= 13 ? 2.4 : vtPlateMm <= 25 ? 3.2 : 4.0;
+    const minToe = 110;
+    const passHiLo = vtHiLoMm <= maxHiLo;
+    const passUndercut = vtUndercutMm <= maxUndercut;
+    const passCap = vtCapMm <= maxCap;
+    const passToe = vtToeDeg >= minToe;
+    return {
+      maxHiLo,
+      maxUndercut,
+      maxCap,
+      minToe,
+      passHiLo,
+      passUndercut,
+      passCap,
+      passToe,
+      allPass: passHiLo && passUndercut && passCap && passToe,
+    };
+  }, [vtCode, vtPlateMm, vtHiLoMm, vtUndercutMm, vtCapMm, vtToeDeg]);
+
+  // 3. Acoustic Impedance & Reflection Lab
+  const [acMedium1, setAcMedium1] = useState<string>('plexiglas');
+  const [acMedium2, setAcMedium2] = useState<string>('steel');
+  const [acFreqMhz, setAcFreqMhz] = useState<number>(4.0);
+  const [acDiaMm, setAcDiaMm] = useState<number>(12);
+
+  const acousticMetrics = useMemo(() => {
+    const m1 = ACOUSTIC_MEDIA[acMedium1];
+    const m2 = ACOUSTIC_MEDIA[acMedium2];
+    const z1 = (m1.density * m1.velocity) / 1e6; // MRayl
+    const z2 = (m2.density * m2.velocity) / 1e6; // MRayl
+    const rCoeff = Math.pow((z2 - z1) / Math.max(0.0001, z2 + z1), 2);
+    const tCoeff = Math.max(0, 1 - rCoeff);
+    const lossDb = tCoeff > 1e-6 ? -10 * Math.log10(tCoeff) : 60;
+    const wavelengthMm = m2.velocity / (acFreqMhz * 1000);
+    const nearFieldMm = (Math.pow(acDiaMm, 2) * acFreqMhz * 1000) / (4 * m2.velocity);
+    const sinTheta = Math.min(1, (1.22 * wavelengthMm) / Math.max(1, acDiaMm));
+    const halfSpreadDeg = (Math.asin(sinTheta) * 180) / Math.PI;
+    return { z1, z2, rCoeff, tCoeff, lossDb, wavelengthMm, nearFieldMm, halfSpreadDeg };
+  }, [acMedium1, acMedium2, acFreqMhz, acDiaMm]);
+
+  // 4. Welding Heat Input & WPS/PQR Validator
+  const [weldVolts, setWeldVolts] = useState(24);
+  const [weldAmps, setWeldAmps] = useState(170);
+  const [weldSpeedMmMin, setWeldSpeedMmMin] = useState(180);
+  const [weldProcess, setWeldProcess] = useState<'gtaw' | 'smaw' | 'saw'>('smaw');
+  const [wpsMaxHeat, setWpsMaxHeat] = useState(1.8);
+  const [pqrThickMm, setPqrThickMm] = useState(16);
+  const [prodThickMm, setProdThickMm] = useState(28);
+
+  const weldHeatMetrics = useMemo(() => {
+    const eta = weldProcess === 'gtaw' ? 0.6 : weldProcess === 'smaw' ? 0.8 : 1.0;
+    const arcEnergyKjMm = (weldVolts * weldAmps * 60) / (1000 * Math.max(20, weldSpeedMmMin));
+    const heatInputKjMm = arcEnergyKjMm * eta;
+    const maxQualifiedT = pqrThickMm * 2;
+    const minQualifiedT = Math.max(1.5, Math.min(5, pqrThickMm * 0.5));
+    const passHeat = heatInputKjMm <= wpsMaxHeat;
+    const passThick = prodThickMm >= minQualifiedT && prodThickMm <= maxQualifiedT;
+    return {
+      eta,
+      arcEnergyKjMm,
+      heatInputKjMm,
+      maxQualifiedT,
+      minQualifiedT,
+      passHeat,
+      passThick,
+      allPass: passHeat && passThick,
+    };
+  }, [weldVolts, weldAmps, weldSpeedMmMin, weldProcess, wpsMaxHeat, pqrThickMm, prodThickMm]);
+
+  // 5. PWHT Thermal Cycle & Thermocouple Uniformity Lab
+  const [pwhtWallMm, setPwhtWallMm] = useState(38);
+  const [pwhtAlloy, setPwhtAlloy] = useState<'cs_p1' | 'p91_p5b'>('cs_p1');
+  const [pwhtHeatRate, setPwhtHeatRate] = useState(140);
+  const [pwhtSoakTemp, setPwhtSoakTemp] = useState(615);
+  const [pwhtSoakMin, setPwhtSoakMin] = useState(90);
+  const [pwhtTcSpread, setPwhtTcSpread] = useState(42);
+  const [pwhtCyclePct, setPwhtCyclePct] = useState(52);
+  const [pwhtIsPlaying, setPwhtIsPlaying] = useState(false);
+
+  useEffect(() => {
+    if (!pwhtIsPlaying || experimentId !== 'exp-pwht-thermal-lab') return;
+    const id = window.setInterval(() => {
+      setPwhtCyclePct((prev) => (prev >= 100 ? 0 : prev + 2));
+    }, 180);
+    return () => window.clearInterval(id);
+  }, [pwhtIsPlaying, experimentId]);
+
+  const pwhtMetrics = useMemo(() => {
+    const maxAllowedRate = Math.min(222, Math.max(55, (222 * 25) / Math.max(25, pwhtWallMm)));
+    const reqMinSoak = pwhtWallMm <= 50 ? Math.max(60, Math.round(pwhtWallMm * 2.4)) : 120 + Math.round((pwhtWallMm - 50) * 0.6);
+    const minTemp = pwhtAlloy === 'cs_p1' ? 595 : 745;
+    const maxTemp = pwhtAlloy === 'cs_p1' ? 650 : 775;
+    const maxSpread = pwhtAlloy === 'cs_p1' ? 83 : 40;
+    const passRate = pwhtHeatRate <= maxAllowedRate;
+    const passTemp = pwhtSoakTemp >= minTemp && pwhtSoakTemp <= maxTemp;
+    const passSoak = pwhtSoakMin >= reqMinSoak;
+    const passSpread = pwhtTcSpread <= maxSpread;
+
+    // Live cycle temperature across 0..100% progress
+    const t = pwhtCyclePct / 100;
+    let liveTempC = 25;
+    if (t < 0.14) {
+      liveTempC = 25 + (200 - 25) * (t / 0.14);
+    } else if (t < 0.36) {
+      liveTempC = 200 + (pwhtSoakTemp - 200) * ((t - 0.14) / 0.22);
+    } else if (t < 0.72) {
+      liveTempC = pwhtSoakTemp;
+    } else {
+      liveTempC = pwhtSoakTemp - (pwhtSoakTemp - 85) * ((t - 0.72) / 0.28);
+    }
+
+    return {
+      maxAllowedRate,
+      reqMinSoak,
+      minTemp,
+      maxTemp,
+      maxSpread,
+      passRate,
+      passTemp,
+      passSoak,
+      passSpread,
+      liveTempC: Math.round(liveTempC),
+      allPass: passRate && passTemp && passSoak && passSpread,
+    };
+  }, [pwhtWallMm, pwhtAlloy, pwhtHeatRate, pwhtSoakTemp, pwhtSoakMin, pwhtTcSpread, pwhtCyclePct]);
+
+  // 6. Corrosion Rate & Remaining Life Lab
+  const [corrPrevMm, setCorrPrevMm] = useState(12.4);
+  const [corrCurrMm, setCorrCurrMm] = useState(11.2);
+  const [corrYears, setCorrYears] = useState(4);
+  const [corrReqMm, setCorrReqMm] = useState(8.8);
+  const [corrMech, setCorrMech] = useState<'uniform' | 'pitting' | 'erosion'>('pitting');
+
+  const corrMetrics = useMemo(() => {
+    const deltaLoss = corrPrevMm - corrCurrMm;
+    const negativeGrowthWarning = deltaLoss < 0;
+    const effectiveLoss = Math.max(0.01, deltaLoss);
+    const crMmYr = negativeGrowthWarning ? 0 : effectiveLoss / Math.max(0.5, corrYears);
+    const allowanceMm = corrCurrMm - corrReqMm;
+    const remainingLifeYr = crMmYr > 0 ? Math.max(0, allowanceMm / crMmYr) : 99;
+    const nextIntervalYr = Math.min(10, Math.max(0.5, remainingLifeYr / 2));
+    return {
+      negativeGrowthWarning,
+      crMmYr,
+      allowanceMm,
+      remainingLifeYr,
+      nextIntervalYr,
+      needsImmediateAction: allowanceMm <= 0 || remainingLifeYr < 2,
+    };
+  }, [corrPrevMm, corrCurrMm, corrYears, corrReqMm]);
+
+  // 7. Coating Dew-Point Margin & Holiday Voltage Lab
+  const [coatAirC, setCoatAirC] = useState(28);
+  const [coatRhPct, setCoatRhPct] = useState(68);
+  const [coatSteelC, setCoatSteelC] = useState(26);
+  const [coatDftUm, setCoatDftUm] = useState(280);
+  const [coatVsPct, setCoatVsPct] = useState(72);
+
+  const coatMetrics = useMemo(() => {
+    // Magnus formula approximation
+    const a = 17.625;
+    const b = 243.04;
+    const gamma = Math.log(coatRhPct / 100) + (a * coatAirC) / (b + coatAirC);
+    const dewPointC = (b * gamma) / (a - gamma);
+    const marginC = coatSteelC - dewPointC;
+    const passDew = marginC >= 3.0 && coatRhPct <= 85;
+    const requiredWftUm = coatDftUm / Math.max(0.2, coatVsPct / 100);
+    const dftMils = coatDftUm / 25.4;
+    const isHighVoltageSpark = coatDftUm > 500;
+    const sparkVoltage = isHighVoltageSpark ? Math.round(1250 * Math.sqrt(dftMils)) : 67.5;
+    return { dewPointC, marginC, passDew, requiredWftUm, isHighVoltageSpark, sparkVoltage };
+  }, [coatAirC, coatRhPct, coatSteelC, coatDftUm, coatVsPct]);
+
+  // 8. RBI 5x5 Risk Matrix & API 579 FFS Lab
+  const [rbiPofRaw, setRbiPofRaw] = useState<number>(4);
+  const [rbiEffectiveness, setRbiEffectiveness] = useState<'A' | 'B' | 'C' | 'E'>('B');
+  const [rbiCof, setRbiCof] = useState<number>(4); // 1=A .. 5=E
+  const [ffsRsf, setFfsRsf] = useState<number>(0.88);
+  const ffsRsfAllow = 0.90;
+
+  const rbiMetrics = useMemo(() => {
+    const credit = rbiEffectiveness === 'A' ? 2 : rbiEffectiveness === 'B' ? 1 : 0;
+    const pofAdj = Math.max(1, Math.min(5, rbiPofRaw - credit));
+    const score = pofAdj * rbiCof;
+    let tier: 'low' | 'medium' | 'med_high' | 'high' = 'low';
+    if (score >= 16 || (pofAdj >= 4 && rbiCof >= 4)) tier = 'high';
+    else if (score >= 10) tier = 'med_high';
+    else if (score >= 5) tier = 'medium';
+    const ffsPass = ffsRsf >= ffsRsfAllow;
+    const mawwpReductionPct = ffsPass ? 100 : Math.round((ffsRsf / ffsRsfAllow) * 100);
+    return { pofAdj, score, tier, ffsPass, mawwpReductionPct };
+  }, [rbiPofRaw, rbiEffectiveness, rbiCof, ffsRsf]);
+
+  // 9. QA/QC ITP Gate Auditor
+  const [itpChecks, setItpChecks] = useState({
+    mtc: true,
+    wpsWpq: true,
+    ndtCal: true,
+    holdSigned: false,
+    witnessNotice: true,
+  });
+
+  const itpMetrics = useMemo(() => {
+    const items = Object.values(itpChecks);
+    const passedCount = items.filter(Boolean).length;
+    const pct = Math.round((passedCount / items.length) * 100);
+    const blockedByHold = !itpChecks.holdSigned;
+    const canRelease = passedCount === items.length;
+    return { passedCount, total: items.length, pct, blockedByHold, canRelease };
+  }, [itpChecks]);
+
+  // 10. Safety ALARA & Qualification Scope Lab
+  const [safeMode, setSafeMode] = useState<'alara' | 'qual'>('alara');
+  const [alaraDistM, setAlaraDistM] = useState(12);
+  const [alaraMinutes, setAlaraMinutes] = useState(40);
+  const [alaraHvls, setAlaraHvls] = useState(2);
+  const [qualScheme, setQualScheme] = useState<'iso9712' | 'snttc1a'>('iso9712');
+  const [qualLevel, setQualLevel] = useState<'L1' | 'L2' | 'L3'>('L2');
+  const [changedEmployer, setChangedEmployer] = useState(false);
+
+  const safetyQualMetrics = useMemo(() => {
+    // Reference 40 Ci Ir-192 beam attenuated by HVLs
+    const doseRate1mUSvHr = 40 * 5200 * 10 * Math.pow(0.5, alaraHvls);
+    const doseAtDistUSvHr = doseRate1mUSvHr / Math.pow(Math.max(1, alaraDistM), 2);
+    const shiftDoseUSv = (doseAtDistUSvHr * alaraMinutes) / 60;
+    const isAlaraSafe = shiftDoseUSv <= 50; // tight shift target 50 uSv
+    const portable = qualScheme === 'iso9712';
+    const validWithCurrentEmployer = portable || !changedEmployer;
+    const canCalibrate = validWithCurrentEmployer;
+    const canSignEval = validWithCurrentEmployer && (qualLevel === 'L2' || qualLevel === 'L3');
+    const canApproveProcedure = validWithCurrentEmployer && qualLevel === 'L3';
+    return {
+      doseAtDistUSvHr,
+      shiftDoseUSv,
+      isAlaraSafe,
+      portable,
+      validWithCurrentEmployer,
+      canCalibrate,
+      canSignEval,
+      canApproveProcedure,
+    };
+  }, [alaraDistM, alaraMinutes, alaraHvls, qualScheme, qualLevel, changedEmployer]);
+
+  return (
+    <div
+      className="bg-[#0a0d26] border border-[#232b64] rounded-2xl p-4 sm:p-6 space-y-5 shadow-xl"
+      data-testid={`simulator-${experimentId}`}
+      dir={isAr ? 'rtl' : 'ltr'}
+    >
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#1c2352]">
+        <div className="flex items-center gap-2">
+          <Activity className="w-5 h-5 text-amber-400 shrink-0" aria-hidden="true" />
+          <h4 className="text-sm sm:text-base font-black text-white">
+            {REMAINING_EXPERIMENT_TITLES[experimentId][language]}
+          </h4>
+        </div>
+        <span className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[10px] font-mono text-amber-300">
+          {isAr ? 'محاكي هندسي تفاعلي' : 'Interactive Engineering Lab'}
+        </span>
+      </div>
+
+      {/* 1. MEASUREMENT UNCERTAINTY */}
+      {experimentId === 'exp-measurement-uncertainty' && (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200">
+                <span>{isAr ? 'السمك الحقيقي' : 'True Thickness'}</span>
+                <span className="font-mono text-sky-300 font-bold">{trueThicknessMm.toFixed(2)} mm</span>
+              </div>
+              <input type="range" min={8.8} max={10.8} step={0.05} value={trueThicknessMm} onChange={(e) => setTrueThicknessMm(Number(e.target.value))} className="w-full accent-sky-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200">
+                <span>{isAr ? 'انحياز سرعة الصوت' : 'Velocity Bias'}</span>
+                <span className="font-mono text-amber-300 font-bold">{velocityBiasPct >= 0 ? `+${velocityBiasPct}` : velocityBiasPct}%</span>
+              </div>
+              <input type="range" min={-6} max={6} step={0.5} value={velocityBiasPct} onChange={(e) => setVelocityBiasPct(Number(e.target.value))} className="w-full accent-amber-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200">
+                <span>{isAr ? 'تشتت التكرارية (±)' : 'Jitter (±)'}</span>
+                <span className="font-mono text-purple-300 font-bold">±{randomJitterMm.toFixed(2)} mm</span>
+              </div>
+              <input type="range" min={0.02} max={0.35} step={0.02} value={randomJitterMm} onChange={(e) => setRandomJitterMm(Number(e.target.value))} className="w-full accent-purple-400 cursor-pointer" />
+            </label>
+            <div className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5">
+              <span className="text-xs text-slate-200 block">{isAr ? 'قاعدة القرار' : 'Decision Rule'}</span>
+              <div className="flex gap-1.5">
+                <button type="button" onClick={() => setDecisionRule('simple')} className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${decisionRule === 'simple' ? 'bg-amber-500 text-slate-950' : 'bg-[#151b46] text-slate-300'}`}>
+                  {isAr ? 'بسيط' : 'Simple'}
+                </button>
+                <button type="button" onClick={() => setDecisionRule('guard_band')} className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${decisionRule === 'guard_band' ? 'bg-amber-500 text-slate-950' : 'bg-[#151b46] text-slate-300'}`}>
+                  {isAr ? 'نطاق أمان' : 'Guard Band'}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-4 space-y-3" dir="ltr">
+            <svg viewBox="0 0 600 90" className="w-full h-24">
+              <line x1="40" y1="50" x2="560" y2="50" stroke="#334155" strokeWidth="2" />
+              {(() => {
+                const mapX = (v: number) => 40 + ((Math.min(11.4, Math.max(8.4, v)) - 8.4) / 3.0) * 520;
+                const xMin = mapX(minAcceptMm);
+                const xGuard = mapX(measurementMetrics.guardLimitMm);
+                const xTrue = mapX(trueThicknessMm);
+                return (
+                  <>
+                    <rect x={xMin} y={32} width={Math.max(4, xGuard - xMin)} height={36} fill="#f59e0b" fillOpacity="0.22" />
+                    <line x1={xMin} y1={18} x2={xMin} y2={76} stroke="#ef4444" strokeWidth="2" strokeDasharray="4 2" />
+                    <text x={xMin} y={13} fill="#fca5a5" fontSize="10" textAnchor="middle">t_min {minAcceptMm.toFixed(2)}</text>
+                    <line x1={xGuard} y1={24} x2={xGuard} y2={76} stroke="#f59e0b" strokeWidth="2" />
+                    <text x={xGuard} y={86} fill="#fcd34d" fontSize="10" textAnchor="middle">Guard {measurementMetrics.guardLimitMm.toFixed(2)}</text>
+                    <line x1={xTrue} y1={28} x2={xTrue} y2={70} stroke="#38bdf8" strokeWidth="2" />
+                    {measurementMetrics.readings.map((r, i) => (
+                      <circle key={i} cx={mapX(r)} cy={50} r={5} fill="#a855f7" stroke="#f8fafc" strokeWidth="1" />
+                    ))}
+                  </>
+                );
+              })()}
+            </svg>
+            <div className="flex flex-wrap justify-between gap-2 text-xs text-slate-300 font-mono">
+              <span>Mean = {measurementMetrics.mean.toFixed(3)} mm</span>
+              <span>StdDev = ±{measurementMetrics.stdDev.toFixed(3)} mm</span>
+              <span>U(k=2) = ±{measurementMetrics.expandedU.toFixed(3)} mm</span>
+            </div>
+          </div>
+
+          <div className={`rounded-xl border p-3.5 flex items-start gap-2.5 text-xs ${
+            measurementMetrics.falseAcceptRisk
+              ? 'border-rose-500/50 bg-rose-500/10 text-rose-200'
+              : measurementMetrics.inUncertaintyZone
+              ? 'border-amber-500/50 bg-amber-500/10 text-amber-200'
+              : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
+          }`}>
+            {measurementMetrics.falseAcceptRisk ? <AlertTriangle className="w-5 h-5 shrink-0" /> : <CheckCircle2 className="w-5 h-5 shrink-0" />}
+            <div>
+              <p className="font-black">
+                {measurementMetrics.falseAcceptRisk
+                  ? (isAr ? 'خطر قبول كاذب! الانحياز أظهر القطعة مطابقة وهي دون الحد' : 'FALSE ACCEPT RISK! Bias masked an undersized wall')
+                  : measurementMetrics.inUncertaintyZone
+                  ? (isAr ? 'داخل منطقة عدم اليقين (Guard Band) — غير حاسم' : 'IN UNCERTAINTY ZONE — Indeterminate')
+                  : measurementMetrics.isMeasuredAccepted
+                  ? (isAr ? 'مقبول بثقة خارج هامش عدم اليقين' : 'ACCEPTED WITH GUARD-BAND CONFIDENCE')
+                  : (isAr ? 'مرفوض — القراءة أقل من حد القبول' : 'REJECTED — Below acceptance threshold')}
+              </p>
+              <p className="mt-1 opacity-90">
+                {isAr ? 'القاعدة: الدقة = القرب من الحقيقي، والتكرارية = تقارب القراءات. عدم اليقين يفرض نطاق حماية عند الحدود.' : 'Rule: Precision (jitter) ≠ Accuracy (bias). Always check velocity calibration before reporting decimals.'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 2. VT WELD GEOMETRY */}
+      {experimentId === 'exp-vt-weld-geometry' && (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5">
+              <label className="text-xs text-slate-200 block">{isAr ? 'الكود الحاكم' : 'Governing Code'}</label>
+              <select value={vtCode} onChange={(e) => setVtCode(e.target.value as any)} className="w-full bg-[#141a45] border border-[#253278] text-amber-300 text-xs rounded-lg p-2 font-bold cursor-pointer">
+                <option value="asme_viii">ASME Sec VIII Div 1</option>
+                <option value="aws_d11">AWS D1.1 Structural</option>
+              </select>
+            </div>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'تدرج Hi-Lo' : 'Hi-Lo Misalignment'}</span><span className="font-mono text-amber-300 font-bold">{vtHiLoMm.toFixed(1)} mm</span></div>
+              <input type="range" min={0} max={3.5} step={0.1} value={vtHiLoMm} onChange={(e) => setVtHiLoMm(Number(e.target.value))} className="w-full accent-amber-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'عمق القطع السفلي Undercut' : 'Undercut Depth'}</span><span className="font-mono text-rose-300 font-bold">{vtUndercutMm.toFixed(1)} mm</span></div>
+              <input type="range" min={0} max={2.0} step={0.1} value={vtUndercutMm} onChange={(e) => setVtUndercutMm(Number(e.target.value))} className="w-full accent-rose-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'تاج اللحام Cap Height' : 'Cap Reinforcement'}</span><span className="font-mono text-sky-300 font-bold">{vtCapMm.toFixed(1)} mm</span></div>
+              <input type="range" min={0.5} max={5.5} step={0.1} value={vtCapMm} onChange={(e) => setVtCapMm(Number(e.target.value))} className="w-full accent-sky-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'زاوية أصبع اللحام Toe Angle' : 'Weld Toe Angle'}</span><span className="font-mono text-emerald-300 font-bold">{vtToeDeg}°</span></div>
+              <input type="range" min={85} max={155} step={1} value={vtToeDeg} onChange={(e) => setVtToeDeg(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'سماكة اللوح' : 'Plate Thickness'}</span><span className="font-mono text-slate-300 font-bold">{vtPlateMm} mm</span></div>
+              <input type="range" min={8} max={36} step={1} value={vtPlateMm} onChange={(e) => setVtPlateMm(Number(e.target.value))} className="w-full accent-slate-400 cursor-pointer" />
+            </label>
+          </div>
+
+          <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-4" dir="ltr">
+            <svg viewBox="0 0 600 130" className="w-full h-32">
+              <rect x="40" y="65" width="215" height="45" fill="#1e293b" stroke="#475569" />
+              <rect x="345" y={65 - vtHiLoMm * 5} width="215" height="45" fill="#1e293b" stroke="#475569" />
+              <path
+                d={`M 250 65 Q 252 ${65 + vtUndercutMm * 7} 260 65 Q 300 ${65 - vtCapMm * 8} 340 65 Q 348 ${65 - vtHiLoMm * 5 + vtUndercutMm * 7} 350 ${65 - vtHiLoMm * 5} L 340 110 L 260 110 Z`}
+                fill="#0284c7"
+                fillOpacity="0.45"
+                stroke={vtGeoMetrics.allPass ? '#34d399' : '#f43f5e'}
+                strokeWidth="2"
+              />
+              <text x="300" y="20" fill="#cbd5e1" fontSize="11" textAnchor="middle">
+                Cap: {vtCapMm.toFixed(1)}mm (max {vtGeoMetrics.maxCap}) | Undercut: {vtUndercutMm.toFixed(1)}mm | Hi-Lo: {vtHiLoMm.toFixed(1)}mm
+              </text>
+            </svg>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            {[
+              { ok: vtGeoMetrics.passHiLo, title: isAr ? 'استقامة Hi-Lo' : 'Hi-Lo', detail: `${vtHiLoMm.toFixed(1)} / ${vtGeoMetrics.maxHiLo} mm` },
+              { ok: vtGeoMetrics.passUndercut, title: isAr ? 'القطع السفلي' : 'Undercut', detail: `${vtUndercutMm.toFixed(1)} / ${vtGeoMetrics.maxUndercut} mm` },
+              { ok: vtGeoMetrics.passCap, title: isAr ? 'تاج اللحام' : 'Reinforcement', detail: `${vtCapMm.toFixed(1)} / ${vtGeoMetrics.maxCap} mm` },
+              { ok: vtGeoMetrics.passToe, title: isAr ? 'زاوية Toe' : 'Toe Angle', detail: `${vtToeDeg}° ≥ ${vtGeoMetrics.minToe}°` },
+            ].map((item, idx) => (
+              <div key={idx} className={`rounded-xl border p-2.5 flex items-center gap-2 ${item.ok ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/50 bg-rose-500/10 text-rose-200'}`}>
+                {item.ok ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
+                <div>
+                  <div className="font-bold">{item.title}</div>
+                  <div className="font-mono text-[10px]">{item.detail}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 3. ACOUSTIC IMPEDANCE & BEAM SPREAD */}
+      {experimentId === 'exp-acoustic-impedance' && (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5">
+              <label className="text-xs text-slate-200 block">{isAr ? 'الوسط الأول' : 'Medium 1'}</label>
+              <select value={acMedium1} onChange={(e) => setAcMedium1(e.target.value)} className="w-full bg-[#141a45] border border-[#253278] text-sky-300 text-xs rounded-lg p-2 font-bold cursor-pointer">
+                {Object.entries(ACOUSTIC_MEDIA).map(([k, m]) => <option key={k} value={k}>{m[language]}</option>)}
+              </select>
+            </div>
+            <div className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5">
+              <label className="text-xs text-slate-200 block">{isAr ? 'الوسط الثاني' : 'Medium 2'}</label>
+              <select value={acMedium2} onChange={(e) => setAcMedium2(e.target.value)} className="w-full bg-[#141a45] border border-[#253278] text-amber-300 text-xs rounded-lg p-2 font-bold cursor-pointer">
+                {Object.entries(ACOUSTIC_MEDIA).map(([k, m]) => <option key={k} value={k}>{m[language]}</option>)}
+              </select>
+            </div>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'التردد (MHz)' : 'Frequency'}</span><span className="font-mono text-emerald-300 font-bold">{acFreqMhz.toFixed(1)} MHz</span></div>
+              <input type="range" min={1} max={10} step={0.5} value={acFreqMhz} onChange={(e) => setAcFreqMhz(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'قطر البلورة (mm)' : 'Element Dia'}</span><span className="font-mono text-purple-300 font-bold">{acDiaMm} mm</span></div>
+              <input type="range" min={6} max={24} step={1} value={acDiaMm} onChange={(e) => setAcDiaMm(Number(e.target.value))} className="w-full accent-purple-400 cursor-pointer" />
+            </label>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+            <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">Z1 / Z2</div><div className="text-sm font-black text-sky-300">{acousticMetrics.z1.toFixed(2)} / {acousticMetrics.z2.toFixed(2)} MRayl</div></div>
+            <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">{isAr ? 'الانعكاس R / النفاذ T' : 'Reflected R / Trans T'}</div><div className="text-sm font-black text-amber-300">{(acousticMetrics.rCoeff * 100).toFixed(1)}% / {(acousticMetrics.tCoeff * 100).toFixed(1)}%</div></div>
+            <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">{isAr ? 'طول المجال القريب N' : 'Near Field N'}</div><div className="text-sm font-black text-emerald-300">{acousticMetrics.nearFieldMm.toFixed(1)} mm</div></div>
+            <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">{isAr ? 'نصف زاوية الاتساع θ' : 'Half Spread θ'}</div><div className="text-sm font-black text-purple-300">{acousticMetrics.halfSpreadDeg.toFixed(1)}° (λ={acousticMetrics.wavelengthMm.toFixed(2)}mm)</div></div>
+          </div>
+          <div className={`rounded-xl border p-3 text-xs flex items-center gap-2 ${acousticMetrics.rCoeff > 0.9 ? 'border-rose-500/50 bg-rose-500/10 text-rose-200' : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'}`}>
+            {acousticMetrics.rCoeff > 0.9 ? <AlertTriangle className="w-4 h-4 shrink-0" /> : <Waves className="w-4 h-4 shrink-0" />}
+            <span>
+              {acousticMetrics.rCoeff > 0.9
+                ? (isAr ? `انعكاس شبه كامل (${(acousticMetrics.rCoeff * 100).toFixed(2)}%) — فجوة الهواء تمنع انتقال الصوت بدون Couplant!` : `Near-total reflection (${(acousticMetrics.rCoeff * 100).toFixed(2)}%) — Air gap blocks transmission without couplant!`)
+                : (isAr ? `فاقد الإدخال عبر الحد الفاصل ≈ ${acousticMetrics.lossDb.toFixed(1)} dB.` : `Interface transmission loss ≈ ${acousticMetrics.lossDb.toFixed(1)} dB.`)}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* 4. WELDING HEAT INPUT & WPS/PQR */}
+      {experimentId === 'exp-welding-heat-wps' && (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'الجهد (V)' : 'Voltage (V)'}</span><span className="font-mono text-amber-300 font-bold">{weldVolts} V</span></div>
+              <input type="range" min={12} max={36} step={1} value={weldVolts} onChange={(e) => setWeldVolts(Number(e.target.value))} className="w-full accent-amber-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'التيار (A)' : 'Current (A)'}</span><span className="font-mono text-sky-300 font-bold">{weldAmps} A</span></div>
+              <input type="range" min={60} max={360} step={5} value={weldAmps} onChange={(e) => setWeldAmps(Number(e.target.value))} className="w-full accent-sky-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'سرعة السحب (mm/min)' : 'Travel Speed'}</span><span className="font-mono text-emerald-300 font-bold">{weldSpeedMmMin} mm/min</span></div>
+              <input type="range" min={60} max={450} step={10} value={weldSpeedMmMin} onChange={(e) => setWeldSpeedMmMin(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
+            </label>
+            <div className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5">
+              <label className="text-xs text-slate-200 block">{isAr ? 'العملية ومعامل الكفاءة η' : 'Process & Efficiency η'}</label>
+              <select value={weldProcess} onChange={(e) => setWeldProcess(e.target.value as any)} className="w-full bg-[#141a45] border border-[#253278] text-amber-300 text-xs rounded-lg p-2 font-bold cursor-pointer">
+                <option value="gtaw">GTAW (η = 0.6)</option>
+                <option value="smaw">SMAW / GMAW (η = 0.8)</option>
+                <option value="saw">SAW (η = 1.0)</option>
+              </select>
+            </div>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'سمك عينة PQR' : 'PQR Coupon T'}</span><span className="font-mono text-purple-300 font-bold">{pqrThickMm} mm</span></div>
+              <input type="range" min={6} max={32} step={1} value={pqrThickMm} onChange={(e) => setPqrThickMm(Number(e.target.value))} className="w-full accent-purple-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'سمك الإنتاج الفعلي' : 'Production Thickness'}</span><span className="font-mono text-rose-300 font-bold">{prodThickMm} mm</span></div>
+              <input type="range" min={3} max={60} step={1} value={prodThickMm} onChange={(e) => setProdThickMm(Number(e.target.value))} className="w-full accent-rose-400 cursor-pointer" />
+            </label>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-3 text-xs">
+            <div className={`rounded-xl border p-3.5 flex items-center gap-2.5 ${weldHeatMetrics.passHeat ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/50 bg-rose-500/10 text-rose-200'}`}>
+              <Flame className="w-5 h-5 shrink-0" />
+              <div>
+                <div className="font-black">HI = {weldHeatMetrics.heatInputKjMm.toFixed(2)} kJ/mm (Arc = {weldHeatMetrics.arcEnergyKjMm.toFixed(2)} kJ/mm)</div>
+                <div className="opacity-85">{weldHeatMetrics.passHeat ? (isAr ? `ضمن حد WPS (${wpsMaxHeat} kJ/mm)` : `Within WPS limit (≤ ${wpsMaxHeat} kJ/mm)`) : (isAr ? `تجاوز حد WPS — ارفع سرعة اللحام أو خفض التيار` : `Exceeds WPS max heat input — increase travel speed or reduce current`)}</div>
+              </div>
+            </div>
+            <div className={`rounded-xl border p-3.5 flex items-center gap-2.5 ${weldHeatMetrics.passThick ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/50 bg-rose-500/10 text-rose-200'}`}>
+              {weldHeatMetrics.passThick ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <AlertTriangle className="w-5 h-5 shrink-0" />}
+              <div>
+                <div className="font-black">{isAr ? 'نطاق سماكة PQR المؤهل (ASME IX):' : 'ASME IX Qualified Range:'} {weldHeatMetrics.minQualifiedT}–{weldHeatMetrics.maxQualifiedT} mm</div>
+                <div className="opacity-85">{weldHeatMetrics.passThick ? (isAr ? `سمك الإنتاج ${prodThickMm}mm مغطى بالـ PQR` : `Production ${prodThickMm}mm is covered`) : (isAr ? `سمك الإنتاج ${prodThickMm}mm خارج النطاق — يلزم PQR جديد` : `Out of 2T qualified range — requalification required`)}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5. PWHT THERMAL CYCLE & INTERNAL WELD METALLURGY */}
+      {experimentId === 'exp-pwht-thermal-lab' && (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5">
+              <label className="text-xs text-slate-200 block">{isAr ? 'فئة السبيكة' : 'Material P-Number'}</label>
+              <select value={pwhtAlloy} onChange={(e) => { const v = e.target.value as 'cs_p1' | 'p91_p5b'; setPwhtAlloy(v); setPwhtSoakTemp(v === 'cs_p1' ? 615 : 760); }} className="w-full bg-[#141a45] border border-[#253278] text-amber-300 text-xs rounded-lg p-2 font-bold cursor-pointer">
+                <option value="cs_p1">P-No.1 Carbon Steel (595–650°C)</option>
+                <option value="p91_p5b">P-No.5B Cr-Mo / P91 (745–775°C)</option>
+              </select>
+            </div>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'سماكة الجدار' : 'Wall Thickness'}</span><span className="font-mono text-sky-300 font-bold">{pwhtWallMm} mm</span></div>
+              <input type="range" min={12} max={100} step={2} value={pwhtWallMm} onChange={(e) => setPwhtWallMm(Number(e.target.value))} className="w-full accent-sky-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'معدل التسخين (°C/hr)' : 'Heating Rate'}</span><span className="font-mono text-amber-300 font-bold">{pwhtHeatRate} °C/hr</span></div>
+              <input type="range" min={50} max={240} step={5} value={pwhtHeatRate} onChange={(e) => setPwhtHeatRate(Number(e.target.value))} className="w-full accent-amber-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'حرارة النقع (Soak °C)' : 'Soak Temp'}</span><span className="font-mono text-rose-300 font-bold">{pwhtSoakTemp}°C</span></div>
+              <input type="range" min={540} max={800} step={5} value={pwhtSoakTemp} onChange={(e) => setPwhtSoakTemp(Number(e.target.value))} className="w-full accent-rose-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'زمن النقع (min)' : 'Soak Duration'}</span><span className="font-mono text-emerald-300 font-bold">{pwhtSoakMin} min</span></div>
+              <input type="range" min={30} max={240} step={5} value={pwhtSoakMin} onChange={(e) => setPwhtSoakMin(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'فرق المزدوجات ΔT' : 'TC Spread ΔT'}</span><span className="font-mono text-purple-300 font-bold">{pwhtTcSpread}°C</span></div>
+              <input type="range" min={5} max={110} step={5} value={pwhtTcSpread} onChange={(e) => setPwhtTcSpread(Number(e.target.value))} className="w-full accent-purple-400 cursor-pointer" />
+            </label>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            {[
+              { ok: pwhtMetrics.passRate, label: isAr ? 'معدل التسخين' : 'Ramp Rate', val: `${pwhtHeatRate} ≤ ${pwhtMetrics.maxAllowedRate.toFixed(0)} °C/hr` },
+              { ok: pwhtMetrics.passTemp, label: isAr ? 'نطاق النقع' : 'Soak Temp', val: `${pwhtSoakTemp} [${pwhtMetrics.minTemp}-${pwhtMetrics.maxTemp}]°C` },
+              { ok: pwhtMetrics.passSoak, label: isAr ? 'زمن النقع' : 'Hold Time', val: `${pwhtSoakMin} ≥ ${pwhtMetrics.reqMinSoak} min` },
+              { ok: pwhtMetrics.passSpread, label: isAr ? 'تجانس TC' : 'TC Spread', val: `${pwhtTcSpread} ≤ ${pwhtMetrics.maxSpread}°C` },
+            ].map((item, idx) => (
+              <div key={idx} className={`rounded-xl border p-2.5 flex items-center gap-2 ${item.ok ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/50 bg-rose-500/10 text-rose-200'}`}>
+                {item.ok ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
+                <div><div className="font-bold">{item.label}</div><div className="font-mono text-[10px]">{item.val}</div></div>
+              </div>
+            ))}
+          </div>
+
+          {/* Interactive Thermal Cycle Timeline & ASME Time-Temperature Curve */}
+          <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="pwht-lab-play-btn"
+                  onClick={() => setPwhtIsPlaying((p) => !p)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-3 py-1.5 cursor-pointer"
+                >
+                  {pwhtIsPlaying ? <Pause className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> : <Play className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+                  <span>{pwhtIsPlaying ? (isAr ? 'إيقاف' : 'Pause') : (isAr ? 'تشغيل الدورة' : 'Play Cycle')}</span>
+                </button>
+                <span className="text-xs font-mono text-amber-300 font-bold tabular-nums">
+                  {pwhtMetrics.liveTempC}°C ({pwhtCyclePct}%)
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { pct: 0, labelAr: 'بعد اللحام', labelEn: 'As-Welded' },
+                  { pct: 12, labelAr: 'تسخين مسبق', labelEn: 'Preheat H₂' },
+                  { pct: 26, labelAr: 'صعود', labelEn: 'Ramp' },
+                  { pct: 54, labelAr: 'نقع وتخميد', labelEn: 'Soak' },
+                  { pct: 86, labelAr: 'تبريد محكوم', labelEn: 'Cool' },
+                ].map((stage) => (
+                  <button
+                    key={stage.pct}
+                    type="button"
+                    data-testid={`pwht-lab-stage-${stage.pct}`}
+                    onClick={() => {
+                      setPwhtIsPlaying(false);
+                      setPwhtCyclePct(stage.pct);
+                    }}
+                    className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold cursor-pointer ${
+                      Math.abs(pwhtCyclePct - stage.pct) <= 6
+                        ? 'bg-sky-500/25 border-sky-400 text-sky-200'
+                        : 'bg-[#0e1233] border-[#253278] text-slate-300 hover:border-sky-400/60'
+                    }`}
+                  >
+                    {isAr ? stage.labelAr : stage.labelEn}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <label className="block space-y-1">
+              <div className="flex justify-between text-[11px] text-slate-300 font-mono">
+                <span>{isAr ? 'تحريك شريط زمن المعالجة الحرارية (Time →):' : 'Scrub Thermal Cycle Progress (Time →):'}</span>
+                <span className="text-sky-300 font-bold tabular-nums">{pwhtCyclePct}% · {pwhtMetrics.liveTempC}°C</span>
+              </div>
+              <input
+                type="range"
+                data-testid="pwht-lab-cycle-slider"
+                min={0}
+                max={100}
+                step={1}
+                value={pwhtCyclePct}
+                onChange={(e) => {
+                  setPwhtIsPlaying(false);
+                  setPwhtCyclePct(Number(e.target.value));
+                }}
+                className="w-full accent-orange-400 cursor-pointer"
+              />
+            </label>
+
+            <div dir="ltr">
+              <svg viewBox="0 0 640 155" className="w-full h-36" role="img" aria-label={isAr ? 'منحنى ASME PWHT الحراري الحي' : 'Live ASME PWHT Time-Temperature Curve'}>
+                {(() => {
+                  const mapX = (pct: number) => 46 + (pct / 100) * 565;
+                  const mapY = (temp: number) => 132 - ((Math.min(840, Math.max(0, temp)) - 0) / 840) * 116;
+                  const yMinSoak = mapY(pwhtMetrics.maxTemp);
+                  const yMaxSoak = mapY(pwhtMetrics.minTemp);
+                  const ac1Temp = pwhtAlloy === 'cs_p1' ? 727 : 785;
+                  const yAc1 = mapY(ac1Temp);
+
+                  const p0 = `${mapX(0)},${mapY(25)}`;
+                  const p1 = `${mapX(14)},${mapY(200)}`;
+                  const p2 = `${mapX(36)},${mapY(pwhtSoakTemp)}`;
+                  const p3 = `${mapX(72)},${mapY(pwhtSoakTemp)}`;
+                  const p4 = `${mapX(100)},${mapY(85)}`;
+
+                  const halfSpread = pwhtTcSpread / 2;
+                  const upperLine = `${mapX(0)},${mapY(25 + halfSpread * 0.2)} ${mapX(14)},${mapY(200 + halfSpread * 0.5)} ${mapX(36)},${mapY(pwhtSoakTemp + halfSpread)} ${mapX(72)},${mapY(pwhtSoakTemp + halfSpread)} ${mapX(100)},${mapY(85 + halfSpread * 0.2)}`;
+                  const lowerLine = `${mapX(0)},${mapY(Math.max(20, 25 - halfSpread * 0.2))} ${mapX(14)},${mapY(200 - halfSpread * 0.5)} ${mapX(36)},${mapY(pwhtSoakTemp - halfSpread)} ${mapX(72)},${mapY(pwhtSoakTemp - halfSpread)} ${mapX(100)},${mapY(Math.max(40, 85 - halfSpread * 0.2))}`;
+
+                  const curX = mapX(pwhtCyclePct);
+                  const curY = mapY(pwhtMetrics.liveTempC);
+
+                  return (
+                    <>
+                      {/* Ac1 Danger Ceiling */}
+                      <rect x="46" y="10" width="565" height={Math.max(4, yAc1 - 10)} fill="#ef4444" fillOpacity="0.14" />
+                      <line x1="46" y1={yAc1} x2="611" y2={yAc1} stroke="#f87171" strokeWidth="1.3" strokeDasharray="5 3" />
+                      <text x="606" y={Math.max(20, yAc1 - 4)} fill="#fca5a5" fontSize="9.5" textAnchor="end">
+                        Ac1 Danger ({ac1Temp}°C)
+                      </text>
+
+                      {/* Target Soak Band */}
+                      <rect x="46" y={yMinSoak} width="565" height={Math.max(4, yMaxSoak - yMinSoak)} fill="#10b981" fillOpacity="0.16" />
+                      <text x="52" y={yMinSoak + 10} fill="#6ee7b7" fontSize="9">
+                        Soak Window {pwhtMetrics.minTemp}–{pwhtMetrics.maxTemp}°C
+                      </text>
+
+                      {/* Axes */}
+                      <line x1="46" y1="132" x2="611" y2="132" stroke="#334155" strokeWidth="1.5" />
+                      <line x1="46" y1="14" x2="46" y2="132" stroke="#334155" strokeWidth="1.5" />
+
+                      {/* TC Spread Envelopes */}
+                      <polyline points={upperLine} fill="none" stroke="#a855f7" strokeWidth="1.2" strokeDasharray="3 3" opacity="0.85" />
+                      <polyline points={lowerLine} fill="none" stroke="#38bdf8" strokeWidth="1.2" strokeDasharray="3 3" opacity="0.85" />
+
+                      {/* Main Mean Thermal Curve */}
+                      <polyline points={`${p0} ${p1} ${p2} ${p3} ${p4}`} fill="none" stroke="#f59e0b" strokeWidth="2.8" strokeLinejoin="round" />
+
+                      {/* Live Scrubber Marker */}
+                      <line x1={curX} y1="14" x2={curX} y2="132" stroke="#fbbf24" strokeWidth="1.2" strokeDasharray="3 2" />
+                      <circle cx={curX} cy={curY} r="5.5" fill="#f97316" stroke="#fff7ed" strokeWidth="2" />
+                      <text x={Math.min(570, Math.max(85, curX))} y={Math.max(24, curY - 10)} fill="#fde68a" fontSize="10" fontWeight="bold" textAnchor="middle">
+                        {pwhtMetrics.liveTempC}°C
+                      </text>
+                    </>
+                  );
+                })()}
+              </svg>
+            </div>
+          </div>
+
+          {/* Inside the Weld & HAZ Physics Inspector */}
+          <PwhtInsideWeldInspectorPanel
+            language={language}
+            alloyFamily={pwhtAlloy === 'cs_p1' ? 'P1' : 'P5B'}
+            liveTempC={pwhtMetrics.liveTempC}
+            targetSoakC={pwhtSoakTemp}
+            soakMin={pwhtSoakMin}
+            cycleProgress01={pwhtCyclePct / 100}
+            rampRateCPerHr={pwhtHeatRate}
+            tcSpreadC={pwhtTcSpread}
+          />
+        </div>
+      )}
+
+      {/* 6. CORROSION & REMAINING LIFE */}
+      {experimentId === 'exp-corrosion-remaining-life' && (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'السمك السابق t_prev' : 'Prev Thickness'}</span><span className="font-mono text-sky-300 font-bold">{corrPrevMm.toFixed(1)} mm</span></div>
+              <input type="range" min={8} max={22} step={0.1} value={corrPrevMm} onChange={(e) => setCorrPrevMm(Number(e.target.value))} className="w-full accent-sky-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'السمك الحالي t_actual' : 'Actual Thickness'}</span><span className="font-mono text-amber-300 font-bold">{corrCurrMm.toFixed(1)} mm</span></div>
+              <input type="range" min={6} max={22} step={0.1} value={corrCurrMm} onChange={(e) => setCorrCurrMm(Number(e.target.value))} className="w-full accent-amber-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'السنوات المنقضية ΔY' : 'Elapsed Years'}</span><span className="font-mono text-emerald-300 font-bold">{corrYears} yr</span></div>
+              <input type="range" min={1} max={15} step={0.5} value={corrYears} onChange={(e) => setCorrYears(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'الحد الأدنى الإنشائي t_req' : 'Required t_req'}</span><span className="font-mono text-rose-300 font-bold">{corrReqMm.toFixed(1)} mm</span></div>
+              <input type="range" min={5} max={15} step={0.1} value={corrReqMm} onChange={(e) => setCorrReqMm(Number(e.target.value))} className="w-full accent-rose-400 cursor-pointer" />
+            </label>
+          </div>
+          <div className="grid grid-cols-3 gap-3 text-xs font-mono">
+            <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">{isAr ? 'معدل التآكل CR' : 'Corrosion Rate'}</div><div className="text-sm font-black text-amber-300">{corrMetrics.crMmYr.toFixed(3)} mm/yr</div></div>
+            <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">{isAr ? 'العمر المتبقي RL' : 'Remaining Life'}</div><div className="text-sm font-black text-emerald-300">{corrMetrics.remainingLifeYr.toFixed(1)} yr</div></div>
+            <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">{isAr ? 'الفترة القادمة (≤ RL/2)' : 'Max Next Interval'}</div><div className="text-sm font-black text-sky-300">{corrMetrics.nextIntervalYr.toFixed(1)} yr</div></div>
+          </div>
+          {corrMetrics.negativeGrowthWarning ? (
+            <div className="rounded-xl border border-amber-500/50 bg-amber-500/10 p-3 text-xs text-amber-200 flex items-center gap-2"><AlertTriangle className="w-4 h-4 shrink-0" /><span>{isAr ? 'تنبيه قياس: القراءة الحالية أكبر من السابقة! راجع معايرة الجهاز أو موضع القراءة قبل الحساب.' : 'Measurement anomaly: t_actual > t_prev. Verify calibration/TML location before computing CR.'}</span></div>
+          ) : (
+            <div className={`rounded-xl border p-3 text-xs flex items-center gap-2 ${corrMetrics.needsImmediateAction ? 'border-rose-500/50 bg-rose-500/10 text-rose-200' : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'}`}>
+              {corrMetrics.needsImmediateAction ? <AlertTriangle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
+              <span>{corrMetrics.needsImmediateAction ? (isAr ? 'هامش التآكل حرج — مطلوب تقييم FFS أو إصلاح فوري!' : 'Critical corrosion allowance — FFS evaluation or repair required!') : (isAr ? `السماح المتبقي ${corrMetrics.allowanceMm.toFixed(2)}mm؛ استخدم آلية ${corrMech === 'pitting' ? 'التنقير (تتطلب مسحاً كثيفاً)' : 'التآكل'}.` : `Remaining allowance ${corrMetrics.allowanceMm.toFixed(2)}mm; half-life interval applied.`)}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 7. COATING DEW-POINT & HOLIDAY LAB */}
+      {experimentId === 'exp-coating-dewpoint-lab' && (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'حرارة الهواء' : 'Air Temp'}</span><span className="font-mono text-sky-300 font-bold">{coatAirC}°C</span></div>
+              <input type="range" min={10} max={45} step={1} value={coatAirC} onChange={(e) => setCoatAirC(Number(e.target.value))} className="w-full accent-sky-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'الرطوبة النسبية RH' : 'Relative Humidity'}</span><span className="font-mono text-purple-300 font-bold">{coatRhPct}%</span></div>
+              <input type="range" min={25} max={95} step={1} value={coatRhPct} onChange={(e) => setCoatRhPct(Number(e.target.value))} className="w-full accent-purple-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'حرارة سطح الفولاذ' : 'Steel Temp'}</span><span className="font-mono text-amber-300 font-bold">{coatSteelC}°C</span></div>
+              <input type="range" min={10} max={50} step={1} value={coatSteelC} onChange={(e) => setCoatSteelC(Number(e.target.value))} className="w-full accent-amber-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'السمك الجاف DFT' : 'Target DFT'}</span><span className="font-mono text-emerald-300 font-bold">{coatDftUm} µm</span></div>
+              <input type="range" min={100} max={1200} step={20} value={coatDftUm} onChange={(e) => setCoatDftUm(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
+            </label>
+          </div>
+          <div className="grid sm:grid-cols-3 gap-3 text-xs font-mono">
+            <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">{isAr ? 'نقطة الندى T_dp' : 'Dew Point T_dp'}</div><div className="text-sm font-black text-sky-300">{coatMetrics.dewPointC.toFixed(1)} °C (ΔT={coatMetrics.marginC.toFixed(1)}°C)</div></div>
+            <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">{isAr ? 'السمك الرطب WFT (VS 72%)' : 'Required WFT (72% VS)'}</div><div className="text-sm font-black text-amber-300">{coatMetrics.requiredWftUm.toFixed(0)} µm</div></div>
+            <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">{isAr ? 'فحص الثقوب Holiday Test' : 'Holiday Test Voltage'}</div><div className="text-sm font-black text-purple-300">{coatMetrics.isHighVoltageSpark ? `HV Spark ~${coatMetrics.sparkVoltage} V` : 'Low-V Wet Sponge (67.5V)'}</div></div>
+          </div>
+          <div className={`rounded-xl border p-3 text-xs flex items-center gap-2 ${coatMetrics.passDew ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/50 bg-rose-500/10 text-rose-200'}`}>
+            {coatMetrics.passDew ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <Thermometer className="w-4 h-4 shrink-0" />}
+            <span>{coatMetrics.passDew ? (isAr ? 'شروط الطلاء آمنة: حرارة الفولاذ أعلى من نقطة الندى بـ ≥ 3°C والرطوبة ≤ 85%.' : 'Environmental conditions PASS: Steel ≥ 3°C above dew point & RH ≤ 85%.') : (isAr ? 'توقف عن الدهان! خطر تكثف الرطوبة (ΔT < 3°C أو RH > 85%).' : 'HOLD COATING! Condensation risk (ΔT < 3°C or RH > 85%).')}</span>
+          </div>
+        </div>
+      )}
+
+      {/* 8. RBI RISK MATRIX & API 579 FFS */}
+      {experimentId === 'exp-rbi-ffs-lab' && (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'شدة آلية التلف PoF' : 'Damage Rate PoF'}</span><span className="font-mono text-amber-300 font-bold">{rbiPofRaw}/5</span></div>
+              <input type="range" min={1} max={5} step={1} value={rbiPofRaw} onChange={(e) => setRbiPofRaw(Number(e.target.value))} className="w-full accent-amber-400 cursor-pointer" />
+            </label>
+            <div className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5">
+              <label className="text-xs text-slate-200 block">{isAr ? 'فعالية الفحص' : 'Inspection Effectiveness'}</label>
+              <select value={rbiEffectiveness} onChange={(e) => setRbiEffectiveness(e.target.value as any)} className="w-full bg-[#141a45] border border-[#253278] text-sky-300 text-xs rounded-lg p-2 font-bold cursor-pointer">
+                <option value="A">A — Highly Effective (-2)</option>
+                <option value="B">B — Usually Effective (-1)</option>
+                <option value="C">C — Fairly Effective (0)</option>
+                <option value="E">E — Ineffective (0)</option>
+              </select>
+            </div>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'فئة العواقب CoF' : 'Consequence CoF'}</span><span className="font-mono text-rose-300 font-bold">{['A', 'B', 'C', 'D', 'E'][rbiCof - 1]}</span></div>
+              <input type="range" min={1} max={5} step={1} value={rbiCof} onChange={(e) => setRbiCof(Number(e.target.value))} className="w-full accent-rose-400 cursor-pointer" />
+            </label>
+            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'معامل المتانة RSF' : 'API 579 RSF'}</span><span className="font-mono text-emerald-300 font-bold">{ffsRsf.toFixed(2)}</span></div>
+              <input type="range" min={0.60} max={1.00} step={0.02} value={ffsRsf} onChange={(e) => setFfsRsf(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
+            </label>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4 items-center">
+            <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-3">
+              <div className="text-[11px] font-bold text-slate-300 mb-2">{isAr ? 'مصفوفة المخاطر 5×5 (PoF × CoF)' : '5×5 RBI Risk Matrix (PoF × CoF)'}</div>
+              <div className="grid grid-cols-5 gap-1 text-[10px] font-mono text-center" dir="ltr">
+                {[5, 4, 3, 2, 1].map((p) =>
+                  [1, 2, 3, 4, 5].map((c) => {
+                    const active = p === rbiMetrics.pofAdj && c === rbiCof;
+                    const s = p * c;
+                    const bg = s >= 16 ? 'bg-rose-500/30 border-rose-500/40' : s >= 10 ? 'bg-orange-500/25 border-orange-500/40' : s >= 5 ? 'bg-amber-500/20 border-amber-500/40' : 'bg-emerald-500/20 border-emerald-500/40';
+                    return (
+                      <div key={`${p}-${c}`} className={`py-2 rounded border ${bg} ${active ? 'ring-2 ring-white font-black text-white' : 'text-slate-400'}`}>
+                        {p}{['A', 'B', 'C', 'D', 'E'][c - 1]}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+            <div className="space-y-2.5 text-xs">
+              <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3">
+                <div className="font-bold text-amber-300">{isAr ? 'مستوى الخطر الفعلي:' : 'Effective Risk Tier:'} {rbiMetrics.tier.toUpperCase()}</div>
+                <p className="text-slate-300 mt-1">{isAr ? `PoF المعدل = ${rbiMetrics.pofAdj}/5 بعد ائتمان الفحص (${rbiEffectiveness}).` : `Adjusted PoF = ${rbiMetrics.pofAdj}/5 after inspection effectiveness credit (${rbiEffectiveness}).`}</p>
+              </div>
+              <div className={`rounded-xl border p-3 flex items-start gap-2 ${rbiMetrics.ffsPass ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-amber-500/50 bg-amber-500/10 text-amber-200'}`}>
+                {rbiMetrics.ffsPass ? <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" /> : <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />}
+                <div>
+                  <div className="font-bold">{rbiMetrics.ffsPass ? (isAr ? 'API 579 مقبول للخدمة بدون خفض ضغط' : 'API 579 ACCEPTABLE at full MAWP') : (isAr ? `يلزم خفض ضغط التشغيل (Rerate ≤ ${rbiMetrics.mawwpReductionPct}% MAWP)` : `MAWP Rerate Required (≤ ${rbiMetrics.mawwpReductionPct}% MAWP)`)}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 9. QA/QC ITP AUDITOR */}
+      {experimentId === 'exp-qaqc-itp-lab' && (
+        <div className="space-y-4">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+            {[
+              { key: 'mtc', ar: 'شهادة الخامة EN 10204 3.1 MTC', en: 'Material Cert EN 10204 3.1 MTC' },
+              { key: 'wpsWpq', ar: 'مطابقة WPS وبطاقة اللحام WPQ', en: 'WPS & Welder WPQ Validity' },
+              { key: 'ndtCal', ar: 'شهادة معايرة جهاز NDT سارية', en: 'Active NDT Calibration Cert' },
+              { key: 'holdSigned', ar: 'توقيع نقطة التوقف (Hold Point) قبل PWHT', en: 'Hold Point Sign-off Before PWHT' },
+              { key: 'witnessNotice', ar: 'إشعار الشاهد (Witness Point) للعميل', en: 'Client Witness Point Notice' },
+            ].map((item) => {
+              const checked = itpChecks[item.key as keyof typeof itpChecks];
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setItpChecks((prev) => ({ ...prev, [item.key]: !prev[item.key as keyof typeof itpChecks] }))}
+                  className={`rounded-xl border p-3 text-start flex items-center justify-between gap-2 cursor-pointer transition ${
+                    checked ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-100' : 'border-rose-500/50 bg-rose-500/10 text-rose-200'
+                  }`}
+                >
+                  <span className="font-bold">{isAr ? item.ar : item.en}</span>
+                  {checked ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
+          <div className={`rounded-xl border p-3.5 flex items-center justify-between gap-3 text-xs ${itpMetrics.canRelease ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/50 bg-rose-500/10 text-rose-200'}`}>
+            <div className="flex items-center gap-2">
+              <ClipboardCheck className="w-5 h-5 shrink-0" />
+              <div>
+                <div className="font-black">
+                  {itpMetrics.canRelease
+                    ? (isAr ? 'سجل التتبع مكتمل — مصرح بالانتقال للمرحلة التالية' : 'TRACEABILITY COMPLETE — Release Authorized')
+                    : itpMetrics.blockedByHold
+                    ? (isAr ? 'توقف إلزامي (HOLD POINT) — يُمنع الانتقال قبل التوقيع!' : 'HOLD POINT BLOCK — Fabrication Cannot Proceed!')
+                    : (isAr ? 'نقص في سجلات QA/QC — يلزم إصدار NCR أو استكمال الوثائق' : 'INCOMPLETE QA RECORD — Issue NCR or close open items')}
+                </div>
+              </div>
+            </div>
+            <span className="font-mono font-black text-sm">{itpMetrics.pct}% ({itpMetrics.passedCount}/{itpMetrics.total})</span>
+          </div>
+        </div>
+      )}
+
+      {/* 10. SAFETY ALARA & QUALIFICATION ELIGIBILITY */}
+      {experimentId === 'exp-safety-qualification-lab' && (
+        <div className="space-y-4">
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setSafeMode('alara')} className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${safeMode === 'alara' ? 'bg-amber-500 text-slate-950' : 'bg-[#141a45] text-slate-300'}`}>
+              {isAr ? 'ميزانية الأمان الإشعاعي ALARA' : 'ALARA Dose Budget'}
+            </button>
+            <button type="button" onClick={() => setSafeMode('qual')} className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${safeMode === 'qual' ? 'bg-amber-500 text-slate-950' : 'bg-[#141a45] text-slate-300'}`}>
+              {isAr ? 'صلاحيات التأهيل ISO 9712 / SNT-TC-1A' : 'ISO 9712 / SNT-TC-1A Scope'}
+            </button>
+          </div>
+
+          {safeMode === 'alara' ? (
+            <div className="space-y-3">
+              <div className="grid sm:grid-cols-3 gap-3">
+                <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                  <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'المسافة (Distance)' : 'Distance'}</span><span className="font-mono text-sky-300 font-bold">{alaraDistM} m</span></div>
+                  <input type="range" min={2} max={45} step={1} value={alaraDistM} onChange={(e) => setAlaraDistM(Number(e.target.value))} className="w-full accent-sky-400 cursor-pointer" />
+                </label>
+                <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                  <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'زمن التعرض' : 'Exposure Time'}</span><span className="font-mono text-amber-300 font-bold">{alaraMinutes} min</span></div>
+                  <input type="range" min={5} max={120} step={5} value={alaraMinutes} onChange={(e) => setAlaraMinutes(Number(e.target.value))} className="w-full accent-amber-400 cursor-pointer" />
+                </label>
+                <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                  <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'طبقات التدريع HVL' : 'Shielding HVLs'}</span><span className="font-mono text-emerald-300 font-bold">{alaraHvls} HVL</span></div>
+                  <input type="range" min={0} max={6} step={1} value={alaraHvls} onChange={(e) => setAlaraHvls(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
+                </label>
+              </div>
+              <div className={`rounded-xl border p-3.5 text-xs flex items-center justify-between gap-3 ${safetyQualMetrics.isAlaraSafe ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/50 bg-rose-500/10 text-rose-200'}`}>
+                <div className="flex items-center gap-2">
+                  {safetyQualMetrics.isAlaraSafe ? <ShieldCheck className="w-5 h-5 shrink-0" /> : <ShieldAlert className="w-5 h-5 shrink-0" />}
+                  <div>
+                    <div className="font-black">{safetyQualMetrics.isAlaraSafe ? (isAr ? 'جرعة الوردية ضمن هدف ALARA الآمن' : 'Shift Dose Within ALARA Target') : (isAr ? 'تجاوز الجرعة! زد المسافة أو التدريع أو قلل الزمن' : 'DOSE EXCEEDED — Increase Distance/Shielding or Cut Time')}</div>
+                    <div className="font-mono text-[11px] opacity-90">{safetyQualMetrics.doseAtDistUSvHr.toFixed(1)} µSv/hr</div>
+                  </div>
+                </div>
+                <span className="font-mono font-black text-sm">{safetyQualMetrics.shiftDoseUSv.toFixed(1)} µSv</span>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="grid sm:grid-cols-3 gap-3 text-xs">
+                <select value={qualScheme} onChange={(e) => setQualScheme(e.target.value as any)} className="bg-[#141a45] border border-[#253278] text-amber-300 rounded-xl p-2.5 font-bold cursor-pointer">
+                  <option value="iso9712">ISO 9712 (Central / Portable)</option>
+                  <option value="snttc1a">ASNT SNT-TC-1A (Employer-Based)</option>
+                </select>
+                <select value={qualLevel} onChange={(e) => setQualLevel(e.target.value as any)} className="bg-[#141a45] border border-[#253278] text-sky-300 rounded-xl p-2.5 font-bold cursor-pointer">
+                  <option value="L1">Level I (Setup & Scan)</option>
+                  <option value="L2">Level II (Evaluate & Sign)</option>
+                  <option value="L3">Level III (Procedures & Certify)</option>
+                </select>
+                <button type="button" onClick={() => setChangedEmployer((v) => !v)} className={`rounded-xl border px-3 py-2 font-bold cursor-pointer ${changedEmployer ? 'border-amber-400 bg-amber-500/20 text-amber-200' : 'border-[#253278] bg-[#141a45] text-slate-300'}`}>
+                  {changedEmployer ? (isAr ? 'انتقل لشركة جديدة ✓' : 'Changed Employer ✓') : (isAr ? 'نفس جهة العمل' : 'Same Employer')}
+                </button>
+              </div>
+              <div className="grid sm:grid-cols-3 gap-2 text-xs">
+                {[
+                  { ok: safetyQualMetrics.canCalibrate, label: isAr ? 'المعايرة وتنفيذ الاختبار' : 'Calibrate & Test' },
+                  { ok: safetyQualMetrics.canSignEval, label: isAr ? 'توقيع تقارير القبول/الرفض' : 'Sign Accept/Reject' },
+                  { ok: safetyQualMetrics.canApproveProcedure, label: isAr ? 'اعتماد الإجراءات والامتحانات' : 'Approve Procedures' },
+                ].map((perm, idx) => (
+                  <div key={idx} className={`rounded-xl border p-2.5 flex items-center gap-2 ${perm.ok ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/40 bg-rose-500/10 text-rose-200'}`}>
+                    {perm.ok ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
+                    <span className="font-bold">{perm.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};

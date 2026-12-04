@@ -45,8 +45,8 @@
         "ar",
         "en"
       ],
-      "bytes": 28956,
-      "checksum": "915f37dabad7bd1e8a10efd6ed0ee0430260ff70ca7dec05c42d3aef9c4f2cbb",
+      "bytes": 29267,
+      "checksum": "1fe97b3ac8ceba961392cab63a3fe6d926b7a9fd3a25c83c2ed8924d9f771072",
       "untranslated": 5,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -68,8 +68,8 @@
         "ar",
         "en"
       ],
-      "bytes": 29214,
-      "checksum": "d29b53c4f13fd5a13767c96487c61e5219a6abfcaa07426295c685694ed83121",
+      "bytes": 29840,
+      "checksum": "c955dc1a8fb805e9588d53541f788d92a8726d08d2313e260ea1bcc65e8acb80",
       "untranslated": 8,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -114,8 +114,8 @@
         "ar",
         "en"
       ],
-      "bytes": 29728,
-      "checksum": "235c1754dc445ccb34ca95ad3288cf2861dd6e1fb81efca948cf1f9380f42f75",
+      "bytes": 31298,
+      "checksum": "1073e9117ea18b5cd74697b9455ec1451d680762fba846d217878942aa4f6751",
       "untranslated": 27,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -160,8 +160,8 @@
         "ar",
         "en"
       ],
-      "bytes": 30280,
-      "checksum": "8065b57691aa750575d595c848f2dee49c6b7f01f417cbd75ba7552ab6e9a3c7",
+      "bytes": 30594,
+      "checksum": "49fd085cf243e8d3db8b52592266b2c70ba742ff48805be3e040f9a54210e4f4",
       "untranslated": 26,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -183,8 +183,8 @@
         "ar",
         "en"
       ],
-      "bytes": 31311,
-      "checksum": "d0a03c919bc673b354595093937160ab8b74997479f8455841f0c5222eebb82c",
+      "bytes": 32249,
+      "checksum": "6bd687e2b6c78083755d4671d9a5705cbec6eb83fc054e424e5b0db3a5b54ee7",
       "untranslated": 35,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -255,6 +255,52 @@
       "bytes": 33705,
       "checksum": "bc8493881f991bdfce0c798418040a5361bebf1f362d0540868ab729632b68ef",
       "untranslated": 7,
+      "modified": "2026-10-21T00:00:00Z"
+    },
+    {
+      "id": "edb-book-api-integrity",
+      "file": "book-api-integrity.epub",
+      "kind": "textbook",
+      "title": {
+        "ar": "المرجع الهندسي في سلامة المعدات وأكواد API 510/570/653 و FFS",
+        "en": "API 510/570/653 Integrity, Damage Mechanisms & Fitness-For-Service"
+      },
+      "subtitle": {
+        "ar": "حسابات السماكة الدنيا، العمر المتبقي، آليات التلف API 571، والتفتيش المبني على المخاطر RBI",
+        "en": "Minimum Wall Thickness, Remaining Life, API 571 Damage Mechanisms, RBI & API 579 FFS"
+      },
+      "discipline": "API_INTEGRITY",
+      "pages": 9,
+      "languages": [
+        "ar",
+        "en"
+      ],
+      "bytes": 31746,
+      "checksum": "3f499152d57110c5867e2f9bc5e6a3ab75546ee20302699f7452a440a9c715b5",
+      "untranslated": 0,
+      "modified": "2026-10-21T00:00:00Z"
+    },
+    {
+      "id": "edb-book-coating-qaqc",
+      "file": "book-coating-qaqc.epub",
+      "kind": "textbook",
+      "title": {
+        "ar": "المرجع الهندسي في هندسة الطلاء والحماية من التآكل وضمان الجودة QA/QC",
+        "en": "Industrial Coatings, Corrosion Protection & QA/QC Engineering"
+      },
+      "subtitle": {
+        "ar": "نقطة الندى ISO 8501-1، سمك الطلاء SSPC-PA 2، فحص NACE SP0188، وخطط الجودة ITP و ISO 17025",
+        "en": "Dew Point, ISO 8501-1 Blast Grades, SSPC-PA 2 DFT, NACE SP0188 Holiday Testing & ITP / ISO 17025 QA/QC"
+      },
+      "discipline": "COATING_QAQC",
+      "pages": 9,
+      "languages": [
+        "ar",
+        "en"
+      ],
+      "bytes": 34348,
+      "checksum": "224862b36d64d677d5a1f00dd32a1d6162468590601544c61c2736e0122c618d",
+      "untranslated": 0,
       "modified": "2026-10-21T00:00:00Z"
     },
     {

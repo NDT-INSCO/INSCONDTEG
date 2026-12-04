@@ -39,6 +39,15 @@ export function citationCopy(source: CitationSource | undefined, isAr: boolean):
       tone: 'academy',
     };
   }
+  if (source === 'university') {
+    return {
+      heading: isAr ? 'مقاطع من أرشيف الجامعة الروبوتية' : 'Passages from the Robotic University archive',
+      note: isAr
+        ? 'البذور المُعتمَدة مادة إعداد إنسكو؛ والسجلات الحية الموسومة «قيد المراجعة» تقود للمراجعة فقط ولا يجوز الاستشهاد بها كمرجع نهائي. راجع علامة المراجعة بجانب كل استشهاد.'
+        : 'Reviewed seeds are INSCO-authored material; live records tagged “pending review” are leads for specialists — never cite them as a final reference. Check the review tag on each citation.',
+      tone: 'academy',
+    };
+  }
   return {
     heading: isAr ? 'المقاطع المسترجعة من المصادر المراجَعة' : 'Retrieved reviewed passages',
     note: isAr

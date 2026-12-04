@@ -81,7 +81,7 @@ import { NDE_ED_COURSES } from '../data/ndeEd';
 import { LEARNING_PATHS } from '../data/learningPaths';
 import { NDT_TEXTBOOKS } from '../data/ndeTextbooksData';
 import { EdbLibraryView } from './academy/EdbLibraryView';
-import { DriveLearnCurriculaHub } from './academy/DriveLearnCurriculaHub';
+
 import { useDriveAcademyLibrary } from '../utils/driveAcademyStore';
 import { PautInspectorController } from './academy/PautInspectorController';
 import { ComprehensiveWeldUtSimulator } from './academy/virtuallab/ComprehensiveWeldUtSimulator';
@@ -444,7 +444,9 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
   };
 
   const openCitation = (citation: TutorCitation) => {
-    if (citation.sourceType === 'private-drive' && citation.url) {
+    if ((citation.sourceType === 'private-drive'
+      || citation.sourceType === 'university-seed'
+      || citation.sourceType === 'university-live') && citation.url) {
       window.open(citation.url, '_blank', 'noopener,noreferrer');
       return;
     }
@@ -588,15 +590,6 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
           />
         </div>
 
-        )}
-
-        {isLearnContext && (
-          <DriveLearnCurriculaHub
-            language={language}
-            compact={activeSubTab === 'edb'}
-            onOpenLab={tab => setActiveSubTab(tab)}
-            onOpenEdbTab={activeSubTab !== 'edb' ? () => setActiveSubTab('edb') : undefined}
-          />
         )}
 
         {/* Sub-Tab 0A: All Disciplines & Career Roadmaps Curriculum */}
@@ -1317,7 +1310,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
             {driveLibrary.books.length > 0 && (
               <div className="pt-4 border-t border-[#232958] space-y-3" data-testid="standards-drive-curricula">
                 <h4 className="text-sm font-black text-sky-300">
-                  {isAr ? 'مناهج ومراجع الأكواد المضافة من Google Drive' : 'Google Drive Standards & Curriculum References'}
+                  {isAr ? 'مناهج ومراجع الأكواد المعتمدة داخل المنصة' : 'INSCO Standards & Curriculum References'}
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                   {driveLibrary.books.map(entry => (
@@ -1642,6 +1635,8 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
                       title={citation.id}
                     >
                       {citation.sourceType === 'private-drive' ? (isAr ? 'Drive خاص · ' : 'private Drive · ') : ''}
+                      {citation.sourceType === 'university-seed' ? (isAr ? 'جامعة INSCO · ' : 'University · ') : ''}
+                      {citation.sourceType === 'university-live' ? (isAr ? 'جامعة INSCO — قيد المراجعة · ' : 'University — pending review · ') : ''}
                       {citation.reviewed === false ? (isAr ? 'غير مُراجَع · ' : 'unreviewed · ') : ''}
                       {isAr ? 'ص' : 'p'}
                       {citation.pageNumber ?? '—'} · {citation.title[language] || citation.title.ar}

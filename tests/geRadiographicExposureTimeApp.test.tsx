@@ -1,6 +1,8 @@
 import React from 'react';
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { JSDOM } from 'jsdom';
 import {
   calculateIsotopeDecay,
@@ -59,6 +61,7 @@ const {
   getPbGhostTrailAnimationConfig,
   computePbGhostTrailEndpoint,
   buildConversionLogCsv,
+  buildExposureLogCsv,
   buildConversionLogJson,
   buildStandaloneConversionLogJson,
   getUnitConversionFormula,
@@ -71,7 +74,12 @@ const {
   GE_PRESET_COMPLEXITIES,
   GE_CUSTOM_PRESETS_STORAGE_KEY,
   readCustomUserPresetsFromStorage,
-  buildCustomPresetsJson
+  buildCustomPresetsJson,
+  GE_CROSS_SECTION_BASE_WIDTH,
+  GE_CROSS_SECTION_BASE_HEIGHT,
+  GE_DEFAULT_CROSS_SECTION_VIEWPORT,
+  computeZoomedCrossSectionViewport,
+  buildThicknessTrendChartExportSvg
 } = await import('../src/components/academy/virtuallab/GeRadiographicExposureTimeApp');
 const { computeLongitudinalPenetrationModel } = await import(
   '../src/components/academy/virtuallab/LongitudinalWavePenetrationSim'
@@ -3651,5 +3659,883 @@ test('custom user presets JSON backup export: disabled when empty, exports all s
   assert.equal(helperDoc.presets[0].id, stored[0].id);
   cleanup();
 });
+
+test('custom user presets category dropdown: categorize on save, filter saved presets, preserve legacy presets, and render EN/AR labels', () => {
+  localStorage.removeItem(GE_CUSTOM_PRESETS_STORAGE_KEY);
+
+  // Seed one legacy preset without a category field to verify backward compatibility
+  const legacyEntry = {
+    id: 'legacy-vessel-1',
+    name: 'Legacy Shell Shot',
+    createdAt: '2026-11-20T10:00:00.000Z',
+    updatedAt: '2026-11-20T10:00:00.000Z',
+    inputs: {
+      sourceType: 'co60',
+      materialId: 'carbon_steel',
+      filmId: 'd7',
+      technique: 'swsi_plate',
+      filmLoadingMode: 'single',
+      secondaryFilmId: 'd7',
+      hasInterleafScreen: false,
+      wideLatitudeGov: 'primary_film',
+      compositeTimeCorrectionFactor: 0.55,
+      materialThicknessMm: 50,
+      weldReinforcementMm: 2,
+      sfdCm: 80,
+      pipeOuterDiameterMm: 600,
+      initialActivityCi: 50,
+      initialCalibrationDate: '2026-11-01',
+      measurementDate: '2026-11-20',
+      tubeKv: 220,
+      tubeMa: 4,
+      targetOpticalDensity: 2.5,
+      hasLeadScreens: true,
+      hasCollimator: true,
+    },
+  };
+  localStorage.setItem(GE_CUSTOM_PRESETS_STORAGE_KEY, JSON.stringify([legacyEntry]));
+
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  assert.equal(ui.getByTestId('ge-custom-presets-count').textContent, '1');
+  assert.equal(ui.getByTestId('ge-custom-preset-category-badge-legacy-vessel-1').textContent, 'Other / General');
+
+  const categorySelect = ui.getByTestId('ge-custom-preset-category-select') as HTMLSelectElement;
+  const filterSelect = ui.getByTestId('ge-custom-preset-filter-category-select') as HTMLSelectElement;
+  assert.equal(categorySelect.value, 'pipe');
+  assert.equal(filterSelect.value, 'all');
+
+  // Save a Plate preset and a Vessel preset
+  fireEvent.change(categorySelect, { target: { value: 'plate' } });
+  fireEvent.change(ui.getByTestId('ge-custom-preset-name-input'), { target: { value: 'Deck Plate 14mm' } });
+  fireEvent.click(ui.getByTestId('ge-custom-preset-save-btn'));
+
+  fireEvent.change(categorySelect, { target: { value: 'vessel' } });
+  fireEvent.change(ui.getByTestId('ge-custom-preset-name-input'), { target: { value: 'Drum Nozzle Co60' } });
+  fireEvent.click(ui.getByTestId('ge-custom-preset-save-btn'));
+
+  assert.equal(ui.getByTestId('ge-custom-presets-count').textContent, '3');
+  const storedPresets = readCustomUserPresetsFromStorage();
+  const platePreset = storedPresets.find((p) => p.name === 'Deck Plate 14mm');
+  const vesselPreset = storedPresets.find((p) => p.name === 'Drum Nozzle Co60');
+  assert.equal(platePreset?.category, 'plate');
+  assert.equal(vesselPreset?.category, 'vessel');
+
+  assert.equal(ui.getByTestId(`ge-custom-preset-category-badge-${platePreset!.id}`).textContent, 'Plate');
+  assert.equal(ui.getByTestId(`ge-custom-preset-category-badge-${vesselPreset!.id}`).textContent, 'Vessel');
+
+  // Filter to Plate only
+  fireEvent.change(filterSelect, { target: { value: 'plate' } });
+  assert.ok(ui.queryByTestId(`ge-custom-preset-item-${platePreset!.id}`));
+  assert.equal(ui.queryByTestId(`ge-custom-preset-item-${vesselPreset!.id}`), null);
+  assert.equal(ui.queryByTestId('ge-custom-preset-item-legacy-vessel-1'), null);
+
+  // Filter to X-Ray (0 items) -> empty filter message & reset works
+  fireEvent.change(filterSelect, { target: { value: 'xray' } });
+  assert.ok(ui.getByTestId('ge-custom-presets-filter-empty'));
+  fireEvent.change(filterSelect, { target: { value: 'all' } });
+  assert.ok(ui.queryByTestId(`ge-custom-preset-item-${vesselPreset!.id}`));
+
+  // Verify JSON export includes category on each preset
+  const exported = JSON.parse(buildCustomPresetsJson(storedPresets, '2026-11-30T10:00:00.000Z'));
+  assert.equal(exported.presets.find((p: any) => p.name === 'Deck Plate 14mm')?.category, 'plate');
+  assert.equal(exported.presets.find((p: any) => p.name === 'Drum Nozzle Co60')?.category, 'vessel');
+
+  // Verify Arabic category options and badges
+  cleanup();
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.equal(uiAr.getByTestId(`ge-custom-preset-category-badge-${platePreset!.id}`).textContent, 'ألواح');
+  assert.equal(uiAr.getByTestId(`ge-custom-preset-category-badge-${vesselPreset!.id}`).textContent, 'أوعية ضغط');
+  const arCategorySelect = uiAr.getByTestId('ge-custom-preset-category-select') as HTMLSelectElement;
+  assert.ok(Array.from(arCategorySelect.options).some((opt) => opt.textContent?.includes('أنابيب')));
+  assert.ok(Array.from(arCategorySelect.options).some((opt) => opt.textContent?.includes('أوعية ضغط')));
+
+  localStorage.removeItem(GE_CUSTOM_PRESETS_STORAGE_KEY);
+  cleanup();
+});
+
+test('MultiFilmLoadingVisualizer toggles single, dual-composite, and wide-latitude modes and updates exposure duration from film speed ratios', () => {
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const visualizer = ui.getByTestId('ge-multi-film-loading-visualizer');
+  assert.ok(visualizer);
+  assert.ok(ui.getByTestId('ge-mfl-cassette-svg'));
+  assert.ok(ui.getByTestId('ge-mfl-latitude-svg'));
+
+  // 1. Initial Single Film state (D7 only, no F2 layer)
+  const singleBtn = ui.getByTestId('ge-mfl-vis-mode-single');
+  assert.equal(singleBtn.getAttribute('aria-pressed'), 'true');
+  assert.ok(ui.getByTestId('ge-mfl-layer-f1'));
+  assert.equal(ui.queryByTestId('ge-mfl-layer-f2'), null);
+  const singleDuration = ui.getByTestId('ge-mfl-active-duration').textContent;
+  assert.equal(ui.getByTestId('ge-mfl-time-multiplier').textContent, '×1.00');
+
+  // 2. Toggle to Dual-Composite -> renders F2 layer & reduces duration via 0.55x ASME T-282.1 factor
+  fireEvent.click(ui.getByTestId('ge-mfl-vis-mode-dual-composite'));
+  assert.equal(ui.getByTestId('ge-mfl-vis-mode-dual-composite').getAttribute('aria-pressed'), 'true');
+  assert.ok(ui.getByTestId('ge-mfl-layer-f2'));
+  assert.equal(ui.getByTestId('ge-mfl-time-multiplier').textContent, '×0.55');
+  const dualCompDuration = ui.getByTestId('ge-mfl-active-duration').textContent;
+  assert.notEqual(dualCompDuration, singleDuration);
+
+  // Switch preset factor to 0.70x in visualizer
+  fireEvent.click(ui.getByTestId('ge-mfl-vis-comp-preset-0.7'));
+  assert.equal(ui.getByTestId('ge-mfl-time-multiplier').textContent, '×0.70');
+  assert.notEqual(ui.getByTestId('ge-mfl-active-duration').textContent, dualCompDuration);
+
+  // 3. Toggle to Wide-Latitude -> auto-pairs contrasting film speed (D7 + D4) and recalculates duration from speed ratio
+  fireEvent.click(ui.getByTestId('ge-mfl-vis-mode-wide-latitude'));
+  assert.equal(ui.getByTestId('ge-mfl-vis-mode-wide-latitude').getAttribute('aria-pressed'), 'true');
+  assert.ok(ui.getByTestId('ge-mfl-speed-ratio').textContent?.includes('0.43×'));
+  const wideLatDuration = ui.getByTestId('ge-mfl-active-duration').textContent;
+  assert.notEqual(wideLatDuration, singleDuration);
+  assert.equal(ui.getByTestId('ge-calculated-exposure-display').textContent?.trim(), wideLatDuration?.split('(')[0].trim());
+
+  // Change secondary film speed to D2 (very slow, 4.2x) -> exposure duration lengthens significantly
+  fireEvent.change(ui.getByTestId('ge-mfl-vis-secondary-film'), { target: { value: 'd2' } });
+  const d7d2Duration = ui.getByTestId('ge-mfl-active-duration').textContent;
+  assert.notEqual(d7d2Duration, wideLatDuration);
+  assert.ok(ui.getByTestId('ge-mfl-speed-ratio').textContent?.includes('0.15×'));
+
+  // Swap Front F1 <-> Back F2 films -> updates speed ratio & multiplier relative to new primary film
+  fireEvent.click(ui.getByTestId('ge-mfl-vis-swap-films-btn'));
+  assert.equal((ui.getByTestId('ge-mfl-vis-primary-film') as HTMLSelectElement).value, 'd2');
+  assert.equal((ui.getByTestId('ge-mfl-vis-secondary-film') as HTMLSelectElement).value, 'd7');
+  assert.ok(ui.getByTestId('ge-mfl-speed-ratio').textContent?.includes('6.46×'));
+
+  // Toggle Interleaf 0.025mm Pb foil inside visualizer -> updates cassette layer & duration
+  fireEvent.click(ui.getByTestId('ge-mfl-vis-interleaf-toggle'));
+  assert.ok(ui.getByTestId('ge-mfl-cassette-svg').textContent?.includes('0.025 Pb'));
+  cleanup();
+
+  // 4. Verify Arabic localization renders cleanly
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok(uiAr.getByTestId('ge-multi-film-loading-visualizer').textContent?.includes('عارض تحميل الأفلام المتعددة'));
+  fireEvent.click(uiAr.getByTestId('ge-mfl-vis-mode-wide-latitude'));
+  assert.ok(uiAr.getByTestId('ge-mfl-vis-mode-wide-latitude').getAttribute('aria-pressed'), 'true');
+  cleanup();
+});
+
+test('Pb photoelectron paths apply subtle pulsing animation classes and active markers when the shot timer is active', () => {
+  localStorage.removeItem(GE_PB_PHOTOELECTRON_PATHS_STORAGE_KEY);
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const pbPaths = ui.getByTestId('ge-pb-photoelectron-paths');
+  assert.equal(pbPaths.getAttribute('data-timer-active'), 'false');
+  assert.equal(pbPaths.getAttribute('data-pulse-active'), 'false');
+  assert.equal(pbPaths.classList.contains('rt-pb-paths-active-pulse'), false);
+
+  const frontStopOrigin = ui.container.querySelector('#gePbElectronDissipationFront .rt-pb-energy-stop-origin');
+  const arrowPath = ui.container.querySelector('#gePbElectronArrow .rt-pb-energy-arrow-tip');
+  assert.ok(frontStopOrigin);
+  assert.ok(arrowPath);
+  assert.equal(frontStopOrigin.classList.contains('rt-pb-energy-active'), false);
+  assert.equal(arrowPath.classList.contains('rt-pb-energy-active'), false);
+
+  // Start shot timer -> activates subtle pulsing animation on Pb e⁻ Paths & energy gradients
+  fireEvent.click(ui.getByTestId('ge-timer-start-btn'));
+  const activePbPaths = ui.getByTestId('ge-pb-photoelectron-paths');
+  assert.equal(activePbPaths.getAttribute('data-timer-active'), 'true');
+  assert.equal(activePbPaths.getAttribute('data-pulse-active'), 'true');
+  assert.equal(activePbPaths.classList.contains('rt-pb-paths-active-pulse'), true);
+  assert.equal(frontStopOrigin.classList.contains('rt-pb-energy-active'), true);
+  assert.equal(arrowPath.classList.contains('rt-pb-energy-active'), true);
+
+  // Pause shot timer -> deactivates pulsing animation cleanly
+  fireEvent.click(ui.getByTestId('ge-timer-pause-btn'));
+  const pausedPbPaths = ui.getByTestId('ge-pb-photoelectron-paths');
+  assert.equal(pausedPbPaths.getAttribute('data-timer-active'), 'false');
+  assert.equal(pausedPbPaths.getAttribute('data-pulse-active'), 'false');
+  assert.equal(pausedPbPaths.classList.contains('rt-pb-paths-active-pulse'), false);
+  assert.equal(frontStopOrigin.classList.contains('rt-pb-energy-active'), false);
+  assert.equal(arrowPath.classList.contains('rt-pb-energy-active'), false);
+
+  // Restart then Reset shot timer -> cleanly clears pulsing state
+  fireEvent.click(ui.getByTestId('ge-timer-start-btn'));
+  assert.equal(ui.getByTestId('ge-pb-photoelectron-paths').classList.contains('rt-pb-paths-active-pulse'), true);
+  fireEvent.click(ui.getByTestId('ge-timer-reset-btn'));
+  assert.equal(ui.getByTestId('ge-pb-photoelectron-paths').classList.contains('rt-pb-paths-active-pulse'), false);
+  assert.equal(ui.getByTestId('ge-pb-photoelectron-paths').getAttribute('data-timer-active'), 'false');
+
+  // Verify CSS keyframe cycles drop-shadow from teal (#2dd4bf) to amber (#fbbf24)
+  const indexCss = readFileSync(path.join(process.cwd(), 'src', 'index.css'), 'utf8');
+  assert.match(indexCss, /@keyframes\s+rtPbPathsActivePulse[\s\S]*?#2dd4bf[\s\S]*?#fbbf24/);
+
+  cleanup();
+});
+
+test('GeRadiographicExposureTimeApp logs current exposure parameters (Source, Material, Thickness, SFD) and duration to a client-side CSV file', async () => {
+  localStorage.removeItem('ge_app_unit_system');
+
+  // 1. Direct helper test with commas and quotes escaping
+  const sampleCsv = buildExposureLogCsv([
+    {
+      timestamp: '2026-12-03T12:00:00.000Z',
+      sourceType: 'ir192',
+      source: 'Iridium-192 (Ir-192), "Standard"',
+      materialId: 'carbon_steel',
+      material: 'Carbon Steel',
+      thicknessMm: 12,
+      thicknessInches: 0.472,
+      sfdCm: 70,
+      sfdInches: 27.6,
+      calculatedTotalSeconds: 145,
+      calculatedDuration: '2m 25s',
+      filmCode: 'D7',
+      technique: 'dwsi_contact',
+      effectiveSteelThicknessMm: 29,
+      targetOpticalDensity: 2.5,
+      geometricUnsharpnessMm: 0.24
+    }
+  ]);
+  const sampleLines = sampleCsv.trim().split('\n');
+  assert.equal(sampleLines.length, 2);
+  assert.equal(
+    sampleLines[0],
+    'Timestamp,Source,Source Type,Material,Material ID,Thickness (mm),Thickness (in),SFD (cm),SFD (in),Calculated Duration (s),Calculated Duration,Film,Technique,Effective Thickness (mm),Target OD,Geometric Unsharpness Ug (mm)'
+  );
+  assert.ok(sampleLines[1].includes('"Iridium-192 (Ir-192), ""Standard"""'));
+  assert.ok(sampleLines[1].includes(',ir192,Carbon Steel,carbon_steel,12,0.472,70,27.6,145,2m 25s,'));
+
+  // 2. Interactive UI logging workflow with Blob + download interception
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  const logCsvBtn = ui.getByTestId('ge-log-exposure-csv-btn') as HTMLButtonElement;
+  assert.ok(logCsvBtn.textContent?.includes('Log to CSV'));
+  assert.equal(ui.queryByTestId('ge-log-exposure-csv-count'), null);
+
+  const capturedBlobs: Blob[] = [];
+  const downloadedFilenames: string[] = [];
+  let revokedCount = 0;
+  const origCreateObjectURL = globalThis.URL.createObjectURL;
+  const origRevokeObjectURL = globalThis.URL.revokeObjectURL;
+  const origCreateElement = document.createElement.bind(document);
+
+  globalThis.URL.createObjectURL = ((obj: Blob) => {
+    capturedBlobs.push(obj);
+    return `blob:mock-exposure-csv-${capturedBlobs.length}`;
+  }) as any;
+  globalThis.URL.revokeObjectURL = (() => {
+    revokedCount += 1;
+  }) as any;
+
+  (document as any).createElement = (tagName: string, options?: any) => {
+    const el = origCreateElement(tagName, options);
+    if (tagName.toLowerCase() === 'a') {
+      const origSetAttr = el.setAttribute.bind(el);
+      el.setAttribute = (name: string, value: string) => {
+        if (name === 'download') {
+          downloadedFilenames.push(value);
+        }
+        return origSetAttr(name, value);
+      };
+      el.click = () => {};
+    }
+    return el;
+  };
+
+  try {
+    // First log with default parameters (Ir-192, Carbon Steel, 12mm, 70cm)
+    fireEvent.click(logCsvBtn);
+
+    assert.ok(logCsvBtn.textContent?.includes('CSV Logged'));
+    assert.equal(ui.getByTestId('ge-log-exposure-csv-count').textContent?.trim(), '1');
+    assert.equal(capturedBlobs.length, 1);
+    assert.ok(
+      downloadedFilenames[0]?.startsWith('ge-exposure-log-') && downloadedFilenames[0]?.endsWith('.csv')
+    );
+    assert.equal(revokedCount, 1);
+
+    const firstCsvText = await capturedBlobs[0].text();
+    const firstLines = firstCsvText.trim().split('\n');
+    assert.equal(firstLines.length, 2);
+    assert.ok(firstLines[0].includes('Source,Source Type,Material,Material ID,Thickness (mm)'));
+    assert.ok(firstLines[0].includes('SFD (cm)'));
+    assert.ok(firstLines[0].includes('Calculated Duration (s),Calculated Duration'));
+    assert.ok(firstLines[1].includes(',ir192,'));
+    assert.ok(firstLines[1].includes(',carbon_steel,12,'));
+    assert.ok(firstLines[1].includes(',70,'));
+
+    // Update parameters (Co-60, Stainless Steel, 25mm, 90cm) and log second shot
+    fireEvent.change(ui.getByTestId('ge-select-source-type'), { target: { value: 'co60' } });
+    fireEvent.change(ui.getByTestId('ge-select-material'), { target: { value: 'stainless_steel' } });
+    fireEvent.change(ui.getByTestId('ge-thickness-number-input'), { target: { value: '25' } });
+    fireEvent.change(ui.getByTestId('ge-sfd-number-input'), { target: { value: '90' } });
+
+    fireEvent.click(logCsvBtn);
+
+    assert.equal(ui.getByTestId('ge-log-exposure-csv-count').textContent?.trim(), '2');
+    assert.equal(capturedBlobs.length, 2);
+    assert.equal(revokedCount, 2);
+
+    const secondCsvText = await capturedBlobs[1].text();
+    const secondLines = secondCsvText.trim().split('\n');
+    assert.equal(secondLines.length, 3); // header + 2 logged exposure shots
+    assert.ok(secondLines[2].includes(',co60,'));
+    assert.ok(secondLines[2].includes(',stainless_steel,25,'));
+    assert.ok(secondLines[2].includes(',90,'));
+  } finally {
+    globalThis.URL.createObjectURL = origCreateObjectURL;
+    globalThis.URL.revokeObjectURL = origRevokeObjectURL;
+    (document as any).createElement = origCreateElement;
+  }
+
+  cleanup();
+
+  // 3. Arabic RTL label rendering check
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  const logCsvBtnAr = uiAr.getByTestId('ge-log-exposure-csv-btn') as HTMLButtonElement;
+  assert.ok(logCsvBtnAr.textContent?.includes('تسجيل إلى CSV'));
+  cleanup();
+});
+
+test('GeRadiographicExposureTimeApp provides a checkbox to toggle the Beer-Lambert intensity attenuation curve over the material cross-section with smooth morph transition', async () => {
+  localStorage.removeItem('ge_app_unit_system');
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const overlayCard = ui.getByTestId('ge-beam-intensity-decay-overlay');
+  const toggleLabel = ui.getByTestId('ge-beer-lambert-curve-toggle-label');
+  const checkbox = ui.getByTestId('ge-beer-lambert-curve-checkbox') as HTMLInputElement;
+
+  assert.ok(overlayCard.contains(checkbox));
+  assert.equal(checkbox.type, 'checkbox');
+  assert.equal(checkbox.checked, true);
+  assert.equal(toggleLabel.getAttribute('data-layer-active'), 'true');
+  assert.ok((toggleLabel.textContent || '').includes('Beer-Lambert Curve'));
+
+  // Curve overlay, equation badge, HVL markers, and exponential curve path are visible over material cross-section
+  assert.ok(ui.getByTestId('ge-beam-segment-wall_1'));
+  const initialCurveOverlay = ui.getByTestId('ge-beer-lambert-curve-overlay');
+  assert.equal(initialCurveOverlay.getAttribute('data-animated-transition'), 'morph-in-place');
+  assert.equal(initialCurveOverlay.getAttribute('data-morph-active'), 'false');
+  assert.equal(ui.getByTestId('ge-beam-decay-animated-group').getAttribute('data-morph-on-enter'), 'false');
+  assert.ok((ui.getByTestId('ge-beer-lambert-curve-equation').textContent || '').includes('I(x)=I₀·e^(-μx)'));
+  const initialCurveD = ui.getByTestId('ge-beam-decay-curve-path').getAttribute('d') || '';
+  assert.ok(initialCurveD.startsWith('M') && !initialCurveD.includes('NaN'));
+  assert.ok(ui.getByTestId('ge-beam-decay-area'));
+  assert.ok(ui.getByTestId('ge-beam-hvl-marker-1'));
+
+  // Uncheck checkbox -> smoothly exits graphical Beer-Lambert curve overlay while keeping material cross-section & beam transit
+  fireEvent.click(checkbox);
+  assert.equal(checkbox.checked, false);
+  assert.equal(toggleLabel.getAttribute('data-layer-active'), 'false');
+  await new Promise((resolve) => setTimeout(resolve, 320));
+  assert.equal(ui.queryByTestId('ge-beer-lambert-curve-overlay'), null);
+  assert.equal(ui.queryByTestId('ge-beam-decay-curve-path'), null);
+  assert.equal(ui.queryByTestId('ge-beam-hvl-marker-1'), null);
+  assert.ok(ui.getByTestId('ge-beam-segment-wall_1'));
+  assert.ok(ui.getByTestId('ge-beam-specimen-photon-stream'));
+
+  // Depth hover probe still works cleanly when curve overlay is hidden
+  const interactionLayer = ui.getByTestId('ge-beam-decay-interaction-layer');
+  fireEvent.mouseMove(interactionLayer, { clientX: 394, clientY: 120 });
+  assert.ok(ui.getByTestId('ge-beam-decay-hover-line'));
+
+  // Re-check checkbox -> restores Beer-Lambert curve overlay and morphs gracefully from flat baseline into attenuated shape
+  fireEvent.click(checkbox);
+  assert.equal(checkbox.checked, true);
+  assert.equal(toggleLabel.getAttribute('data-layer-active'), 'true');
+  const morphedOverlay = ui.getByTestId('ge-beer-lambert-curve-overlay');
+  assert.equal(morphedOverlay.getAttribute('data-animated-transition'), 'morph-in-place');
+  assert.equal(morphedOverlay.getAttribute('data-morph-active'), 'true');
+  const animatedGroup = ui.getByTestId('ge-beam-decay-animated-group');
+  assert.equal(animatedGroup.getAttribute('data-morph-on-enter'), 'true');
+  assert.equal(animatedGroup.getAttribute('data-transition-ms'), '380');
+
+  await waitFor(
+    () => {
+      assert.equal(ui.getByTestId('ge-beam-decay-curve-path').getAttribute('d'), initialCurveD);
+    },
+    { timeout: 1200 }
+  );
+
+  cleanup();
+
+  // Arabic RTL label verification
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok((uiAr.getByTestId('ge-beer-lambert-curve-toggle-label').textContent || '').includes('منحنى بير-لامبرت'));
+  cleanup();
+});
+
+test('Beer-Lambert curve applies a subtle D3 transition pulse and updates attenuation opacity when exposure time calculation changes', async () => {
+  localStorage.removeItem('ge_app_unit_system');
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const curvePath = ui.getByTestId('ge-beam-decay-curve-path');
+  const areaPath = ui.getByTestId('ge-beam-decay-area');
+  assert.equal(curvePath.getAttribute('data-d3-pulse-count'), '0');
+  const initialOpacity = Number(curvePath.getAttribute('data-attenuation-opacity'));
+  assert.ok(Number.isFinite(initialOpacity) && initialOpacity >= 0.76 && initialOpacity <= 1);
+  assert.equal(Number(curvePath.getAttribute('opacity')), initialOpacity);
+
+  // Switch material to Aluminum (less attenuation -> higher exit intensity -> higher resting curve opacity)
+  fireEvent.change(ui.getByTestId('ge-select-material'), { target: { value: 'aluminum' } });
+  assert.equal(curvePath.getAttribute('data-d3-pulse-count'), '1');
+  const aluOpacity = Number(curvePath.getAttribute('data-attenuation-opacity'));
+  assert.ok(aluOpacity > initialOpacity, `Expected aluminum opacity (${aluOpacity}) > carbon steel (${initialOpacity})`);
+
+  // Wait for 180ms+320ms D3 pulse transition to settle cleanly to target resting opacity & stroke width
+  await waitFor(
+    () => {
+      const settledOpacity = Number(curvePath.getAttribute('opacity'));
+      const settledWidth = Number(curvePath.getAttribute('stroke-width'));
+      assert.ok(Math.abs(settledOpacity - aluOpacity) < 0.02, `Expected settled opacity ~${aluOpacity}, got ${settledOpacity}`);
+      assert.ok(Math.abs(settledWidth - 3) < 0.05, `Expected settled stroke-width ~3, got ${settledWidth}`);
+    },
+    { timeout: 1400 }
+  );
+  const settledAreaOpacity = Number(areaPath.getAttribute('opacity'));
+  assert.ok(Number.isFinite(settledAreaOpacity) && settledAreaOpacity > 0.68);
+
+  // Increase thickness to 35mm (higher attenuation -> lower exit intensity -> lower resting curve opacity)
+  fireEvent.change(ui.getByTestId('ge-thickness-number-input'), { target: { value: '35' } });
+  assert.equal(curvePath.getAttribute('data-d3-pulse-count'), '2');
+  const thickOpacity = Number(curvePath.getAttribute('data-attenuation-opacity'));
+  assert.ok(thickOpacity < aluOpacity, `Expected 35mm opacity (${thickOpacity}) < aluminum 12mm (${aluOpacity})`);
+
+  await waitFor(
+    () => {
+      const settledThickOpacity = Number(curvePath.getAttribute('opacity'));
+      assert.ok(
+        Math.abs(settledThickOpacity - thickOpacity) < 0.02,
+        `Expected settled thick opacity ~${thickOpacity}, got ${settledThickOpacity}`
+      );
+    },
+    { timeout: 1400 }
+  );
+
+  cleanup();
+});
+
+test('Beer-Lambert attenuation curve in #ge-exposure-calculator-app supports Color-Blind Mode with SVG pattern fills and high-contrast strokes', async () => {
+  localStorage.removeItem('ge_app_unit_system');
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const appRoot = ui.getByTestId('ge-exposure-calculator-app');
+  const cbLabel = ui.getByTestId('ge-beer-lambert-colorblind-toggle-label');
+  const cbCheckbox = ui.getByTestId('ge-beer-lambert-colorblind-checkbox') as HTMLInputElement;
+  const curveOverlay = ui.getByTestId('ge-beer-lambert-curve-overlay');
+  const areaPath = ui.getByTestId('ge-beam-decay-area');
+  const curvePath = ui.getByTestId('ge-beam-decay-curve-path');
+  const haloPath = ui.getByTestId('ge-beam-decay-curve-hc-halo');
+
+  assert.ok(appRoot.contains(cbCheckbox));
+  assert.equal(cbCheckbox.checked, false);
+  assert.equal(cbLabel.getAttribute('data-colorblind-active'), 'false');
+  assert.equal(curveOverlay.getAttribute('data-colorblind-mode'), 'false');
+  assert.equal(areaPath.getAttribute('fill'), 'url(#geDecayAreaGrad)');
+  assert.equal(areaPath.getAttribute('data-pattern-fill'), 'false');
+  assert.equal(curvePath.getAttribute('data-contrast-mode'), 'standard');
+  assert.equal(haloPath.getAttribute('visibility'), 'hidden');
+
+  // Verify SVG hatch pattern defs exist
+  assert.ok(ui.container.querySelector('#geBeerLambertColorBlindHatch'));
+  assert.ok(ui.container.querySelector('#geBeerLambertColorBlind4dHatch'));
+
+  // Enable Color-Blind Mode
+  fireEvent.click(cbCheckbox);
+  assert.equal(cbCheckbox.checked, true);
+  assert.equal(cbLabel.getAttribute('data-colorblind-active'), 'true');
+  assert.equal(curveOverlay.getAttribute('data-colorblind-mode'), 'true');
+  assert.equal(areaPath.getAttribute('fill'), 'url(#geBeerLambertColorBlindHatch)');
+  assert.equal(areaPath.getAttribute('data-pattern-fill'), 'true');
+  assert.equal(curvePath.getAttribute('data-contrast-mode'), 'high-contrast-pattern');
+  assert.equal(curvePath.getAttribute('stroke'), '#ffffff');
+  assert.equal(curvePath.getAttribute('stroke-dasharray'), '9 3 2 3');
+  assert.equal(curvePath.getAttribute('stroke-width'), '3.5');
+  assert.equal(haloPath.getAttribute('visibility'), 'visible');
+  assert.equal(haloPath.getAttribute('d'), curvePath.getAttribute('d'));
+  assert.ok((ui.getByTestId('ge-beer-lambert-curve-equation').textContent || '').includes('HC · I(x)=I₀·e^(-μx)'));
+
+  // Toggle 4D Decay View while Color-Blind Mode is active -> switches to 4D yellow hatch pattern & Okabe-Ito #f0e442 stroke
+  fireEvent.click(ui.getByTestId('ge-4d-view-toggle'));
+  assert.equal(areaPath.getAttribute('fill'), 'url(#geBeerLambertColorBlind4dHatch)');
+  assert.equal(curvePath.getAttribute('stroke'), '#f0e442');
+
+  // Toggle Color-Blind Mode OFF then hide Beer-Lambert curve; re-enabling Color-Blind Mode restores curve visibility cleanly
+  fireEvent.click(cbCheckbox);
+  assert.equal(cbCheckbox.checked, false);
+  const curveCheckbox = ui.getByTestId('ge-beer-lambert-curve-checkbox') as HTMLInputElement;
+  fireEvent.click(curveCheckbox);
+  await new Promise((resolve) => setTimeout(resolve, 280));
+  assert.equal(ui.queryByTestId('ge-beer-lambert-curve-overlay'), null);
+
+  fireEvent.click(cbCheckbox);
+  assert.equal(cbCheckbox.checked, true);
+  assert.equal(curveCheckbox.checked, true);
+  assert.ok(ui.getByTestId('ge-beer-lambert-curve-overlay'));
+  assert.equal(ui.getByTestId('ge-beam-decay-area').getAttribute('data-pattern-fill'), 'true');
+
+  cleanup();
+
+  // Arabic RTL label verification
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok((uiAr.getByTestId('ge-beer-lambert-colorblind-toggle-label').textContent || '').includes('وضع عمى الألوان'));
+  cleanup();
+});
+
+test('Material cross-section simulation in #ge-exposure-calculator-app supports scroll-to-zoom, pan, and reset controls', () => {
+  // 1. Verify viewport math helper preserves focal point and clamps bounds
+  assert.deepEqual(
+    computeZoomedCrossSectionViewport(GE_DEFAULT_CROSS_SECTION_VIEWPORT, 0, 0.5, 0.5),
+    GE_DEFAULT_CROSS_SECTION_VIEWPORT
+  );
+
+  const zoomedIn = computeZoomedCrossSectionViewport(GE_DEFAULT_CROSS_SECTION_VIEWPORT, -120, 0.65, 0.5);
+  assert.equal(zoomedIn.zoom, 1.18);
+  assert.ok(zoomedIn.panX > 0 && zoomedIn.panY > 0);
+  const focalBeforeX = 0.65 * GE_CROSS_SECTION_BASE_WIDTH;
+  const focalAfterX = zoomedIn.panX + 0.65 * (GE_CROSS_SECTION_BASE_WIDTH / zoomedIn.zoom);
+  assert.ok(Math.abs(focalAfterX - focalBeforeX) < 0.1, `Expected focal X preserved (~${focalBeforeX}), got ${focalAfterX}`);
+
+  // Repeated zoom-in clamps at 4.5x; repeated zoom-out snaps back to 1.0x
+  let vp = GE_DEFAULT_CROSS_SECTION_VIEWPORT;
+  for (let i = 0; i < 20; i++) {
+    vp = computeZoomedCrossSectionViewport(vp, -120, 0.8, 0.4);
+  }
+  assert.equal(vp.zoom, 4.5);
+  for (let i = 0; i < 20; i++) {
+    vp = computeZoomedCrossSectionViewport(vp, 120, 0.8, 0.4);
+  }
+  assert.deepEqual(vp, GE_DEFAULT_CROSS_SECTION_VIEWPORT);
+
+  // 2. Verify interactive DOM wheel zoom, pan, buttons, and double-click reset in #ge-exposure-calculator-app
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  const appRoot = ui.getByTestId('ge-exposure-calculator-app');
+  assert.ok(appRoot);
+
+  const svg = ui.getByTestId('ge-beam-decay-svg');
+  const zoomOutBtn = ui.getByTestId('ge-cross-section-zoom-out-btn') as HTMLButtonElement;
+  const zoomInBtn = ui.getByTestId('ge-cross-section-zoom-in-btn') as HTMLButtonElement;
+  const zoomResetBtn = ui.getByTestId('ge-cross-section-zoom-reset-btn') as HTMLButtonElement;
+  const zoomBadge = ui.getByTestId('ge-cross-section-zoom-level');
+
+  assert.equal(svg.getAttribute('data-zoom'), '1.00');
+  assert.equal(svg.getAttribute('data-pan-x'), '0.00');
+  assert.equal(svg.getAttribute('data-pan-y'), '0.00');
+  assert.equal(
+    svg.getAttribute('viewBox'),
+    `0.00 0.00 ${GE_CROSS_SECTION_BASE_WIDTH.toFixed(2)} ${GE_CROSS_SECTION_BASE_HEIGHT.toFixed(2)}`
+  );
+  assert.equal(zoomBadge.textContent?.trim(), '1.00×');
+  assert.equal(zoomOutBtn.disabled, true);
+  assert.equal(zoomResetBtn.disabled, true);
+  assert.equal(zoomInBtn.disabled, false);
+
+  // Scroll up (deltaY < 0) over a specific workpiece attenuation region (x=500, y=130)
+  fireEvent.wheel(svg, { deltaY: -120, clientX: 500, clientY: 130 });
+  assert.equal(svg.getAttribute('data-zoom'), '1.18');
+  assert.equal(zoomBadge.textContent?.trim(), '1.18×');
+  assert.equal(zoomOutBtn.disabled, false);
+  assert.equal(zoomResetBtn.disabled, false);
+
+  const firstPanX = Number(svg.getAttribute('data-pan-x'));
+  const firstPanY = Number(svg.getAttribute('data-pan-y'));
+  assert.ok(firstPanX > 50, `Expected viewBox panX shifted toward right-side attenuation region, got ${firstPanX}`);
+  assert.ok(firstPanY > 10, `Expected viewBox panY shifted vertically toward cursor, got ${firstPanY}`);
+  assert.equal(
+    svg.getAttribute('viewBox'),
+    `${firstPanX.toFixed(2)} ${firstPanY.toFixed(2)} ${(GE_CROSS_SECTION_BASE_WIDTH / 1.18).toFixed(2)} ${(GE_CROSS_SECTION_BASE_HEIGHT / 1.18).toFixed(2)}`
+  );
+
+  // Scroll again to focus even closer on that attenuation region
+  fireEvent.wheel(svg, { deltaY: -120, clientX: 500, clientY: 130 });
+  assert.equal(svg.getAttribute('data-zoom'), '1.39');
+  assert.equal(zoomBadge.textContent?.trim(), '1.39×');
+
+  // Drag-to-pan shifts panX/panY while zoomed in
+  const panBeforeDragX = Number(svg.getAttribute('data-pan-x'));
+  fireEvent.mouseDown(svg, { clientX: 400, clientY: 140 });
+  fireEvent.mouseMove(svg, { clientX: 340, clientY: 120 });
+  fireEvent.mouseUp(svg);
+  const panAfterDragX = Number(svg.getAttribute('data-pan-x'));
+  assert.ok(panAfterDragX > panBeforeDragX, `Expected drag left to pan right (from ${panBeforeDragX} to ${panAfterDragX})`);
+
+  // Scroll down (deltaY > 0) zooms back out one step
+  fireEvent.wheel(svg, { deltaY: 120, clientX: 500, clientY: 130 });
+  assert.equal(svg.getAttribute('data-zoom'), '1.18');
+  assert.equal(zoomBadge.textContent?.trim(), '1.18×');
+
+  // Toolbar zoom-in button steps up; double-click resets to 1.00x
+  fireEvent.click(zoomInBtn);
+  assert.equal(svg.getAttribute('data-zoom'), '1.39');
+  fireEvent.doubleClick(svg);
+  assert.equal(svg.getAttribute('data-zoom'), '1.00');
+  assert.equal(zoomBadge.textContent?.trim(), '1.00×');
+  assert.equal(zoomResetBtn.disabled, true);
+  assert.equal(
+    svg.getAttribute('viewBox'),
+    `0.00 0.00 ${GE_CROSS_SECTION_BASE_WIDTH.toFixed(2)} ${GE_CROSS_SECTION_BASE_HEIGHT.toFixed(2)}`
+  );
+
+  // Toolbar zoom-in + reset button flow
+  fireEvent.click(zoomInBtn);
+  assert.equal(svg.getAttribute('data-zoom'), '1.18');
+  fireEvent.click(zoomResetBtn);
+  assert.equal(svg.getAttribute('data-zoom'), '1.00');
+  cleanup();
+
+  // 3. Arabic RTL zoom controls check
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok((uiAr.getByTestId('ge-cross-section-zoom-in-btn').getAttribute('aria-label') || '').includes('تكبير'));
+  assert.ok((uiAr.getByTestId('ge-cross-section-zoom-reset-btn').getAttribute('aria-label') || '').includes('إعادة ضبط'));
+  cleanup();
+});
+
+test('Material thickness vs. exposure trend plot in #ge-exposure-calculator-app provides a Save Chart button that exports PNG for inspection dossiers', async () => {
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  const appRoot = ui.getByTestId('ge-exposure-calculator-app');
+  const trendChart = ui.getByTestId('ge-quick-units-d3-trend-chart');
+  assert.ok(appRoot.contains(trendChart));
+
+  const saveChartBtn = ui.getByTestId('ge-quick-units-d3-save-chart-btn') as HTMLButtonElement;
+  assert.ok(saveChartBtn.textContent?.includes('Save Chart'));
+
+  // Change isotope and technique to confirm exported dossier reflects live chart configuration
+  fireEvent.change(ui.getByTestId('ge-select-source-type'), { target: { value: 'co60' } });
+  fireEvent.change(ui.getByTestId('ge-select-technique'), { target: { value: 'swsi_plate' } });
+  fireEvent.click(ui.getByTestId('ge-quick-units-d3-scale-toggle'));
+
+  const trendSvg = ui.getByTestId('ge-quick-units-d3-trend-svg') as unknown as SVGSVGElement;
+  const exportSvgMarkup = buildThicknessTrendChartExportSvg(trendSvg, {
+    title: 'Material Thickness vs. Exposure Time Trend',
+    subtitle: 'Co · CO60 · SWSI_PLATE · Carbon Steel',
+    activeReadout: '19.0 mm -> 2m 15s (135.0s)',
+    scaleLabel: 'Scale: Log',
+    exportedDate: '2026-12-03',
+    filename: 'ge-thickness-exposure-chart-co60-swsi_plate-2026-12-03.png'
+  });
+
+  assert.ok(exportSvgMarkup.includes('xmlns="http://www.w3.org/2000/svg"'));
+  assert.ok(exportSvgMarkup.includes('width="1440" height="548"'));
+  assert.ok(exportSvgMarkup.includes('RT Inspection Dossier · 2026-12-03'));
+  assert.ok(exportSvgMarkup.includes('Co · CO60 · SWSI_PLATE · Carbon Steel · Scale: Log'));
+  assert.ok(!exportSvgMarkup.includes('stroke="currentColor"'), 'Expected currentColor strokes normalized for standalone PNG rendering');
+  assert.ok(exportSvgMarkup.includes('ge-quick-units-d3-trend-line'));
+
+  // Mock Canvas 2D context, Image loader, Blob URLs, and anchor click for PNG export verification
+  const CanvasProto = dom.window.HTMLCanvasElement.prototype;
+  const origGetContext = CanvasProto.getContext;
+  const origToBlob = CanvasProto.toBlob;
+  const origImage = globalThis.Image;
+  const origCreateObjectURL = globalThis.URL.createObjectURL;
+  const origRevokeObjectURL = globalThis.URL.revokeObjectURL;
+  const origAppendChild = document.body.appendChild.bind(document.body);
+
+  let drewSvgImage = false;
+  let capturedSvgText = '';
+  let capturedPngBlob: Blob | null = null;
+  let clickedDownloadFilename = '';
+  let clickedDownloadHref = '';
+
+  try {
+    CanvasProto.getContext = function () {
+      return {
+        fillStyle: '#ffffff',
+        fillRect: () => {},
+        drawImage: () => {
+          drewSvgImage = true;
+        }
+      } as unknown as CanvasRenderingContext2D;
+    } as typeof CanvasProto.getContext;
+
+    CanvasProto.toBlob = function (callback) {
+      callback(new Blob([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], { type: 'image/png' }));
+    };
+
+    class MockChartImage {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      private _src = '';
+      set src(val: string) {
+        this._src = val;
+        setTimeout(() => this.onload?.(), 0);
+      }
+      get src() {
+        return this._src;
+      }
+    }
+    globalThis.Image = MockChartImage as unknown as typeof Image;
+
+    globalThis.URL.createObjectURL = ((blob: Blob) => {
+      if (blob.type.includes('image/svg+xml')) {
+        void blob.text().then((txt) => {
+          capturedSvgText = txt;
+        });
+        return 'blob:mock-chart-svg';
+      }
+      if (blob.type === 'image/png') {
+        capturedPngBlob = blob;
+        return 'blob:mock-chart-png';
+      }
+      return 'blob:mock-other';
+    }) as typeof URL.createObjectURL;
+    globalThis.URL.revokeObjectURL = () => {};
+
+    document.body.appendChild = ((node: Node) => {
+      if (node instanceof dom.window.HTMLAnchorElement) {
+        clickedDownloadFilename = node.getAttribute('download') || '';
+        clickedDownloadHref = node.getAttribute('href') || '';
+      }
+      return origAppendChild(node);
+    }) as typeof document.body.appendChild;
+
+    fireEvent.click(saveChartBtn);
+
+    await waitFor(() => {
+      assert.ok(saveChartBtn.textContent?.includes('Chart Saved'));
+    });
+
+    assert.equal(drewSvgImage, true);
+    assert.ok(capturedSvgText.includes('CO60') && capturedSvgText.includes('Scale: Log'));
+    assert.ok(capturedPngBlob !== null);
+    assert.equal((capturedPngBlob as Blob).type, 'image/png');
+    assert.equal(clickedDownloadHref, 'blob:mock-chart-png');
+    assert.match(clickedDownloadFilename, /^ge-thickness-exposure-chart-co60-swsi_plate-\d{4}-\d{2}-\d{2}\.png$/);
+
+    cleanup();
+
+    // Verify Arabic RTL Save Chart button label & saved confirmation
+    const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+    const arSaveBtn = uiAr.getByTestId('ge-quick-units-d3-save-chart-btn');
+    assert.ok(arSaveBtn.textContent?.includes('حفظ المخطط'));
+    fireEvent.click(arSaveBtn);
+    await waitFor(() => {
+      assert.ok(arSaveBtn.textContent?.includes('تم حفظ المخطط'));
+    });
+    cleanup();
+  } finally {
+    CanvasProto.getContext = origGetContext;
+    CanvasProto.toBlob = origToBlob;
+    globalThis.Image = origImage;
+    globalThis.URL.createObjectURL = origCreateObjectURL;
+    globalThis.URL.revokeObjectURL = origRevokeObjectURL;
+    document.body.appendChild = origAppendChild;
+  }
+});
+
+test('Characteristic Curves D3 chart and Isotope Decay chart in #ge-exposure-calculator-app compute live multi-film curves and export PNG dossiers', async () => {
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  // 1. Live Multi-Film Characteristic Curves D3 chart
+  const charCard = ui.getByTestId('ge-characteristic-curves-card');
+  assert.ok(charCard);
+  const d4PathInitial = ui.getByTestId('ge-char-curves-path-d4').getAttribute('d') ?? '';
+  const d5PathInitial = ui.getByTestId('ge-char-curves-path-d5').getAttribute('d') ?? '';
+  const d7PathInitial = ui.getByTestId('ge-char-curves-path-d7').getAttribute('d') ?? '';
+  assert.ok(d4PathInitial.startsWith('M') && d4PathInitial.includes('C'));
+  assert.notEqual(d4PathInitial, d7PathInitial);
+  assert.notEqual(d5PathInitial, d7PathInitial);
+
+  // Changing source recalculates curves reactively
+  fireEvent.change(ui.getByTestId('ge-select-source-type'), { target: { value: 'co60' } });
+  const d7PathCo60 = ui.getByTestId('ge-char-curves-path-d7').getAttribute('d') ?? '';
+  assert.notEqual(d7PathCo60, d7PathInitial);
+
+  // Clicking a film legend button updates the active Structurix film
+  fireEvent.click(ui.getByTestId('ge-char-curves-film-btn-d4'));
+  assert.equal((ui.getByTestId('ge-select-film') as HTMLSelectElement).value, 'd4');
+
+  // Hovering updates multi-film comparative readout
+  fireEvent.mouseEnter(ui.getByTestId('ge-char-curves-hover-band-8'));
+  assert.ok(ui.getByTestId('ge-char-curves-hover-readout').textContent?.includes('Compare @'));
+
+  // Scale toggle switches between Log and Linear
+  const scaleToggle = ui.getByTestId('ge-char-curves-scale-toggle');
+  assert.ok(scaleToggle.textContent?.includes('Scale: Log'));
+  fireEvent.click(scaleToggle);
+  assert.ok(scaleToggle.textContent?.includes('Scale: Linear'));
+
+  // 2. Mock Canvas + Image + URL + Anchor to verify Save Chart PNG on BOTH Characteristic Curves and Isotope Decay charts
+  const CanvasProto = dom.window.HTMLCanvasElement.prototype;
+  const origGetContext = CanvasProto.getContext;
+  const origToBlob = CanvasProto.toBlob;
+  const origImage = globalThis.Image;
+  const origCreateObjectURL = globalThis.URL.createObjectURL;
+  const origRevokeObjectURL = globalThis.URL.revokeObjectURL;
+  const origAppendChild = document.body.appendChild.bind(document.body);
+
+  const downloadedFilenames: string[] = [];
+
+  try {
+    CanvasProto.getContext = function () {
+      return {
+        fillStyle: '#ffffff',
+        fillRect: () => {},
+        drawImage: () => {}
+      } as unknown as CanvasRenderingContext2D;
+    } as typeof CanvasProto.getContext;
+
+    CanvasProto.toBlob = function (callback) {
+      callback(new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }));
+    };
+
+    class MockPngImage {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_val: string) {
+        setTimeout(() => this.onload?.(), 0);
+      }
+    }
+    globalThis.Image = MockPngImage as unknown as typeof Image;
+
+    globalThis.URL.createObjectURL = ((blob: Blob) =>
+      blob.type === 'image/png' ? 'blob:mock-dossier-png' : 'blob:mock-dossier-svg') as typeof URL.createObjectURL;
+    globalThis.URL.revokeObjectURL = () => {};
+
+    document.body.appendChild = ((node: Node) => {
+      if (node instanceof dom.window.HTMLAnchorElement) {
+        const fname = node.getAttribute('download') || '';
+        if (fname) downloadedFilenames.push(fname);
+      }
+      return origAppendChild(node);
+    }) as typeof document.body.appendChild;
+
+    // Export Characteristic Curves PNG
+    const charSaveBtn = ui.getByTestId('ge-char-curves-save-chart-btn');
+    fireEvent.click(charSaveBtn);
+    await waitFor(() => {
+      assert.ok(charSaveBtn.textContent?.includes('Chart Saved'));
+    });
+
+    // Export Isotope Decay Curve PNG
+    const decaySaveBtn = ui.getByTestId('isotope-decay-save-chart-btn');
+    fireEvent.click(decaySaveBtn);
+    await waitFor(() => {
+      assert.ok(decaySaveBtn.textContent?.includes('Chart Saved'));
+    });
+
+    assert.ok(
+      downloadedFilenames.some((name) => /^ge-characteristic-curves-co60-d4-\d{4}-\d{2}-\d{2}\.png$/.test(name)),
+      `Expected characteristic curves PNG download, got ${JSON.stringify(downloadedFilenames)}`
+    );
+    assert.ok(
+      downloadedFilenames.some((name) => /^ge-isotope-decay-chart-co60-/.test(name) && name.endsWith('.png')),
+      `Expected isotope decay PNG download, got ${JSON.stringify(downloadedFilenames)}`
+    );
+
+    cleanup();
+
+    // Arabic localization check
+    const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+    assert.ok(uiAr.getByTestId('ge-char-curves-save-chart-btn').textContent?.includes('حفظ المخطط'));
+    assert.ok(uiAr.getByTestId('isotope-decay-save-chart-btn').textContent?.includes('حفظ المخطط'));
+    cleanup();
+  } finally {
+    CanvasProto.getContext = origGetContext;
+    CanvasProto.toBlob = origToBlob;
+    globalThis.Image = origImage;
+    globalThis.URL.createObjectURL = origCreateObjectURL;
+    globalThis.URL.revokeObjectURL = origRevokeObjectURL;
+    document.body.appendChild = origAppendChild;
+  }
+});
+
+
+
+
+
+
+
+
+
 
 

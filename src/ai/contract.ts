@@ -200,7 +200,7 @@ export interface TutorCitation {
    */
   reviewed?: boolean;
   /** Distinguishes licensed private Drive sources from the public site library. */
-  sourceType?: 'private-drive' | 'site-library';
+  sourceType?: 'private-drive' | 'site-library' | 'university-seed' | 'university-live';
   url?: string;
 }
 
@@ -213,7 +213,7 @@ export interface TutorMeta {
   /** Milliseconds the answer took, server side. */
   elapsedMs: number;
   /** Which library the citations came from — the reader is told, not left to guess. */
-  source?: 'reviewed' | 'academy' | 'private-drive' | 'mixed' | 'none';
+  source?: 'reviewed' | 'academy' | 'private-drive' | 'mixed' | 'none' | 'university';
   /**
    * Which engine answered. `manus` means the Gemini chain could not answer and the
    * second engine did — the reader deserves to know the answer is not from the tutor
@@ -370,7 +370,7 @@ export interface TutorStatus {
   retrieval: {
     documents: number;
     ready: boolean;
-    source?: 'reviewed' | 'academy' | 'private-drive' | 'mixed' | 'none';
+    source?: 'reviewed' | 'academy' | 'private-drive' | 'mixed' | 'none' | 'university';
     /** How many of those documents came from the reviewed course corpus. */
     reviewed?: number;
     error?: string;

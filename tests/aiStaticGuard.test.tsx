@@ -1,6 +1,6 @@
 /**
- * Static GitHub Pages checks: the local agent brain answers without a gateway
- * or external key, and the dock explains that path honestly.
+ * Static GitHub Pages checks: every AI agent is routed to the hosted gateway,
+ * and the dock explains that remote live-answer path honestly.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,19 +24,18 @@ Object.assign(globalThis, {
 });
 dom.window.scrollTo = () => {};
 
-test('static build: every agent uses the local brain without a gateway or model key', async () => {
+test('static build: every agent calls the hosted gateway instead of returning local canned answers', async () => {
   const { askUserCopilot, runSiteManagerAgent, runCommunityAssist, agentUrl } =
     await import('../src/ai/agentsClient');
   const before = globalThis.fetch;
-  let fetchCalls = 0;
-  globalThis.fetch = (async () => {
-    fetchCalls += 1;
+  const fetchCalls: string[] = [];
+  globalThis.fetch = (async (input) => {
+    fetchCalls.push(String(input));
     return new Response('{}', { status: 200 });
   }) as typeof fetch;
   try {
     const copilot = await askUserCopilot({ message: 'ما الفرق بين PAUT و TOFD؟', history: [], language: 'ar', mode: 'assistant' });
-    assert.equal(copilot.model, null);
-    assert.ok(copilot.kind === 'library' || copilot.kind === 'decline');
+    assert.equal(copilot.reply, undefined);
 
     const manager = await runSiteManagerAgent({
       instruction: 'audit', language: 'ar', mode: 'executive_audit',
@@ -47,20 +46,41 @@ test('static build: every agent uses the local brain without a gateway or model 
         opportunitiesCount: 0, recentPosts: [],
       },
     });
-    assert.equal(manager.model, null);
-    assert.equal(manager.kind, 'site-data');
+    assert.equal(manager.summary, undefined);
 
     const community = await runCommunityAssist({ action: 'enhance_post', language: 'ar', ndtMethod: 'RT', body: 'فحص' });
-    assert.equal(community.model, null);
-    assert.equal(community.kind, 'editorial');
+    assert.equal(community.reply, undefined);
   } finally {
     globalThis.fetch = before;
   }
-  assert.equal(fetchCalls, 0, 'static build must never hit the network for agent answers');
-  assert.match(agentUrl('/api/ai/agent/user-copilot'), /^\/api\/ai\/agent\/user-copilot$/);
+  assert.equal(fetchCalls.length, 3, 'all advertised agents must send requests to the gateway');
+  assert.ok(fetchCalls.every(url => url.startsWith('https://inscondteg.vercel.app/api/')));
+  assert.equal(agentUrl('/api/ai/agent/user-copilot'), 'https://inscondteg.vercel.app/api/ai/agent/user-copilot');
 });
 
-test('static build: the dock explains itself instead of faking', async () => {
+test('static build: academy AI status and archive queries use the same hosted gateway', async () => {
+  const { fetchUniversityStatus, fetchUniversityArchive, universityUrl } = await import('../src/ai/universityClient');
+  const before = globalThis.fetch;
+  const calls: string[] = [];
+  globalThis.fetch = (async input => {
+    const url = String(input);
+    calls.push(url);
+    return url.endsWith('/status')
+      ? new Response(JSON.stringify({ configured: true, mode: 'live', model: 'test', runtimeRecords: 0, version: 'test' }), { status: 200 })
+      : new Response(JSON.stringify({ ok: true, records: [], persisted: false }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    assert.equal((await fetchUniversityStatus()).configured, true);
+    assert.deepEqual(await fetchUniversityArchive(), { ok: true, records: [], persisted: false });
+  } finally {
+    globalThis.fetch = before;
+  }
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every(url => url.startsWith('https://inscondteg.vercel.app/api/university/')));
+  assert.equal(universityUrl('/api/university/status'), 'https://inscondteg.vercel.app/api/university/status');
+});
+
+test('static build: the dock explains its hosted live AI gateway', async () => {
   const { render, fireEvent, cleanup } = await import('@testing-library/react');
   const React = await import('react');
   const { InscoDualAiDock } = await import('../src/components/ai/InscoDualAiDock');
@@ -75,7 +95,7 @@ test('static build: the dock explains itself instead of faking', async () => {
     })
   );
   fireEvent.click(ui.getByTestId('insco-dual-ai-launcher'));
-  assert.ok(ui.getByTestId('ai-local-brain'));
-  assert.match(ui.getByTestId('ai-local-brain').textContent, /without a key/i);
+  assert.ok(ui.getByTestId('ai-hosted-gateway'));
+  assert.match(ui.getByTestId('ai-hosted-gateway').textContent, /hosted INSCO gateway/i);
   cleanup();
 });

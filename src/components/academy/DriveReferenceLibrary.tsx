@@ -141,7 +141,7 @@ export default function DriveReferenceLibrary({ language }: { language: Language
     <section aria-labelledby={titleId} className="min-w-0 overflow-hidden rounded-3xl border border-[#34415f] bg-[#0b1224] text-slate-100 shadow-xl" dir={isAr ? 'rtl' : 'ltr'}>
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-[#34415f] bg-gradient-to-br from-[#1a3151] via-[#14203b] to-[#10172a] p-5 sm:p-7">
         <div className="min-w-0 max-w-2xl space-y-2">
-          <p className="flex items-center gap-2 text-xs font-bold text-sky-200"><BookOpen className="size-4" aria-hidden="true" /> {isAr ? 'الموسوعة  /  Google Drive' : 'ENCYCLOPEDIA  /  GOOGLE DRIVE'}</p>
+          <p className="flex items-center gap-2 text-xs font-bold text-sky-200"><BookOpen className="size-4" aria-hidden="true" /> {isAr ? 'الموسوعة  /  مكتبة إنسكو' : 'ENCYCLOPEDIA  /  INSCO LIBRARY'}</p>
           <h3 id={titleId} className="text-xl font-black text-white sm:text-3xl">{isAr ? 'مكتبة المراجع الهندسية' : 'Engineering reference library'}</h3>
           <p className="text-sm leading-relaxed text-slate-200">{isAr
             ? 'ابحث في كتب ومعايير المجلد، واقرأ الصفحات الأصلية دون تحويلها إلى نص. تظهر المراجع فقط بعد اتصال حساب مصرح له بالقراءة.'

@@ -20,6 +20,7 @@ export const UNIVERSITY_ENDPOINTS = {
   synthesize: '/api/university/synthesize',
   organize: '/api/university/organize',
   teach: '/api/university/lab/teach',
+  retrieval: '/api/university/retrieval/status',
 } as const;
 
 export const UNIVERSITY_LIMITS = {
@@ -50,6 +51,42 @@ export interface UniversityStatus {
 
 export interface UniversityErrorBody {
   error: { code: string; message: string };
+}
+
+/* -------------------- retrieval audit (agents ← archive) -------------------- */
+
+export type UniversityRetrievalRole =
+  | 'tutor'
+  | 'user_copilot'
+  | 'community_assist'
+  | 'chatgpt_agent'
+  | 'site_manager';
+
+export interface UniversityRetrievalLogHit {
+  id: string;
+  code?: string;
+  sourceType: 'university-seed' | 'university-live';
+  reviewed: boolean;
+  score: number;
+}
+
+export interface UniversityRetrievalLogEntry {
+  id: string;
+  at: string;
+  role: UniversityRetrievalRole;
+  hits: UniversityRetrievalLogHit[];
+}
+
+/** Aggregates + last entries; deliberately carries no user question text. */
+export interface UniversityRetrievalStatus {
+  ok: boolean;
+  version?: string;
+  total: number;
+  byRole: Record<string, number>;
+  bySourceType: Record<string, number>;
+  reviewedHits: number;
+  pendingReviewHits: number;
+  recent: UniversityRetrievalLogEntry[];
 }
 
 /* ------------------------------ collect ---------------------------------- */

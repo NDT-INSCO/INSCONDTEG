@@ -1639,6 +1639,17 @@ export function getModuleQuizPack(moduleId: string, disciplineId?: string): Less
   };
 }
 
+const DISCIPLINE_DEFAULT_MODULE: Record<string, string> = {
+  conventional_ndt: 'mod_c_ut',
+  ndt_advanced: 'mod_adv_ut',
+  welding_inspection: 'mod_weld_1',
+  pwht_metallurgy: 'mod_pwht_1',
+  api_inspection: 'mod_api_1',
+  coating_corrosion: 'mod_coat_1',
+  qa_qc: 'mod_qaqc_1',
+  asset_integrity_rope: 'mod_integrity_1',
+};
+
 export function getNdeEdLessonQuizPack(course: NdeEdCourse, lesson: NdeEdLesson): LessonQuizPack {
   const questions: LessonQuizQuestion[] = [];
 
@@ -1654,9 +1665,11 @@ export function getNdeEdLessonQuizPack(course: NdeEdCourse, lesson: NdeEdLesson)
 
   // 2. Linked curriculum module questions (up to 2)
   const linkedModuleId = lesson.curriculum?.moduleId;
+  const fallbackModuleId = DISCIPLINE_DEFAULT_MODULE[course.disciplineId] || 'mod_c_ut';
   const linkedQuestions =
     (linkedModuleId && MODULE_QUESTIONS_BANK[linkedModuleId]) ||
-    (course.disciplineId === 'ndt_advanced' ? MODULE_QUESTIONS_BANK.mod_adv_et : MODULE_QUESTIONS_BANK.mod_c_ut);
+    MODULE_QUESTIONS_BANK[fallbackModuleId] ||
+    MODULE_QUESTIONS_BANK.mod_c_ut;
 
   for (const lq of linkedQuestions.slice(0, 2)) {
     questions.push(lq);
@@ -1695,17 +1708,6 @@ export function getNdeEdLessonQuizPack(course: NdeEdCourse, lesson: NdeEdLesson)
     questions,
   };
 }
-
-const DISCIPLINE_DEFAULT_MODULE: Record<string, string> = {
-  conventional_ndt: 'mod_c_ut',
-  ndt_advanced: 'mod_adv_ut',
-  welding_inspection: 'mod_weld_1',
-  pwht_metallurgy: 'mod_pwht_1',
-  api_inspection: 'mod_api_1',
-  coating_corrosion: 'mod_coat_1',
-  qa_qc: 'mod_qaqc_1',
-  asset_integrity_rope: 'mod_integrity_1',
-};
 
 export function getKnowledgeLessonQuizPack(lesson: KnowledgeLesson): LessonQuizPack {
   const questions: LessonQuizQuestion[] = [

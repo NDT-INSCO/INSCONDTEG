@@ -50,12 +50,13 @@ import {
 import { buildIndex, searchLibrary, type SearchHit } from '../../src/ai/search.js';
 import { composeSelfAnswer } from '../../src/ai/selfAnswer.js';
 import { learnedMemory } from './learnedMemory.js';
+import { universityKnowledgeHits, formatUniversityHits } from '../university/agentsKnowledge.js';
 import { searchPrivateKnowledge } from './privateKnowledge.js';
 import { searchPublicWeb, WebSearchError } from './webResearch.js';
 import { createChatGptStreamRouter } from './chatgptStream.js';
 import { buildGoogleGroundingPrompt, extractGoogleGroundingCitations, shouldUseGoogleGrounding } from './googleGrounding.js';
 import { answerCopilot, answerCommunity, copilotSearchQuery } from '../../src/ai/agentBrain.js';
-import { HOSTED_GATEWAY_URL, PAGES_SITE_ORIGIN } from '../../src/ai/pagesGateway.js';
+import { createAiCorsMiddleware } from './cors.js';
 import {
   MANUS_BASE_URL,
   MANUS_ENDPOINTS,
@@ -122,42 +123,9 @@ export function isTutorConfigured(env: NodeJS.ProcessEnv): boolean {
  * Nothing secret travels in the other direction: the key stays on this server, the CORS
  * grant only lets a page the project owns read answers, and per-IP limits are unchanged.
  */
-const ALLOWED_ORIGINS = [PAGES_SITE_ORIGIN, HOSTED_GATEWAY_URL];
-
-function allowedOrigin(origin: string | undefined): string | null {
-  if (!origin) return null;
-  const extra = (process.env.AI_ALLOWED_ORIGINS ?? '')
-    .split(',')
-    .map(value => value.trim())
-    .filter(Boolean);
-  if (ALLOWED_ORIGINS.includes(origin) || extra.includes(origin)) return origin;
-  // Preview deployments of this project, and the local dev servers.
-  if (/^https:\/\/inscondteg-[a-z0-9-]+-ndt-insco\.vercel\.app$/i.test(origin)) return origin;
-  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return origin;
-  return null;
-}
-
 export function createAiGateway(edbRoot: string): express.Router {
   const router = express.Router();
-
-  router.use((req, res, next) => {
-    // `Vary` matters: without it a CDN may hand a Pages response to a Vercel caller.
-    res.setHeader('Vary', 'Origin');
-    const origin = allowedOrigin(req.headers.origin);
-    if (origin) {
-      res.setHeader('Access-Control-Allow-Origin', origin);
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', req.path === MANUS_ENDPOINTS.task
-        ? `Content-Type, Accept, ${MANUS_TASK_RECEIPT_HEADER}`
-        : 'Content-Type, Accept');
-      res.setHeader('Access-Control-Max-Age', '600');
-    }
-    if (req.method === 'OPTIONS') {
-      res.status(origin ? 204 : 403).end();
-      return;
-    }
-    next();
-  });
+  router.use(createAiCorsMiddleware());
 
   // A static import on purpose. This used to be `await import('../tutor/reviewedLibrary.js')`,
   // which `tsx` resolves but a bundled serverless runtime does not: the request died with
@@ -569,6 +537,7 @@ function toCitation(hit: SearchHit, reviewed: boolean): TutorCitation {
     bookId: document.bookId,
     pageNumber: document.pageNumber,
     courseId: document.courseId,
+    ...(document.sourceUrl ? { url: document.sourceUrl } : {}),
     score: Math.round(hit.score * 100) / 100,
     reviewed,
   };
@@ -975,7 +944,7 @@ interface TutorPayload {
   prompt: string;
   system: string;
   /** Which library produced the citations — echoed to the reader in `meta`. */
-  source: 'reviewed' | 'academy' | 'private-drive' | 'mixed' | 'none';
+  source: 'reviewed' | 'academy' | 'private-drive' | 'mixed' | 'none' | 'university';
   documents: number;
 }
 
@@ -1006,27 +975,45 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
   // about each method being compared, not merely the five best-scoring ones.
   const publicHits = library.retrieve(question, LOCAL_FIRST ? LOCAL_PASSAGES : undefined);
   const privateHits = await privateKnowledgeHits(question, idToken);
-  const hits = [...publicHits, ...privateHits].sort((a, b) => b.score - a.score).slice(0, TUTOR_LIMITS.passages);
+  // The Robotic University archive feeds the tutor too: reviewed seeds and
+  // clearly-labelled live records — the missing third source.
+  const universityHits = await universityKnowledgeHits(question, { role: 'tutor', limit: 3 });
+  const universityById = new Map(universityHits.map(hit => [hit.document.id, hit]));
+  const hits = [...publicHits, ...privateHits, ...universityHits].sort((a, b) => b.score - a.score).slice(0, TUTOR_LIMITS.passages);
+  const inContextUniversity = hits.filter(hit => universityById.has(hit.document.id)).length;
   const reviewed = library.source === 'reviewed';
-  const citations = hits.map(hit => ({
-    ...toCitation(hit, reviewed && !hit.document.id.startsWith('drive:')),
-    sourceType: hit.document.id.startsWith('drive:') ? 'private-drive' as const : 'site-library' as const,
-  }));
+  const citations = hits.map(hit => {
+    const university = universityById.get(hit.document.id);
+    if (university) {
+      return { ...toCitation(hit, university.reviewed), sourceType: university.sourceType };
+    }
+    return {
+      ...toCitation(hit, reviewed && !hit.document.id.startsWith('drive:')),
+      sourceType: hit.document.id.startsWith('drive:') ? 'private-drive' as const : 'site-library' as const,
+    };
+  });
   const source: TutorPayload['source'] = privateHits.length
-    ? (publicHits.length ? 'mixed' : 'private-drive')
-    : library.source;
+    ? ((publicHits.length + inContextUniversity) > 0 ? 'mixed' : 'private-drive')
+    : inContextUniversity
+      ? (publicHits.length ? 'mixed' : 'university')
+      : library.source;
   const context = buildContext(hits, request.language);
   const confident = Boolean(context);
   const hint = MODE_HINT[request.mode]?.[request.language] ?? '';
   // The model is told, in the same breath as the passages, that academy material is not
   // reviewed study content — otherwise it would present it as approved reference.
-  const header = reviewed
+  const uniNote = inContextUniversity
     ? request.language === 'ar'
+      ? ' ويتضمن السياق أيضًا مقاطع من أرشيف الجامعة الروبوتية — السجلات الحية «قيد المراجعة» غير معتمدة ولا تُقدَّم كمرجع نهائي.'
+      : ' The context also includes INSCO Robotic University passages — live "pending review" items are unverified and must not be presented as an approved reference.'
+    : '';
+  const header = reviewed
+    ? (request.language === 'ar'
       ? 'مقاطع من مكتبة إنسكو المراجَعة (استخدم معرّفاتها في الاستشهاد):'
-      : 'Passages from the reviewed INSCO library (cite these ids):'
-    : request.language === 'ar'
+      : 'Passages from the reviewed INSCO library (cite these ids):') + uniNote
+    : (request.language === 'ar'
       ? 'مقاطع من مادة الأكاديمية (غير مُراجَعة — استخدم معرّفاتها في الاستشهاد، ووضّح أن الإجابة استرشادية للتعلّم لا مرجع معتمد):'
-      : 'Passages from the academy corpus (NOT reviewed — cite their ids and say the answer is study guidance, not an approved reference):';
+      : 'Passages from the academy corpus (NOT reviewed — cite their ids and say the answer is study guidance, not an approved reference):') + uniNote;
   const prompt = confident
     ? `${header}\n\n${context}\n\n---\n\n${hint}\n\n${
         request.language === 'ar' ? 'السؤال' : 'Question'
@@ -1567,11 +1554,18 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
     return;
   }
 
+  // The Robotic University archive is the third retrieval source: reviewed seeds
+  // plus clearly-labelled live records. Logged to the university audit ring.
+  const universityHits = await universityKnowledgeHits(input.message, { role: 'user_copilot', limit: 3 });
+  const universityContext = formatUniversityHits(universityHits, input.language);
+
   // Try local rules, context and library first. For a free-form question with no matching
   // INSCO material, auto mode may escalate to a configured provider; task modes remain local.
   if (LOCAL_FIRST) {
     const library = await loadAiLibrary();
-    const hits = library.retrieve(input.message);
+    const hits = [...library.retrieve(input.message), ...universityHits]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, TUTOR_LIMITS.passages);
     const local = draftCopilotAnswer({
       message: input.message,
       mode: input.mode,
@@ -1580,7 +1574,7 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
       hits,
     });
     const intent = detectIntent(input.message).intent;
-    const localActionHandled = ['greeting', 'post', 'summarize', 'navigate', 'rfq'].includes(intent);
+    const localActionHandled = ['greeting', 'post', 'summarize', 'navigate', 'rfq', 'selector'].includes(intent);
     const groundedLocalAnswer = composeTutorAnswer({
       question: input.message,
       hits,
@@ -1638,6 +1632,9 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
     `Mode: ${input.mode}`,
     `Active Platform Context JSON: ${contextBlock}`,
     historyBlock ? `Recent Conversation:\n${historyBlock}` : '',
+    universityContext
+      ? `Robotic University archive context (use only if relevant; treat pending-review items as unverified leads — never cite them as approved):\n${universityContext}`
+      : '',
     `User Request: ${input.message}`,
   ]
     .filter(Boolean)
@@ -1729,6 +1726,16 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
         suggestedActions: [],
         model: 'manus',
         elapsedMs: fallback.elapsedMs,
+      } satisfies UserCopilotResponse);
+      return;
+    }
+    const learned = learnedMemory.lookup(input.message, 'user_copilot');
+    if (learned) {
+      res.json({
+        reply: learned.entry.answer,
+        suggestedActions: [],
+        model: 'insco-learned-memory',
+        elapsedMs: Date.now() - started,
       } satisfies UserCopilotResponse);
       return;
     }
@@ -1891,9 +1898,16 @@ router.post(AGENT_ENDPOINTS.communityAssist, async (req: Request, res: Response)
     return;
   }
 
+  // Robotic University archive: same third retrieval source as the other agents.
+  const universityQuery = `${input.ndtMethod} ${input.title ?? ''} ${input.body}`.trim();
+  const universityHits = await universityKnowledgeHits(universityQuery, { role: 'community_assist', limit: 3 });
+  const universityContext = formatUniversityHits(universityHits, input.language);
+
   if (LOCAL_FIRST) {
     const library = await loadAiLibrary();
-    const hits = library.retrieve(`${input.title ?? ''} ${input.body}`.trim());
+    const hits = [...library.retrieve(`${input.title ?? ''} ${input.body}`.trim()), ...universityHits]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, TUTOR_LIMITS.passages);
     const local = draftCommunityAnswer({ ...input, hits });
     const needsExternal = AI_PROVIDER === 'auto'
       && input.action === 'code_check'
@@ -1922,6 +1936,9 @@ router.post(AGENT_ENDPOINTS.communityAssist, async (req: Request, res: Response)
     ndtMethod: input.ndtMethod,
     title: input.title || '',
     body: input.body,
+    ...(universityContext
+      ? { universityContext: `${universityContext}\nTreat pending-review items as unverified leads — never present them as approved code or references.` }
+      : {}),
   });
 
   try {

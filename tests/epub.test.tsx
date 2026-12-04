@@ -60,7 +60,7 @@ test('zip reader rejects a truncated archive instead of returning junk', () => {
 /* ---------------------------------------------------------------- */
 
 test('every EDB document converts to a valid EPUB 3', () => {
-  assert.equal(bookstore.length, 18);
+  assert.equal(bookstore.length, 20);
   for (const document of bookstore) {
     const build = edbToEpub(document, { modified: RELEASE });
     const result = validateEpub(build.buffer);

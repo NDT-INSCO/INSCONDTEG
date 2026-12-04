@@ -118,6 +118,19 @@ const RULES: IntentRule[] = [
     any: ['كود', 'بند', 'معيار', 'قبول', 'asme', 'astm', 'iso', 'api 1104', 'acceptance', 'code clause', 'standard'],
   },
   {
+    // Method-selection questions must reach the bounded rule table in the copilot,
+    // not generic BM25 composition. Arabic readers use several inflections for "choose";
+    // recognise them before the broader procedure/defect rules below.
+    intent: 'selector',
+    any: [
+      'اختر', 'اختار', 'اختيار', 'انسب طريقه', 'الطريقه الانسب', 'اي طريقه', 'اي فحص',
+      'طريقه مناسبه', 'الطريقه المناسبه', 'اختر طريقه فحص', 'اختيار طريقه فحص',
+      'كيف افحص', 'كيف اكشف', 'طريقه كشف', 'طريقه فحص',
+      'which method', 'which inspection method', 'select', 'select a method', 'choose method',
+      'recommend a method', 'suitable method', 'how do i inspect', 'how should i inspect',
+    ],
+  },
+  {
     intent: 'procedure',
     any: ['خطوات', 'كيفيه', 'كيف يتم', 'طريقه اجراء', 'اجراءات', 'procedure', 'how to', 'steps', 'process for'],
   },
@@ -128,10 +141,6 @@ const RULES: IntentRule[] = [
   {
     intent: 'safety',
     any: ['سلامه', 'وقايه', 'حمايه', 'اشعاع', 'radiation', 'safety', 'protection', 'exposure'],
-  },
-  {
-    intent: 'selector',
-    any: ['اختار', 'انسب طريقه', 'اي طريقه', 'which method', 'select', 'choose method', 'recommend a method'],
   },
 ];
 

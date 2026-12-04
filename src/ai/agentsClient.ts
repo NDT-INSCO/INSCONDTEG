@@ -10,11 +10,10 @@ import {
   UserCopilotResponse,
 } from './agentsContract';
 import { gatewayBase } from './client';
-import { isStaticPages } from '../utils/staticPages';
 
 
 export function agentUrl(path: string): string {
-  return isStaticPages() ? path : `${gatewayBase()}${path}`;
+  return `${gatewayBase()}${path}`;
 }
 
 export class AgentApiError extends Error {
@@ -40,21 +39,6 @@ async function postAgentJson<TReq, TRes>(
   payload: TReq,
   signal?: AbortSignal
 ): Promise<TRes> {
-  // A static GitHub Pages build ships no gateway at all: say so honestly instead
-  // of firing a request that can never answer. Same posture as the tutor.
-  if (isStaticPages()) {
-    if (signal?.aborted) throw new DOMException('The operation was aborted.', 'AbortError');
-    // Keep the three advertised agents keyless on static hosting too. The hosted
-    // gateway remains available to the tutor and the separate ChatGPT workspace.
-    const { answerCopilot, answerSiteManager, answerCommunity } = await import('./agentBrain');
-    const result = endpoint === AGENT_ENDPOINTS.userCopilot
-      ? answerCopilot(payload as UserCopilotRequest)
-      : endpoint === AGENT_ENDPOINTS.siteManager
-        ? answerSiteManager(payload as SiteManagerRequest)
-        : answerCommunity(payload as CommunityAssistRequest);
-    return result as TRes;
-  }
-
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   try {
     const { auth } = await import('../firebase/config');
@@ -134,12 +118,21 @@ export async function streamChatGptAgent(
   handlers: ChatGptStreamHandlers,
   signal?: AbortSignal
 ): Promise<void> {
-  const res = await fetch(`${gatewayBase()}${AGENT_ENDPOINTS.chatgptStream}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(request),
-    signal,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${gatewayBase()}${AGENT_ENDPOINTS.chatgptStream}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request),
+      signal,
+    });
+  } catch (error) {
+    if ((error as { name?: string })?.name === 'AbortError') throw error;
+    const message = request.language === 'ar'
+      ? 'تعذّر الاتصال بخدمة INSCO AI. تحقق من اتصالك ثم أعد المحاولة؛ لم يتم التحقق من أي معلومات مباشرة.'
+      : 'Could not reach the INSCO AI service. Check your connection and retry; no live information was verified.';
+    throw new AgentApiError(message, 0, 'network_unreachable');
+  }
 
   if (!res.ok) {
     const errBody = (await res.json().catch(() => ({}))) as {

@@ -69,6 +69,7 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
   // Navigation modes
   type MainTab = 'textbooks' | 'drive' | 'quick_check' | 'virtual_lab' | 'syllabus' | 'calculators' | 'defect_atlas' | 'tables';
   const [activeTab, setActiveTab] = useState<MainTab>('textbooks');
+  const [textbookDisplayMode, setTextbookDisplayMode] = useState<'3d' | 'shelf'>('3d');
 
   // Synchronized Loaded Textbook & Active Page state for Quick Knowledge Check
   const [loadedBookId, setLoadedBookId] = useState<string>(initialBookId || NDT_TEXTBOOKS[0].id);
@@ -105,15 +106,20 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
     setLoadedPageNumber(pageNum);
   }, []);
 
-  const handleSelectLoadedBook = useCallback((bookId: string) => {
+  const handleSelectLoadedBook = useCallback((bookId: string, pageNumber = 1) => {
     setLoadedBookId(bookId);
-    setLoadedPageNumber(1);
+    setLoadedPageNumber(pageNumber);
     setReaderJumpTarget(prev => ({
       bookId,
-      pageNumber: 1,
+      pageNumber,
       nonce: (prev?.nonce || 0) + 1,
     }));
   }, []);
+
+  const handleOpenBookIn3DSpread = useCallback((bookId: string, pageNumber = 1) => {
+    handleSelectLoadedBook(bookId, pageNumber);
+    setTextbookDisplayMode('3d');
+  }, [handleSelectLoadedBook]);
 
   const handleJumpReaderToPage = useCallback(
     (pageNum: number) => {
@@ -518,27 +524,76 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
       {/* ========================================================================= */}
       {activeTab === 'textbooks' && (
         <div className="space-y-8">
-          <BookViewer
-            language={language}
-            initialBookId={readerJumpTarget?.bookId ?? initialBookId}
-            initialPageNumber={readerJumpTarget?.pageNumber ?? initialPageNumber}
-            navigationNonce={readerJumpTarget?.nonce}
-            onOpenQuiz={onOpenQuiz}
-            onBookStateChange={handleBookStateChange}
-            onOpenQuickCheck={handleScrollToQuickCheck}
-          />
-
-          <div ref={quickCheckSectionRef}>
-            <QuickKnowledgeCheckQuiz
-              language={language}
-              textbook={loadedTextbook}
-              activePageNumber={loadedPageNumber}
-              availableTextbooks={NDT_TEXTBOOKS}
-              onSelectTextbook={handleSelectLoadedBook}
-              onJumpToPage={handleJumpReaderToPage}
-              maxQuestions={8}
-            />
+          {/* Compact Book Display Mode Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#21295c] bg-[#0b0f29] px-4 py-2.5">
+            <div className="flex items-center gap-2 text-xs text-slate-300">
+              <BookOpen className="w-4 h-4 text-amber-400" />
+              <span className="font-bold">
+                {isAr ? 'نمط عرض المكتبة والكتب:' : 'Textbook Display Mode:'}
+              </span>
+              <span className="hidden sm:inline text-slate-400 font-mono text-[11px]">
+                {NDT_TEXTBOOKS.length} {isAr ? 'مجلدات تخصصية محدثة' : 'Technical Volumes'}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 bg-[#070a1d] p-1 rounded-xl border border-[#1d2554]">
+              <button
+                type="button"
+                data-testid="textbook-mode-3d"
+                onClick={() => setTextbookDisplayMode('3d')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  textbookDisplayMode === '3d'
+                    ? 'bg-amber-500 text-slate-950 font-black'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                {isAr ? 'الكتاب ثلاثي الأبعاد (3D)' : '3D Open Book'}
+              </button>
+              <button
+                type="button"
+                data-testid="textbook-mode-shelf"
+                onClick={() => setTextbookDisplayMode('shelf')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  textbookDisplayMode === 'shelf'
+                    ? 'bg-amber-500 text-slate-950 font-black'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                {isAr ? 'رف الكتب التحريري (صفحتين)' : 'Library Shelf & 2-Page'}
+              </button>
+            </div>
           </div>
+
+          {textbookDisplayMode === 'shelf' ? (
+            <NdtTextbookReader
+              language={language}
+              onOpenQuiz={onOpenQuiz}
+              onOpenIn3DBook={handleOpenBookIn3DSpread}
+            />
+          ) : (
+            <>
+              <BookViewer
+                language={language}
+                initialBookId={readerJumpTarget?.bookId ?? initialBookId}
+                initialPageNumber={readerJumpTarget?.pageNumber ?? initialPageNumber}
+                navigationNonce={readerJumpTarget?.nonce}
+                onOpenQuiz={onOpenQuiz}
+                onBookStateChange={handleBookStateChange}
+                onOpenQuickCheck={handleScrollToQuickCheck}
+              />
+
+              <div ref={quickCheckSectionRef}>
+                <QuickKnowledgeCheckQuiz
+                  language={language}
+                  textbook={loadedTextbook}
+                  activePageNumber={loadedPageNumber}
+                  availableTextbooks={NDT_TEXTBOOKS}
+                  onSelectTextbook={handleSelectLoadedBook}
+                  onJumpToPage={handleJumpReaderToPage}
+                  maxQuestions={8}
+                />
+              </div>
+            </>
+          )}
         </div>
       )}
 

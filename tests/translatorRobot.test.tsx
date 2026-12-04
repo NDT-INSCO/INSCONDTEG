@@ -36,7 +36,7 @@ const { isTranslatableText, translateText, clearTranslationCache, getCacheSize }
   await import('../src/i18n/translateEngine');
 const { translationRobot } = await import('../src/i18n/translationStore');
 const { TranslatorRobot } = await import('../src/components/TranslatorRobot');
-const { render, fireEvent, cleanup, waitFor } = await import('@testing-library/react');
+const { render, fireEvent, cleanup, waitFor, act } = await import('@testing-library/react');
 
 let fetchCalls: string[] = [];
 
@@ -203,6 +203,28 @@ test('enabling the native language restores instead of translating', async () =>
 });
 
 /* ---------------------------------- UI ----------------------------------- */
+
+test('the translator launcher can be moved, hidden, restored, and reopened by the locale event', () => {
+  const ui = render(<TranslatorRobot source="ar" />);
+  const move = ui.getByTestId('translator-launcher-drag-handle');
+
+  fireEvent.keyDown(move, { key: 'ArrowRight', altKey: true });
+  fireEvent.keyDown(move, { key: 'ArrowDown', altKey: true });
+
+  const saved = JSON.parse(window.localStorage.getItem('insco-floating-widget-v1:translator-launcher') || '{}') as {
+    position?: { x: number; y: number };
+    hidden?: boolean;
+  };
+  assert.ok(saved.position && saved.position.x > 0 && saved.position.y >= 40, 'keyboard movement persists a clamped position');
+  assert.equal(saved.hidden, false);
+
+  fireEvent.click(ui.getByTestId('translator-launcher-hide-button'));
+  assert.equal(ui.queryByRole('button', { name: /مترجم إنسكو الذكي/i }), null);
+  assert.ok(ui.getByRole('button', { name: /إظهار زر الترجمة/i }), 'the hidden button has an accessible restore control');
+
+  act(() => window.dispatchEvent(new CustomEvent('insco:open-translator')));
+  assert.ok(ui.getByRole('button', { name: /مترجم إنسكو الذكي/i }), 'the locale banner can restore and open the tool');
+});
 
 test('the robot button opens a searchable panel with every language', async () => {
   stubFetch(myMemoryBody);

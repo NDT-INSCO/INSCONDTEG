@@ -92,14 +92,14 @@ test('with no library at all the tutor refuses JSON and SSE without generation',
   assert.equal(status.retrieval.documents, 0);
   assert.equal(status.retrieval.ready, false);
   assert.equal(status.retrieval.source, 'none');
-  const legacy = await call(TUTOR_ENDPOINTS.legacyTutor, { topic: 'What is visual inspection?', language: 'en' });
+  const legacy = await call(TUTOR_ENDPOINTS.legacyTutor, { topic: 'zzz qqq xyzzy', language: 'en' });
   assert.equal(legacy.status, 200);
   const json = await legacy.json();
   assert.match(json.text, /no matching material/i);
   assert.equal(json.content, json.text);
   assert.equal(json.meta.confident, false);
   assert.deepEqual(json.meta.citations, []);
-  const sse = await call(TUTOR_ENDPOINTS.tutor, { messages: [{ role: 'user', content: 'ما هو الفحص البصري؟' }], language: 'ar', mode: 'explain' });
+  const sse = await call(TUTOR_ENDPOINTS.tutor, { messages: [{ role: 'user', content: 'zzz qqq xyzzy' }], language: 'en', mode: 'explain' });
   assert.equal(sse.status, 200);
   assert.match(sse.headers.get('content-type') || '', /^text\/event-stream/);
   const { events, rest } = parseSseBuffer(await sse.text());
@@ -107,8 +107,25 @@ test('with no library at all the tutor refuses JSON and SSE without generation',
   assert.deepEqual(events.map(event => event.type), ['meta', 'delta', 'done']);
   assert.ok(events[0].type === 'meta' && !events[0].meta.confident && events[0].meta.retrieved === 0);
   assert.ok(events[0].type === 'meta' && events[0].meta.source === 'none');
-  assert.ok(events[1].type === 'delta' && events[1].text.includes('لا توجد مادة مطابقة'));
+  assert.ok(events[1].type === 'delta' && /no matching material/i.test(events[1].text));
   assert.equal(upstreamAttempts(), 0);
+});
+
+test('with no library at all the tutor still grounds on the bundled Robotic University seed', async t => {
+  // The reviewed university seed ships inside the bundle: "no library" no longer means
+  // "nothing to say" — it means the tutor may only speak from the university archive,
+  // clearly labelled as such, and must still never generate from thin air.
+  const { call, upstreamAttempts } = await launchTutor(t, true, { TUTOR_ALLOW_ACADEMY_FALLBACK: 'false' });
+  const sse = await call(TUTOR_ENDPOINTS.tutor, { messages: [{ role: 'user', content: 'What is visual inspection?' }], language: 'en', mode: 'explain' });
+  assert.equal(sse.status, 200);
+  const { events } = parseSseBuffer(await sse.text());
+  const meta = events.find(event => event.type === 'meta');
+  assert.ok(meta && meta.type === 'meta');
+  assert.equal(meta.meta.source, 'university');
+  assert.equal(meta.meta.confident, true);
+  assert.ok(meta.meta.retrieved >= 1);
+  assert.ok(meta.meta.citations.every(citation => citation.sourceType === 'university-seed'));
+  assert.equal(upstreamAttempts(), 1, 'generation is attempted only because the university seed grounds it');
 });
 
 test('without a reviewed course the tutor answers from the academy corpus and says so', async t => {

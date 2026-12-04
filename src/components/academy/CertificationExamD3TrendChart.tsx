@@ -42,6 +42,16 @@ const METHODS_CONFIG: MethodConfig[] = [
   { key: 'VT', nameAr: 'الفحص البصري (VT)', nameEn: 'Visual Testing (VT)', color: '#f97316', strokeWidth: 2 }
 ];
 
+const APPLIED_DISCIPLINE_META: Array<{ key: string; labelAr: string; labelEn: string }> = [
+  { key: 'ET', labelAr: 'تيارات دوامية ET', labelEn: 'Eddy Current' },
+  { key: 'PAUT', labelAr: 'مصفوفات PAUT/TOFD', labelEn: 'PAUT / TOFD' },
+  { key: 'WELD', labelAr: 'اللحام CWI', labelEn: 'Welding CWI' },
+  { key: 'PWHT', labelAr: 'المعالجة PWHT', labelEn: 'PWHT & Met.' },
+  { key: 'API', labelAr: 'سلامة API 510/570', labelEn: 'API Integrity' },
+  { key: 'COAT', labelAr: 'الطلاء SSPC', labelEn: 'Coatings' },
+  { key: 'QAQC', labelAr: 'جودة QA/QC', labelEn: 'QA/QC' },
+];
+
 export const CertificationExamD3TrendChart: React.FC<CertificationExamD3TrendChartProps> = ({
   language,
   onRefresh,
@@ -134,6 +144,23 @@ export const CertificationExamD3TrendChart: React.FC<CertificationExamD3TrendCha
     });
 
     return { totalAttempts, latestScore, avgScore, bestMethod, mostImproved };
+  }, [history]);
+
+  const appliedStats = useMemo(() => {
+    return APPLIED_DISCIPLINE_META.map((meta) => {
+      const scores: number[] = [];
+      history.forEach((h) => {
+        if (h.methodScores[meta.key]) {
+          scores.push(h.methodScores[meta.key].pct);
+        }
+      });
+      const avg = scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : null;
+      return {
+        ...meta,
+        attempts: scores.length,
+        avgPct: avg,
+      };
+    }).filter((item) => item.attempts > 0);
   }, [history]);
 
   // Toggle method line visibility
@@ -636,6 +663,43 @@ export const CertificationExamD3TrendChart: React.FC<CertificationExamD3TrendCha
           </span>
         </div>
       </div>
+
+      {/* Applied & Advanced Disciplines Competency Strip */}
+      {appliedStats.length > 0 && (
+        <div
+          data-testid="applied-disciplines-competency-strip"
+          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-3.5 space-y-2.5"
+        >
+          <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300">
+            <span>{isAr ? 'إتقان التخصصات الهندسية المتقدمة والتطبيقية:' : 'Applied & Advanced Disciplines Proficiency:'}</span>
+            <span className="font-mono text-slate-400">
+              {appliedStats.length} {isAr ? 'تخصصات نشطة' : 'active'}
+            </span>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {appliedStats.map((item) => (
+              <div key={item.key} className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-slate-800 dark:text-slate-200">
+                    {isAr ? item.labelAr : item.labelEn}
+                  </span>
+                  <span className="font-mono font-black text-amber-600 dark:text-amber-400 tabular-nums">
+                    {item.avgPct}%
+                  </span>
+                </div>
+                <div className="h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full ${
+                      (item.avgPct ?? 0) >= 80 ? 'bg-emerald-500' : (item.avgPct ?? 0) >= 70 ? 'bg-amber-500' : 'bg-red-500'
+                    }`}
+                    style={{ width: `${item.avgPct ?? 0}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Interactive Method Toggles Legend (in Timeline Mode) */}
       {chartMode === 'timeline' && (

@@ -25,6 +25,8 @@ const DISCIPLINE_LABEL: Record<string, NdeEdText> = {
   PAUT_TOFD: LOCAL('الموجات المتقدمة', 'Advanced Ultrasonics'),
   WELDING_CODES: LOCAL('اللحام والأكواد', 'Welding & Codes'),
   AE_LT: LOCAL('الانبعاث الصوتي والتسريب', 'Acoustic Emission & Leak Testing'),
+  API_INTEGRITY: LOCAL('سلامة الأصول API و FFS', 'API Integrity & FFS'),
+  COATING_QAQC: LOCAL('الدهانات والجودة QA/QC', 'Coatings & QA/QC'),
 };
 
 const PALETTE: Record<string, { accent: string; accentSoft: string; ink: string; paper: string }> = {
@@ -39,6 +41,8 @@ const PALETTE: Record<string, { accent: string; accentSoft: string; ink: string;
   PAUT_TOFD: { accent: '#60a5fa', accentSoft: '#10254a', ink: '#eef5ff', paper: '#081225' },
   WELDING_CODES: { accent: '#f87171', accentSoft: '#3a1212', ink: '#fff0f0', paper: '#1a0808' },
   AE_LT: { accent: '#2dd4bf', accentSoft: '#08312c', ink: '#e9fffc', paper: '#051917' },
+  API_INTEGRITY: { accent: '#fb7185', accentSoft: '#3f101d', ink: '#fff1f4', paper: '#1a070d' },
+  COATING_QAQC: { accent: '#10b981', accentSoft: '#073225', ink: '#ecfdf5', paper: '#051a13' },
 };
 
 const DEFAULT_PALETTE = PALETTE.INTRO;

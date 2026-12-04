@@ -41,7 +41,11 @@ import {
   BarChart3,
   Bookmark,
   Save,
-  Pencil
+  Pencil,
+  FileSpreadsheet,
+  ZoomIn,
+  ZoomOut,
+  ImageDown
 } from 'lucide-react';
 import {
   DEFAULT_UNIT_SYSTEM_CHANGE_EVENT,
@@ -75,6 +79,16 @@ import {
 } from '../../../utils/geRadiographicExposurePdfGenerator';
 import { IsotopeDecayCurveChart } from './IsotopeDecayCurveChart';
 import { LongitudinalWavePenetrationSim } from './LongitudinalWavePenetrationSim';
+import { MultiFilmLoadingVisualizer } from './MultiFilmLoadingVisualizer';
+import {
+  buildDossierChartExportSvg,
+  exportDossierChartPng,
+  DossierChartExportMeta
+} from '../../../utils/dossierChartExport';
+
+export type ThicknessTrendChartExportMeta = DossierChartExportMeta;
+export const buildThicknessTrendChartExportSvg = buildDossierChartExportSvg;
+export const exportThicknessTrendChartPng = exportDossierChartPng;
 
 export type GeUnitSystem = 'metric' | 'imperial';
 
@@ -195,6 +209,33 @@ export const GE_INDUSTRY_PRESETS: GeIndustryPresetMeta[] = [
 
 export const GE_CUSTOM_PRESETS_STORAGE_KEY = 'ge_app_custom_user_presets_v1';
 
+export type GeCustomPresetCategory = 'pipe' | 'plate' | 'vessel' | 'xray' | 'other';
+
+export interface GeCustomPresetCategoryMeta {
+  id: GeCustomPresetCategory;
+  labelEn: string;
+  labelAr: string;
+}
+
+export const GE_CUSTOM_PRESET_CATEGORIES: GeCustomPresetCategoryMeta[] = [
+  { id: 'pipe', labelEn: 'Pipe', labelAr: 'أنابيب' },
+  { id: 'plate', labelEn: 'Plate', labelAr: 'ألواح' },
+  { id: 'vessel', labelEn: 'Vessel', labelAr: 'أوعية ضغط' },
+  { id: 'xray', labelEn: 'X-Ray Tube', labelAr: 'أشعة سينية' },
+  { id: 'other', labelEn: 'Other / General', labelAr: 'أخرى / عام' },
+];
+
+export const isGeCustomPresetCategory = (value: unknown): value is GeCustomPresetCategory =>
+  value === 'pipe' || value === 'plate' || value === 'vessel' || value === 'xray' || value === 'other';
+
+export const normalizeCustomPresetCategory = (
+  value: unknown,
+  _inputs?: Partial<GeCustomPresetInputs>
+): GeCustomPresetCategory => {
+  if (isGeCustomPresetCategory(value)) return value;
+  return 'other';
+};
+
 export interface GeCustomPresetInputs {
   sourceType: GeSourceType;
   materialId: GeMaterialId;
@@ -222,6 +263,7 @@ export interface GeCustomPresetInputs {
 export interface GeCustomUserPreset {
   id: string;
   name: string;
+  category: GeCustomPresetCategory;
   createdAt: string;
   updatedAt: string;
   inputs: GeCustomPresetInputs;
@@ -235,7 +277,7 @@ export function readCustomUserPresetsFromStorage(): GeCustomUserPreset[] {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed
-      .filter((item): item is GeCustomUserPreset => {
+      .filter((item): item is Omit<GeCustomUserPreset, 'category'> & { category?: unknown } => {
         if (!item || typeof item !== 'object') return false;
         const candidate = item as Partial<GeCustomUserPreset>;
         if (typeof candidate.id !== 'string' || typeof candidate.name !== 'string' || !candidate.name.trim()) {
@@ -256,6 +298,10 @@ export function readCustomUserPresetsFromStorage(): GeCustomUserPreset[] {
           Number.isFinite(inp.sfdCm)
         );
       })
+      .map((item) => ({
+        ...item,
+        category: normalizeCustomPresetCategory(item.category, item.inputs),
+      }))
       .slice(0, 25);
   } catch {
     return [];
@@ -291,7 +337,10 @@ export const buildCustomPresetsJson = (
     exportedAt: exportedAt ?? new Date().toISOString(),
     storageKey: GE_CUSTOM_PRESETS_STORAGE_KEY,
     presetCount: presets.length,
-    presets,
+    presets: presets.map((p) => ({
+      ...p,
+      category: normalizeCustomPresetCategory(p.category, p.inputs),
+    })),
   };
   return JSON.stringify(doc, null, 2);
 };
@@ -625,6 +674,69 @@ export const buildConversionLogCsv = (entries: GeConversionLogEntry[]): string =
     entry.sourceLabel,
     entry.calculatedTotalSeconds,
     entry.formattedDuration
+  ]);
+
+  return [headers, ...rows]
+    .map((row) => row.map(escapeCsvField).join(','))
+    .join('\n');
+};
+
+export interface GeExposureCsvSnapshot {
+  timestamp: string;
+  sourceType: GeSourceType;
+  source: string;
+  materialId: GeMaterialId;
+  material: string;
+  thicknessMm: number;
+  thicknessInches: number;
+  sfdCm: number;
+  sfdInches: number;
+  calculatedTotalSeconds: number;
+  calculatedDuration: string;
+  filmCode: string;
+  technique: GeTechniqueGeometry;
+  effectiveSteelThicknessMm: number;
+  targetOpticalDensity: number;
+  geometricUnsharpnessMm: number;
+}
+
+export const buildExposureLogCsv = (entries: GeExposureCsvSnapshot[]): string => {
+  const headers = [
+    'Timestamp',
+    'Source',
+    'Source Type',
+    'Material',
+    'Material ID',
+    'Thickness (mm)',
+    'Thickness (in)',
+    'SFD (cm)',
+    'SFD (in)',
+    'Calculated Duration (s)',
+    'Calculated Duration',
+    'Film',
+    'Technique',
+    'Effective Thickness (mm)',
+    'Target OD',
+    'Geometric Unsharpness Ug (mm)'
+  ];
+
+  const rows = entries.map((entry) => [
+    entry.timestamp,
+    entry.source,
+    entry.sourceType,
+    entry.material,
+    entry.materialId,
+    entry.thicknessMm,
+    entry.thicknessInches,
+    entry.sfdCm,
+    entry.sfdInches,
+    entry.calculatedTotalSeconds,
+    entry.calculatedDuration,
+    entry.filmCode,
+    entry.technique,
+    entry.effectiveSteelThicknessMm,
+    entry.targetOpticalDensity,
+    entry.geometricUnsharpnessMm
   ]);
 
   return [headers, ...rows]
@@ -1105,6 +1217,59 @@ const buildSvgAreaD = (curveD: string, pts: SvgCurveCoord[], plotBottom: number)
   return `${curveD} L ${pts[pts.length - 1].x.toFixed(1)} ${plotBottom} L ${pts[0].x.toFixed(1)} ${plotBottom} Z`;
 };
 
+export const GE_CROSS_SECTION_BASE_WIDTH = 780;
+export const GE_CROSS_SECTION_BASE_HEIGHT = 282;
+export const GE_CROSS_SECTION_MIN_ZOOM = 1;
+export const GE_CROSS_SECTION_MAX_ZOOM = 4.5;
+
+export interface GeCrossSectionViewport {
+  zoom: number;
+  panX: number;
+  panY: number;
+}
+
+export const GE_DEFAULT_CROSS_SECTION_VIEWPORT: GeCrossSectionViewport = {
+  zoom: 1,
+  panX: 0,
+  panY: 0
+};
+
+export const computeZoomedCrossSectionViewport = (
+  prev: GeCrossSectionViewport,
+  deltaY: number,
+  relX = 0.5051,
+  relY = 0.4823
+): GeCrossSectionViewport => {
+  if (deltaY === 0) return prev;
+  const clampedRelX = Math.max(0, Math.min(1, relX));
+  const clampedRelY = Math.max(0, Math.min(1, relY));
+  const factor = deltaY < 0 ? 1.18 : 1 / 1.18;
+  let nextZoom = Number(
+    Math.max(GE_CROSS_SECTION_MIN_ZOOM, Math.min(GE_CROSS_SECTION_MAX_ZOOM, prev.zoom * factor)).toFixed(2)
+  );
+  if (deltaY > 0 && nextZoom <= 1.04) {
+    nextZoom = 1;
+  }
+  if (nextZoom <= 1) {
+    return { zoom: 1, panX: 0, panY: 0 };
+  }
+
+  const prevW = GE_CROSS_SECTION_BASE_WIDTH / prev.zoom;
+  const prevH = GE_CROSS_SECTION_BASE_HEIGHT / prev.zoom;
+  const focusSvgX = prev.panX + clampedRelX * prevW;
+  const focusSvgY = prev.panY + clampedRelY * prevH;
+
+  const nextW = GE_CROSS_SECTION_BASE_WIDTH / nextZoom;
+  const nextH = GE_CROSS_SECTION_BASE_HEIGHT / nextZoom;
+  const maxPanX = Math.max(0, GE_CROSS_SECTION_BASE_WIDTH - nextW);
+  const maxPanY = Math.max(0, GE_CROSS_SECTION_BASE_HEIGHT - nextH);
+
+  const panX = Number(Math.max(0, Math.min(maxPanX, focusSvgX - clampedRelX * nextW)).toFixed(2));
+  const panY = Number(Math.max(0, Math.min(maxPanY, focusSvgY - clampedRelY * nextH)).toFixed(2));
+
+  return { zoom: nextZoom, panX, panY };
+};
+
 interface AnimatedBeamDecayCurveGroupProps {
   targetPoints: SvgCurveCoord[];
   plotBottom: number;
@@ -1115,10 +1280,16 @@ interface AnimatedBeamDecayCurveGroupProps {
   photonAccentColor: string;
   photonCoreColor: string;
   photonDurationSec: number;
+  morphOnEnter?: boolean;
+  isColorBlindMode?: boolean;
+  attenuationIntensityPct: number;
+  exposureUpdateKey: string;
 }
 
 // Drives on-demand 300ms interpolated updates to the SVG `d` and dot attributes using Framer Motion `animate()`
-// whenever curve parameters (e.g. material, SFD distance, thickness, technique, or 4D day) change.
+// whenever curve parameters (e.g. material, SFD distance, thickness, technique, or 4D day) change,
+// morphs smoothly from the flat unattenuated beam line when toggled visible,
+// and applies a subtle D3 pulse/opacity transition whenever the exposure calculation updates.
 const AnimatedBeamDecayCurveGroup: React.FC<AnimatedBeamDecayCurveGroupProps> = ({
   targetPoints,
   plotBottom,
@@ -1128,26 +1299,63 @@ const AnimatedBeamDecayCurveGroup: React.FC<AnimatedBeamDecayCurveGroupProps> = 
   is4dPlaying,
   photonAccentColor,
   photonCoreColor,
-  photonDurationSec
+  photonDurationSec,
+  morphOnEnter = false,
+  isColorBlindMode = false,
+  attenuationIntensityPct,
+  exposureUpdateKey
 }) => {
-  const durationMs = is4dViewActive && is4dPlaying ? 160 : 300;
+  const durationMs = is4dViewActive && is4dPlaying ? 160 : morphOnEnter ? 380 : 300;
+  const baseStrokeWidth = isColorBlindMode ? 3.5 : 3;
   const targetCurveD = useMemo(() => buildSvgCurveD(targetPoints), [targetPoints]);
   const targetAreaD = useMemo(
     () => buildSvgAreaD(targetCurveD, targetPoints, plotBottom),
     [targetCurveD, targetPoints, plotBottom]
   );
 
+  const shouldMorphFromFlat =
+    morphOnEnter &&
+    !(
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+
+  const initialEnterPoints = useMemo<SvgCurveCoord[]>(
+    () =>
+      shouldMorphFromFlat
+        ? targetPoints.map((pt) => ({ x: pt.x, y: Number(entryDotPos.cy.toFixed(1)) }))
+        : targetPoints,
+    // Intentionally evaluated only for initial mount geometry via mountInitialRef
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+  const initialEnterExitDot = shouldMorphFromFlat
+    ? { cx: exitDotPos.cx, cy: entryDotPos.cy }
+    : exitDotPos;
+  const initialEnterCurveD = shouldMorphFromFlat ? buildSvgCurveD(initialEnterPoints) : targetCurveD;
+  const initialEnterAreaD = shouldMorphFromFlat
+    ? buildSvgAreaD(initialEnterCurveD, initialEnterPoints, plotBottom)
+    : targetAreaD;
+
+  const normalizedIntensity = Math.max(0, Math.min(1, attenuationIntensityPct / 100));
+  const targetRestingCurveOpacity = Number((0.76 + 0.24 * Math.sqrt(normalizedIntensity)).toFixed(3));
+  const targetRestingAreaOpacity = Number((0.68 + 0.32 * Math.sqrt(normalizedIntensity)).toFixed(3));
+
   // Freeze initial JSX attribute values at mount so React re-renders never stomp mid-flight interpolated DOM attributes
   const mountInitialRef = useRef({
-    curveD: targetCurveD,
-    areaD: targetAreaD,
+    curveD: initialEnterCurveD,
+    areaD: initialEnterAreaD,
     entryCx: entryDotPos.cx.toFixed(1),
     entryCy: entryDotPos.cy.toFixed(1),
-    exitCx: exitDotPos.cx.toFixed(1),
-    exitCy: exitDotPos.cy.toFixed(1)
+    exitCx: initialEnterExitDot.cx.toFixed(1),
+    exitCy: initialEnterExitDot.cy.toFixed(1),
+    curveOpacity: targetRestingCurveOpacity,
+    areaOpacity: targetRestingAreaOpacity
   });
 
   const areaRef = useRef<SVGPathElement | null>(null);
+  const haloRef = useRef<SVGPathElement | null>(null);
   const curveRef = useRef<SVGPathElement | null>(null);
   const flowRef = useRef<SVGPathElement | null>(null);
   const entryDotRef = useRef<SVGCircleElement | null>(null);
@@ -1158,13 +1366,13 @@ const AnimatedBeamDecayCurveGroup: React.FC<AnimatedBeamDecayCurveGroupProps> = 
     entry: { cx: number; cy: number };
     exit: { cx: number; cy: number };
   }>({
-    points: targetPoints,
+    points: initialEnterPoints,
     entry: entryDotPos,
-    exit: exitDotPos
+    exit: initialEnterExitDot
   });
 
   const targetSignature = `${targetCurveD}|${entryDotPos.cx.toFixed(1)},${entryDotPos.cy.toFixed(1)}|${exitDotPos.cx.toFixed(1)},${exitDotPos.cy.toFixed(1)}|${plotBottom}`;
-  const lastTargetSignatureRef = useRef<string>(targetSignature);
+  const lastTargetSignatureRef = useRef<string>(shouldMorphFromFlat ? '__morph_enter__' : targetSignature);
   const activeAnimationRef = useRef<{ stop: () => void } | null>(null);
   const latestTargetsRef = useRef({
     points: targetPoints,
@@ -1181,12 +1389,79 @@ const AnimatedBeamDecayCurveGroup: React.FC<AnimatedBeamDecayCurveGroupProps> = 
     durationMs
   };
 
+  const prevExposureUpdateKeyRef = useRef<string>(exposureUpdateKey);
+  const d3PulseCountRef = useRef<number>(0);
+
   useEffect(() => {
+    const curveEl = curveRef.current;
+    const areaEl = areaRef.current;
     return () => {
       activeAnimationRef.current?.stop();
       activeAnimationRef.current = null;
+      if (curveEl) {
+        d3.select(curveEl).interrupt('beer-lambert-pulse');
+      }
+      if (areaEl) {
+        d3.select(areaEl).interrupt('beer-lambert-pulse');
+      }
     };
   }, []);
+
+  useEffect(() => {
+    if (prevExposureUpdateKeyRef.current === exposureUpdateKey) {
+      return;
+    }
+    prevExposureUpdateKeyRef.current = exposureUpdateKey;
+    d3PulseCountRef.current += 1;
+
+    const curveEl = curveRef.current;
+    const areaEl = areaRef.current;
+    if (!curveEl || !areaEl) {
+      return;
+    }
+
+    curveEl.setAttribute('data-d3-pulse-count', String(d3PulseCountRef.current));
+    curveEl.setAttribute('data-attenuation-opacity', String(targetRestingCurveOpacity));
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    d3.select(curveEl).interrupt('beer-lambert-pulse');
+    d3.select(areaEl).interrupt('beer-lambert-pulse');
+
+    if (prefersReducedMotion || (is4dViewActive && is4dPlaying)) {
+      d3.select(curveEl).attr('opacity', targetRestingCurveOpacity).attr('stroke-width', baseStrokeWidth);
+      d3.select(areaEl).attr('opacity', targetRestingAreaOpacity);
+      return;
+    }
+
+    const pulseCurveOpacity = Number(Math.max(0.56, targetRestingCurveOpacity - 0.22).toFixed(3));
+    const pulseAreaOpacity = Number(Math.min(1, targetRestingAreaOpacity + 0.16).toFixed(3));
+
+    d3.select(curveEl)
+      .transition('beer-lambert-pulse')
+      .duration(180)
+      .ease(d3.easeSinOut)
+      .attr('opacity', pulseCurveOpacity)
+      .attr('stroke-width', baseStrokeWidth + 0.8)
+      .transition()
+      .duration(320)
+      .ease(d3.easeSinInOut)
+      .attr('opacity', targetRestingCurveOpacity)
+      .attr('stroke-width', baseStrokeWidth);
+
+    d3.select(areaEl)
+      .transition('beer-lambert-pulse')
+      .duration(180)
+      .ease(d3.easeSinOut)
+      .attr('opacity', pulseAreaOpacity)
+      .transition()
+      .duration(320)
+      .ease(d3.easeSinInOut)
+      .attr('opacity', targetRestingAreaOpacity);
+  }, [exposureUpdateKey, targetRestingCurveOpacity, targetRestingAreaOpacity, is4dViewActive, is4dPlaying, baseStrokeWidth]);
 
   useLayoutEffect(() => {
     if (targetSignature === lastTargetSignatureRef.current) {
@@ -1205,6 +1480,7 @@ const AnimatedBeamDecayCurveGroup: React.FC<AnimatedBeamDecayCurveGroupProps> = 
       const nextCurveD = buildSvgCurveD(pts);
       const nextAreaD = buildSvgAreaD(nextCurveD, pts, nextPlotBottom);
       areaRef.current?.setAttribute('d', nextAreaD);
+      haloRef.current?.setAttribute('d', nextCurveD);
       curveRef.current?.setAttribute('d', nextCurveD);
       flowRef.current?.setAttribute('d', nextCurveD);
       entryDotRef.current?.setAttribute('cx', entry.cx.toFixed(1));
@@ -1269,24 +1545,69 @@ const AnimatedBeamDecayCurveGroup: React.FC<AnimatedBeamDecayCurveGroupProps> = 
     activeAnimationRef.current = controls;
   }, [targetSignature]);
 
+  const curveFillValue = isColorBlindMode
+    ? is4dViewActive
+      ? 'url(#geBeerLambertColorBlind4dHatch)'
+      : 'url(#geBeerLambertColorBlindHatch)'
+    : 'url(#geDecayAreaGrad)';
+  const curveStrokeColor = isColorBlindMode
+    ? is4dViewActive
+      ? '#f0e442'
+      : '#ffffff'
+    : is4dViewActive
+      ? '#22d3ee'
+      : photonAccentColor;
+  const flowStrokeColor = isColorBlindMode
+    ? is4dViewActive
+      ? '#020617'
+      : '#56b4e9'
+    : is4dViewActive
+      ? '#cffafe'
+      : photonCoreColor;
+
   return (
-    <g data-testid="ge-beam-decay-animated-group" data-transition-ms={durationMs}>
+    <g
+      data-testid="ge-beam-decay-animated-group"
+      data-transition-ms={durationMs}
+      data-morph-on-enter={shouldMorphFromFlat ? 'true' : 'false'}
+      data-colorblind-mode={isColorBlindMode ? 'true' : 'false'}
+    >
       <path
         ref={areaRef}
         data-testid="ge-beam-decay-area"
+        data-pattern-fill={isColorBlindMode ? 'true' : 'false'}
         d={mountInitialRef.current.areaD}
-        fill="url(#geDecayAreaGrad)"
+        opacity={mountInitialRef.current.areaOpacity}
+        fill={curveFillValue}
         className="rt-beam-curve-color-transition"
+        pointerEvents="none"
+      />
+      <path
+        ref={haloRef}
+        data-testid="ge-beam-decay-curve-hc-halo"
+        d={mountInitialRef.current.curveD}
+        fill="none"
+        stroke="#020617"
+        strokeWidth="6.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity={isColorBlindMode ? 0.94 : 0}
+        visibility={isColorBlindMode ? 'visible' : 'hidden'}
         pointerEvents="none"
       />
       <path
         ref={curveRef}
         data-testid="ge-beam-decay-curve-path"
         data-transition-ms={durationMs}
+        data-d3-pulse-count={d3PulseCountRef.current}
+        data-attenuation-opacity={targetRestingCurveOpacity}
+        data-contrast-mode={isColorBlindMode ? 'high-contrast-pattern' : 'standard'}
         d={mountInitialRef.current.curveD}
+        opacity={mountInitialRef.current.curveOpacity}
         fill="none"
-        stroke={is4dViewActive ? '#22d3ee' : photonAccentColor}
-        strokeWidth="3"
+        stroke={curveStrokeColor}
+        strokeWidth={baseStrokeWidth}
+        strokeDasharray={isColorBlindMode ? '9 3 2 3' : undefined}
         strokeLinecap="round"
         strokeLinejoin="round"
         className="rt-beam-curve-color-transition"
@@ -1297,11 +1618,11 @@ const AnimatedBeamDecayCurveGroup: React.FC<AnimatedBeamDecayCurveGroupProps> = 
         data-testid="ge-beam-decay-curve-flow"
         d={mountInitialRef.current.curveD}
         fill="none"
-        stroke={is4dViewActive ? '#cffafe' : photonCoreColor}
-        strokeWidth="2.2"
-        strokeDasharray="10 18"
+        stroke={flowStrokeColor}
+        strokeWidth={isColorBlindMode ? '2.4' : '2.2'}
+        strokeDasharray={isColorBlindMode ? '6 10' : '10 18'}
         strokeLinecap="round"
-        opacity="0.92"
+        opacity={isColorBlindMode ? '0.98' : '0.92'}
         className="rt-photon-curve-flow rt-beam-curve-color-transition"
         style={{ '--rt-photon-duration': `${photonDurationSec}s` } as React.CSSProperties}
         pointerEvents="none"
@@ -1312,10 +1633,10 @@ const AnimatedBeamDecayCurveGroup: React.FC<AnimatedBeamDecayCurveGroupProps> = 
         data-testid="ge-beam-decay-entry-dot"
         cx={mountInitialRef.current.entryCx}
         cy={mountInitialRef.current.entryCy}
-        r="4"
-        fill={is4dViewActive ? '#22d3ee' : '#fbbf24'}
+        r={isColorBlindMode ? '5' : '4'}
+        fill={isColorBlindMode ? '#f0e442' : is4dViewActive ? '#22d3ee' : '#fbbf24'}
         stroke="#020617"
-        strokeWidth="1.5"
+        strokeWidth={isColorBlindMode ? '2.2' : '1.5'}
         className="rt-beam-curve-color-transition"
       />
       <circle
@@ -1323,10 +1644,10 @@ const AnimatedBeamDecayCurveGroup: React.FC<AnimatedBeamDecayCurveGroupProps> = 
         data-testid="ge-beam-decay-exit-dot"
         cx={mountInitialRef.current.exitCx}
         cy={mountInitialRef.current.exitCy}
-        r="4.5"
-        fill="#10b981"
-        stroke="#020617"
-        strokeWidth="1.5"
+        r={isColorBlindMode ? '5.2' : '4.5'}
+        fill={isColorBlindMode ? '#56b4e9' : '#10b981'}
+        stroke={isColorBlindMode ? '#ffffff' : '#020617'}
+        strokeWidth={isColorBlindMode ? '2' : '1.5'}
         className="rt-beam-curve-color-transition"
       />
     </g>
@@ -2528,6 +2849,17 @@ const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3Char
 }) => {
   const [scaleMode, setScaleMode] = useState<'linear' | 'log'>('linear');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [chartSavedConfirmed, setChartSavedConfirmed] = useState<boolean>(false);
+  const trendSvgRef = useRef<SVGSVGElement | null>(null);
+  const saveChartTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (saveChartTimeoutRef.current) {
+        clearTimeout(saveChartTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const svgWidth = 720;
   const svgHeight = 200;
@@ -2642,6 +2974,34 @@ const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3Char
       ? `${pt.thicknessInches.toFixed(2)} in`
       : `${pt.thicknessMm.toFixed(1)} mm`;
 
+  const handleSaveChartPng = async () => {
+    const svgEl = trendSvgRef.current;
+    if (!svgEl) return;
+    const exportedDate = new Date().toISOString().slice(0, 10);
+    const materialLabel = isAr
+      ? materialSpec.nameAr.split('(')[0].trim()
+      : materialSpec.nameEn.split('(')[0].trim();
+    const saved = await exportThicknessTrendChartPng(svgEl, {
+      title: isAr
+        ? 'منحنى السُمك مقابل زمن التعريض الفوري'
+        : 'Material Thickness vs. Exposure Time Trend',
+      subtitle: `${isotope.chemicalSymbol} · ${isotope.id.toUpperCase()} · ${techniqueSpec.id.toUpperCase()} · ${materialLabel}`,
+      activeReadout: `${formatThicknessValue(trend.activePoint)} -> ${trend.activePoint.formattedDuration} (${trend.activePoint.exposureSeconds.toFixed(1)}s)`,
+      scaleLabel: scaleMode === 'linear' ? (isAr ? 'خطي' : 'Scale: Linear') : (isAr ? 'لوغاريتمي' : 'Scale: Log'),
+      exportedDate,
+      filename: `ge-thickness-exposure-chart-${isotope.id}-${techniqueSpec.id}-${exportedDate}.png`,
+      accentHex: unitSystem === 'imperial' ? '#b45309' : '#0369a1'
+    });
+
+    if (saved) {
+      setChartSavedConfirmed(true);
+      if (saveChartTimeoutRef.current) {
+        clearTimeout(saveChartTimeoutRef.current);
+      }
+      saveChartTimeoutRef.current = setTimeout(() => setChartSavedConfirmed(false), 2000);
+    }
+  };
+
   return (
     <section
       data-testid="ge-quick-units-d3-trend-chart"
@@ -2709,12 +3069,45 @@ const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3Char
               ? (isAr ? 'مقياس خطي (Linear)' : 'Scale: Linear')
               : (isAr ? 'مقياس لوغاريتمي (Log)' : 'Scale: Log')}
           </button>
+
+          <button
+            type="button"
+            data-testid="ge-quick-units-d3-save-chart-btn"
+            onClick={handleSaveChartPng}
+            title={
+              isAr
+                ? 'تصدير المخطط الحالي كصورة PNG لملف الفحص'
+                : 'Export current chart as a PNG image for inspection dossiers'
+            }
+            aria-label={
+              isAr
+                ? 'حفظ مخطط السُمك مقابل زمن التعريض كصورة PNG'
+                : 'Save material thickness vs. exposure trend chart as PNG'
+            }
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border transition cursor-pointer inline-flex items-center gap-1.5 ${
+              chartSavedConfirmed
+                ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                : 'border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-emerald-500/60 hover:text-emerald-600 dark:hover:text-emerald-400'
+            }`}
+          >
+            {chartSavedConfirmed ? (
+              <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <ImageDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              {chartSavedConfirmed
+                ? (isAr ? 'تم حفظ المخطط' : 'Chart Saved')
+                : (isAr ? 'حفظ المخطط' : 'Save Chart')}
+            </span>
+          </button>
         </div>
       </div>
 
       {/* D3 SVG Plot */}
       <div className="rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-2.5 overflow-x-auto">
         <svg
+          ref={trendSvgRef}
           data-testid="ge-quick-units-d3-trend-svg"
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
           className="w-full h-auto min-w-[460px] select-none"
@@ -2970,6 +3363,522 @@ const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3Char
   );
 };
 
+const CHARACTERISTIC_FILM_COLORS: Record<GeFilmId, string> = {
+  d2: '#ec4899',
+  d3: '#8b5cf6',
+  d4: '#10b981',
+  d5: '#0ea5e9',
+  d7: '#f59e0b',
+  d8: '#ef4444',
+  f8: '#06b6d4'
+};
+
+interface GeCharacteristicCurvesD3ChartProps {
+  exposureInput: GeExposureInput;
+  calcResult: GeExposureResult;
+  unitSystem: GeUnitSystem;
+  isAr: boolean;
+  onSelectFilmId: (filmId: GeFilmId) => void;
+}
+
+const GeCharacteristicCurvesD3Chart: React.FC<GeCharacteristicCurvesD3ChartProps> = ({
+  exposureInput,
+  calcResult,
+  unitSystem,
+  isAr,
+  onSelectFilmId
+}) => {
+  const [scaleMode, setScaleMode] = useState<'linear' | 'log'>('log');
+  const [hoveredStepIdx, setHoveredStepIdx] = useState<number | null>(null);
+  const [chartSavedConfirmed, setChartSavedConfirmed] = useState<boolean>(false);
+  const chartSvgRef = useRef<SVGSVGElement | null>(null);
+  const saveChartTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (saveChartTimeoutRef.current) {
+        clearTimeout(saveChartTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const svgWidth = 720;
+  const svgHeight = 216;
+  const margin = { top: 20, right: 26, bottom: 38, left: 60 };
+
+  const isotope = GE_ISOTOPES[exposureInput.sourceType];
+  const materialSpec = GE_MATERIALS[exposureInput.materialId];
+  const activeFilm = GE_STRUCTURIX_FILMS[exposureInput.filmId];
+
+  const filmIds = useMemo<GeFilmId[]>(() => {
+    const base: GeFilmId[] = ['d4', 'd5', 'd7'];
+    if (!base.includes(exposureInput.filmId)) {
+      base.unshift(exposureInput.filmId);
+    }
+    return base;
+  }, [exposureInput.filmId]);
+
+  const {
+    filmSeriesList,
+    xTicks,
+    yTicks,
+    activeCoord,
+    stepThicknessesMm
+  } = useMemo(() => {
+    const rawSeries = filmIds.map((id) => ({
+      film: GE_STRUCTURIX_FILMS[id],
+      isActiveFilm: id === exposureInput.filmId,
+      color: CHARACTERISTIC_FILM_COLORS[id] || '#38bdf8',
+      series: computeThicknessExposureTrendSeries(
+        {
+          ...exposureInput,
+          filmId: id,
+          multiFilmConfig: {
+            ...(exposureInput.multiFilmConfig ?? { mode: 'single', primaryFilmId: id }),
+            mode: 'single',
+            primaryFilmId: id
+          }
+        },
+        { steps: 14 }
+      )
+    }));
+
+    const getXVal = (pt: ThicknessExposureTrendPoint) =>
+      unitSystem === 'imperial' ? pt.thicknessInches : pt.thicknessMm;
+
+    const allPts = rawSeries.flatMap((entry) => entry.series.points);
+    const minX = d3.min(allPts, getXVal) ?? 1;
+    const maxX = Math.max(d3.max(allPts, getXVal) ?? 50, minX + 0.1);
+    const activeThicknessVal =
+      unitSystem === 'imperial'
+        ? Number((exposureInput.materialThicknessMm / 25.4).toFixed(2))
+        : exposureInput.materialThicknessMm;
+
+    const xScale = d3
+      .scaleLinear()
+      .domain([Math.min(minX, activeThicknessVal), Math.max(maxX, activeThicknessVal)])
+      .range([margin.left, svgWidth - margin.right]);
+
+    const minSec = Math.max(0.5, (d3.min(allPts, (d) => d.exposureSeconds) ?? 1) * 0.85);
+    const maxSec = Math.max(minSec * 2, (d3.max(allPts, (d) => d.exposureSeconds) ?? 60) * 1.15);
+
+    const yScale =
+      scaleMode === 'log'
+        ? d3
+            .scaleLog()
+            .domain([minSec, maxSec])
+            .range([svgHeight - margin.bottom, margin.top])
+            .clamp(true)
+        : d3
+            .scaleLinear()
+            .domain([0, maxSec])
+            .nice()
+            .range([svgHeight - margin.bottom, margin.top]);
+
+    const lineGen = d3
+      .line<{ x: number; y: number }>()
+      .x((d) => d.x)
+      .y((d) => d.y)
+      .curve(d3.curveMonotoneX);
+
+    const mappedSeries = rawSeries.map((entry) => {
+      const coords = entry.series.points.map((pt) => ({
+        point: pt,
+        x: xScale(getXVal(pt)),
+        y: yScale(Math.max(0.5, pt.exposureSeconds))
+      }));
+      return {
+        ...entry,
+        coords,
+        pathD: coords.length > 1 ? lineGen(coords) || '' : ''
+      };
+    });
+
+    const activeEntry =
+      mappedSeries.find((s) => s.isActiveFilm) ?? mappedSeries[0];
+    const activePt = activeEntry?.series.activePoint;
+    const activeX = xScale(activeThicknessVal);
+    const activeY = yScale(Math.max(0.5, activePt?.exposureSeconds ?? calcResult.calculatedTotalSeconds));
+
+    return {
+      filmSeriesList: mappedSeries,
+      xTicks: xScale.ticks(6).map((v) => ({ value: v, pos: xScale(v) })),
+      yTicks: yScale.ticks(4).map((v) => ({ value: v, pos: yScale(v) })),
+      activeCoord: { x: activeX, y: activeY },
+      stepThicknessesMm: rawSeries[0]?.series.points.map((p) => p.thicknessMm) ?? []
+    };
+  }, [filmIds, exposureInput, unitSystem, scaleMode, calcResult.calculatedTotalSeconds]);
+
+  const hoveredReadout = useMemo(() => {
+    if (hoveredStepIdx === null || hoveredStepIdx < 0 || hoveredStepIdx >= stepThicknessesMm.length) {
+      return null;
+    }
+    const basePts = filmSeriesList.map((entry) => ({
+      film: entry.film,
+      color: entry.color,
+      isActiveFilm: entry.isActiveFilm,
+      coord: entry.coords[hoveredStepIdx]
+    }));
+    const refPoint = basePts[0]?.coord?.point;
+    if (!refPoint) return null;
+    return {
+      x: basePts[0].coord.x,
+      thicknessLabel:
+        unitSystem === 'imperial'
+          ? `${refPoint.thicknessInches.toFixed(2)} in`
+          : `${refPoint.thicknessMm.toFixed(1)} mm`,
+      films: basePts
+    };
+  }, [hoveredStepIdx, stepThicknessesMm.length, filmSeriesList, unitSystem]);
+
+  const handleSaveCharChartPng = async () => {
+    const svgEl = chartSvgRef.current;
+    if (!svgEl) return;
+    const exportedDate = new Date().toISOString().slice(0, 10);
+    const materialLabel = isAr
+      ? materialSpec.nameAr.split('(')[0].trim()
+      : materialSpec.nameEn.split('(')[0].trim();
+    const thicknessStr =
+      unitSystem === 'imperial'
+        ? `${(exposureInput.materialThicknessMm / 25.4).toFixed(2)} in`
+        : `${exposureInput.materialThicknessMm.toFixed(1)} mm`;
+
+    const saved = await exportDossierChartPng(svgEl, {
+      title: isAr
+        ? 'منحنيات ستركتركس المميزة (GE Characteristic Curves)'
+        : 'Exposure Time vs. Thickness (GE Structurix Characteristic Curves)',
+      subtitle: `${isotope.chemicalSymbol} · ${activeFilm.code} · SFD ${exposureInput.sfdCm}cm · ${materialLabel}`,
+      activeReadout: `${thicknessStr} -> ${calcResult.formattedDuration}`,
+      scaleLabel: scaleMode === 'log' ? (isAr ? 'لوغاريتمي' : 'Scale: Log') : (isAr ? 'خطي' : 'Scale: Linear'),
+      exportedDate,
+      filename: `ge-characteristic-curves-${isotope.id}-${activeFilm.id}-${exportedDate}.png`,
+      accentHex: '#b45309',
+      sourceWidth: svgWidth,
+      sourceHeight: svgHeight
+    });
+
+    if (saved) {
+      setChartSavedConfirmed(true);
+      if (saveChartTimeoutRef.current) {
+        clearTimeout(saveChartTimeoutRef.current);
+      }
+      saveChartTimeoutRef.current = setTimeout(() => setChartSavedConfirmed(false), 2000);
+    }
+  };
+
+  return (
+    <div
+      data-testid="ge-characteristic-curves-card"
+      className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-5 sm:p-6 space-y-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
+          <TrendingUp className="w-4 h-4 text-amber-500 shrink-0" aria-hidden="true" />
+          <span>
+            {isAr
+              ? 'منحنى زمن التعريض مقابل السُمك (GE Characteristic Curves)'
+              : 'Exposure Time vs. Thickness Curve (GE Characteristic Curves)'}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-mono text-slate-500">
+            {isotope.nameEn} · {activeFilm.code} · SFD {exposureInput.sfdCm}cm
+          </span>
+
+          <button
+            type="button"
+            data-testid="ge-char-curves-scale-toggle"
+            onClick={() => setScaleMode((prev) => (prev === 'log' ? 'linear' : 'log'))}
+            className="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-amber-500/60 transition cursor-pointer"
+          >
+            {scaleMode === 'log'
+              ? (isAr ? 'مقياس لوغاريتمي (Log)' : 'Scale: Log')
+              : (isAr ? 'مقياس خطي (Linear)' : 'Scale: Linear')}
+          </button>
+
+          <button
+            type="button"
+            data-testid="ge-char-curves-save-chart-btn"
+            onClick={handleSaveCharChartPng}
+            title={
+              isAr
+                ? 'حفظ منحنيات ستركتركس المميزة كصورة PNG لملف الفحص'
+                : 'Save GE Structurix characteristic curves chart as PNG for inspection dossiers'
+            }
+            aria-label={
+              isAr
+                ? 'حفظ منحنى زمن التعريض المميز كصورة PNG'
+                : 'Save characteristic curves chart as PNG'
+            }
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border transition inline-flex items-center gap-1.5 cursor-pointer ${
+              chartSavedConfirmed
+                ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-emerald-500/60 hover:text-emerald-600 dark:hover:text-emerald-400'
+            }`}
+          >
+            {chartSavedConfirmed ? (
+              <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <ImageDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              {chartSavedConfirmed
+                ? (isAr ? 'تم حفظ المخطط' : 'Chart Saved')
+                : (isAr ? 'حفظ المخطط' : 'Save Chart')}
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* Multi-Film Interactive Legend */}
+      <div
+        data-testid="ge-char-curves-legend"
+        className="flex flex-wrap items-center gap-2 text-[11px] font-mono"
+      >
+        {filmSeriesList.map((entry) => (
+          <button
+            key={entry.film.id}
+            type="button"
+            data-testid={`ge-char-curves-film-btn-${entry.film.id}`}
+            onClick={() => onSelectFilmId(entry.film.id)}
+            aria-pressed={entry.isActiveFilm}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border transition cursor-pointer ${
+              entry.isActiveFilm
+                ? 'border-amber-500/60 bg-amber-500/15 text-slate-900 dark:text-white font-bold shadow-sm'
+                : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-400'
+            }`}
+          >
+            <span
+              className="w-2.5 h-2.5 rounded-full shrink-0"
+              style={{ backgroundColor: entry.color }}
+              aria-hidden="true"
+            />
+            <span>{entry.film.code.replace('Structurix ', '')}</span>
+            <span className="text-[10px] opacity-75">({entry.film.astmClass})</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Multi-Film D3 Characteristic Curve SVG */}
+      <div className="relative overflow-x-auto rounded-2xl bg-white dark:bg-slate-900 p-4 border border-slate-200 dark:border-slate-800">
+        <svg
+          ref={chartSvgRef}
+          data-testid="ge-char-curves-svg"
+          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+          className="w-full h-auto min-w-[500px] select-none"
+          role="img"
+          aria-label={
+            isAr
+              ? `منحنيات التعريض المميزة لأفلام ستراكتركس للمصدر ${isotope.nameAr}`
+              : `Structurix film characteristic exposure curves for ${isotope.nameEn}`
+          }
+          onMouseLeave={() => setHoveredStepIdx(null)}
+        >
+          {/* Horizontal gridlines & Y ticks */}
+          {yTicks.map((tick, idx) => (
+            <g key={`cy-${idx}`}>
+              <line
+                x1={margin.left}
+                x2={svgWidth - margin.right}
+                y1={tick.pos}
+                y2={tick.pos}
+                stroke="currentColor"
+                strokeOpacity={0.14}
+                strokeDasharray="3 3"
+              />
+              <text
+                x={margin.left - 8}
+                y={tick.pos + 3}
+                textAnchor="end"
+                fontSize={10}
+                fontFamily="monospace"
+                fill="#64748b"
+              >
+                {formatCompactChartSeconds(tick.value)}
+              </text>
+            </g>
+          ))}
+
+          {/* Vertical gridlines & X ticks */}
+          {xTicks.map((tick, idx) => (
+            <g key={`cx-${idx}`}>
+              <line
+                x1={tick.pos}
+                x2={tick.pos}
+                y1={margin.top}
+                y2={svgHeight - margin.bottom}
+                stroke="currentColor"
+                strokeOpacity={0.1}
+                strokeDasharray="3 3"
+              />
+              <text
+                x={tick.pos}
+                y={svgHeight - margin.bottom + 14}
+                textAnchor="middle"
+                fontSize={10}
+                fontFamily="monospace"
+                fill="#64748b"
+              >
+                {unitSystem === 'imperial'
+                  ? `${tick.value.toFixed(2)}"`
+                  : `${tick.value.toFixed(0)}`}
+              </text>
+            </g>
+          ))}
+
+          {/* Axes */}
+          <line
+            x1={margin.left}
+            x2={svgWidth - margin.right}
+            y1={svgHeight - margin.bottom}
+            y2={svgHeight - margin.bottom}
+            stroke="#475569"
+            strokeWidth={1.3}
+          />
+          <line
+            x1={margin.left}
+            x2={margin.left}
+            y1={margin.top}
+            y2={svgHeight - margin.bottom}
+            stroke="#475569"
+            strokeWidth={1.3}
+          />
+
+          <text x={margin.left + 8} y={margin.top + 10} fill="#64748b" fontSize={10} fontFamily="monospace" fontWeight="bold">
+            {isAr ? '↑ زمن التعريض' : '↑ Exposure Time'}
+          </text>
+          <text
+            x={svgWidth - margin.right}
+            y={svgHeight - 6}
+            fill="#64748b"
+            fontSize={10}
+            fontFamily="monospace"
+            fontWeight="bold"
+            textAnchor="end"
+          >
+            {unitSystem === 'imperial'
+              ? (isAr ? 'السُمك (in) →' : 'Thickness (in) →')
+              : (isAr ? 'السُمك (mm) →' : 'Thickness (mm) →')}
+          </text>
+
+          {/* Real physics-computed Structurix film curves */}
+          {filmSeriesList.map((entry) => (
+            <g key={entry.film.id}>
+              <path
+                data-testid={`ge-char-curves-path-${entry.film.id}`}
+                d={entry.pathD}
+                fill="none"
+                stroke={entry.color}
+                strokeWidth={entry.isActiveFilm ? 3 : 1.75}
+                strokeDasharray={entry.isActiveFilm ? undefined : '5 3'}
+                strokeOpacity={entry.isActiveFilm ? 1 : 0.78}
+                strokeLinecap="round"
+              />
+            </g>
+          ))}
+
+          {/* Hover vertical guideline */}
+          {hoveredReadout && (
+            <line
+              x1={hoveredReadout.x}
+              x2={hoveredReadout.x}
+              y1={margin.top}
+              y2={svgHeight - margin.bottom}
+              stroke="#38bdf8"
+              strokeWidth={1}
+              strokeDasharray="3 3"
+            />
+          )}
+
+          {/* Hover sample trigger zones */}
+          {stepThicknessesMm.map((tMm, idx) => {
+            const xCenter = filmSeriesList[0]?.coords[idx]?.x ?? margin.left;
+            const prevX = idx > 0 ? (filmSeriesList[0]?.coords[idx - 1]?.x ?? xCenter) : margin.left;
+            const nextX =
+              idx < stepThicknessesMm.length - 1
+                ? (filmSeriesList[0]?.coords[idx + 1]?.x ?? xCenter)
+                : svgWidth - margin.right;
+            const sliceLeft = idx === 0 ? margin.left : (prevX + xCenter) / 2;
+            const sliceRight = idx === stepThicknessesMm.length - 1 ? svgWidth - margin.right : (xCenter + nextX) / 2;
+            return (
+              <rect
+                key={`hover-band-${tMm}-${idx}`}
+                data-testid={`ge-char-curves-hover-band-${idx}`}
+                x={sliceLeft}
+                y={margin.top}
+                width={Math.max(4, sliceRight - sliceLeft)}
+                height={svgHeight - margin.top - margin.bottom}
+                fill="transparent"
+                onMouseEnter={() => setHoveredStepIdx(idx)}
+              />
+            );
+          })}
+
+          {/* Active operating point */}
+          <circle
+            data-testid="ge-char-curves-active-point"
+            cx={activeCoord.x}
+            cy={activeCoord.y}
+            r={6}
+            fill="#f59e0b"
+            stroke="#ffffff"
+            strokeWidth={2}
+          />
+          <text
+            x={activeCoord.x > svgWidth - 200 ? activeCoord.x - 10 : activeCoord.x + 10}
+            y={Math.max(margin.top + 14, activeCoord.y - 8)}
+            textAnchor={activeCoord.x > svgWidth - 200 ? 'end' : 'start'}
+            fill="#f59e0b"
+            fontSize={10.5}
+            fontWeight="bold"
+            fontFamily="monospace"
+          >
+            {`${activeFilm.code.replace('Structurix ', '')}: ${calcResult.formattedDuration} (${calcResult.effectiveSteelThicknessMm}mm Eq)`}
+          </text>
+        </svg>
+      </div>
+
+      {/* Comparative Readout Strip */}
+      <div
+        data-testid="ge-char-curves-hover-readout"
+        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] font-mono tabular-nums"
+      >
+        <span className="text-slate-600 dark:text-slate-300 font-bold">
+          {hoveredReadout
+            ? `${isAr ? 'مقارنة عند' : 'Compare @'} ${hoveredReadout.thicknessLabel}:`
+            : `${isAr ? 'نقطة التشغيل الحالية:' : 'Operating Point:'} ${calcResult.effectiveSteelThicknessMm} mm Eq`}
+        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          {(hoveredReadout
+            ? hoveredReadout.films
+            : filmSeriesList.map((entry) => ({
+                film: entry.film,
+                color: entry.color,
+                isActiveFilm: entry.isActiveFilm,
+                coord: { point: entry.series.activePoint }
+              }))
+          ).map((item) => (
+            <span key={item.film.id} className="inline-flex items-center gap-1.5">
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: item.color }}
+                aria-hidden="true"
+              />
+              <span className={item.isActiveFilm ? 'font-bold text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'}>
+                {item.film.code.replace('Structurix ', '')}:
+              </span>
+              <strong className={item.isActiveFilm ? 'text-amber-600 dark:text-amber-400' : 'text-slate-700 dark:text-slate-200'}>
+                {item.coord?.point.formattedDuration ?? '—'}
+              </strong>
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 interface GeRadiographicExposureTimeAppProps {
   language: Language;
   onApplyTimeToLab?: (seconds: number) => void;
@@ -3077,6 +3986,18 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   const [hasInterleafScreen, setHasInterleafScreen] = useState<boolean>(false);
   const [wideLatitudeGov, setWideLatitudeGov] = useState<GeWideLatitudeGoverning>('primary_film');
   const [compositeTimeCorrectionFactor, setCompositeTimeCorrectionFactor] = useState<number>(0.55);
+
+  const handleSelectFilmLoadingMode = (nextMode: GeFilmLoadingMode) => {
+    setFilmLoadingMode(nextMode);
+    if (nextMode === 'dual_different') {
+      if (secondaryFilmId === filmId) {
+        setSecondaryFilmId(filmId === 'd4' ? 'd7' : 'd4');
+      }
+      if (wideLatitudeGov === 'primary_film') {
+        setWideLatitudeGov('balanced_latitude');
+      }
+    }
+  };
 
   // Recent Sources tracking (tracks last 3 selected sources)
   const [recentSources, setRecentSources] = useState<GeSourceType[]>(() => {
@@ -3210,6 +4131,21 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   const [hasInteractedWithPbPaths, setHasInteractedWithPbPaths] = useState<boolean>(false);
   const [showPbPhysicsTooltip, setShowPbPhysicsTooltip] = useState<boolean>(false);
   const [showWeldProfileOverlay, setShowWeldProfileOverlay] = useState<boolean>(true);
+  const [showBeerLambertCurve, setShowBeerLambertCurve] = useState<boolean>(true);
+  const [hasInteractedWithBeerLambertCurve, setHasInteractedWithBeerLambertCurve] = useState<boolean>(false);
+  const [isColorBlindMode, setIsColorBlindMode] = useState<boolean>(false);
+  const [crossSectionViewport, setCrossSectionViewport] = useState<GeCrossSectionViewport>(
+    GE_DEFAULT_CROSS_SECTION_VIEWPORT
+  );
+  const beamSvgRef = useRef<SVGSVGElement | null>(null);
+  const panDragRef = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    startPanX: number;
+    startPanY: number;
+    moved: boolean;
+  } | null>(null);
   const [is4dViewActive, setIs4dViewActive] = useState<boolean>(false);
   const [is4dPlaying, setIs4dPlaying] = useState<boolean>(false);
   const [playbackSpeed4d, setPlaybackSpeed4d] = useState<0.5 | 1 | 2>(1);
@@ -3232,6 +4168,10 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   );
   const [activeCustomPresetId, setActiveCustomPresetId] = useState<string | null>(null);
   const [customPresetNameInput, setCustomPresetNameInput] = useState<string>('');
+  const [customPresetCategoryInput, setCustomPresetCategoryInput] =
+    useState<GeCustomPresetCategory>('pipe');
+  const [customPresetCategoryFilter, setCustomPresetCategoryFilter] =
+    useState<'all' | GeCustomPresetCategory>('all');
   const [renamingCustomPresetId, setRenamingCustomPresetId] = useState<string | null>(null);
   const [renamingCustomPresetName, setRenamingCustomPresetName] = useState<string>('');
   const [pendingDeleteCustomPreset, setPendingDeleteCustomPreset] =
@@ -3346,6 +4286,20 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   const calcResult: GeExposureResult = useMemo(
     () => calculateGeRadiographicExposure(exposureInput),
     [exposureInput]
+  );
+
+  const singleBaselineResult: GeExposureResult = useMemo(
+    () =>
+      exposureInput.multiFilmConfig?.mode === 'single'
+        ? calcResult
+        : calculateGeRadiographicExposure({
+            ...exposureInput,
+            multiFilmConfig: {
+              mode: 'single',
+              primaryFilmId: filmId,
+            },
+          }),
+    [exposureInput, calcResult, filmId]
   );
 
   // Live Beer-Lambert / HVL Beam Intensity Decay Profile along the Exposure Path
@@ -3496,6 +4450,45 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     return () => clearInterval(timer);
   }, [is4dViewActive, is4dPlaying, playbackSpeed4d, shift4d.maxHorizonDays]);
 
+  // Non-passive wheel listener on the material cross-section SVG for cursor-anchored scroll-to-zoom
+  useEffect(() => {
+    const svgEl = beamSvgRef.current;
+    if (!svgEl || !showBeamOverlay) return;
+
+    const handleWheelZoom = (e: WheelEvent) => {
+      if (e.deltaY === 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const rect = svgEl.getBoundingClientRect();
+      let relX = 0.5051;
+      let relY = 0.4823;
+      if (rect.width > 0 && rect.height > 0) {
+        relX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        relY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      } else if (e.clientX > 0 || e.clientY > 0) {
+        relX = Math.max(0, Math.min(1, e.clientX / GE_CROSS_SECTION_BASE_WIDTH));
+        relY = Math.max(0, Math.min(1, e.clientY / GE_CROSS_SECTION_BASE_HEIGHT));
+      }
+
+      setCrossSectionViewport((prev) => computeZoomedCrossSectionViewport(prev, e.deltaY, relX, relY));
+    };
+
+    svgEl.addEventListener('wheel', handleWheelZoom, { passive: false });
+    return () => {
+      svgEl.removeEventListener('wheel', handleWheelZoom);
+    };
+  }, [showBeamOverlay]);
+
+  const handleStepCrossSectionZoom = (direction: 'in' | 'out' | 'reset') => {
+    if (direction === 'reset') {
+      setCrossSectionViewport(GE_DEFAULT_CROSS_SECTION_VIEWPORT);
+      return;
+    }
+    const syntheticDeltaY = direction === 'in' ? -120 : 120;
+    setCrossSectionViewport((prev) => computeZoomedCrossSectionViewport(prev, syntheticDeltaY));
+  };
+
   const handleToggle4dView = () => {
     setIs4dViewActive((prev) => {
       const next = !prev;
@@ -3562,6 +4555,8 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   const [resetConfirmed, setResetConfirmed] = useState<boolean>(false);
   const [unitsResetConfirmed, setUnitsResetConfirmed] = useState<boolean>(false);
   const [csvExportedConfirmed, setCsvExportedConfirmed] = useState<boolean>(false);
+  const [exposureCsvLog, setExposureCsvLog] = useState<GeExposureCsvSnapshot[]>([]);
+  const [exposureCsvLoggedConfirmed, setExposureCsvLoggedConfirmed] = useState<boolean>(false);
   const [jsonExportedConfirmed, setJsonExportedConfirmed] = useState<boolean>(false);
   const [standaloneJsonExportedConfirmed, setStandaloneJsonExportedConfirmed] = useState<boolean>(false);
   const [conversionPdfExportedConfirmed, setConversionPdfExportedConfirmed] = useState<boolean>(false);
@@ -3569,6 +4564,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   const [unitTransitionPulse, setUnitTransitionPulse] = useState<boolean>(false);
   const unitsResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const csvExportTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const exposureCsvTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const jsonExportTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const standaloneJsonExportTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const conversionPdfExportTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -3594,6 +4590,9 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
       }
       if (csvExportTimeoutRef.current) {
         clearTimeout(csvExportTimeoutRef.current);
+      }
+      if (exposureCsvTimeoutRef.current) {
+        clearTimeout(exposureCsvTimeoutRef.current);
       }
       if (jsonExportTimeoutRef.current) {
         clearTimeout(jsonExportTimeoutRef.current);
@@ -3675,6 +4674,67 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
       clearTimeout(csvExportTimeoutRef.current);
     }
     csvExportTimeoutRef.current = setTimeout(() => setCsvExportedConfirmed(false), 2000);
+  };
+
+  const handleLogExposureToCsv = () => {
+    const isotope = GE_ISOTOPES[sourceType];
+    const material = GE_MATERIALS[materialId];
+    const filmCode =
+      calcResult.isMultiFilm && calcResult.secondaryFilmSpec
+        ? `${calcResult.primaryFilmSpec.code}+${calcResult.secondaryFilmSpec.code}`
+        : calcResult.primaryFilmSpec.code;
+
+    const snapshot: GeExposureCsvSnapshot = {
+      timestamp: new Date().toISOString(),
+      sourceType,
+      source: isotope.nameEn,
+      materialId,
+      material: material.nameEn,
+      thicknessMm: Number(materialThicknessMm.toFixed(1)),
+      thicknessInches,
+      sfdCm: Number(sfdCm.toFixed(1)),
+      sfdInches,
+      calculatedTotalSeconds: calcResult.calculatedTotalSeconds,
+      calculatedDuration: `${calcResult.minutesPortion}m ${calcResult.secondsPortion.toString().padStart(2, '0')}s`,
+      filmCode,
+      technique,
+      effectiveSteelThicknessMm: calcResult.effectiveSteelThicknessMm,
+      targetOpticalDensity,
+      geometricUnsharpnessMm: calcResult.calculatedUgMm
+    };
+
+    const nextEntries = [...exposureCsvLog, snapshot];
+    setExposureCsvLog(nextEntries);
+
+    const csvContent = buildExposureLogCsv(nextEntries);
+    const filename = `ge-exposure-log-${new Date().toISOString().slice(0, 10)}.csv`;
+
+    try {
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
+        ? URL.createObjectURL(blob)
+        : `data:text/csv;charset=utf-8,${encodeURIComponent(csvContent)}`;
+
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', filename);
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function' && url.startsWith('blob:')) {
+        URL.revokeObjectURL(url);
+      }
+    } catch {
+      // ignore in restricted environments
+    }
+
+    setExposureCsvLoggedConfirmed(true);
+    if (exposureCsvTimeoutRef.current) {
+      clearTimeout(exposureCsvTimeoutRef.current);
+    }
+    exposureCsvTimeoutRef.current = setTimeout(() => setExposureCsvLoggedConfirmed(false), 2000);
   };
 
   const handleExportConversionLogJson = () => {
@@ -4131,6 +5191,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     const nextEntry: GeCustomUserPreset = {
       id: savedId,
       name: trimmedName,
+      category: customPresetCategoryInput,
       createdAt: existingMatch?.createdAt ?? nowIso,
       updatedAt: nowIso,
       inputs: snapshotInputs,
@@ -4146,6 +5207,9 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     setActivePresetId(null);
     setActiveCustomPresetId(savedId);
     setCustomPresetNameInput('');
+    if (customPresetCategoryFilter !== 'all' && customPresetCategoryFilter !== customPresetCategoryInput) {
+      setCustomPresetCategoryFilter('all');
+    }
     showCustomPresetNotice(
       'saved',
       isAr ? `تم حفظ النموذج "${trimmedName}".` : `Saved preset "${trimmedName}".`
@@ -4883,6 +5947,45 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
             <span>{isExportingPdf ? (isAr ? 'جاري التصدير...' : 'Exporting...') : (isAr ? 'تصدير تقرير PDF' : 'Export PDF Report')}</span>
           </button>
 
+          <button
+            type="button"
+            data-testid="ge-log-exposure-csv-btn"
+            onClick={handleLogExposureToCsv}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 cursor-pointer shadow-sm ${
+              exposureCsvLoggedConfirmed
+                ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                : 'border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+            }`}
+            title={
+              isAr
+                ? 'حفظ معاملات التعريض الحالية (المصدر، المادة، السماكة، المسافة SFD) والمدة المحسوبة إلى ملف CSV'
+                : 'Log current exposure parameters (Source, Material, Thickness, SFD) and calculated duration to a client-side CSV file'
+            }
+          >
+            {exposureCsvLoggedConfirmed ? (
+              <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
+            ) : (
+              <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              {exposureCsvLoggedConfirmed
+                ? isAr
+                  ? 'تم الحفظ CSV'
+                  : 'CSV Logged'
+                : isAr
+                  ? 'تسجيل إلى CSV'
+                  : 'Log to CSV'}
+            </span>
+            {exposureCsvLog.length > 0 && (
+              <span
+                data-testid="ge-log-exposure-csv-count"
+                className="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-[10px] font-mono tabular-nums"
+              >
+                {exposureCsvLog.length}
+              </span>
+            )}
+          </button>
+
           {onApplyTimeToLab && (
             <button
               type="button"
@@ -5319,8 +6422,22 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                       ? 'اسم النموذج (مثال: أنبوب 8 بوصة Ir-192)...'
                       : 'Name current setup (e.g. 8in Pipe Ir-192)...'
                   }
-                  className="min-w-[190px] flex-1 sm:w-56 px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-amber-500"
+                  className="min-w-[180px] flex-1 sm:w-52 px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-amber-500"
                 />
+                <select
+                  value={customPresetCategoryInput}
+                  onChange={(e) => setCustomPresetCategoryInput(e.target.value as GeCustomPresetCategory)}
+                  data-testid="ge-custom-preset-category-select"
+                  aria-label={isAr ? 'فئة النموذج المخصص' : 'Preset Category'}
+                  title={isAr ? 'فئة النموذج المخصص' : 'Preset Category'}
+                  className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-[11px] font-semibold focus:outline-none focus:border-amber-500 cursor-pointer"
+                >
+                  {GE_CUSTOM_PRESET_CATEGORIES.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {isAr ? cat.labelAr : cat.labelEn}
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="submit"
                   data-testid="ge-custom-preset-save-btn"
@@ -5330,6 +6447,27 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                   <span>{isAr ? 'حفظ الإعدادات' : 'Save Preset'}</span>
                 </button>
               </form>
+
+              <select
+                value={customPresetCategoryFilter}
+                onChange={(e) =>
+                  setCustomPresetCategoryFilter(e.target.value as 'all' | GeCustomPresetCategory)
+                }
+                data-testid="ge-custom-preset-filter-category-select"
+                aria-label={isAr ? 'تصفية النماذج المخصصة حسب الفئة' : 'Filter presets by category'}
+                title={isAr ? 'تصفية النماذج المخصصة حسب الفئة' : 'Filter presets by category'}
+                className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 text-[11px] font-semibold focus:outline-none focus:border-amber-500 cursor-pointer"
+              >
+                <option value="all">{isAr ? 'كل الفئات' : 'All Categories'}</option>
+                {GE_CUSTOM_PRESET_CATEGORIES.map((cat) => {
+                  const catCount = customPresets.filter((p) => p.category === cat.id).length;
+                  return (
+                    <option key={cat.id} value={cat.id}>
+                      {isAr ? cat.labelAr : cat.labelEn} ({catCount})
+                    </option>
+                  );
+                })}
+              </select>
 
               <button
                 type="button"
@@ -5369,114 +6507,154 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
           )}
 
           {customPresets.length > 0 ? (
-            <div
-              data-testid="ge-custom-presets-list"
-              className="flex flex-wrap items-center gap-2"
-            >
-              {customPresets.map((preset) => {
-                const isActive = activeCustomPresetId === preset.id;
-                const isRenaming = renamingCustomPresetId === preset.id;
-                const isoMeta = GE_ISOTOPES[preset.inputs.sourceType];
-                const filmMeta = GE_STRUCTURIX_FILMS[preset.inputs.filmId];
+            (() => {
+              const filteredCustomPresets =
+                customPresetCategoryFilter === 'all'
+                  ? customPresets
+                  : customPresets.filter((p) => p.category === customPresetCategoryFilter);
+
+              if (filteredCustomPresets.length === 0) {
                 return (
                   <div
-                    key={preset.id}
-                    data-testid={`ge-custom-preset-item-${preset.id}`}
-                    className={`inline-flex items-center rounded-xl border transition ${
-                      isActive
-                        ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-200'
-                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-amber-500/60'
-                    }`}
+                    data-testid="ge-custom-presets-filter-empty"
+                    className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400"
                   >
-                    {isRenaming ? (
-                      <form
-                        data-testid={`ge-custom-preset-rename-form-${preset.id}`}
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          handleConfirmRenameCustomPreset(preset.id);
-                        }}
-                        className="flex items-center gap-1 px-2 py-1"
-                      >
-                        <input
-                          type="text"
-                          maxLength={60}
-                          autoFocus
-                          value={renamingCustomPresetName}
-                          onChange={(e) => setRenamingCustomPresetName(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Escape') {
-                              e.preventDefault();
-                              handleCancelRenameCustomPreset();
-                            }
-                          }}
-                          data-testid={`ge-custom-preset-rename-input-${preset.id}`}
-                          aria-label={
-                            isAr ? `الاسم الجديد للنموذج ${preset.name}` : `New name for ${preset.name}`
-                          }
-                          className="w-36 sm:w-44 px-2 py-0.5 rounded-lg border border-amber-500/60 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500"
-                        />
-                        <button
-                          type="submit"
-                          data-testid={`ge-custom-preset-rename-confirm-${preset.id}`}
-                          aria-label={
-                            isAr ? `حفظ الاسم الجديد للنموذج ${preset.name}` : `Save new name for ${preset.name}`
-                          }
-                          className="p-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer"
-                        >
-                          <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          data-testid={`ge-custom-preset-rename-cancel-${preset.id}`}
-                          onClick={handleCancelRenameCustomPreset}
-                          aria-label={isAr ? 'إلغاء إعادة التسمية' : 'Cancel rename'}
-                          className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer"
-                        >
-                          <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        </button>
-                      </form>
-                    ) : (
-                      <>
-                        <button
-                          type="button"
-                          data-testid={`ge-custom-preset-apply-${preset.id}`}
-                          onClick={() => applyCustomPreset(preset)}
-                          className="px-2.5 py-1 text-start inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <span className="font-bold">{preset.name}</span>
-                          <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                            {isoMeta.chemicalSymbol} · {preset.inputs.materialThicknessMm.toFixed(1)}mm ·{' '}
-                            {filmMeta.code}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          data-testid={`ge-custom-preset-rename-${preset.id}`}
-                          onClick={() => handleStartRenameCustomPreset(preset)}
-                          aria-label={
-                            isAr ? `إعادة تسمية النموذج ${preset.name}` : `Rename preset ${preset.name}`
-                          }
-                          className="px-2 py-1 border-s border-slate-200/80 dark:border-slate-800 text-slate-400 hover:text-amber-500 transition cursor-pointer"
-                        >
-                          <Pencil className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          data-testid={`ge-custom-preset-delete-${preset.id}`}
-                          onClick={() => handleRequestDeleteCustomPreset(preset)}
-                          aria-label={
-                            isAr ? `حذف النموذج ${preset.name}` : `Delete preset ${preset.name}`
-                          }
-                          className="px-2 py-1 border-s border-slate-200/80 dark:border-slate-800 text-slate-400 hover:text-rose-500 transition cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                        </button>
-                      </>
-                    )}
+                    <span>
+                      {isAr
+                        ? 'لا توجد نماذج مخصصة محفوظة ضمن هذه الفئة.'
+                        : 'No saved custom presets match the selected category.'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCustomPresetCategoryFilter('all')}
+                      className="text-amber-600 dark:text-amber-400 font-bold underline cursor-pointer"
+                    >
+                      {isAr ? 'عرض كل الفئات' : 'Show all categories'}
+                    </button>
                   </div>
                 );
-              })}
-            </div>
+              }
+
+              return (
+                <div
+                  data-testid="ge-custom-presets-list"
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  {filteredCustomPresets.map((preset) => {
+                    const isActive = activeCustomPresetId === preset.id;
+                    const isRenaming = renamingCustomPresetId === preset.id;
+                    const isoMeta = GE_ISOTOPES[preset.inputs.sourceType];
+                    const filmMeta = GE_STRUCTURIX_FILMS[preset.inputs.filmId];
+                    const catMeta =
+                      GE_CUSTOM_PRESET_CATEGORIES.find((c) => c.id === preset.category) ??
+                      GE_CUSTOM_PRESET_CATEGORIES[4];
+                    return (
+                      <div
+                        key={preset.id}
+                        data-testid={`ge-custom-preset-item-${preset.id}`}
+                        className={`inline-flex items-center rounded-xl border transition ${
+                          isActive
+                            ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-200'
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-amber-500/60'
+                        }`}
+                      >
+                        {isRenaming ? (
+                          <form
+                            data-testid={`ge-custom-preset-rename-form-${preset.id}`}
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              handleConfirmRenameCustomPreset(preset.id);
+                            }}
+                            className="flex items-center gap-1 px-2 py-1"
+                          >
+                            <input
+                              type="text"
+                              maxLength={60}
+                              autoFocus
+                              value={renamingCustomPresetName}
+                              onChange={(e) => setRenamingCustomPresetName(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Escape') {
+                                  e.preventDefault();
+                                  handleCancelRenameCustomPreset();
+                                }
+                              }}
+                              data-testid={`ge-custom-preset-rename-input-${preset.id}`}
+                              aria-label={
+                                isAr ? `الاسم الجديد للنموذج ${preset.name}` : `New name for ${preset.name}`
+                              }
+                              className="w-36 sm:w-44 px-2 py-0.5 rounded-lg border border-amber-500/60 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500"
+                            />
+                            <button
+                              type="submit"
+                              data-testid={`ge-custom-preset-rename-confirm-${preset.id}`}
+                              aria-label={
+                                isAr ? `حفظ الاسم الجديد للنموذج ${preset.name}` : `Save new name for ${preset.name}`
+                              }
+                              className="p-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-500/25 transition cursor-pointer"
+                            >
+                              <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              data-testid={`ge-custom-preset-rename-cancel-${preset.id}`}
+                              onClick={handleCancelRenameCustomPreset}
+                              aria-label={isAr ? 'إلغاء إعادة التسمية' : 'Cancel rename'}
+                              className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer"
+                            >
+                              <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            </button>
+                          </form>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              data-testid={`ge-custom-preset-apply-${preset.id}`}
+                              onClick={() => applyCustomPreset(preset)}
+                              className="px-2.5 py-1 text-start inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <span
+                                data-testid={`ge-custom-preset-category-badge-${preset.id}`}
+                                className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300"
+                              >
+                                {isAr ? catMeta.labelAr : catMeta.labelEn}
+                              </span>
+                              <span className="font-bold">{preset.name}</span>
+                              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
+                                {isoMeta.chemicalSymbol} · {preset.inputs.materialThicknessMm.toFixed(1)}mm ·{' '}
+                                {filmMeta.code}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              data-testid={`ge-custom-preset-rename-${preset.id}`}
+                              onClick={() => handleStartRenameCustomPreset(preset)}
+                              aria-label={
+                                isAr ? `إعادة تسمية النموذج ${preset.name}` : `Rename preset ${preset.name}`
+                              }
+                              className="px-2 py-1 border-s border-slate-200/80 dark:border-slate-800 text-slate-400 hover:text-amber-500 transition cursor-pointer"
+                            >
+                              <Pencil className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              data-testid={`ge-custom-preset-delete-${preset.id}`}
+                              onClick={() => handleRequestDeleteCustomPreset(preset)}
+                              aria-label={
+                                isAr ? `حذف النموذج ${preset.name}` : `Delete preset ${preset.name}`
+                              }
+                              className="px-2 py-1 border-s border-slate-200/80 dark:border-slate-800 text-slate-400 hover:text-rose-500 transition cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()
           ) : (
             <p
               data-testid="ge-custom-presets-empty"
@@ -6563,25 +7741,6 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
       </div>
 
       {/* -------------------------------------------------------------------
-          REAL-TIME D3 MATERIAL THICKNESS vs. EXPOSURE TIME TREND CHART
-      ------------------------------------------------------------------- */}
-      <RealTimeThicknessExposureD3Chart
-        exposureInput={exposureInput}
-        unitSystem={unitSystem}
-        isAr={isAr}
-        onSelectThicknessMm={(nextMm) => setMaterialThicknessMm(Number(nextMm.toFixed(1)))}
-      />
-
-      {/* -------------------------------------------------------------------
-          SECONDARY D3 CHART: UNIT CONVERSION DISTRIBUTION (LAST 20 ENTRIES)
-      ------------------------------------------------------------------- */}
-      <UnitConversionDistributionD3Chart
-        entries={fullConversionLog}
-        unitSystem={unitSystem}
-        isAr={isAr}
-      />
-
-      {/* -------------------------------------------------------------------
           INPUT CONFIGURATION SECTIONS (STEP 1, STEP 2, STEP 3)
       ------------------------------------------------------------------- */}
       <div className="grid lg:grid-cols-3 gap-6 pt-2">
@@ -7230,7 +8389,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
               <button
                 type="button"
                 data-testid="ge-film-loading-mode-single"
-                onClick={() => setFilmLoadingMode('single')}
+                onClick={() => handleSelectFilmLoadingMode('single')}
                 className={`py-1.5 px-1 rounded-lg font-bold transition text-center cursor-pointer ${
                   filmLoadingMode === 'single'
                     ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
@@ -7242,7 +8401,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
               <button
                 type="button"
                 data-testid="ge-film-loading-mode-dual-composite"
-                onClick={() => setFilmLoadingMode('dual_composite')}
+                onClick={() => handleSelectFilmLoadingMode('dual_composite')}
                 className={`py-1.5 px-1 rounded-lg font-bold transition text-center cursor-pointer ${
                   filmLoadingMode === 'dual_composite'
                     ? 'bg-amber-500 text-slate-950 shadow-sm font-black'
@@ -7254,7 +8413,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
               <button
                 type="button"
                 data-testid="ge-film-loading-mode-dual-different"
-                onClick={() => setFilmLoadingMode('dual_different')}
+                onClick={() => handleSelectFilmLoadingMode('dual_different')}
                 className={`py-1.5 px-1 rounded-lg font-bold transition text-center cursor-pointer ${
                   filmLoadingMode === 'dual_different'
                     ? 'bg-sky-500 text-white shadow-sm font-black'
@@ -7506,6 +8665,44 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
         </div>
       </div>
 
+      {/* Exposure charts follow the editable inputs so the primary unit switch
+          remains directly adjacent to its input grid and the plotted state. */}
+      <RealTimeThicknessExposureD3Chart
+        exposureInput={exposureInput}
+        unitSystem={unitSystem}
+        isAr={isAr}
+        onSelectThicknessMm={(nextMm) => setMaterialThicknessMm(Number(nextMm.toFixed(1)))}
+      />
+      <UnitConversionDistributionD3Chart
+        entries={fullConversionLog}
+        unitSystem={unitSystem}
+        isAr={isAr}
+      />
+
+      {/* -------------------------------------------------------------------
+          MULTI-FILM LOADING VISUALIZER (SINGLE / DUAL-COMPOSITE / WIDE-LATITUDE)
+      ------------------------------------------------------------------- */}
+      <MultiFilmLoadingVisualizer
+        language={language}
+        filmLoadingMode={filmLoadingMode}
+        onSelectFilmLoadingMode={handleSelectFilmLoadingMode}
+        primaryFilmId={filmId}
+        onChangePrimaryFilmId={setFilmId}
+        secondaryFilmId={secondaryFilmId}
+        onChangeSecondaryFilmId={setSecondaryFilmId}
+        hasLeadScreens={hasLeadScreens}
+        hasInterleafScreen={hasInterleafScreen}
+        onToggleInterleafScreen={setHasInterleafScreen}
+        wideLatitudeGov={wideLatitudeGov}
+        onChangeWideLatitudeGov={setWideLatitudeGov}
+        compositeTimeCorrectionFactor={compositeTimeCorrectionFactor}
+        onChangeCompositeTimeCorrectionFactor={setCompositeTimeCorrectionFactor}
+        targetOpticalDensity={targetOpticalDensity}
+        calcResult={calcResult}
+        singleBaselineResult={singleBaselineResult}
+        sourceChemicalSymbol={selectedIsotope.chemicalSymbol}
+      />
+
       {/* -------------------------------------------------------------------
           LIVE EXPOSURE PATH & BEAM INTENSITY DECAY OVERLAY
       ------------------------------------------------------------------- */}
@@ -7557,7 +8754,11 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
           intensityPct: Number((baseProbePoint.intensityPct * activeDecayScale * sfdDistanceFactor).toFixed(2))
         };
         const probeSvgX = beamDecayProbePoint ? normToX(beamDecayProbePoint.normX) : null;
-        const probeSvgY = beamDecayProbePoint ? intensityToY(activePoint.intensityPct) : null;
+        const probeSvgY = beamDecayProbePoint
+          ? showBeerLambertCurve
+            ? intensityToY(activePoint.intensityPct)
+            : sourceCenterY
+          : null;
 
         const handlePointerInspect = (e: React.MouseEvent<SVGRectElement>) => {
           const rect = e.currentTarget.getBoundingClientRect();
@@ -7664,6 +8865,68 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                       {is4dViewActive ? (isAr ? 'مفعّل' : 'ON') : isAr ? 'إيقاف' : 'OFF'}
                     </span>
                   </button>
+                  <label
+                    data-testid="ge-beer-lambert-curve-toggle-label"
+                    data-layer-active={showBeerLambertCurve ? 'true' : 'false'}
+                    title={
+                      isAr
+                        ? 'إظهار أو إخفاء التمثيل البياني لمنحنى توهين الشدة الأسي (بير-لامبرت) I(x) = I₀·e^(-μx) مباشرة فوق مقطع المعدن'
+                        : 'Toggle the graphical Beer-Lambert intensity attenuation curve I(x) = I₀·e^(-μx) directly over the material cross-section'
+                    }
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold transition-all duration-200 cursor-pointer select-none ${
+                      showBeerLambertCurve
+                        ? 'bg-amber-500/15 border-amber-500/60 text-amber-700 dark:text-amber-300 shadow-sm hover:bg-amber-500/25'
+                        : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      data-testid="ge-beer-lambert-curve-checkbox"
+                      checked={showBeerLambertCurve}
+                      onChange={(e) => {
+                        setHasInteractedWithBeerLambertCurve(true);
+                        setShowBeerLambertCurve(e.target.checked);
+                      }}
+                      className="w-3.5 h-3.5 rounded accent-amber-500 cursor-pointer"
+                    />
+                    <span>{isAr ? 'منحنى بير-لامبرت' : 'Beer-Lambert Curve'}</span>
+                    <span className="px-1 py-0.5 rounded bg-slate-900/10 dark:bg-white/10 text-[9px] font-mono">
+                      I₀e⁻ᵘˣ
+                    </span>
+                  </label>
+                  <label
+                    data-testid="ge-beer-lambert-colorblind-toggle-label"
+                    data-colorblind-active={isColorBlindMode ? 'true' : 'false'}
+                    title={
+                      isAr
+                        ? 'تفعيل وضع عمى الألوان باستخدام تعبئة بنمط خطوط مائلة وحدود عالية التباين لمنحنى بير-لامبرت'
+                        : 'Enable Color-Blind Mode using diagonal hatch pattern fills and high-contrast strokes on the Beer-Lambert curve'
+                    }
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold transition-all duration-200 cursor-pointer select-none ${
+                      isColorBlindMode
+                        ? 'bg-sky-500/20 border-sky-400 text-sky-900 dark:text-sky-100 shadow-sm hover:bg-sky-500/30'
+                        : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      data-testid="ge-beer-lambert-colorblind-checkbox"
+                      checked={isColorBlindMode}
+                      onChange={(e) => {
+                        const next = e.target.checked;
+                        setIsColorBlindMode(next);
+                        if (next && !showBeerLambertCurve) {
+                          setHasInteractedWithBeerLambertCurve(true);
+                          setShowBeerLambertCurve(true);
+                        }
+                      }}
+                      className="w-3.5 h-3.5 rounded accent-sky-500 cursor-pointer"
+                    />
+                    <span>{isAr ? 'وضع عمى الألوان' : 'Color-Blind Mode'}</span>
+                    <span className="px-1 py-0.5 rounded bg-slate-900/10 dark:bg-white/10 text-[9px] font-mono">
+                      HC////
+                    </span>
+                  </label>
                   <button
                     type="button"
                     data-testid="ge-beam-toggle-lead-screen-overlay"
@@ -7727,7 +8990,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                       <Zap
                         className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
                           showPbPhotoelectronPaths ? 'scale-105 text-teal-500' : 'scale-95 opacity-70'
-                        }`}
+                        } ${isTimerRunning && showPbPhotoelectronPaths ? 'animate-pulse' : ''}`}
                         aria-hidden="true"
                       />
                       <span>{isAr ? 'مسارات e⁻ للرصاص' : 'Pb e⁻ Paths'}</span>
@@ -8189,7 +9452,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
 
             {/* Interactive SVG Exposure Path + Overlaid Decay Curve */}
             <div className="relative overflow-x-auto rounded-2xl bg-slate-950 border border-slate-800 p-3 sm:p-4">
-              {/* Live Scrubbing / Exit Probe HUD */}
+              {/* Live Scrubbing / Exit Probe HUD + Scroll-to-Zoom Controls */}
               <div
                 data-testid="ge-beam-decay-probe-hud"
                 className="flex flex-wrap items-center justify-between gap-2 mb-2 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] font-mono"
@@ -8202,8 +9465,8 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                         ? 'فحص العمق المباشر:'
                         : 'Cursor Depth Probe:'
                       : isAr
-                        ? 'ملخص الخروج عند الفيلم (مرر المؤشر على المسار للفحص):'
-                        : 'Exit Plane Readout (hover path to scrub depth):'}
+                        ? 'ملخص الخروج عند الفيلم (مرر المؤشر للفحص أو عجلة الماوس للتكبير):'
+                        : 'Exit Plane Readout (hover path to scrub · scroll to zoom):'}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 tabular-nums">
@@ -8227,13 +9490,107 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                       {isAr ? 'تجويف هوائي (لا توهين)' : 'Pipe Bore (0 attenuation)'}
                     </span>
                   )}
+                  <div
+                    role="group"
+                    aria-label={isAr ? 'أدوات تكبير مقطع المعدن' : 'Material cross-section zoom controls'}
+                    className="inline-flex items-center gap-1 pl-2 border-l border-slate-700/80"
+                  >
+                    <button
+                      type="button"
+                      data-testid="ge-cross-section-zoom-out-btn"
+                      onClick={() => handleStepCrossSectionZoom('out')}
+                      disabled={crossSectionViewport.zoom <= GE_CROSS_SECTION_MIN_ZOOM}
+                      title={isAr ? 'تصغير المقطع' : 'Zoom out cross-section'}
+                      aria-label={isAr ? 'تصغير المقطع' : 'Zoom out cross-section'}
+                      className="inline-flex items-center justify-center p-1 rounded-md border border-slate-700 bg-slate-800/80 text-slate-300 hover:text-white hover:border-amber-400/60 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                    >
+                      <ZoomOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    </button>
+                    <span
+                      data-testid="ge-cross-section-zoom-level"
+                      className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-amber-300 text-[10px] font-bold tabular-nums"
+                    >
+                      {crossSectionViewport.zoom.toFixed(2)}×
+                    </span>
+                    <button
+                      type="button"
+                      data-testid="ge-cross-section-zoom-in-btn"
+                      onClick={() => handleStepCrossSectionZoom('in')}
+                      disabled={crossSectionViewport.zoom >= GE_CROSS_SECTION_MAX_ZOOM}
+                      title={isAr ? 'تكبير المقطع' : 'Zoom in cross-section'}
+                      aria-label={isAr ? 'تكبير المقطع' : 'Zoom in cross-section'}
+                      className="inline-flex items-center justify-center p-1 rounded-md border border-slate-700 bg-slate-800/80 text-slate-300 hover:text-white hover:border-amber-400/60 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                    >
+                      <ZoomIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="ge-cross-section-zoom-reset-btn"
+                      onClick={() => handleStepCrossSectionZoom('reset')}
+                      disabled={crossSectionViewport.zoom <= GE_CROSS_SECTION_MIN_ZOOM}
+                      title={isAr ? 'إعادة ضبط التكبير 1×' : 'Reset cross-section zoom (1×)'}
+                      aria-label={isAr ? 'إعادة ضبط التكبير' : 'Reset cross-section zoom'}
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-slate-700 bg-slate-800/80 text-slate-300 hover:text-white hover:border-amber-400/60 disabled:opacity-40 disabled:cursor-not-allowed transition text-[10px] cursor-pointer"
+                    >
+                      <RotateCcw className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      <span>1×</span>
+                    </button>
+                  </div>
                 </div>
               </div>
 
               <svg
+                ref={beamSvgRef}
                 data-testid="ge-beam-decay-svg"
-                viewBox="0 0 780 282"
-                className="w-full h-auto min-w-[600px] select-none"
+                data-zoom={crossSectionViewport.zoom.toFixed(2)}
+                data-pan-x={crossSectionViewport.panX.toFixed(2)}
+                data-pan-y={crossSectionViewport.panY.toFixed(2)}
+                viewBox={`${crossSectionViewport.panX.toFixed(2)} ${crossSectionViewport.panY.toFixed(2)} ${(GE_CROSS_SECTION_BASE_WIDTH / crossSectionViewport.zoom).toFixed(2)} ${(GE_CROSS_SECTION_BASE_HEIGHT / crossSectionViewport.zoom).toFixed(2)}`}
+                onMouseDown={(e) => {
+                  if (crossSectionViewport.zoom <= 1) return;
+                  panDragRef.current = {
+                    active: true,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    startPanX: crossSectionViewport.panX,
+                    startPanY: crossSectionViewport.panY,
+                    moved: false
+                  };
+                }}
+                onMouseMove={(e) => {
+                  const drag = panDragRef.current;
+                  if (!drag?.active || crossSectionViewport.zoom <= 1) return;
+                  const dxPx = e.clientX - drag.startX;
+                  const dyPx = e.clientY - drag.startY;
+                  if (Math.hypot(dxPx, dyPx) > 3) {
+                    drag.moved = true;
+                  }
+                  const svgRect = e.currentTarget.getBoundingClientRect();
+                  const viewW = GE_CROSS_SECTION_BASE_WIDTH / crossSectionViewport.zoom;
+                  const viewH = GE_CROSS_SECTION_BASE_HEIGHT / crossSectionViewport.zoom;
+                  const scaleX = svgRect.width > 0 ? viewW / svgRect.width : viewW / GE_CROSS_SECTION_BASE_WIDTH;
+                  const scaleY = svgRect.height > 0 ? viewH / svgRect.height : viewH / GE_CROSS_SECTION_BASE_HEIGHT;
+                  const maxPanX = Math.max(0, GE_CROSS_SECTION_BASE_WIDTH - viewW);
+                  const maxPanY = Math.max(0, GE_CROSS_SECTION_BASE_HEIGHT - viewH);
+                  const nextPanX = Number(Math.max(0, Math.min(maxPanX, drag.startPanX - dxPx * scaleX)).toFixed(2));
+                  const nextPanY = Number(Math.max(0, Math.min(maxPanY, drag.startPanY - dyPx * scaleY)).toFixed(2));
+                  setCrossSectionViewport((prev) => ({ ...prev, panX: nextPanX, panY: nextPanY }));
+                }}
+                onMouseUp={() => {
+                  panDragRef.current = null;
+                }}
+                onMouseLeave={() => {
+                  panDragRef.current = null;
+                }}
+                onDoubleClick={() => {
+                  if (crossSectionViewport.zoom > 1) {
+                    handleStepCrossSectionZoom('reset');
+                  }
+                }}
+                style={{ touchAction: crossSectionViewport.zoom > 1 ? 'none' : 'pan-y' }}
+                className={`w-full h-auto min-w-[600px] select-none ${
+                  crossSectionViewport.zoom > 1 ? 'cursor-grab active:cursor-grabbing' : ''
+                }`}
                 role="img"
                 aria-label={isAr ? 'مخطط مسار الإشعاع وتوهين شدة الحزمة' : 'Radiographic exposure path and beam intensity decay graph'}
               >
@@ -8280,6 +9637,30 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                     <stop offset="100%" stopColor="#020617" stopOpacity="0.02" />
                   </linearGradient>
 
+                  {/* Color-Blind Accessible Diagonal Pattern Fills for Beer-Lambert Curve Area */}
+                  <pattern
+                    id="geBeerLambertColorBlindHatch"
+                    width="8"
+                    height="8"
+                    patternUnits="userSpaceOnUse"
+                    patternTransform="rotate(45)"
+                  >
+                    <rect width="8" height="8" fill="#56b4e9" fillOpacity="0.18" />
+                    <line x1="0" y1="0" x2="0" y2="8" stroke="#f8fafc" strokeWidth="2" strokeOpacity="0.72" />
+                    <line x1="4" y1="0" x2="4" y2="8" stroke="#56b4e9" strokeWidth="1.2" strokeOpacity="0.65" />
+                  </pattern>
+                  <pattern
+                    id="geBeerLambertColorBlind4dHatch"
+                    width="8"
+                    height="8"
+                    patternUnits="userSpaceOnUse"
+                    patternTransform="rotate(-45)"
+                  >
+                    <rect width="8" height="8" fill="#f0e442" fillOpacity="0.18" />
+                    <line x1="0" y1="0" x2="0" y2="8" stroke="#f0e442" strokeWidth="2" strokeOpacity="0.78" />
+                    <line x1="4" y1="0" x2="4" y2="8" stroke="#ffffff" strokeWidth="1" strokeOpacity="0.55" />
+                  </pattern>
+
                   {/* Lead-Screen (Pb) Secondary Photoelectron Intensification Gradient */}
                   <linearGradient id="gePbIntensificationGrad" x1="0%" y1="0%" x2="100%" y2="0%">
                     <stop offset="0%" stopColor="#34d399" stopOpacity="0.04" />
@@ -8295,11 +9676,12 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                     const gRearFilmTargetX = calcResult.isMultiFilm ? gFilm2X + 4 : gFilm1TargetX;
                     const gBackPbInnerX = filmPlaneX + (calcResult.isMultiFilm ? (hasInterleafScreen ? 34 : 29) : 19);
                     const gInterleafX = filmPlaneX + (hasLeadScreens ? 19 : 11);
+                    const energyActiveClass = isTimerRunning ? ' rt-pb-energy-active' : '';
                     const stopNodes = (
                       <>
-                        <stop offset="0%" stopColor="#fde047" className="rt-pb-energy-stop-origin" />
-                        <stop offset="48%" stopColor="#a3e635" className="rt-pb-energy-stop-mid" />
-                        <stop offset="100%" stopColor="#14b8a6" className="rt-pb-energy-stop-tip" />
+                        <stop offset="0%" stopColor="#fde047" className={`rt-pb-energy-stop-origin${energyActiveClass}`} />
+                        <stop offset="48%" stopColor="#a3e635" className={`rt-pb-energy-stop-mid${energyActiveClass}`} />
+                        <stop offset="100%" stopColor="#14b8a6" className={`rt-pb-energy-stop-tip${energyActiveClass}`} />
                       </>
                     );
                     return (
@@ -8358,7 +9740,11 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                     markerHeight="4.2"
                     orient="auto"
                   >
-                    <path d="M 0 1 L 7 4 L 0 7 z" fill="#14b8a6" className="rt-pb-energy-arrow-tip" />
+                    <path
+                      d="M 0 1 L 7 4 L 0 7 z"
+                      fill="#14b8a6"
+                      className={`rt-pb-energy-arrow-tip${isTimerRunning ? ' rt-pb-energy-active' : ''}`}
+                    />
                   </marker>
                 </defs>
 
@@ -8371,9 +9757,13 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                     ? isAr
                       ? `مسار 4D الزمني (t=+${shift4d.dayOffset}d · ${(activeDecayScale * 100).toFixed(0)}%)`
                       : `4D TEMPORAL BEAM DECAY (t=+${shift4d.dayOffset}d · ${(activeDecayScale * 100).toFixed(0)}% A₀)`
-                    : isAr
-                      ? 'مقطع المعدن + منحنى توهين شدة الحزمة'
-                      : 'MATERIAL CROSS-SECTION + BEAM DECAY OVERLAY'}
+                    : showBeerLambertCurve
+                      ? isAr
+                        ? 'مقطع المعدن + منحنى بير-لامبرت لتوهين الشدة'
+                        : 'MATERIAL CROSS-SECTION + BEER-LAMBERT ATTENUATION CURVE'
+                      : isAr
+                        ? 'مقطع المعدن + مسار الحزمة الإشعاعية'
+                        : 'MATERIAL CROSS-SECTION + BEAM TRANSIT'}
                 </text>
                 <text x="688" y="18" fill="#94a3b8" fontSize="10" fontFamily="monospace" textAnchor="middle">
                   {hasLeadScreens ? 'Pb + FILM' : 'FILM CASSETTE'}
@@ -8657,114 +10047,236 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                   })}
                 </g>
 
-                {/* Intensity Horizontal Reference Grid (100%, 50%, 25%, 10%, 0%) */}
-                {[
-                  { pct: 100, label: '100%' },
-                  { pct: 50, label: '50% (1 HVL)' },
-                  { pct: 25, label: '25%' },
-                  { pct: 10, label: '10% (TVL)' },
-                  { pct: 0, label: '0%' }
-                ].map((tick) => {
-                  const yPos = intensityToY(tick.pct);
-                  return (
-                    <g key={tick.pct}>
-                      <line
-                        x1={pathLeft}
-                        y1={yPos}
-                        x2={pathLeft + pathWidth}
-                        y2={yPos}
-                        stroke={tick.pct === 50 ? '#38bdf8' : '#334155'}
-                        strokeWidth={tick.pct === 50 ? '1' : '0.8'}
-                        strokeDasharray={tick.pct === 0 || tick.pct === 100 ? undefined : '3 3'}
-                        opacity={tick.pct === 50 ? 0.55 : 0.45}
-                        className={curveTransitionClass}
-                      />
-                      <text
-                        x={pathLeft - 5}
-                        y={yPos + 3}
-                        fill={tick.pct === 50 ? '#38bdf8' : '#94a3b8'}
-                        fontSize="8.5"
-                        fontFamily="monospace"
-                        textAnchor="end"
-                        className={curveTransitionClass}
-                      >
-                        {tick.label}
-                      </text>
-                    </g>
-                  );
-                })}
-
-                {/* HVL Milestone Vertical Markers */}
-                {beamDecayProfile.hvlMarkers.map((marker) => {
-                  const mx = normToX(marker.normX);
-                  const my = intensityToY(marker.intensityPct * activeDecayScale * sfdDistanceFactor);
-                  return (
-                    <g key={marker.hvlIndex} data-testid={`ge-beam-hvl-marker-${marker.hvlIndex}`}>
-                      <line x1={mx} y1={plotTop} x2={mx} y2={plotBottom} stroke="#38bdf8" strokeWidth="1" strokeDasharray="3 3" opacity="0.6" className={curveTransitionClass} />
-                      <circle cx={mx} cy={my} r="3" fill="#38bdf8" stroke="#020617" strokeWidth="1.2" className={curveTransitionClass} />
-                      <text x={mx} y={plotBottom - 5} fill="#38bdf8" fontSize="8" fontWeight="bold" fontFamily="monospace" textAnchor="middle" className={curveTransitionClass}>
-                        {marker.hvlIndex}HVL
-                      </text>
-                    </g>
-                  );
-                })}
-
-                {/* Day-0 Baseline Ghost Curve (rendered when 4D Decay View is active) */}
-                {is4dViewActive && (
-                  <g data-testid="ge-4d-baseline-group" pointerEvents="none">
-                    <path
-                      data-testid="ge-4d-baseline-curve"
-                      d={baselineCurveD}
-                      fill="none"
-                      stroke="#94a3b8"
-                      strokeWidth="1.6"
-                      strokeDasharray="5 4"
-                      opacity="0.72"
-                      className={curveTransitionClass}
-                    />
-                    <circle cx={normToX(0)} cy={intensityToY(100 * sfdDistanceFactor)} r="3.2" fill="#94a3b8" opacity="0.8" className={curveTransitionClass} />
-                    <rect
-                      x={pathLeft + 8}
-                      y={plotTop + 6}
-                      width="192"
-                      height="20"
-                      rx="4"
-                      fill="#020617"
-                      fillOpacity="0.82"
-                      stroke="#22d3ee"
-                      strokeWidth="0.9"
-                    />
-                    <text
-                      x={pathLeft + 14}
-                      y={plotTop + 19}
-                      fill="#67e8f9"
-                      fontSize="8.5"
-                      fontWeight="bold"
-                      fontFamily="monospace"
+                {/* Beer-Lambert Intensity Attenuation Curve Graphical Overlay across Material Cross-Section */}
+                <AnimatePresence initial={hasInteractedWithBeerLambertCurve} mode="sync">
+                  {showBeerLambertCurve && (
+                    <motion.g
+                      key="ge-beer-lambert-curve-overlay"
+                      data-testid="ge-beer-lambert-curve-overlay"
+                      data-animated-transition="morph-in-place"
+                      data-morph-active={hasInteractedWithBeerLambertCurve ? 'true' : 'false'}
+                      data-colorblind-mode={isColorBlindMode ? 'true' : 'false'}
+                      pointerEvents="none"
+                      style={{ transformOrigin: `${pathLeft}px ${sourceCenterY}px` }}
+                      initial={{ opacity: 0 }}
+                      animate={{
+                        opacity: 1,
+                        transition: { duration: 0.34, ease: [0.22, 1, 0.36, 1] }
+                      }}
+                      exit={{
+                        opacity: 0,
+                        transition: { duration: 0.22, ease: 'easeIn' }
+                      }}
                     >
-                      t₀ 100% → t+{shift4d.dayOffset}d {(activeDecayScale * 100).toFixed(0)}% · Exp ×{shift4d.exposureTimeMultiplier.toFixed(2)}
-                    </text>
-                  </g>
-                )}
+                      {/* Intensity Horizontal Reference Grid (100%, 50%, 25%, 10%, 0%) */}
+                      {[
+                        { pct: 100, label: '100%' },
+                        { pct: 50, label: '50% (1 HVL)' },
+                        { pct: 25, label: '25%' },
+                        { pct: 10, label: '10% (TVL)' },
+                        { pct: 0, label: '0%' }
+                      ].map((tick) => {
+                        const yPos = intensityToY(tick.pct);
+                        const tickStroke = isColorBlindMode
+                          ? tick.pct === 50
+                            ? '#f8fafc'
+                            : '#64748b'
+                          : tick.pct === 50
+                            ? '#38bdf8'
+                            : '#334155';
+                        const tickTextFill = isColorBlindMode
+                          ? tick.pct === 50
+                            ? '#ffffff'
+                            : '#cbd5e1'
+                          : tick.pct === 50
+                            ? '#38bdf8'
+                            : '#94a3b8';
+                        return (
+                          <g key={tick.pct}>
+                            <line
+                              x1={pathLeft}
+                              y1={yPos}
+                              x2={pathLeft + pathWidth}
+                              y2={yPos}
+                              stroke={tickStroke}
+                              strokeWidth={tick.pct === 50 ? (isColorBlindMode ? '1.3' : '1') : '0.8'}
+                              strokeDasharray={tick.pct === 0 || tick.pct === 100 ? undefined : isColorBlindMode && tick.pct === 50 ? '6 3' : '3 3'}
+                              opacity={tick.pct === 50 ? (isColorBlindMode ? 0.8 : 0.55) : isColorBlindMode ? 0.6 : 0.45}
+                              className={curveTransitionClass}
+                            />
+                            <text
+                              x={pathLeft - 5}
+                              y={yPos + 3}
+                              fill={tickTextFill}
+                              fontSize="8.5"
+                              fontWeight={isColorBlindMode && tick.pct === 50 ? 'bold' : undefined}
+                              fontFamily="monospace"
+                              textAnchor="end"
+                              className={curveTransitionClass}
+                            >
+                              {tick.label}
+                            </text>
+                          </g>
+                        );
+                      })}
 
-                {/* Overlaid Exponential Beam Intensity Decay Curve + Synchronized Photon Flux Flow (300ms Motion Interpolation) */}
-                <AnimatedBeamDecayCurveGroup
-                  targetPoints={targetCurveCoords}
-                  plotBottom={plotBottom}
-                  entryDotPos={{
-                    cx: normToX(0),
-                    cy: intensityToY(100 * activeDecayScale * sfdDistanceFactor)
-                  }}
-                  exitDotPos={{
-                    cx: normToX(1),
-                    cy: intensityToY(displayedExitPct)
-                  }}
-                  is4dViewActive={is4dViewActive}
-                  is4dPlaying={is4dPlaying}
-                  photonAccentColor={photonAccentColor}
-                  photonCoreColor={photonCoreColor}
-                  photonDurationSec={photonDurationSec}
-                />
+                      {/* HVL Milestone Vertical Markers */}
+                      {beamDecayProfile.hvlMarkers.map((marker, idx) => {
+                        const mx = normToX(marker.normX);
+                        const my = intensityToY(marker.intensityPct * activeDecayScale * sfdDistanceFactor);
+                        const markerStroke = isColorBlindMode ? '#f8fafc' : '#38bdf8';
+                        return (
+                          <motion.g
+                            key={marker.hvlIndex}
+                            data-testid={`ge-beam-hvl-marker-${marker.hvlIndex}`}
+                            style={{ transformOrigin: `${mx}px ${my}px` }}
+                            initial={{ opacity: 0, scale: 0.72 }}
+                            animate={{
+                              opacity: 1,
+                              scale: 1,
+                              transition: {
+                                duration: 0.28,
+                                delay: 0.1 + idx * 0.04,
+                                ease: [0.16, 1, 0.3, 1]
+                              }
+                            }}
+                            exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.16 } }}
+                          >
+                            <line
+                              x1={mx}
+                              y1={plotTop}
+                              x2={mx}
+                              y2={plotBottom}
+                              stroke={markerStroke}
+                              strokeWidth={isColorBlindMode ? '1.35' : '1'}
+                              strokeDasharray={isColorBlindMode ? '6 2 2 2' : '3 3'}
+                              opacity={isColorBlindMode ? '0.85' : '0.6'}
+                              className={curveTransitionClass}
+                            />
+                            <circle
+                              cx={mx}
+                              cy={my}
+                              r={isColorBlindMode ? '4' : '3'}
+                              fill={isColorBlindMode ? '#020617' : '#38bdf8'}
+                              stroke={isColorBlindMode ? '#ffffff' : '#020617'}
+                              strokeWidth={isColorBlindMode ? '1.8' : '1.2'}
+                              className={curveTransitionClass}
+                            />
+                            <text
+                              x={mx}
+                              y={plotBottom - 5}
+                              fill={markerStroke}
+                              fontSize="8"
+                              fontWeight="bold"
+                              fontFamily="monospace"
+                              textAnchor="middle"
+                              className={curveTransitionClass}
+                            >
+                              {marker.hvlIndex}HVL
+                            </text>
+                          </motion.g>
+                        );
+                      })}
+
+                      {/* Day-0 Baseline Ghost Curve (rendered when 4D Decay View is active) */}
+                      {is4dViewActive && (
+                        <g data-testid="ge-4d-baseline-group" pointerEvents="none">
+                          <path
+                            data-testid="ge-4d-baseline-curve"
+                            d={baselineCurveD}
+                            fill="none"
+                            stroke={isColorBlindMode ? '#e2e8f0' : '#94a3b8'}
+                            strokeWidth={isColorBlindMode ? '2' : '1.6'}
+                            strokeDasharray={isColorBlindMode ? '2 4' : '5 4'}
+                            opacity={isColorBlindMode ? '0.88' : '0.72'}
+                            className={curveTransitionClass}
+                          />
+                          <circle cx={normToX(0)} cy={intensityToY(100 * sfdDistanceFactor)} r="3.2" fill={isColorBlindMode ? '#e2e8f0' : '#94a3b8'} opacity="0.8" className={curveTransitionClass} />
+                          <rect
+                            x={pathLeft + 8}
+                            y={plotTop + 6}
+                            width="192"
+                            height="20"
+                            rx="4"
+                            fill="#020617"
+                            fillOpacity="0.82"
+                            stroke={isColorBlindMode ? '#f0e442' : '#22d3ee'}
+                            strokeWidth="0.9"
+                          />
+                          <text
+                            x={pathLeft + 14}
+                            y={plotTop + 19}
+                            fill={isColorBlindMode ? '#f0e442' : '#67e8f9'}
+                            fontSize="8.5"
+                            fontWeight="bold"
+                            fontFamily="monospace"
+                          >
+                            t₀ 100% → t+{shift4d.dayOffset}d {(activeDecayScale * 100).toFixed(0)}% · Exp ×{shift4d.exposureTimeMultiplier.toFixed(2)}
+                          </text>
+                        </g>
+                      )}
+
+                      {/* Beer-Lambert Formula & Attenuation Legend Badge over Material Cross-Section */}
+                      <motion.g
+                        data-testid="ge-beer-lambert-curve-equation"
+                        initial={{ opacity: 0, y: -4 }}
+                        animate={{
+                          opacity: 1,
+                          y: 0,
+                          transition: { duration: 0.26, delay: 0.08, ease: [0.22, 1, 0.36, 1] }
+                        }}
+                        exit={{ opacity: 0, y: -3, transition: { duration: 0.14 } }}
+                      >
+                        <rect
+                          x={pathLeft + pathWidth - (isColorBlindMode ? 204 : 178)}
+                          y={plotTop + 6}
+                          width={isColorBlindMode ? '198' : '172'}
+                          height="18"
+                          rx="4"
+                          fill="#020617"
+                          fillOpacity="0.9"
+                          stroke={isColorBlindMode ? '#ffffff' : is4dViewActive ? '#22d3ee' : photonAccentColor}
+                          strokeOpacity={isColorBlindMode ? '0.9' : '0.65'}
+                          strokeWidth={isColorBlindMode ? '1.1' : '0.9'}
+                        />
+                        <text
+                          x={pathLeft + pathWidth - (isColorBlindMode ? 105 : 92)}
+                          y={plotTop + 18}
+                          fill={isColorBlindMode ? '#ffffff' : is4dViewActive ? '#67e8f9' : photonCoreColor}
+                          fontSize="8.2"
+                          fontWeight="bold"
+                          fontFamily="monospace"
+                          textAnchor="middle"
+                        >
+                          {isColorBlindMode ? 'HC · ' : ''}I(x)=I₀·e^(-μx) · μ={beamDecayProfile.muSteelPerMm.toFixed(3)}mm⁻¹
+                        </text>
+                      </motion.g>
+
+                      {/* Overlaid Exponential Beam Intensity Decay Curve + Synchronized Photon Flux Flow (380ms Enter Morph / 300ms Parameter Interpolation) */}
+                      <AnimatedBeamDecayCurveGroup
+                        targetPoints={targetCurveCoords}
+                        plotBottom={plotBottom}
+                        entryDotPos={{
+                          cx: normToX(0),
+                          cy: intensityToY(100 * activeDecayScale * sfdDistanceFactor)
+                        }}
+                        exitDotPos={{
+                          cx: normToX(1),
+                          cy: intensityToY(displayedExitPct)
+                        }}
+                        is4dViewActive={is4dViewActive}
+                        is4dPlaying={is4dPlaying}
+                        photonAccentColor={photonAccentColor}
+                        photonCoreColor={photonCoreColor}
+                        photonDurationSec={photonDurationSec}
+                        morphOnEnter={hasInteractedWithBeerLambertCurve}
+                        isColorBlindMode={isColorBlindMode}
+                        attenuationIntensityPct={displayedExitPct}
+                        exposureUpdateKey={`${calcResult.calculatedTotalSeconds}|${beamDecayProfile.attenuationFactor}|${displayedExitPct.toFixed(2)}`}
+                      />
+                    </motion.g>
+                  )}
+                </AnimatePresence>
 
                 {/* Interactive Crosshair Probe when Hovering/Scrubbing */}
                 {probeSvgX !== null && probeSvgY !== null && beamDecayProbePoint && (
@@ -8911,6 +10423,9 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                               data-front-pb={hasLeadScreens ? 'true' : 'false'}
                               data-back-pb={hasLeadScreens ? 'true' : 'false'}
                               data-interleaf-pb={calcResult.isMultiFilm && hasInterleafScreen ? 'true' : 'false'}
+                              data-timer-active={isTimerRunning ? 'true' : 'false'}
+                              data-pulse-active={isTimerRunning ? 'true' : 'false'}
+                              className={isTimerRunning ? 'rt-pb-paths-active-pulse' : undefined}
                               pointerEvents="none"
                               style={{ transformOrigin: `${filmPlaneX + 16}px ${sourceCenterY}px` }}
                               initial={{ opacity: 0, scale: 0.92 }}
@@ -9267,8 +10782,8 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                                   height="14"
                                   rx="3"
                                   fill="#042f2e"
-                                  stroke="#14b8a6"
-                                  strokeWidth="0.8"
+                                  stroke={isTimerRunning ? '#2dd4bf' : '#14b8a6'}
+                                  strokeWidth={isTimerRunning ? '1.05' : '0.8'}
                                 />
                                 <text
                                   x={filmPlaneX - 10 + Math.max(58, overlayWidth + 10) / 2}
@@ -9386,78 +10901,15 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
       />
 
       {/* -------------------------------------------------------------------
-          INTERACTIVE SVG EXPOSURE vs. THICKNESS CHARTS
+          INTERACTIVE D3 EXPOSURE vs. THICKNESS CHARACTERISTIC CURVES
       ------------------------------------------------------------------- */}
-      <div className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
-            <TrendingUp className="w-4 h-4 text-amber-500" />
-            <span>{isAr ? 'منحنى زمن التعريض مقابل السُمك (GE Characteristic Curves)' : 'Exposure Time vs. Thickness Curve (GE Characteristic Curves)'}</span>
-          </div>
-          <span className="text-xs font-mono text-slate-500">
-            {selectedIsotope.nameEn} · {selectedFilm.code} · SFD {sfdCm}cm
-          </span>
-        </div>
-
-        {/* SVG Curve Graphic */}
-        <div className="relative overflow-x-auto rounded-2xl bg-white dark:bg-slate-900 p-4 border border-slate-200 dark:border-slate-800">
-          <svg viewBox="0 0 700 180" className="w-full h-auto min-w-[500px]">
-            {/* Grid Lines */}
-            {[40, 80, 120, 160].map((y) => (
-              <line key={y} x1="40" x2="680" y1={y} y2={y} stroke="#334155" strokeDasharray="3 3" opacity={0.3} />
-            ))}
-
-            {/* Thickness axis */}
-            <line x1="40" x2="680" y1="160" y2="160" stroke="#475569" strokeWidth="1.5" />
-            <line x1="40" x2="40" y1="20" y2="160" stroke="#475569" strokeWidth="1.5" />
-
-            {/* Axis labels */}
-            <text x="670" y="152" fill="#94a3b8" fontSize="10" fontFamily="monospace" textAnchor="end">
-              Thickness (mm) →
-            </text>
-            <text x="50" y="32" fill="#94a3b8" fontSize="10" fontFamily="monospace">
-              ↑ Time (seconds)
-            </text>
-
-            {/* D7 and D4 reference curves */}
-            <path
-              d="M 50 150 Q 200 135 350 100 T 650 30"
-              fill="none"
-              stroke="#0ea5e9"
-              strokeWidth="2"
-              opacity="0.5"
-            />
-            <path
-              d="M 50 155 Q 200 145 350 120 T 650 65"
-              fill="none"
-              stroke="#10b981"
-              strokeWidth="2"
-              opacity="0.5"
-            />
-
-            {/* Active operating point */}
-            <circle
-              cx={Math.min(650, Math.max(60, 50 + (calcResult.effectiveSteelThicknessMm / 50) * 300))}
-              cy={Math.max(30, Math.min(150, 160 - (calcResult.calculatedTotalSeconds / 600) * 120))}
-              r="6"
-              fill="#f59e0b"
-              stroke="#ffffff"
-              strokeWidth="2"
-              className="animate-pulse"
-            />
-            <text
-              x={Math.min(620, Math.max(70, 65 + (calcResult.effectiveSteelThicknessMm / 50) * 300))}
-              y={Math.max(26, Math.min(145, 155 - (calcResult.calculatedTotalSeconds / 600) * 120))}
-              fill="#f59e0b"
-              fontSize="11"
-              fontWeight="bold"
-              fontFamily="monospace"
-            >
-              Current: {calcResult.formattedDuration} ({calcResult.effectiveSteelThicknessMm}mm)
-            </text>
-          </svg>
-        </div>
-      </div>
+      <GeCharacteristicCurvesD3Chart
+        exposureInput={exposureInput}
+        calcResult={calcResult}
+        unitSystem={unitSystem}
+        isAr={isAr}
+        onSelectFilmId={(nextFilmId) => setFilmId(nextFilmId)}
+      />
 
       {/* -------------------------------------------------------------------
           PERSISTENT UNIT CONVERSION FORMULA LEGEND (BOTTOM FOOTER)

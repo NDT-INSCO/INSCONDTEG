@@ -27,7 +27,7 @@ export interface BookPage {
 
 export interface NdtTextbook {
   id: string;
-  discipline: 'VT' | 'PT' | 'MT' | 'UT' | 'RT' | 'ET' | 'MATERIALS' | 'INTRO' | 'PAUT_TOFD' | 'WELDING_CODES' | 'AE_LT';
+  discipline: 'VT' | 'PT' | 'MT' | 'UT' | 'RT' | 'ET' | 'MATERIALS' | 'INTRO' | 'PAUT_TOFD' | 'WELDING_CODES' | 'AE_LT' | 'API_INTEGRITY' | 'COATING_QAQC';
   colorTheme: {
     primary: string;
     gradient: string;
@@ -494,7 +494,8 @@ Adjust crack aperture width, penetrant viscosity, and contact angle to visualize
         keyPointsEn: [
           'Spraying solvent directly into flaws causes over-washing, washing away indications.',
           'Excessively thick developer blankets flaws, suppressing capillary bleed-out.'
-        ]
+        ],
+        experimentId: 'exp-pt-capillary-lab'
       },
       {
         pageNumber: 5,
@@ -711,7 +712,8 @@ Adjust crack angle and current mode (AC for surface vs DC for subsurface) to vie
         keyPointsEn: [
           'Yoke dead-weight lift test (10 lb AC) is mandatory at the start of each work shift.',
           'AC current is the global standard for detecting surface weld cracks.'
-        ]
+        ],
+        experimentId: 'exp-mt-flux-leakage'
       },
       {
         pageNumber: 4,
@@ -780,7 +782,8 @@ Verification: Calibrated gaussmeter must read <= +/-3 Gauss (+/-2 Gauss for crit
         keyPointsEn: [
           'Arc blow during welding is a primary indicator of excessive residual magnetism.',
           'High-carbon alloys exhibit high retentivity and coercive force, demanding stronger demagnetizing fields.'
-        ]
+        ],
+        experimentId: 'exp-mt-flux-leakage'
       },
       {
         pageNumber: 6,
@@ -1265,7 +1268,8 @@ Engineering Rules:
           latex: '\\delta = \\frac{1}{\\sqrt{\\pi f \\mu \\sigma}} = 50 \\sqrt{\\frac{\\rho}{f \\cdot \\mu_r}} \\quad [\\text{mm}]',
           descriptionAr: 'معادلة عمق التغلغل القياسي للتيارات الدوامية بدلالة التردد والنفاذية والتوصيلية',
           descriptionEn: 'Standard depth of penetration formula delta'
-        }
+        },
+        experimentId: 'exp-et-skin-depth'
       },
       {
         pageNumber: 4,
@@ -1295,7 +1299,8 @@ Engineering Rules:
         keyPointsEn: [
           'Phase angle rotation is the primary step in eddy current calibration.',
           'Surface flaws project orthogonal to the horizontal lift-off vector, maximizing signal-to-noise ratio.'
-        ]
+        ],
+        experimentId: 'exp-et-skin-depth'
       },
       {
         pageNumber: 5,
@@ -1330,7 +1335,8 @@ Engineering Rules:
         keyPointsEn: [
           'Differentiating baffle/support plate signals from flaws requires multi-frequency mixing.',
           'Probe pull speed must remain constant (~1 m/s) using mechanical automated pullers.'
-        ]
+        ],
+        experimentId: 'exp-et-skin-depth'
       },
       {
         pageNumber: 6,
@@ -1358,7 +1364,8 @@ Engineering Rules:
         keyPointsEn: [
           'The 40% wall loss tube plugging limit is standard across global petrochemical plants.',
           'When total plugged tubes exceed 10-15% of bundle capacity, bundle replacement (retubing) is mandatory.'
-        ]
+        ],
+        experimentId: 'exp-et-applications-crack-tube'
       },
       {
         pageNumber: 7,
@@ -1385,7 +1392,8 @@ Engineering Rules:
         keyPointsEn: [
           'Frequency mixing delivers >95% flaw detectability under support baffles.',
           'Selecting optimal probe fill-factor minimizes wobbling noise.'
-        ]
+        ],
+        experimentId: 'exp-et-advanced-multifreq-pec-rft'
       },
       {
         pageNumber: 8,
@@ -1853,7 +1861,8 @@ Standard Cycle:
         keyPointsEn: [
           'Post-PWHT hardness testing is mandatory; maximum hardness must remain <= 200-225 HB per NACE MR0175.',
           'Excessive heating or cooling rates cause thermal shock and crack induction.'
-        ]
+        ],
+        experimentId: 'exp-pwht-thermal-lab'
       },
       {
         pageNumber: 7,
@@ -2042,7 +2051,8 @@ Three Certification Tiers:
         keyPointsEn: [
           'Level I personnel are legally prohibited from signing final pass/fail code evaluation reports.',
           'Level II inspectors represent the core operational backbone of field engineering inspection.'
-        ]
+        ],
+        experimentId: 'exp-safety-qualification-lab'
       },
       {
         pageNumber: 4,
@@ -2080,7 +2090,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
           latex: 'K_I = Y \\cdot \\sigma \\sqrt{\\pi a} \\le K_{IC}',
           descriptionAr: 'معامل شدة الإجهاد K_I ومقارنته بمتانة الكسر الحرجة للمادة K_IC',
           descriptionEn: 'Stress intensity factor equation K_I <= K_IC'
-        }
+        },
+        experimentId: 'exp-rbi-ffs-lab'
       },
       {
         pageNumber: 5,
@@ -2145,7 +2156,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
         keyPointsEn: [
           'Level III written approval of inspection procedures is a statutory contractual requirement.',
           'Incomplete inspection reports are legally void in industrial arbitration and insurance claims.'
-        ]
+        ],
+        experimentId: 'exp-qaqc-itp-lab'
       },
       {
         pageNumber: 7,
@@ -3108,6 +3120,467 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
           correctIndex: 0,
           explanationAr: 'تسمى هذه الظاهرة بظاهرة فيليسيتي (Felicity Effect) وتحدث عندما تكون نسبة فيليسيتي أقل من 1.0، وهي مؤشر قاطع على وجود ضرر ميكانيكي متراكم أو شرخ نشط يتسع تحت التحميل الدوري.',
           explanationEn: 'This phenomenon is termed the Felicity Effect (Felicity Ratio < 1.0), serving as definitive diagnostic evidence of accumulated structural damage or an actively propagating crack.'
+        }
+      }
+    ]
+  },
+
+  // =========================================================================
+  // 12. API 510 / 570 / 653 / 571 / 580 / 579 ASSET INTEGRITY TEXTBOOK
+  // =========================================================================
+  {
+    id: 'book-api-integrity',
+    discipline: 'API_INTEGRITY',
+    colorTheme: {
+      primary: 'text-rose-400',
+      gradient: 'from-[#330d19] via-[#4a1223] to-[#1d070e]',
+      border: 'border-rose-500/40',
+      badgeBg: 'bg-rose-500/20',
+      badgeText: 'text-rose-300',
+      accent: 'border-rose-400'
+    },
+    titleAr: 'المرجع الهندسي في سلامة المعدات وأكواد API 510/570/653 و FFS',
+    titleEn: 'API 510/570/653 Integrity, Damage Mechanisms & Fitness-For-Service',
+    subtitleAr: 'حسابات السماكة الدنيا، العمر المتبقي، آليات التلف API 571، والتفتيش المبني على المخاطر RBI',
+    subtitleEn: 'Minimum Wall Thickness, Remaining Life, API 571 Damage Mechanisms, RBI & API 579 FFS',
+    edition: 'الطبعة الهندسية المعتمدة - 2026',
+    authorAr: 'المجلس الأكاديمي لهندسة الجودة والتفتيش • إنسكو',
+    authorEn: 'INSCO Academic Inspection & Quality Board',
+    totalPages: 8,
+    estimatedHours: 7,
+    applicableStandards: ['API 510', 'API 570', 'API 653', 'API RP 571', 'API RP 580', 'API 579-1'],
+    coverSummaryAr: 'مرجع تطبيقي شامل لمفتشي API يغطي حسابات السماكة الدنيا t_min والعمر المتبقي، إدارة نقاط مراقبة السماكة CMLs، تشخيص آليات التآكل تحت العزل والتشقق الحراري API 571، وفحوصات الخزانات API 653 وتقييم الصلاحية للخدمة API 579.',
+    coverSummaryEn: 'Applied integrity reference covering API 510/570 t_min and remaining-life calculations, CML statistical management, API 571 CUI/SCC/HTHA diagnostics, API 653 tank bottom MFL & settlement, API 580 RBI, and API 579 FFS.',
+    pages: [
+      {
+        pageNumber: 1,
+        chapterTitleAr: 'الفصل الأول: أساسيات API 510 و API 570',
+        chapterTitleEn: 'Chapter 1: API 510 & API 570 Wall Calculations',
+        pageTitleAr: 'حساب السماكة الدنيا t_min والعمر المتبقي وفترة الفحص',
+        pageTitleEn: 'Minimum Required Thickness (t_min) & Remaining Life Governance',
+        contentAr: `يرتكز عمل مفتش أوعية الضغط (API 510) وأنابيب العمليات (API 570) على التحقق الكمي من أن السماكة الفعلية المقاسة لا تزال أعلى من الحد الإنشائي الأدنى الآمن t_min مضافاً إليه هامش التآكل حتى الفحص القادم.
+1. تحسب السماكة الدنيا المقررة للأسطوانة الداخلية وفق معادلة الضغط والتصميم ASME VIII / B31.3 بناءً على الضغط التصميمي P ونصف القطر الداخلي R وإجهاد السماح S وكفاءة اللحام E.
+2. يُحسب معدل التآكل طويل الأمد (LTCR) بقسمة الفارق بين السماكة الأولية والسماكة الحالية على عدد السنوات، بينما يُستخدم معدل التآكل قصير الأمد (STCR) عند تغير ظروف التشغيل لكشف أي تسارع مفاجئ.
+3. العمر المتبقي = (السماكة الحالية − t_min) / معدل التآكل الأعلى (LTCR أو STCR)، ويُحدد موعد الفحص القادم على ألا يتجاوز نصف العمر المتبقي (Half-Life Rule) أو الحد الأقصى الذي ينص عليه الكود.`,
+        contentEn: `API 510 (Pressure Vessels) and API 570 (Process Piping) governance relies on verifying that measured thickness exceeds code-required minimum wall (t_min) throughout the next operating interval.
+1. Pressure-design minimum wall t_min is derived from design pressure P, inside radius R, allowable stress S at design temperature, and weld joint efficiency E.
+2. Long-Term Corrosion Rate (LTCR) spans baseline to latest inspection; Short-Term Corrosion Rate (STCR) captures the most recent interval to catch accelerating damage.
+3. Remaining Life = (t_actual - t_min) / CR_governing. Maximum ultrasonic thickness inspection interval is capped at Half Remaining Life or code statutory maximum (e.g., 10 years for vessels).`,
+        keyPointsAr: [
+          'يؤخذ المعدل الأكبر بين LTCR و STCR كقيمة حاكمة لحساب العمر المتبقي الحذر.',
+          'عند بلوغ نصف العمر المتبقي يجب إعادة الفحص الدوري أو تقييم التمديد الهندسي.'
+        ],
+        keyPointsEn: [
+          'Always apply the higher of LTCR or STCR unless service conditions have provably stabilized.',
+          'Maximum UT thickness inspection interval cannot exceed half of the calculated remaining life.'
+        ],
+        formula: {
+          latex: 'RL = \\frac{t_{actual} - t_{min}}{CR_{max}}',
+          descriptionAr: 'معادلة العمر المتبقي Remaining Life بدلالة السماكة الفعلية والحد الأدنى ومعدل التآكل',
+          descriptionEn: 'Remaining life equation using actual thickness, code t_min, and governing corrosion rate'
+        },
+        experimentId: 'exp-corrosion-remaining-life'
+      },
+      {
+        pageNumber: 2,
+        chapterTitleAr: 'الفصل الثاني: إدارة نقاط قياس السماكة (CMLs)',
+        chapterTitleEn: 'Chapter 2: Condition Monitoring Locations (CML)',
+        pageTitleAr: 'استراتيجيات اختيار CMLs ومعالجة التآكل الموضعي',
+        pageTitleEn: 'CML Placement Strategy & Localized Pitting Evaluation',
+        contentAr: `مواقع مراقبة السماكة (Condition Monitoring Locations - CMLs / TMLs) هي النقاط الثابتة المرجعية التي تتيح تتبع الفاقد المعدني عبر السنوات بدقة متسقة دون انحراف موضعي.
+1. تتركز CMLs في المناطق الأكثر عرضة للتآكل والتعرية مثل الأكواع الخارجية، نقاط الحقن (Injection Points) التي تليها منطقة خلط مضطربة بمسافة لا تقل عن 10 أقطار أنبوبية، وفواصل التبريد المكثفة.
+2. لا يُسمح بحذف نقاط CML إلا بمبرر هندسي مكتوب في حالة تغير خدمة الخط أو عدم تعرض الدائرة لأي آلية تلف نشطة.
+3. عند وجود تآكل نقري متفرق (Localized Pitting)، لا يُكتفى بالمتوسط الحسابي العام بل يجب تقييم أعمق نقرة ومقارنتها بمساحة التعويض الإنشائي في API 510/579.`,
+        contentEn: `Condition Monitoring Locations (CMLs) establish repeatable thickness reference stations across process piping circuits and vessel shells.
+1. Critical CML concentration includes extrados of elbows, turbulent mixing zones downstream of injection points (3 pipe diameters upstream to 10 diameters downstream), and dead-legs prone to trapped water.
+2. When scanning around a CML reveals localized wall loss, averaging across healthy surrounding metal masks pitting failure risk—minimum spot readings govern.
+3. API 510 permits averaging thickness over a defined length only within strict structural limits before mandatory API 579 FFS analysis.`,
+        keyPointsAr: [
+          'دائرة الحقن تراقب من 3 أقطار قبل نقطة الحقن حتى 10 أقطار بعده على الأقل.',
+          'الأرجل الميتة (Dead-legs) تزيد خطر التآكل الموضعي بتراكم السوائل.'
+        ],
+        keyPointsEn: [
+          'Injection point circuits span at least 3D upstream to 10D downstream or first directional change.',
+          'Dead-legs trap corrosive condensates and require dedicated UT grid or profile RT scanning.'
+        ]
+      },
+      {
+        pageNumber: 3,
+        chapterTitleAr: 'الفصل الثالث: آليات التلف في المصافي API RP 571',
+        chapterTitleEn: 'Chapter 3: API RP 571 Damage Mechanisms',
+        pageTitleAr: 'التآكل تحت العزل CUI، التشقق الكلوريدي SCC، وهجوم الهيدروجين HTHA',
+        pageTitleEn: 'Corrosion Under Insulation (CUI), Chloride SCC & HTHA',
+        contentAr: `يصنف معيار API RP 571 آليات التلف في الصناعات البتروكيماوية ليربط مفتش NDT بين المعدن ودرجة الحرارة والبيئة وطريقة الفحص الأنسب:
+1. التآكل تحت العزل (CUI): ينشط في الفولاذ الكربوني بين -12°C و 175°C عند تسرب الرطوبة عبر الكسوة، ويسبب فقداناً معدنياً شديداً أو تشققاً إجهادياً في الستانلس ستيل الأوستنيتي فوق 60°C. يُكشف عبر إزالة العزل النطاقية، الأشعة السينية الميدانية Profile RT، وتقنية PEC.
+2. التشقق التآكلي الإجهادي الكلوريدي (Cl-SCC): يصيب الستانلس ستيل سلسلة 300 في وجود كلوريدات وماء وشد متبقٍ، مسبباً شقوقاً متفرعة يصعب كشفها بـ MT لأن المعدن غير مغناطيسي وتُكشف بـ PT الفلوري و ET.
+3. الهجوم الهيدروجيني عالي الحرارة (HTHA - Nelson Curves): يتفاعل الهيدروجين الذري مع الكربيدات مكوناً فقاعات ميثان دقيقة وشقوقاً بين الحبيبات عند حرارة وضغط جزئي مرتفعين، ويتطلب فحص PAUT/TOFD و AUBT عالي الحساسية.`,
+        contentEn: `API RP 571 systematically pairs alloy class and process environment with predictable degradation mechanisms and optimal NDE detection strategies:
+1. Corrosion Under Insulation (CUI): Active in carbon steel between -12°C and 175°C (10°F–350°F); triggers external pitting or austenitic stainless Cl-SCC (>60°C). Screened via stripping, tangent profile RT, or Pulsed Eddy Current (PEC).
+2. Chloride Stress Corrosion Cracking (Cl-SCC): Branched transgranular cracking in 300-series austenitic stainless steels under tensile residual stress and trace chlorides—non-magnetic, requiring fluorescent PT or ET.
+3. High-Temperature Hydrogen Attack (HTHA): Hydrogen diffuses into steel above Nelson Curve limits, forming methane micro-voids at grain boundaries—requiring high-frequency TOFD, TFM, or attenuation backscatter UT.`,
+        keyPointsAr: [
+          'نطاق CUI الأعلى خطورة للستانلس ستيل الأوستنيتي يبدأ من 60°C حتى 175°C.',
+          'منحنيات نيلسون (API RP 941) تحدد حدود التشغيل الآمنة لتجنب HTHA.'
+        ],
+        keyPointsEn: [
+          'Chloride SCC requires an austenitic alloy, tensile stress, aqueous chlorides, and typically T > 60°C.',
+          'API RP 941 Nelson Curves govern safe hydrogen partial pressure and temperature envelopes for Cr-Mo steels.'
+        ]
+      },
+      {
+        pageNumber: 4,
+        chapterTitleAr: 'الفصل الرابع: فحص وتأهيل الخزانات API 653',
+        chapterTitleEn: 'Chapter 4: API 653 Aboveground Storage Tanks',
+        pageTitleAr: 'مسح قاع الخزان بالتدفق المغناطيسي MFL، فحص صندوق التخلخل، والهبوط',
+        pageTitleEn: 'Tank Bottom MFL Scanning, Vacuum Box & Settlement Analysis',
+        contentAr: `تخضع صهاريج التخزين الأسطوانية الملحومة لمعيار API 653 الذي يركز على منع التسرب البيئي من القاع والانهيار الإنشائي للجدار:
+1. مسح ألواح القاع بتقنية تسرب التدفق المغناطيسي (MFL Floor Scanner): يميز التآكل السفلي (Soil-Side Corrosion) السريع عن التآكل العلوي، ثم تُؤكد الإشارات باستخدام فحص UT الدقيق لقياس العمق المتبقي بدقة.
+2. اختبار لحامات التراكب في القاع (Lap Welds): يُنفذ باستخدام صندوق التخلخل والصابون (Vacuum Box Testing) بضغط تخلخل لا يقل عن 3 إلى 5 psi (أو 8-10 psi للمناطق الحرجة) مع وقت تثبيت وتفحص بصري دقيق للفقاعات.
+3. حساب السماكة الدنيا للألواح الجدارية (Shell Courses) ومراقبة هبوط الأساس (Edge & Out-of-Plane Settlement) عبر مسح ليزري أو هندسي لمنع التواء القاع أو تمزق اللحامات المحيطية.`,
+        contentEn: `API 653 protects above-ground atmospheric storage tanks against soil-side bottom perforation and shell instability:
+1. Magnetic Flux Leakage (MFL) Tank Floor Scanning rapidly screens 100% of floor plates for bottom-side vs. top-side corrosion, followed by hand-held UT A-scan proving of call thresholds.
+2. Floor lap-weld tightness verification employs Vacuum Box soapy-solution testing under a minimum differential vacuum (typically 3–5 psi or 8–10 psi as specified) inspecting for continuous bubble formation.
+3. Hydrostatic shell course thickness t_min and out-of-plane foundation settlement surveys ensure tank geometry stays within safe elastic ovality tolerances.`,
+        keyPointsAr: [
+          'ماسح MFL أداة مسح سريعة ويجب إثبات القراءات المتأثرة بجهاز UT لتحديد العمق الفعلي.',
+          'نهايات الألواح القريبة من الجدار (Annular Plate) لها حدود سماكة صارمة في API 653.'
+        ],
+        keyPointsEn: [
+          'MFL provides rapid volumetric floor screening; UT proving quantifies actual remaining metal thickness.',
+          'Critical annular plates under shell-to-bottom welds carry strict minimum thickness rules in API 653.'
+        ],
+        experimentId: 'exp-rbi-ffs-lab'
+      },
+      {
+        pageNumber: 5,
+        chapterTitleAr: 'الفصل الخامس: التفتيش المبني على المخاطر API 580 و FFS 579',
+        chapterTitleEn: 'Chapter 5: API RP 580 RBI & API 579-1 FFS',
+        pageTitleAr: 'مصفوفة المخاطر (PoF × CoF) ومستويات تقييم الصلاحية للخدمة',
+        pageTitleEn: 'Risk Matrices (PoF x CoF) & Fitness-For-Service Assessment Levels',
+        contentAr: `يمكّن نظام التفتيش المبني على المخاطر (Risk-Based Inspection - API RP 580/581) فرق السلامة من توجيه موارد الفحص غير الإتلافي إلى الأصول الأعلى خطراً بدلاً من الجدول الزمني الأعمى:
+1. تُعرَّف المخاطر بأنها حاصل ضرب احتمالية الفشل (Probability of Failure - PoF) في عواقب الفشل (Consequence of Failure - CoF) من حيث السمية والاشتعال وتوقف الإنتاج.
+2. يُعد تقييم API 579-1 / ASME FFS-1 المرجع الهندسي الحاسم عندما يكشف الفحص عن نقص سماكة محلي (LTA)، تقعر (Dent)، أو شق؛ حيث يُجري المفتش التقييم عبر ثلاثة مستويات متصاعدة: المستوى الأول (قواعد هندسية محافظة)، المستوى الثاني (حسابات ميكانيكا الكسر/الاجهاد المتوسطة)، والمستوى الثالث (تحليل العناصر المحدودة FEA).
+3. بناءً على نتيجة RSF (عامل القوة المتبقية Remaining Strength Factor) مقارنة بـ 0.9، يُقرر القبول التام أو خفض ضغط التشغيل (Rerating) أو الإصلاح الفوري.`,
+        contentEn: `API RP 580 Risk-Based Inspection optimizes NDT resource allocation by prioritizing high-risk equipment while safely extending intervals on benign circuits:
+1. Quantitative Risk = Probability of Failure (PoF, driven by active damage mechanisms and inspection effectiveness) x Consequence of Failure (CoF, covering flammability, toxicity, and financial impact).
+2. When defects or local metal loss are found, API 579-1 / ASME FFS-1 provides a 3-level Fitness-For-Service evaluation path: Level 1 (conservative screening tables), Level 2 (detailed analytical engineering equations), and Level 3 (Finite Element Analysis).
+3. If the computed Remaining Strength Factor (RSF) falls below the allowable RSFa (typically 0.90), equipment must be repaired, replaced, or rerated to lower MAWP.`,
+        keyPointsAr: [
+          'جودة فحص NDT الأعلى (Effectiveness A) تخفض PoF المحسوبة وتطيل فترات التشغيل الآمنة.',
+          'المستوى الأول من API 579 يمكن تطبيقه ميدانياً لتقييم النقر والفقد المعدني السريع.'
+        ],
+        keyPointsEn: [
+          'Higher NDE inspection effectiveness reduces failure probability uncertainty inside API 581 RBI models.',
+          'RSF = (Limit load of flawed component) / (Limit load of undamaged component); RSFa defaults to 0.90.'
+        ],
+        formula: {
+          latex: 'Risk = PoF \\times CoF',
+          descriptionAr: 'معادلة المخاطر الأساسية في برنامج التفتيش المبني على المخاطر API 580',
+          descriptionEn: 'Fundamental risk score combining Failure Probability and Consequence'
+        },
+        experimentId: 'exp-rbi-ffs-lab'
+      },
+      {
+        pageNumber: 6,
+        chapterTitleAr: 'الفصل السادس: نوافذ سلامة التشغيل (IOWs) وإيقافات الصيانة',
+        chapterTitleEn: 'Chapter 6: Integrity Operating Windows & Turnarounds',
+        pageTitleAr: 'تحديد حدود التشغيل الآمنة API 584 وتخطيط فحوصات الإيقاف الشامل',
+        pageTitleEn: 'Integrity Operating Windows (API RP 584) & Turnaround Execution',
+        contentAr: `تحدد نوافذ سلامة التشغيل (Integrity Operating Windows - IOWs) طبقاً لمعيار API RP 584 الحدود التشغيلية الحرجة مثل درجة الحرارة، الرقم الهيدروجيني pH، ومعدل التدفق التي يؤدي تجاوزها إلى تسريع التلف المادي.
+1. عند تجاوز حدود IOW القياسية أو الحرجة، يُفعَّل تنبيه فوري لفريق الفحص (Inspection Trigger) لإجراء مسح مستهدف بتقنيات PAUT أو UT أو Profile RT لتقييم الضرر.
+2. أثناء إيقافات الصيانة الشاملة (Turnarounds - TAR)، تُرتب حزم الفحص (Inspection Work Packages) استناداً إلى نتائج RBI السابقة وسجلات تجاوزات IOW، مما يقلل فتح المعدات غير الضروري.`,
+        contentEn: `API RP 584 Integrity Operating Windows (IOWs) establish upper and lower process parameter limits (temperature, velocity, chloride ppm, pH, H2S partial pressure) governing asset degradation rates.
+1. IOWs are stratified into Critical (immediate safety/integrity risk), Standard (measurable corrosion acceleration over time), and Informational tiers.
+2. Exceeding a Critical or Standard IOW automatically generates targeted NDE scopes during scheduled Turnarounds (TAR), integrating invasive internal VT/MT/PT with on-stream PAUT/PEC baselines.`,
+        keyPointsAr: [
+          'تجاوز نافذة التشغيل الحرجة يغير تصنيف المخاطر ويتطلب فحصاً ميدانياً موثقاً.',
+          'الدمج بين الفحص أثناء التشغيل (On-stream) وفحص الإيقاف يرفع كفاءة المصنع.'
+        ],
+        keyPointsEn: [
+          'Critical IOW excursions require prompt mechanical engineering review and targeted NDE confirmation.',
+          'On-stream NDE (UT grids, RT profiles, PEC) minimizes unnecessary confined-space turnaround entries.'
+        ]
+      },
+      {
+        pageNumber: 7,
+        chapterTitleAr: 'الفصل السابع: دراسات حالة هندسية في سلامة الأصول',
+        chapterTitleEn: 'Chapter 7: Applied Asset Integrity Case Studies',
+        pageTitleAr: 'سيناريو: خط أنابيب بقطر 8 بوصة معرض لتآكل CUI عند 95°C',
+        pageTitleEn: 'Case Study: 8-inch Process Piping Exposed to CUI at 95°C',
+        contentAr: `لنتابع تطبيق المنهج الهندسي المتكامل على خط كربون ستيل Schedule 40 معزول حرارياً يعمل عند 95°C:
+1. السماكة الاسمية الجديدة 8.18 مم، والسماكة الدنيا المحسوبة t_min = 4.50 مم. كشف الفحص الميداني بعد إزالة العزل عن خسف موضعي بلغ عمقه 2.10 مم في أسفل الأنبوب (السماكة المتبقية 6.08 مم).
+2. خلال 6 سنوات من الخدمة بلغ معدل التآكل 2.10 / 6 = 0.35 مم/سنة، لذا يكون العمر المتبقي = (6.08 - 4.50) / 0.35 = 4.51 سنوات، ويصبح الموعد الأقصى للفحص القادم بنصف العمر 2.25 سنة مع استبدال العزل وحمايته بطلاء تبطين مناسب.`,
+        contentEn: `Consider an insulated 8-inch Schedule 40 carbon steel header operating continuously at 95°C under humid coastal conditions:
+1. Nominal baseline wall is 8.18 mm and pressure design t_min = 4.50 mm. Stripping wet lagging reveals external bottom-quadrant CUI pitting leaving a minimum measured wall of 6.08 mm after 6 years of service.
+2. Calculated corrosion rate CR = (8.18 - 6.08) / 6 = 0.35 mm/yr. Remaining life = (6.08 - 4.50) / 0.35 = 4.51 years. Governing half-life inspection interval = 2.25 years, prompting coating renewal and vapor-barrier jacketing repairs.`,
+        keyPointsAr: [
+          'تقييم الحالات الواقعية يجمع بين اختيار تقنية الفحص المناسبة (PEC/RT/UT) وحسابات t_min.',
+          'إصلاح نظام العزل والتغطية المعدنية يوقف استمرار التآكل عند المصدر.'
+        ],
+        keyPointsEn: [
+          'Effective field engineering couples accurate wall measurement with immediate mitigation of moisture ingress.',
+          'If corrosion rate cannot be arrested, remaining-life interval caps dictate next inspection or replacement.'
+        ]
+      },
+      {
+        pageNumber: 8,
+        chapterTitleAr: 'الفصل الثامن: اختبار التحقق في سلامة المعدات API',
+        chapterTitleEn: 'Chapter 8: API Integrity Self-Assessment',
+        pageTitleAr: 'أسئلة مراجعة حسابات العمر المتبقي و API 571/579',
+        pageTitleEn: 'API Remaining Life, Damage Mechanisms & FFS Assessment',
+        contentAr: `تحقق من إتقانك لمفاهيم وحسابات معايير API من خلال التقييم الشامل أدناه.`,
+        contentEn: `Verify your analytical fluency across API 510, 570, 571, 653, and API 579 assessment protocols below.`,
+        quizQuestion: {
+          questionAr: 'جدار وعاء ضغط سماكته المقاسة الحالية 14.0 مم، والحد الأدنى المطلوب t_min هو 10.0 مم، ومعدل التآكل الحاكم 0.5 مم/سنة. ما العمر المتبقي وما أقصى فترة مقبولة لقياس السماكة بالاعتماد على قاعدة نصف العمر (API 510)؟',
+          questionEn: 'A pressure vessel shell measures 14.0 mm with t_min = 10.0 mm and a governing corrosion rate of 0.5 mm/yr. What is the remaining life and maximum half-life thickness inspection interval per API 510?',
+          optionsAr: [
+            'العمر المتبقي 8 سنوات، وأقصى فترة للفحص 4 سنوات',
+            'العمر المتبقي 20 سنة، وأقصى فترة للفحص 10 سنوات',
+            'العمر المتبقي 4 سنوات، وأقصى فترة للفحص 8 سنوات',
+            'العمر المتبقي 28 سنة دون حاجة لفحص دوري'
+          ],
+          optionsEn: [
+            'Remaining life is 8 years; maximum half-life interval is 4 years',
+            'Remaining life is 20 years; maximum half-life interval is 10 years',
+            'Remaining life is 4 years; maximum half-life interval is 8 years',
+            'Remaining life is 28 years with no periodic inspection needed'
+          ],
+          correctIndex: 0,
+          explanationAr: 'العمر المتبقي = (14.0 − 10.0) / 0.5 = 8 سنوات. ووفق قاعدة نصف العمر في API 510، لا تتجاوز فترة قياس السماكة القادمة نصف العمر المتبقي (4 سنوات).',
+          explanationEn: 'Remaining life = (14.0 - 10.0) / 0.5 = 8.0 years. Per API 510 half-life governance, maximum UT thickness inspection interval = 8.0 / 2 = 4.0 years.'
+        }
+      }
+    ]
+  },
+
+  // =========================================================================
+  // 13. INDUSTRIAL COATINGS, CORROSION PROTECTION & QA/QC ENGINEERING TEXTBOOK
+  // =========================================================================
+  {
+    id: 'book-coating-qaqc',
+    discipline: 'COATING_QAQC',
+    colorTheme: {
+      primary: 'text-emerald-400',
+      gradient: 'from-[#072b20] via-[#0a3c2d] to-[#041812]',
+      border: 'border-emerald-500/40',
+      badgeBg: 'bg-emerald-500/20',
+      badgeText: 'text-emerald-300',
+      accent: 'border-emerald-400'
+    },
+    titleAr: 'المرجع الهندسي في هندسة الطلاء والحماية من التآكل وضمان الجودة QA/QC',
+    titleEn: 'Industrial Coatings, Corrosion Protection & QA/QC Engineering',
+    subtitleAr: 'نقطة الندى ISO 8501-1، سمك الطلاء SSPC-PA 2، فحص NACE SP0188، وخطط الجودة ITP و ISO 17025',
+    subtitleEn: 'Dew Point, ISO 8501-1 Blast Grades, SSPC-PA 2 DFT, NACE SP0188 Holiday Testing & ITP / ISO 17025 QA/QC',
+    edition: 'الطبعة الهندسية المعتمدة - 2026',
+    authorAr: 'المجلس الأكاديمي لهندسة الجودة والتفتيش • إنسكو',
+    authorEn: 'INSCO Academic Inspection & Quality Board',
+    totalPages: 8,
+    estimatedHours: 6,
+    applicableStandards: ['ISO 8501-1', 'SSPC-PA 2', 'NACE SP0188', 'ASTM D4541', 'EN 10204', 'ISO/IEC 17025', 'ISO 9712'],
+    coverSummaryAr: 'دليل متكامل لمتخصصي الطلاء والتآكل ومهندسي الجودة يغطي خلايا التآكل الكهروكيميائية، قياس نقطة الندى وظروف السفع الرملي، حسابات WFT و DFT وإحصاء SSPC-PA 2، فحوصات الالتصاق والفجوات الكهربائية Holiday Testing، إدارة ITP وسجلات EN 10204 والاعتماد المخبري ISO 17025.',
+    coverSummaryEn: 'Complete engineering manual spanning electrochemical corrosion cells, dew-point & ISO 8501-1 surface prep, WFT/DFT & SSPC-PA 2 statistics, ASTM D4541 adhesion & NACE SP0188 holiday testing, ITP hold points, EN 10204 traceability, and ISO/IEC 17025 metrology & POD.',
+    pages: [
+      {
+        pageNumber: 1,
+        chapterTitleAr: 'الفصل الأول: الكيمياء الكهربائية للتآكل وطرق الحماية',
+        chapterTitleEn: 'Chapter 1: Corrosion Electrochemistry & Protection Fundamentals',
+        pageTitleAr: 'أركان الخلية الجلفانية الأربعة ومنع التآكل بالطلاء والحماية الكاثودية',
+        pageTitleEn: 'The Four Corrosion Cell Elements, Barrier Coatings & Cathodic Protection',
+        contentAr: `التآكل المعدني هو تفاعل كهروكيميائي تلقائي لا يحدث إلا باكتمال أربعة عناصر في دائرة واحدة: المصعد (Anode حيث يتأكسد المعدن ويفقد إلكترونات)، المهبط (Cathode)، الموصل الإلكتروني المعدني، والإلكتروليت الناقل للأيونات.
+1. تفقد المعادن ذات الجهد الأكثر سالبية في السلسلة الجلفانية (مثل الزنك والمغنيسيوم) إلكتروناتها لحماية الفولاذ عند تلامسهما في وجود رطوبة، وهو مبدأ الأنود المضحي والطلاءات الغنية بالزنك.
+2. تعمل منظومات الطلاء الصناعية عبر ثلاث آليات: العزل الحاجز (Barrier مثل الإيبوكسي)، المنع الكاثودي التضحوي (Sacrificial Zn)، أو التثبيط الكيميائي (Inhibitive Primers).`,
+        contentEn: `Metallic corrosion requires four simultaneous electrochemical components forming a complete circuit: an Anode (site of metal dissolution/oxidation), a Cathode (reduction site), a metallic electron path, and an ionic Electrolyte.
+1. Breaking any single element halts corrosion: protective coatings isolate the substrate from electrolytes, while sacrificial anodes (zinc, aluminum, magnesium) polarize steel cathodically.
+2. Industrial protective coatings work through Barrier protection (high-build epoxy/glass flake), Sacrificial protection (inorganic zinc silicate), or Inhibitive passivation.`,
+        keyPointsAr: [
+          'إزالة أي ركن من أركان الخلية الأربعة توقف عملية التآكل فوراً.',
+          'اتصال معدن نبيل صغير المساحة مع مصعد كبير يقلل خطورة التسارع مقارنة بالعكس (مصعد صغير مع مهبط كبير).'
+        ],
+        keyPointsEn: [
+          'An unfavorable area ratio (small anode coupled to massive cathode) drives catastrophic localized galvanic attack.',
+          'Impressed Current Cathodic Protection (ICCP) and sacrificial anodes must be paired with disbondment-resistant coatings.'
+        ],
+        experimentId: 'exp-coating-dewpoint-lab'
+      },
+      {
+        pageNumber: 2,
+        chapterTitleAr: 'الفصل الثاني: تجهيز السطح والبيئة المناخية قبل الطلاء',
+        chapterTitleEn: 'Chapter 2: Environmental Monitoring & Surface Preparation',
+        pageTitleAr: 'شرط هامش نقطة الندى 3°C، التنظيف السطحي ISO 8501-1، وخشونة السطح',
+        pageTitleEn: 'Dew Point Margin (>= 3°C), ISO 8501-1 Blast Grades & Anchor Profile',
+        contentAr: `تفشل أكثر من 70% من منظومات الطلاء بسبب سوء تحضير السطح أو تطبيق الطلاء في رطوبة مرتفعة، ولذلك يفرض الكود شروطاً بيئية وسطحية صارمة قبل السفع والرش:
+1. يجب أن تكون حرارة سطح الفولاذ أعلى بمقدار لا يقل عن 3°C (5°F) من درجة نقطة الندى (Dew Point)، وألا تتجاوز الرطوبة النسبية عادة 85% لمنع التكثف الخفي قبل جفاف الطلاء.
+2. معيار ISO 8501-1 يحدد درجات السفع الكاشط: Sa 2.5 (سفع شبه أبيض عالي النظافة مقبول لمعظم الأنظمة البحرية) و Sa 3 (سفع لمعدن أبيض ناصع للغمر الكيميائي الشديد).
+3. تقاس خشونة السطح (Surface Profile / Anchor Pattern) باستخدام شريط Replica Tape أو الميكرومتر لضمان تماسك ميكانيكي ضمن النطاق الموصى به (عادة 50–75 ميكرون).`,
+        contentEn: `Strict climatic and mechanical surface controls prevent premature blistering and delamination:
+1. Steel substrate temperature must stay at least 3°C (5°F) above ambient Dew Point with relative humidity typically below 85% throughout blasting, priming, and curing.
+2. ISO 8501-1 visual standards establish Sa 2.5 (Very Thorough Blast Cleaning / SSPC-SP10 Near-White) for severe marine/process service and Sa 3 (White Metal / SSPC-SP5) for continuous immersion linings.
+3. Anchor profile depth is quantified using ASTM D4417 replica tape or depth micrometers, ensuring sufficient peak-to-valley tooth without rogue peaks piercing the primer coat.`,
+        keyPointsAr: [
+          'قياس الأملاح الذائبة (Bresle Patch ISO 8502-6) يمنع التقرح الأسموزي لاحقاً.',
+          'مقارنة Sa 2.5 يكافئ SSPC-SP 10 / NACE No. 2.'
+        ],
+        keyPointsEn: [
+          'Soluble chloride salt screening (Bresle test per ISO 8502-6) prevents osmotic blistering in immersion tanks.',
+          'Always re-check ambient dew point every 4 hours or whenever weather shifts.'
+        ],
+        experimentId: 'exp-coating-dewpoint-lab'
+      },
+      {
+        pageNumber: 3,
+        chapterTitleAr: 'الفصل الثالث: قياس سماكة الفيلم الرطب والجاف WFT/DFT',
+        chapterTitleEn: 'Chapter 3: Wet & Dry Film Thickness Governance',
+        pageTitleAr: 'معادلة تحويل WFT إلى DFT وبروتوكول الفحص الإحصائي SSPC-PA 2',
+        pageTitleEn: 'Volume Solids WFT-to-DFT Math & SSPC-PA 2 Gauge Protocol',
+        contentAr: `تحقيق السماكة التصميمية الجافة (Dry Film Thickness - DFT) يبدأ أثناء الرش مباشرة عبر مشط الفيلم الرطب (Wet Film Comb) ثم يُعتمد نهائياً بجهاز القياس المغناطيسي أو الدوامي المعاير بعد الجفاف:
+1. معادلة الرش الأساسية: WFT = DFT / (% Volume Solids)، وعند إضافة مخفف (Thinner) بنسبة R تزداد نسبة التخفيف بالمقام إلى (VS / (1 + R)) مما يتطلب طبقة رطبة أثخن للوصول لنفس DFT.
+2. معيار SSPC-PA 2: داخل كل 10 أمتار مربعة تُؤخذ 5 قياسات موضعية (Spots)، وكل Spot يتكون من متوسط 3 قراءات مجهرية. القاعدة القياسية (80/20 أو وفق مستويات التقييد المحددة) تسمح بانحراف محكوم للبقعة الواحدة (عادة >= 80% من الحد الأدنى المسموح وأقصى 120% عند المستوى القياسي) مع اشتراط بقاء المتوسط العام في النطاق التصميمي.`,
+        contentEn: `Specifiers control Wet Film Thickness (WFT) in real time during spraying so cured Dry Film Thickness (DFT) meets engineering barrier lifetime:
+1. Governing relation: WFT = Target DFT / Volume Solids Fraction. With thinner dilution ratio R, effective volume solids becomes VS / (1 + R).
+2. SSPC-PA 2 Protocol: Measure 5 spots per 10 m² (~100 ft²), each spot averaging 3 gauge readings. Spot averages typically must not fall below 80% of specified minimum (or level-specific limit) while the overall area mean remains above specified minimum.`,
+        keyPointsAr: [
+          'يجب معايرة جهاز قياس DFT على نفس خشونة الفولاذ أو استخدام عامل تصحيح BMR.',
+          'الطلاء الرقيق يسبب فشل الحاجز، والطلاء المفرط السمك قد يتشقق بالانكماش (Mud Cracking).'
+        ],
+        keyPointsEn: [
+          'Zero Type 2 electronic gauges on smooth steel shims over representative blasted profiles (BMR correction).',
+          'Excessive zinc-silicate DFT causes mud-cracking; insufficient epoxy DFT causes pinpoint rusting.'
+        ],
+        formula: {
+          latex: 'WFT = \\frac{DFT}{VS\\% / 100}',
+          descriptionAr: 'العلاقة بين سماكة الفيلم الرطب المطلوبة WFT والسمك الجاف ونسبة المواد الصلبة بالحجم VS',
+          descriptionEn: 'Wet Film Thickness required for target DFT given coating Volume Solids (%)'
+        }
+      },
+      {
+        pageNumber: 4,
+        chapterTitleAr: 'الفصل الرابع: اختبارات الالتصاق الميكانيكية (Adhesion)',
+        chapterTitleEn: 'Chapter 4: Mechanical Adhesion Verification',
+        pageTitleAr: 'اختبار الشد العمودي Pull-Off (ASTM D4541) واختبار التقاطع Cross-Cut',
+        pageTitleEn: 'Pull-Off Adhesion (ASTM D4541) & Cross-Hatch Tape Testing',
+        contentAr: `تضمن اختبارات الالتصاق عدم انفصال طبقات الطلاء عن السطح الفولاذي أو عن بعضها البعض تحت الإجهادات الحرارية والميكانيكية:
+1. اختبار الشد الهيدروليكي/الهوائي Pull-Off (ASTM D4541): يُلصق قرص ألومنيوم (Dolly) على الطلاء المتصلب، ثم يُجرح محيطه حتى الركيزة أحياناً ويُسحب عمودياً حتى الانهيار لتوثيق قيمة الضغط (MPa أو psi) ونمط الكسر.
+2. تحليل أنماط الفشل: الفشل التماسكي داخل الطبقة (Cohesive failure in coat) مرغوب عند الضغوط العالية ويثبت جودة الالتصاق البيني؛ أما الفشل اللاصق عند الفولاذ (Adhesive A/B) بقوة منخفضة فيكشف قصور التحضير السطحي.
+3. للطبقات الرقيقة (< 250 ميكرون) يُستخدم اختبار الشبكة المتقاطعة ASTM D3359 / ISO 2409 وتُقيَّم نسبة التقشر على مقياس 0B إلى 5B.`,
+        contentEn: `Mechanical adhesion verification quantifies interlayer and substrate bond integrity after full cure:
+1. Pull-Off Adhesion (ASTM D4541 / ISO 4624): An aluminum dolly is bonded to the coating surface and pulled axially at a controlled rate until fracture.
+2. Inspectors must report both failure stress (MPa/psi) AND failure mode: Cohesive failure within a coat indicates sound interfacial adhesion, whereas Adhesive failure at substrate-to-primer (A/B) flags blast/contamination defects.
+3. For thin films (< 250 µm), ASTM D3359 cross-cut tape adhesion grades flaking from 5B (0% detached) down to 0B (>65% flaked).`,
+        keyPointsAr: [
+          'تجريح محيط القرص (Scoring) يجب أن يلتزم بتحديد العقد لتجنب انتقال القص الجانبي.',
+          'الفشل في الصمغ (Glue failure) فوق الحد التصميمي يعني أن الالتصاق الفعلي أعلى من الرقم المسجل.'
+        ],
+        keyPointsEn: [
+          'Always record percentage of adhesive vs. cohesive vs. glue failure for valid QA disposition.',
+          'Glue failure above the minimum specified MPa threshold is acceptable because coating bond exceeds recorded value.'
+        ]
+      },
+      {
+        pageNumber: 5,
+        chapterTitleAr: 'الفصل الخامس: الكشف الكهربائي عن المسام والفجوات (Holiday Testing)',
+        chapterTitleEn: 'Chapter 5: Continuity & Holiday Detection (NACE SP0188)',
+        pageTitleAr: 'فحص الإسفنجة المبللة منخفض الجهد والجهد العالي النبضي للبطانات السميكة',
+        pageTitleEn: 'Low-Voltage Wet-Sponge vs. High-Voltage Spark Testing',
+        contentAr: `في الخزانات المغمورة وخطوط الأنابيب المدفونة، يؤدي ثقب مجهري واحد غير مرئي (Pinhole / Holiday) إلى تآكل سريع مركز، ولذلك يُلزم الكود NACE SP0188 بالكشف الكهربائي الكامل:
+1. كاشف الإسفنجة الرطبة منخفض الجهد (Low-Voltage Wet Sponge): يعمل بجهد مستمر بين 5V و 90V (غالباً 67.5V) مع إضافة عامل ترطيب (Wetting Agent)؛ يقتصر على الطلاءات غير الموصلة ذات DFT <= 500 ميكرون (20 mil).
+2. كاشف الجهد العالي (High-Voltage Spark Detector): يُستخدم للبطانات السميكة فوق 500 ميكرون مع ضبط الجهد بدقة وفق معادلة NACE حسب السماكة (مثلاً 250V × جذر السماكة بالميل أو الجدول المعتمد) حتى لا تحترق الطبقة السليمة بالانهيار العازلي.`,
+        contentEn: `Immersion linings and buried pipeline coatings require 100% continuity testing per NACE SP0188 / ISO 29601 to detect microscopic pinholes before service:
+1. Low-Voltage Wet-Sponge Detectors (5–90 V DC, commonly 67.5 V with non-sudsing wetting agent) apply safely to non-conductive thin films up to 500 µm (20 mils) without damaging film dielectric strength.
+2. High-Voltage Holiday Detectors (continuous or pulsed DC spark testers) inspect thick linings > 500 µm. Voltage must be calibrated precisely to film thickness tables to detect voids without burning sound coating.`,
+        keyPointsAr: [
+          'يُحظر استخدام كاشف الجهد العالي على الطلاءات الغنية بالزنك الموصلة كهربائياً لأنها تسبب إشارات خاطئة.',
+          'يجب تأريض الكاشف مباشرة على الفولاذ المكشوف للمعدة والتحقق من سلامة التأريض قبل كل مسح.'
+        ],
+        keyPointsEn: [
+          'Verify bare-steel ground return continuity at the farthest weld seam before starting holiday sweeping.',
+          'Conductive zinc-rich primers will continuously trigger holiday alarms; test over non-conductive topcoats only.'
+        ],
+        experimentId: 'exp-coating-dewpoint-lab'
+      },
+      {
+        pageNumber: 6,
+        chapterTitleAr: 'الفصل السادس: خطط الفحص والاختبار ITP وتوثيق المواد MTR',
+        chapterTitleEn: 'Chapter 6: QA/QC Inspection & Test Plans & Material Traceability',
+        pageTitleAr: 'نقاط التوقف والشهود (Hold/Witness Points) وشهادات EN 10204 3.1 و 3.2',
+        pageTitleEn: 'ITP Hold vs. Witness Governance & EN 10204 3.1 / 3.2 MTR Verification',
+        contentAr: `يمثل نظام الجودة في المشاريع الإنشائية والبتروكيماوية الدرع التنظيمي الذي يضمن تنفيذ كافة مواصفات الهندسة عبر خطة الفحص والاختبار (Inspection & Test Plan - ITP):
+1. نقطة التوقف الإلزامية (Hold Point - H): مرحلة حرجة يُحظر تماماً متابعة التصنيع أو إغلاق اللحام/العزل بعدها دون حضور وموافقة وتوقيع مفتش الجهة المحددة كتابةً.
+2. نقطة الشهود (Witness Point - W): يُخطر العميل مسبقاً بموعد الفحص (مثلاً قبل 48 ساعة)، ويجوز متابعة العمل إذا لم يحضر الممثل بعد الإخطار الرسمي الموثق.
+3. التحقق من شهادات الخامات EN 10204 (MTR): شهادة 3.1 يصدرها المصنع وتصادق عليها إدارة جودة مستقلة عن خط الإنتاج، بينما شهادة 3.2 تتطلب مصادقة ومراجعة طرف ثالث مستقل (Third-Party Inspector) مع مطابقة أرقام الصب (Heat Numbers).`,
+        contentEn: `An Inspection & Test Plan (ITP) translates design codes and project specifications into sequential verifiable quality gates:
+1. Hold Point (H): Work MUST stop and cannot proceed past the gate until the designated party (Contractor QA, Client, or Third-Party) witnesses, inspects, and signs off in writing.
+2. Witness Point (W): Formal advance notice is issued per contract timeline; if the client waives attendance or does not arrive after documented notification, work may proceed.
+3. EN 10204 Material Test Certificates: Type 3.1 requires verification by the manufacturer’s independent QA department separate from production; Type 3.2 mandates joint validation by both manufacturer’s QA and the purchaser's authorized inspector or independent third party, fully traceable by Heat Number.`,
+        keyPointsAr: [
+          'تغيير نوع المعاينة M / R / W / H يحتاج موافقة هندسية رسمية وليس قراراً فردياً في الموقع.',
+          'مضاهاة رقم الصب (Heat Number Transfer) تحافظ على تتبع الخامة بعد القص والتشكيل.'
+        ],
+        keyPointsEn: [
+          'Always verify Heat Number hard-stamping transfer before cutting plate or pipe spools.',
+          'EN 10204 2.2 reflects non-specific batch averages, whereas 3.1/3.2 provide specific heat-traceable mechanical and chemical results.'
+        ],
+        experimentId: 'exp-qaqc-itp-lab'
+      },
+      {
+        pageNumber: 7,
+        chapterTitleAr: 'الفصل السابع: جودة المختبرات ISO/IEC 17025 واحتمالية الكشف POD',
+        chapterTitleEn: 'Chapter 7: ISO/IEC 17025 Metrology & Probability of Detection',
+        pageTitleAr: 'الإسناد القياسي، حساب الارتياب (Uncertainty)، ومنحنيات POD الهندسية',
+        pageTitleEn: 'Traceability, Measurement Uncertainty & 90/95 POD Reliability Curves',
+        contentAr: `لا تصبح القراءة المخبرية أو الميدانية موثوقة دولياً إلا عبر إطار ISO/IEC 17025 لإدارة كفاءة مختبرات الفحص والمعايرة:
+1. سلسلة الإسناد القياسي (Metrological Traceability): سلسلة متصلة من المعايرات تربط كل جهاز ميداني بمعايير وطنية ودولية (SI Units) مع حساب ميزانية الارتياب الكلي (Combined & Expanded Uncertainty عند معامل تغطية k=2 لثقة 95%).
+2. موثوقية الفحص غير الإتلافي عبر منحنيات احتمالية الكشف (POD Curves): تحدد أصغر حجم عيب (a_90/95) يمكن كشفه باحتمالية 90% وبمستوى ثقة إحصائية 95%؛ وهو مدخل جوهري في تصاميم تحمل الضرر (Damage Tolerance) وبرامج RBI.`,
+        contentEn: `ISO/IEC 17025 ensures global technical validity and impartial traceability of testing and calibration laboratories:
+1. Metrological Traceability requires an unbroken chain of documented calibrations linking field instruments back to national/international SI realizations, accompanied by a quantified Expanded Uncertainty budget (typically coverage factor k = 2 for ~95% confidence).
+2. Probability of Detection (POD) analysis quantifies NDE reliability statistically across flaw size; the benchmark metric a_90/95 defines the minimum flaw size detectable with 90% probability at 95% statistical confidence.`,
+        keyPointsAr: [
+          'تمييز حاسم في ISO 17025: التحقق (Verification) يثبت مطابقة الجهاز قبل العمل، بينما المعايرة (Calibration) تحدد الانحراف والارتياب مقارنة بمرجع مسند.',
+          'مختبرات الفحص الميداني قد تخضع لـ ISO/IEC 17020 كهيئات تفتيش مستقلة (Type A/B/C).'
+        ],
+        keyPointsEn: [
+          'Distinguish Calibration (quantifying bias and uncertainty against SI reference) from Field Verification (daily performance check before testing).',
+          'a_90/95 is the foundational NDE input metric used in probabilistic fracture mechanics and ASME/API RBI life extension.'
+        ],
+        formula: {
+          latex: 'U = k \\cdot \\sqrt{\\sum u_i^2}',
+          descriptionAr: 'حساب الارتياب الموسع Expanded Uncertainty بضرب الجذر التربيعي لمجموع تباين المصادر في معامل التغطية k',
+          descriptionEn: 'Expanded measurement uncertainty U = k * u_combined across independent error sources'
+        },
+        experimentId: 'exp-measurement-uncertainty'
+      },
+      {
+        pageNumber: 8,
+        chapterTitleAr: 'الفصل الثامن: تقارير عدم المطابقة، السلامة بالحبال، والتقييم النهائي',
+        chapterTitleEn: 'Chapter 8: NCR/CAPA, Rope Access Safety & Review Exam',
+        pageTitleAr: 'معالجة عدم المطابقة NCR/CAPA، قواعد IRATA، ومقارنة ISO 9712 مع SNT-TC-1A',
+        pageTitleEn: 'NCR Root-Cause CAPA, IRATA Rope Access, ISO 9712 & Final Check',
+        contentAr: `تكتمل منظومة المهندس المحترف بإدارة الحيود عن المواصفات وإجراءات السلامة والتأهيل:
+1. تقرير عدم المطابقة (NCR) والإجراء التصحيحي والوقائي (CAPA): توثيق الحيود الهندسي، تحديد الإجراء الفوري (Repair / Rework / Use-As-Is بموافقة التصميم / Reject)، ثم تحليل السبب الجذري (5-Whys / Fishbone) لمنع التكرار.
+2. الوصول بالحبال (IRATA): يتطلب خطَي حبال مستقلين (Main Working Line + Backup Safety Line)، فحص معدات الوقاية الشخصية PPE يومياً، وخطة إنقاذ موثقة قبل البدء بالعمل.
+3. تأهيل الأفراد: ISO 9712 يعتمد على هيئة شهادات مركزية مستقلة، بينما ASNT SNT-TC-1A يعتمد على نظام تأهيل صاحب العمل عبر الممارسة المكتوبة (Written Practice).`,
+        contentEn: `Quality closure and safe field access complete the engineering inspection lifecycle:
+1. Non-Conformance Report (NCR) and Corrective/Preventive Action (CAPA) distinguish immediate disposition (Rework, Repair, Reject, Use-As-Is with design engineering sign-off) from systemic Root-Cause elimination.
+2. Rope Access NDT (IRATA): Demands dual independent anchor and rope systems (working line + backup safety line), pre-use harness/hardware logs, and a practiced rescue plan on site.
+3. Certification Governance: ISO 9712 utilizes independent central Third-Party certification bodies, whereas ASNT SNT-TC-1A relies on employer-based certification structured under a Level III-approved Written Practice.`,
+        experimentId: 'exp-qaqc-itp-lab',
+        quizQuestion: {
+          questionAr: 'في نظام الجودة ITP ووفق مواصفة SSPC-PA 2 للطلاء، أي شرط من الشروط التالية يمثل نقطة توقف إلزامية (Hold Point) ومطلباً بيئياً أساسياً قبل تطبيق الطلاء؟',
+          questionEn: 'In QA/QC coating inspection under ITP governance and ISO 8501-1 / SSPC-PA 2, which condition represents an essential pre-application hold verification?',
+          optionsAr: [
+            'تجاوز حرارة الفولاذ لدرجة نقطة الندى بـ 3°C على الأقل والتحقق من نظافة السفع Sa 2.5 قبل الرش',
+            'تطبيق الطبقة النهائية مباشرة فوق الصدأ السطحي لتسريع الجدول الزمني',
+            'استخدام كاشف الجهد العالي على طلاء أساس غني بالزنك بسمك 65 ميكرون',
+            'الاعتماد على شهادة EN 10204 2.2 كبديل كامل عن السجل الهندسي 3.1 في أوعية الضغط الحرجة'
+          ],
+          optionsEn: [
+            'Verifying steel temperature is at least 3°C above dew point and blast grade meets Sa 2.5 before priming',
+            'Spraying topcoat directly over mill scale to accelerate construction schedule',
+            'Running a high-voltage spark tester directly on a 65 µm conductive zinc primer',
+            'Substituting an EN 10204 2.2 certificate in place of a 3.1/3.2 MTR for critical pressure boundaries'
+          ],
+          correctIndex: 0,
+          explanationAr: 'نقطة التوقف قبل التبطين تتطلب تأكيد هامش نقطة الندى (≥ 3°C فوق Dew Point) وتحقيق درجة النظافة وخشونة السطح المطلوبة لمنع تقشر الطلاء لاحقاً.',
+          explanationEn: 'Pre-priming Hold Points require verifying the >= 3°C steel-to-dew-point margin and ISO 8501-1 blast cleanliness/anchor profile prior to coating application.'
         }
       }
     ]

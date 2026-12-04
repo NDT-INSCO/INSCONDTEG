@@ -36,9 +36,8 @@ jobs:
       # Override it with a repository variable named SITE_BASE — for example `/`
       # when the site is served from a custom domain's root.
       SITE_BASE: ${{ vars.SITE_BASE || format('/{0}/', github.event.repository.name) }}
-      # Optional: point the AI tutor at an external gateway (Cloud Run, VPS…).
-      # Leave the repository variable unset to keep the assistant's honest
-      # "not configured" message on the static site. See .env.example.
+      # Optional override for the hosted AI gateway used by static Pages builds.
+      # The source default points to INSCO's Vercel gateway when this is unset.
       VITE_AI_BASE_URL: ${{ vars.VITE_AI_BASE_URL }}
       # Where the RFQ form posts. Either the gateway base (…/), which gets
       # `/api/rfq` appended, or a full endpoint such as a Google Apps Script

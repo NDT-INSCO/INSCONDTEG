@@ -383,6 +383,37 @@ test('auto mode answers a grounded tutor question locally without contacting Man
 });
 
 
+test('auto mode keeps supported method-selection requests local instead of escalating them', async () => {
+  const before = upstream.length;
+  const cases = [
+    {
+      message: 'اختر طريقة فحص لحام بها عيب داخلي وكيف أوثق الاختيار',
+      expected: /UT.*RT|RT.*UT/,
+      caveat: /السماكة|التعاقد/,
+    },
+    {
+      message: 'كيف أفحص شقاً سطحياً في قطعة حديدية؟',
+      expected: /PT.*MT|MT.*PT/,
+      caveat: /حديدية|السطح/,
+    },
+  ];
+
+  for (const sample of cases) {
+    const response = await fetch(`${base}/api/ai/agent/user-copilot`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: sample.message, language: 'ar', mode: 'assistant' }),
+    });
+    assert.equal(response.status, 200);
+    const body = (await response.json()) as { reply: string; model: string };
+    assert.equal(body.model, 'insco-local-1');
+    assert.match(body.reply, sample.expected);
+    assert.match(body.reply, sample.caveat);
+  }
+
+  assert.equal(upstream.length, before, 'these deterministic rules must not create a paid Manus task');
+});
+
 test('the tutor keeps its source and constraints on a Manus answer', async () => {
   const response = await fetch(`${base}/api/ai/tutor`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -398,15 +429,32 @@ test('the tutor keeps its source and constraints on a Manus answer', async () =>
 });
 
 test('the community uses Manus only when a local code check has no matching library source', async () => {
+  // NB: keep the sentinel fully unmatched everywhere — including the Robotic University
+  // seed (a plain word like "GENERAL" legitimately matches an NDE seed record and the
+  // local-first path will answer from it).
   const response = await fetch(`${base}/api/ai/community/assist`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'code_check', ndtMethod: 'GENERAL', title: 'ZXQ-997', body: 'qwertyuiop malvidium spectroscopy ZXQ-997', language: 'en' }),
+    body: JSON.stringify({ action: 'code_check', ndtMethod: 'ZXQ', title: 'ZXQ-997', body: 'qwertyuiop malvidium spectroscopy ZXQ-997', language: 'en' }),
   });
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.model, 'manus');
   assert.equal(body.reply, answer);
   assert.equal(body.suggestedActions, undefined);
+});
+
+test('the community answers a code check locally from the Robotic University archive when it matches', async () => {
+  // The university bus is part of local retrieval: a question the NDE seed covers must
+  // NOT escalate to Manus, and the reader keeps the local engine label.
+  const before = upstream.length;
+  const response = await fetch(`${base}/api/ai/community/assist`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'code_check', ndtMethod: 'UT', title: 'ISO 9712 personnel qualification', body: 'ISO 9712 personnel qualification UT', language: 'en' }),
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.model, 'insco-local-1');
+  assert.equal(upstream.length, before, 'a university-grounded local answer must not consume a provider task');
 });
 
 test('the copilot keeps admin and client portal context local when Manus is the only external key', async () => {

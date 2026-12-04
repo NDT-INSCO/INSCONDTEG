@@ -36,6 +36,9 @@ import {
   ExamMode,
   ExamDifficultyLevel,
   EXAM_DIFFICULTY_TIERS,
+  EXAM_BLUEPRINT_PRESETS,
+  METHOD_FORMULA_SHEET,
+  ExamBlueprintPreset,
   ExamQuestion,
   GeneratedExam,
   ExamResultSummary,
@@ -43,8 +46,20 @@ import {
   evaluateExamSubmission,
   getCurriculumSourceModules
 } from '../../utils/curriculumExamGenerator';
+import { ENGINEERING_DISCIPLINES } from '../../data/academyCurriculum';
 import { CertificationExamD3TrendChart } from './CertificationExamD3TrendChart';
 import { saveExamHistoryEntry } from '../../utils/examSimulationHistoryStore';
+
+const resolveDisciplineForModule = (moduleId: string): string => {
+  for (const discipline of ENGINEERING_DISCIPLINES) {
+    for (const lvl of discipline.levels) {
+      if (lvl.modules.some((m) => m.id === moduleId)) {
+        return discipline.id;
+      }
+    }
+  }
+  return 'conventional_ndt';
+};
 
 interface CertificationExamSimulationProps {
   language: Language;
@@ -86,6 +101,10 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
   const [showSubmitModal, setShowSubmitModal] = useState<boolean>(false);
   const [showTimeExpiredModal, setShowTimeExpiredModal] = useState<boolean>(false);
   const [reviewFilter, setReviewFilter] = useState<'all' | 'incorrect' | 'flagged'>('all');
+  const [navFilter, setNavFilter] = useState<'all' | 'unanswered' | 'flagged'>('all');
+  const [showFormulaSheet, setShowFormulaSheet] = useState<boolean>(false);
+  const [eliminatedOptions, setEliminatedOptions] = useState<Record<number, Record<number, boolean>>>({});
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
 
   // Study mode immediate check reveal state per question index
   const [studyRevealedAnswers, setStudyRevealedAnswers] = useState<Record<number, boolean>>({});
@@ -106,6 +125,16 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
+  const applyBlueprintPreset = (preset: ExamBlueprintPreset) => {
+    setActivePresetId(preset.id);
+    setSelectedLevel(preset.level);
+    setSelectedMethod(preset.method);
+    setSelectedDifficulty(preset.difficulty);
+    setQuestionCount(preset.questionCount);
+    setExamMode(preset.mode);
+    setCustomPaceSeconds(0);
+  };
+
   // Launch a new randomized exam
   const handleGenerateExam = () => {
     const exam = generateRandomizedCertificationExam({
@@ -121,7 +150,10 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
     setCurrentQuestionIndex(0);
     setUserAnswers({});
     setFlaggedQuestions({});
+    setEliminatedOptions({});
     setStudyRevealedAnswers({});
+    setNavFilter('all');
+    setShowFormulaSheet(false);
     setRemainingSeconds(exam.timeLimitSeconds);
     setIsExamActive(true);
     setIsExamSubmitted(false);
@@ -199,6 +231,46 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
       [questionIdx]: !prev[questionIdx]
     }));
   };
+
+  // Toggle strike-through elimination on a distractor option
+  const handleToggleEliminateOption = (questionIdx: number, optionIdx: number) => {
+    if (isExamSubmitted || isPaused) return;
+    setEliminatedOptions((prev) => ({
+      ...prev,
+      [questionIdx]: {
+        ...(prev[questionIdx] || {}),
+        [optionIdx]: !prev[questionIdx]?.[optionIdx]
+      }
+    }));
+  };
+
+  // Keyboard shortcuts during active CBT exam (Arrows + F to flag)
+  useEffect(() => {
+    if (!isExamActive || isExamSubmitted || isPaused || showSubmitModal || showFormulaSheet || !activeExam) {
+      return;
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.matches('input, textarea, select') || target.isContentEditable)) return;
+      if (e.key === 'ArrowRight') {
+        if (isAr) {
+          setCurrentQuestionIndex((p) => Math.max(0, p - 1));
+        } else {
+          setCurrentQuestionIndex((p) => Math.min(activeExam.questions.length - 1, p + 1));
+        }
+      } else if (e.key === 'ArrowLeft') {
+        if (isAr) {
+          setCurrentQuestionIndex((p) => Math.min(activeExam.questions.length - 1, p + 1));
+        } else {
+          setCurrentQuestionIndex((p) => Math.max(0, p - 1));
+        }
+      } else if (e.key === 'f' || e.key === 'F') {
+        handleToggleFlag(currentQuestionIndex);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isExamActive, isExamSubmitted, isPaused, showSubmitModal, showFormulaSheet, activeExam, isAr, currentQuestionIndex]);
 
   // Time expired auto-submission
   const handleTimeExpired = () => {
@@ -403,17 +475,55 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
 
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="px-3 py-1 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 font-medium">
-                  Level 1 (VT-1, PT-1, MT-1, UT-1, RT-1)
+                  Core NDT (UT, RT, MT, PT, VT)
                 </span>
                 <span className="px-3 py-1 rounded-lg bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20 font-medium">
-                  Level 2 (Flaw Sizing, DAC/TCG Curves, RT Darkroom)
+                  Advanced (ET, PAUT, TOFD, AE, LT)
                 </span>
                 <span className="px-3 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 font-medium">
-                  Codes (ASME Sec V / VIII, API 1104, AWS D1.1)
+                  Welding, PWHT &amp; API 510/570/653
                 </span>
                 <span className="px-3 py-1 rounded-lg bg-purple-500/10 text-purple-700 dark:text-purple-300 border border-purple-500/20 font-medium">
-                  Duties & Written Practice Scope
+                  Coatings (SSPC/NACE) &amp; QA/QC
                 </span>
+              </div>
+            </div>
+
+            {/* One-Click Real Exam Blueprint Presets */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                  <Zap className="w-3.5 h-3.5 text-amber-500" />
+                  <span>{isAr ? 'قوالب الاختبارات الدولية الجاهزة (ضغطة واحدة):' : 'Ready Certification Blueprints (1-Click Setup):'}</span>
+                </span>
+                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                  {EXAM_BLUEPRINT_PRESETS.length} {isAr ? 'مسارات' : 'Tracks'}
+                </span>
+              </div>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                {EXAM_BLUEPRINT_PRESETS.map((preset) => {
+                  const isActivePreset = activePresetId === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      data-testid={`preset-${preset.id}`}
+                      onClick={() => applyBlueprintPreset(preset)}
+                      className={`text-start p-3 rounded-2xl border transition cursor-pointer flex flex-col justify-between gap-1 ${
+                        isActivePreset
+                          ? 'border-amber-500 bg-amber-500/10 dark:bg-amber-500/15 ring-1 ring-amber-500/40'
+                          : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 hover:border-amber-500/40'
+                      }`}
+                    >
+                      <span className="text-xs font-black text-slate-900 dark:text-white leading-snug">
+                        {isAr ? preset.titleAr : preset.titleEn}
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                        {isAr ? preset.subtitleAr : preset.subtitleEn}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -427,7 +537,10 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
                 <select
                   data-testid="select-exam-level"
                   value={selectedLevel}
-                  onChange={(e) => setSelectedLevel(e.target.value as ExamCertificationLevel)}
+                  onChange={(e) => {
+                    setActivePresetId(null);
+                    setSelectedLevel(e.target.value as ExamCertificationLevel);
+                  }}
                   className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 cursor-pointer"
                 >
                   <option value="both">{isAr ? 'المستوى 1 و 2 الشامل (Levels 1 & 2 Composite)' : 'Comprehensive (Levels 1 & 2)'}</option>
@@ -446,25 +559,41 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
               {/* Method Selector */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-700 dark:text-slate-300 block">
-                  {isAr ? '2. طريقة الفحص (NDT Method):' : '2. Inspection Method:'}
+                  {isAr ? '2. التخصص / طريقة الفحص:' : '2. Inspection Method / Discipline:'}
                 </label>
                 <select
                   data-testid="select-exam-method"
                   value={selectedMethod}
-                  onChange={(e) => setSelectedMethod(e.target.value as ExamMethod)}
+                  onChange={(e) => {
+                    setActivePresetId(null);
+                    setSelectedMethod(e.target.value as ExamMethod);
+                  }}
                   className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 cursor-pointer"
                 >
-                  <option value="all">{isAr ? 'كافة الطرق التقليدية (UT, RT, MT, PT, VT)' : 'All Conventional Methods (Composite)'}</option>
-                  <option value="UT">UT - Ultrasonic Testing</option>
-                  <option value="RT">RT - Radiographic Testing</option>
-                  <option value="MT">MT - Magnetic Particle Testing</option>
-                  <option value="PT">PT - Liquid Penetrant Testing</option>
-                  <option value="VT">VT - Visual Testing</option>
+                  <option value="all">{isAr ? 'الشامل لكل العلوم والتخصصات (12 تخصصاً)' : 'All Disciplines Composite (12 Tracks)'}</option>
+                  <optgroup label={isAr ? 'الطرق التقليدية الأساسية (Core NDT)' : 'Core Conventional NDT'}>
+                    <option value="UT">UT - Ultrasonic Testing</option>
+                    <option value="RT">RT - Radiographic Testing</option>
+                    <option value="MT">MT - Magnetic Particle Testing</option>
+                    <option value="PT">PT - Liquid Penetrant Testing</option>
+                    <option value="VT">VT - Visual Testing</option>
+                  </optgroup>
+                  <optgroup label={isAr ? 'الطرق المتقدمة (Advanced NDT)' : 'Advanced NDT'}>
+                    <option value="ET">ET - Eddy Current Testing</option>
+                    <option value="PAUT">PAUT - Phased Array &amp; TOFD</option>
+                  </optgroup>
+                  <optgroup label={isAr ? 'التصنيع وسلامة الأصول والجودة' : 'Fabrication, Integrity & QA/QC'}>
+                    <option value="WELD">WELD - Welding / WPS / AWS D1.1</option>
+                    <option value="PWHT">PWHT - Heat Treatment &amp; Metallurgy</option>
+                    <option value="API">API - 510 / 570 / 653 / RBI / FFS</option>
+                    <option value="COAT">COAT - Protective Coatings (SSPC/NACE)</option>
+                    <option value="QAQC">QAQC - QA/QC, ITP &amp; ISO 17025</option>
+                  </optgroup>
                 </select>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                   {selectedMethod === 'all'
-                    ? (isAr ? 'أسئلة متنوعة تغطي الطرق الخمس الكلاسيكية' : 'Cross-method exam across all 5 techniques')
-                    : (isAr ? `تركيز مكثف على تخصص ${selectedMethod}` : `Dedicated ${selectedMethod} method qualification test`)}
+                    ? (isAr ? 'أسئلة شاملة عبر 12 تخصصاً هندسياً وNDT' : 'Cross-curriculum exam across all 12 disciplines')
+                    : (isAr ? `تركيز مكثف على تخصص ${selectedMethod}` : `Dedicated ${selectedMethod} qualification exam`)}
                 </span>
               </div>
 
@@ -476,13 +605,17 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
                 <select
                   data-testid="select-question-count"
                   value={questionCount}
-                  onChange={(e) => setQuestionCount(Number(e.target.value))}
+                  onChange={(e) => {
+                    setActivePresetId(null);
+                    setQuestionCount(Number(e.target.value));
+                  }}
                   className="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-amber-500 cursor-pointer"
                 >
                   <option value={10}>10 {isAr ? 'أسئلة (اختبار سريع)' : 'Questions (Express)'}</option>
                   <option value={20}>20 {isAr ? 'سؤالاً (اختبار معياري)' : 'Questions (Standard)'}</option>
                   <option value={30}>30 {isAr ? 'سؤالاً (اختبار مكثف)' : 'Questions (Intensive)'}</option>
-                  <option value={40}>40 {isAr ? 'سؤالاً (تدريب مطوّل)' : 'Questions (extended practice)'}</option>
+                  <option value={40}>40 {isAr ? 'سؤالاً (تدريب مطوّل)' : 'Questions (Extended Practice)'}</option>
+                  <option value={60}>60 {isAr ? 'سؤالاً (ماراثون شهادة دولي)' : 'Questions (Full Certification Marathon)'}</option>
                 </select>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                   {isAr ? `${questionCount} سؤالاً عشوائياً بدون تكرار` : `${questionCount} non-repeating randomized questions`}
@@ -734,6 +867,21 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
                 </div>
               )}
 
+              {/* Code & Formula Reference Sheet Button */}
+              <button
+                type="button"
+                data-testid="toggle-formula-sheet-btn"
+                onClick={() => setShowFormulaSheet((prev) => !prev)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border flex items-center gap-1.5 transition cursor-pointer ${
+                  showFormulaSheet
+                    ? 'bg-sky-500 text-slate-950 border-sky-500'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-sky-500/50'
+                }`}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>{isAr ? 'ورقة القوانين والأكواد' : 'Formula & Code Sheet'}</span>
+              </button>
+
               {/* Flag button */}
               <button
                 data-testid="flag-question-btn"
@@ -758,6 +906,50 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
               </button>
             </div>
           </div>
+
+          {/* Code & Formula Reference Sheet Drawer */}
+          {showFormulaSheet && (
+            <div
+              data-testid="formula-reference-drawer"
+              className="rounded-2xl border border-sky-500/40 bg-slate-50 dark:bg-slate-900 p-4 sm:p-5 space-y-3 shadow-lg animate-fadeIn"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+                <div className="flex items-center gap-2 text-xs font-black text-sky-700 dark:text-sky-300">
+                  <FileText className="w-4 h-4 text-sky-500" />
+                  <span>{isAr ? 'المرجع السريع للمعادلات وحدود الأكواد (ASME / API / AWS / SSPC)' : 'CBT Reference: Governing Formulas & Code Thresholds'}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowFormulaSheet(false)}
+                  aria-label={isAr ? 'إغلاق مرجع القوانين' : 'Close Formula Reference'}
+                  className="p-1 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+                {METHOD_FORMULA_SHEET.map((item) => (
+                  <div
+                    key={item.code}
+                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-black text-amber-600 dark:text-amber-400 text-[11px]">{item.code}</span>
+                      <span className="text-[11px] font-bold text-slate-700 dark:text-slate-300 truncate">
+                        {isAr ? item.titleAr : item.titleEn}
+                      </span>
+                    </div>
+                    <div dir="ltr" className="font-mono text-[11px] text-sky-700 dark:text-sky-300 bg-slate-100 dark:bg-slate-900 px-2 py-1 rounded">
+                      {item.formula}
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                      {isAr ? item.noteAr : item.noteEn}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Critical Timer Alert Banner when < 60s */}
           {examMode === 'timed' && remainingSeconds <= 60 && remainingSeconds > 0 && (
@@ -802,9 +994,32 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
           ) : (
             <>
               {/* Question Navigation Matrix */}
-              <div className="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
-                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-2 px-1">
-                  <span>{isAr ? 'مصفوفة الأسئلة والتنقل السريع:' : 'Question Navigation Grid:'}</span>
+              <div className="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 px-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span>{isAr ? 'مصفوفة الأسئلة:' : 'Question Matrix:'}</span>
+                    <div className="flex items-center gap-1 bg-white dark:bg-slate-900 p-0.5 rounded-lg border border-slate-200 dark:border-slate-800">
+                      {(['all', 'unanswered', 'flagged'] as const).map((fKey) => (
+                        <button
+                          key={fKey}
+                          type="button"
+                          data-testid={`nav-filter-${fKey}`}
+                          onClick={() => setNavFilter(fKey)}
+                          className={`px-2 py-0.5 rounded text-[11px] font-bold transition cursor-pointer ${
+                            navFilter === fKey
+                              ? 'bg-amber-500 text-slate-950'
+                              : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                          }`}
+                        >
+                          {fKey === 'all'
+                            ? (isAr ? 'الكل' : 'All')
+                            : fKey === 'unanswered'
+                            ? (isAr ? 'شاغر' : 'Unanswered')
+                            : (isAr ? 'مُعلّم' : 'Flagged')}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <div className="flex items-center gap-3 text-[11px]">
                     <span className="flex items-center gap-1">
                       <span className="w-2 h-2 rounded-sm bg-emerald-500" />
@@ -825,7 +1040,10 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
                   {activeExam?.questions.map((_, idx) => {
                     const isCurrent = idx === currentQuestionIndex;
                     const isAnswered = userAnswers[idx] !== undefined;
-                    const isFlagged = flaggedQuestions[idx];
+                    const isFlagged = Boolean(flaggedQuestions[idx]);
+
+                    if (navFilter === 'unanswered' && isAnswered) return null;
+                    if (navFilter === 'flagged' && !isFlagged) return null;
 
                     let btnClass = 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700';
                     if (isCurrent) {
@@ -875,10 +1093,11 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
                   </p>
                 </div>
 
-                {/* Options Choices */}
+                {/* Options Choices with Strike-Through Distractor Elimination */}
                 <div className="space-y-3 pt-2">
                   {(isAr ? currentQ.options.ar : currentQ.options.en).map((optText, optIdx) => {
                     const isSelected = userAnswers[currentQuestionIndex] === optIdx;
+                    const isEliminated = Boolean(eliminatedOptions[currentQuestionIndex]?.[optIdx]);
                     const isStudyRevealed = examMode === 'study' && studyRevealedAnswers[currentQuestionIndex];
                     const isCorrect = optIdx === currentQ.correctIndex;
 
@@ -895,23 +1114,44 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
                     }
 
                     return (
-                      <button
-                        key={optIdx}
-                        data-testid={`option-choice-${optIdx}`}
-                        onClick={() => handleSelectOption(currentQuestionIndex, optIdx)}
-                        className={`w-full text-start p-4 rounded-2xl border transition flex items-start gap-3 cursor-pointer ${optClass}`}
-                      >
-                        <span
-                          className={`w-6 h-6 rounded-lg text-xs font-mono font-bold flex items-center justify-center shrink-0 border ${
-                            isSelected
-                              ? 'bg-amber-500 text-slate-950 border-amber-500'
-                              : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-300 dark:border-slate-700'
-                          }`}
+                      <div key={optIdx} className="flex items-stretch gap-2">
+                        <button
+                          type="button"
+                          data-testid={`option-choice-${optIdx}`}
+                          onClick={() => handleSelectOption(currentQuestionIndex, optIdx)}
+                          className={`flex-1 text-start p-4 rounded-2xl border transition flex items-start gap-3 cursor-pointer ${optClass} ${isEliminated && !isSelected && !isStudyRevealed ? 'opacity-50' : ''}`}
                         >
-                          {String.fromCharCode(65 + optIdx)}
-                        </span>
-                        <span className="text-xs sm:text-sm leading-relaxed">{optText}</span>
-                      </button>
+                          <span
+                            className={`w-6 h-6 rounded-lg text-xs font-mono font-bold flex items-center justify-center shrink-0 border ${
+                              isSelected
+                                ? 'bg-amber-500 text-slate-950 border-amber-500'
+                                : 'bg-white dark:bg-slate-900 text-slate-500 border-slate-300 dark:border-slate-700'
+                            }`}
+                          >
+                            {String.fromCharCode(65 + optIdx)}
+                          </span>
+                          <span className={`text-xs sm:text-sm leading-relaxed ${isEliminated && !isSelected ? 'line-through' : ''}`}>
+                            {optText}
+                          </span>
+                        </button>
+
+                        {!isStudyRevealed && (
+                          <button
+                            type="button"
+                            data-testid={`eliminate-option-${optIdx}`}
+                            onClick={() => handleToggleEliminateOption(currentQuestionIndex, optIdx)}
+                            title={isAr ? 'شطب هذا الخيار (استبعاد إجابة)' : 'Strike out distractor option'}
+                            aria-pressed={isEliminated}
+                            className={`px-2.5 rounded-2xl border text-[11px] font-mono font-bold transition cursor-pointer shrink-0 ${
+                              isEliminated
+                                ? 'bg-slate-200 dark:bg-slate-800 text-amber-600 dark:text-amber-400 border-amber-500/40'
+                                : 'bg-slate-50 dark:bg-slate-950 text-slate-400 border-slate-200 dark:border-slate-800 hover:text-slate-700 dark:hover:text-slate-200'
+                            }`}
+                          >
+                            S
+                          </button>
+                        )}
+                      </div>
                     );
                   })}
                 </div>
@@ -1305,7 +1545,7 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
 
                     {onNavigateToCurriculumModule && (
                       <button
-                        onClick={() => onNavigateToCurriculumModule('conventional_ndt', 0, rec.moduleId)}
+                        onClick={() => onNavigateToCurriculumModule(resolveDisciplineForModule(rec.moduleId), 0, rec.moduleId)}
                         className="text-xs text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-1 font-bold pt-1 cursor-pointer self-start"
                       >
                         <span>{isAr ? 'فتح الوحدة في المنهج ←' : 'Open Module in Curriculum →'}</span>

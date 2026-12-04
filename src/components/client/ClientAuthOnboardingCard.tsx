@@ -14,6 +14,7 @@ import type { Language } from '../../types';
 import type { ClientAuthMethod, ClientRegistrationDraftInput } from '../../client/types';
 import {
   clientSessionPersistence,
+  firebaseAuthErrorCode,
   formatFirebaseAuthError,
   normalizePhoneDigits,
   sendClientPasswordReset,
@@ -22,6 +23,8 @@ import {
   signInClientPortalWithGoogle,
   signUpClientPortalWithEmail,
 } from '../../client/firestoreClientService';
+import { FIREBASE_PROJECT_ID } from '../../firebase/config';
+import { authSetupMessage, probeAuthSetup, type AuthSetupProbe } from '../../client/authDiagnostics';
 import { ClientRegistrationFormFields } from './ClientRegistrationFormFields';
 import { PasswordField } from '../ui/PasswordField';
 import { AccountPrivacyNotice } from '../account/AccountPrivacyNotice';
@@ -63,7 +66,13 @@ type DraftTextField = Exclude<keyof ClientRegistrationDraftInput, 'autoCreateCom
 const DRAFT_TEXT_FIELDS = (Object.keys(EMPTY_DRAFT) as Array<keyof ClientRegistrationDraftInput>)
   .filter((key): key is DraftTextField => key !== 'autoCreateCompanyWorkspace');
 
-type AuthFailure = { message: string; input?: HTMLInputElement | null; recoverSignIn?: boolean };
+type AuthFailure = {
+  message: string;
+  input?: HTMLInputElement | null;
+  recoverSignIn?: boolean;
+  /** The sanitised Firebase code, when the failure came from Firebase itself. */
+  code?: string | null;
+};
 
 function namedInput(fields: HTMLCollection | HTMLFormControlsCollection | undefined, name: string) {
   const control = fields?.namedItem(name);
@@ -113,6 +122,10 @@ export const ClientAuthOnboardingCard: React.FC<ClientAuthOnboardingCardProps> =
   const [draft, setDraft] = useState<ClientRegistrationDraftInput>(EMPTY_DRAFT);
   const [action, setAction] = useState<'auth' | 'reset' | 'sms' | null>(null);
   const [failure, setFailure] = useState<AuthFailure | null>(null);
+  const [copiedReport, setCopiedReport] = useState(false);
+  // Filled only when the reader asks why: the probe makes one network call, so it is
+  // never fired behind their back.
+  const [probe, setProbe] = useState<AuthSetupProbe | 'checking' | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const canSubmit = firebaseReady && authReady && !action;
   const submitting = action === 'auth';
@@ -123,6 +136,8 @@ export const ClientAuthOnboardingCard: React.FC<ClientAuthOnboardingCardProps> =
   const clearMessages = () => {
     setFailure(null);
     setInfoMsg(null);
+    setCopiedReport(false);
+    setProbe(null);
   };
 
   const clearOtp = () => {
@@ -207,7 +222,7 @@ export const ClientAuthOnboardingCard: React.FC<ClientAuthOnboardingCardProps> =
       setPersistenceNotice(clientSessionPersistence());
       if (details) handOffDraft(signedUser, details);
     } catch (err) {
-      reportError(formatFirebaseAuthError(err, language));
+      setFailure({ message: formatFirebaseAuthError(err, language), code: firebaseAuthErrorCode(err) });
     } finally {
       setAction(null);
     }
@@ -257,6 +272,7 @@ export const ClientAuthOnboardingCard: React.FC<ClientAuthOnboardingCardProps> =
       const message = formatFirebaseAuthError(err, language);
       setFailure({
         message: isRegister ? `${isAr ? 'تعذّر إنشاء الحساب.' : 'Could not create the account.'} ${message}` : message,
+        code: firebaseAuthErrorCode(err),
         recoverSignIn: isRegister && (err as { code?: string } | null)?.code === 'auth/email-already-in-use',
       });
     } finally {
@@ -286,7 +302,7 @@ export const ClientAuthOnboardingCard: React.FC<ClientAuthOnboardingCardProps> =
           : 'If this email belongs to an account, you will receive a reset link. Check your inbox and spam folder.'
       );
     } catch (err) {
-      reportError(formatFirebaseAuthError(err, language));
+      setFailure({ message: formatFirebaseAuthError(err, language), code: firebaseAuthErrorCode(err) });
     } finally {
       setAction(null);
     }
@@ -310,7 +326,7 @@ export const ClientAuthOnboardingCard: React.FC<ClientAuthOnboardingCardProps> =
           : 'SMS verification code sent. Enter the 6-digit OTP code below.'
       );
     } catch (err) {
-      reportError(formatFirebaseAuthError(err, language));
+      setFailure({ message: formatFirebaseAuthError(err, language), code: firebaseAuthErrorCode(err) });
     } finally {
       setAction(null);
     }
@@ -332,10 +348,39 @@ export const ClientAuthOnboardingCard: React.FC<ClientAuthOnboardingCardProps> =
       const cred = await otpConfirmation.confirm(code);
       if (details) handOffDraft(cred.user, details);
     } catch (err) {
-      reportError(formatFirebaseAuthError(err, language));
+      setFailure({ message: formatFirebaseAuthError(err, language), code: firebaseAuthErrorCode(err) });
     } finally {
       setAction(null);
     }
+  };
+
+  /**
+   * A support report the reader can paste into a ticket.
+   *
+   * The code, the address they are on and the project the page talks to — the three
+   * facts that decide whether a sign-in failure is a wrong password, a disabled
+   * provider or a restricted key. No email, no password, no token.
+   */
+  const copyFailureReport = async () => {
+    if (!failure?.code) return;
+    const report = [
+      'INSCO account error report',
+      `code: ${failure.code}`,
+      `host: ${(typeof window !== 'undefined' && window.location?.hostname) || 'unknown'}`,
+      `project: ${FIREBASE_PROJECT_ID || 'unknown'}`,
+      `when: ${new Date().toISOString()}`,
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(report);
+      setCopiedReport(true);
+    } catch {
+      setCopiedReport(false);
+    }
+  };
+
+  const runSetupProbe = async () => {
+    setProbe('checking');
+    setProbe(await probeAuthSetup());
   };
 
   const feedback = (
@@ -348,6 +393,40 @@ export const ClientAuthOnboardingCard: React.FC<ClientAuthOnboardingCardProps> =
       {failure && (
         <div role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200 space-y-2">
           <p>{failure.message}</p>
+          {failure.code && (
+            // The code is the only part of a Firebase failure that can be acted on, and
+            // it used to be swallowed: every unrecognised code read "could not complete".
+            <div className="flex flex-wrap items-center gap-2">
+              <code
+                data-testid="auth-error-code"
+                dir="ltr"
+                className="rounded bg-slate-950/70 px-1.5 py-0.5 font-mono text-[11px] text-rose-100"
+              >
+                {failure.code}
+              </code>
+              <button type="button" onClick={() => void copyFailureReport()} className="text-cyan-200 font-bold underline">
+                {copiedReport
+                  ? isAr ? 'تم نسخ التفاصيل' : 'Details copied'
+                  : isAr ? 'نسخ تفاصيل المشكلة' : 'Copy problem details'}
+              </button>
+              {!probe && (
+                <button type="button" onClick={() => void runSetupProbe()} className="text-amber-200 font-bold underline">
+                  {isAr ? 'ليه؟ افحص إعداد الدخول' : 'Why? Check the sign-in setup'}
+                </button>
+              )}
+            </div>
+          )}
+          {probe === 'checking' && (
+            <p role="status" className="text-amber-200">
+              {isAr ? 'جارٍ فحص إعداد مشروع Firebase…' : 'Checking the Firebase project setup…'}
+            </p>
+          )}
+          {probe && probe !== 'checking' && (
+            <p role="status" data-testid="auth-setup-verdict" className="rounded-lg bg-slate-950/60 px-2 py-1.5 text-[11px] text-amber-100">
+              {authSetupMessage(probe, language)}
+              {probe.code && <code dir="ltr" className="ms-1 font-mono opacity-80">({probe.code})</code>}
+            </p>
+          )}
           {failure.input && (
             <button type="button" className="text-cyan-200 font-bold underline" onClick={() => {
               failure.input?.focus({ preventScroll: true });

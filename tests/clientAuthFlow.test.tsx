@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { afterEach, beforeEach, mock, test } from 'node:test';
+import { after, afterEach, beforeEach, mock, test } from 'node:test';
 import React from 'react';
 import { JSDOM } from 'jsdom';
 import type { User } from 'firebase/auth';
@@ -48,6 +48,7 @@ let tokenResult: Promise<void> | undefined;
 let tokenError: Error | undefined;
 let deliveryError: Error | undefined;
 let resetError: Error | undefined;
+let lastLoginError: Error | undefined;
 let profileReadError: Error | undefined;
 let transmitError: Error | undefined;
 let commitResult: Promise<void> | undefined;
@@ -108,6 +109,7 @@ mock.module('firebase/auth', { namedExports: {
   signInWithEmailAndPassword: async (_auth: unknown, username: string, password: string) => {
     events.push('login');
     lastLogin = { email: username, password };
+    if (lastLoginError) throw lastLoginError;
     if (username !== email || password !== shortPassword) throw fault('auth/invalid-credential');
     const user = makeUser('client-a', true);
     changeUser(user);
@@ -258,6 +260,7 @@ beforeEach(() => {
   nextCompanyId = verificationEmails = profileAttempts = 0;
   signUpResult = tokenResult = commitResult = undefined;
   signUpError = tokenError = deliveryError = resetError = profileReadError = transmitError = companyError = undefined;
+  lastLoginError = undefined;
   lastLogin = lastPasswordReset = undefined;
   persistenceBlocked = [];
 });
@@ -346,6 +349,64 @@ test('a browser that refuses to store the session still signs the reader in', as
   // and a session that only lives in this tab is still a session.
   assert.deepEqual(events.slice(0, 4), ['LOCAL', 'SESSION', 'NONE', 'login'], 'it falls through to a store that works');
   assert.equal(auth.currentUser?.uid, 'client-a');
+});
+
+test('an unrecognised Firebase code is printed, not swallowed, and can be copied for support', async () => {
+  const copied: string[] = [];
+  const clipboard = { writeText: async (text: string) => { copied.push(text); } };
+  const hadClipboard = 'clipboard' in navigator;
+  Object.defineProperty(globalThis.navigator, 'clipboard', { value: clipboard, configurable: true });
+  after(() => { if (!hadClipboard) Reflect.deleteProperty(globalThis.navigator, 'clipboard'); });
+  const ui = render(app('overview', 'en'));
+  const username = await ui.findByLabelText('Account Email *') as HTMLInputElement;
+  const password = ui.getByLabelText('Password *') as HTMLInputElement;
+  username.value = email;
+  password.value = shortPassword;
+  // The SDK's own wording for a restricted browser key: a sentence glued to the code.
+  lastLoginError = fault('auth/api-key-not-valid.-please-pass-a-valid-api-key.');
+  fireEvent.submit(username.form!);
+  const alert = await ui.findByRole('alert');
+  assert.match(alert.textContent!, /public Firebase key is invalid or restricted/);
+  // The sentence is cut off; what remains is the code a support ticket can use.
+  assert.equal(ui.getByTestId('auth-error-code').textContent, 'auth/api-key-not-valid');
+  assert.doesNotMatch(alert.textContent!, /please-pass-a-valid-api-key/, 'the SDK sentence is not echoed');
+  fireEvent.click(ui.getByRole('button', { name: 'Copy problem details' }));
+  await ui.findByRole('button', { name: 'Details copied' });
+  assert.equal(copied.length, 1);
+  assert.match(copied[0], /code: auth\/api-key-not-valid/);
+  assert.match(copied[0], /host: client\.example\.test/);
+  const { FIREBASE_PROJECT_ID } = await import('../src/firebase/config');
+  assert.ok(FIREBASE_PROJECT_ID, 'the project id is read from the same config the app boots with');
+  assert.match(copied[0], new RegExp(`project: ${FIREBASE_PROJECT_ID}`));
+  assert.doesNotMatch(copied[0], new RegExp(email.replace('.', '\\.')), 'the report carries no address');
+  lastLoginError = undefined;
+});
+
+test('the reader can ask why, and the answer names the Firebase switch', async () => {
+  const realFetch = globalThis.fetch;
+  let probed = 0;
+  globalThis.fetch = (async () => {
+    probed += 1;
+    return new Response(JSON.stringify({ error: { message: 'OPERATION_NOT_ALLOWED' } }), { status: 400 });
+  }) as typeof fetch;
+  try {
+    const ui = render(app('overview', 'en'));
+    const username = await ui.findByLabelText('Account Email *') as HTMLInputElement;
+    (ui.getByLabelText('Password *') as HTMLInputElement).value = shortPassword;
+    username.value = email;
+    lastLoginError = fault('auth/operation-not-allowed');
+    fireEvent.submit(username.form!);
+    await ui.findByText(/Email\/password sign-in is switched off/);
+    assert.equal(probed, 0, 'nothing is probed until the reader asks');
+    fireEvent.click(ui.getByRole('button', { name: 'Why? Check the sign-in setup' }));
+    const verdict = await ui.findByTestId('auth-setup-verdict');
+    assert.match(verdict.textContent!, /not enabled for this Firebase project/);
+    assert.match(verdict.textContent!, /OPERATION_NOT_ALLOWED/);
+    assert.equal(probed, 1);
+  } finally {
+    globalThis.fetch = realFetch;
+    cleanup();
+  }
 });
 
 test('password reset uses the live email field and keeps a generic receipt for unknown accounts', async () => {

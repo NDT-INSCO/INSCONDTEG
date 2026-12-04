@@ -8,6 +8,7 @@ import { quiz, t } from './helpers.js';
 export const physicsMeasurementLessons: NdeEdLesson[] = [
   {
     id: 'phy-measurement-uncertainty',
+    curriculum: { disciplineId: 'conventional_ndt', levelId: 'academic', moduleId: 'mod_c_acad_1' },
     title: t('القياس والمعايرة وعدم اليقين', 'Measurement, calibration and uncertainty'),
     summary: t('كيف نميّز بين قراءة الجهاز والقيمة الحقيقية، وكيف نوثق صلاحية القياس؟', 'Distinguish an instrument reading from the measurand and document measurement fitness.'),
     minutes: 28,
@@ -95,6 +96,7 @@ export const physicsMeasurementLessons: NdeEdLesson[] = [
   },
   {
     id: 'phy-magnetism-basics',
+    curriculum: { disciplineId: 'conventional_ndt', levelId: 'academic', moduleId: 'mod_c_acad_2' },
     title: t('أساسيات المغناطيسية والخواص المغناطيسية للمواد', 'Magnetism and magnetic material properties'),
     summary: t('فهم الفيض والنفاذية والاحتفاظ المغناطيسي وعلاقتها بحدود فحص MT.', 'Understand flux, permeability and retentivity and how they affect MT capability.'),
     minutes: 30,

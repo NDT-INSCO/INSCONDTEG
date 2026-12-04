@@ -24,3 +24,14 @@ test('page windows clamp invalid indexes and handle empty or small books', () =>
   assert.deepEqual(getPageWindow(200, 100, 20), { start: 90, end: 110, total: 200 });
   assert.deepEqual(getPageWindow(200, 100, 0), { start: 100, end: 101, total: 200 });
 });
+
+import { NDT_TEXTBOOKS } from '../src/data/ndeTextbooksData';
+
+test('every published textbook page index is sequential and matches its declared count', () => {
+  for (const book of NDT_TEXTBOOKS) {
+    assert.equal(book.pages.length, book.totalPages, `${book.id} declared page count must match its page records`);
+    book.pages.forEach((page, index) => {
+      assert.equal(page.pageNumber, index + 1, `${book.id} page numbering must be continuous`);
+    });
+  }
+});

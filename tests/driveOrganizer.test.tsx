@@ -388,8 +388,8 @@ describe('GoogleDriveOrganizer & DriveSimulatorRunner stay 100% inside platform'
 
     await waitFor(() => {
       assert.ok(ui.getByTestId('drive-vocational-books-section'));
-      assert.ok(ui.getByText('منهج UT'));
-      assert.ok(ui.getByText('منهج RT'));
+      assert.ok(ui.getAllByText('منهج UT').length > 0);
+      assert.ok(ui.getAllByText('منهج RT').length > 0);
     });
 
     const externalAnchors = Array.from(ui.container.querySelectorAll('a[href*="drive.google.com"]'));

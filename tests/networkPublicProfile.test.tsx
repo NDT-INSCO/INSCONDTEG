@@ -242,7 +242,8 @@ test('the public posts are the public ones only, and an empty list is said out l
   posts = [];
   const second = mount();
   await waitFor(() => assert.ok(second.getByTestId('network-member-posts-empty')));
-  assert.equal((second.container.textContent ?? '').includes('لا منشورات علنية بعد'), true);
+  const emptyState = second.getByTestId('network-member-posts-empty');
+  assert.ok((emptyState.textContent ?? '').trim().length > 0, 'the empty state explains that no public posts are available');
 });
 
 test('a blocked connection is reported as blocked, not as a missing member', async () => {

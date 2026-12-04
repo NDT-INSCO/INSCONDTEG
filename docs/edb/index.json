@@ -1,7 +1,7 @@
 {
   "format": "EDB-INDEX",
   "version": "1.0",
-  "generatedAt": "2026-12-01T12:01:46.062Z",
+  "generatedAt": "2026-12-01T12:09:52.178Z",
   "generator": "INSCO-EDB-Builder/1.0",
   "books": [
     {
@@ -136,8 +136,8 @@
         "ISO 15549",
         "ASME Sec XI"
       ],
-      "checksum": "f290d3dc78e7c56207bb2c487c85b62d937f85f7e4a458c3dd245a0b205de6e2",
-      "bytes": 34612
+      "checksum": "ffd5c2fc0d070aa112faea5797f9b1062518ea3d9c3a4755aa40d66fbf7c92c4",
+      "bytes": 35001
     },
     {
       "id": "edb-book-vt",
@@ -300,6 +300,63 @@
       ],
       "checksum": "6b7756046fb95f5c3da5f9770826dc805b72f45dea34cc1737237a854cf057f8",
       "bytes": 40970
+    },
+    {
+      "id": "edb-book-api-integrity",
+      "file": "book-api-integrity.edb",
+      "kind": "textbook",
+      "title": {
+        "ar": "المرجع الهندسي في سلامة المعدات وأكواد API 510/570/653 و FFS",
+        "en": "API 510/570/653 Integrity, Damage Mechanisms & Fitness-For-Service"
+      },
+      "subtitle": {
+        "ar": "حسابات السماكة الدنيا، العمر المتبقي، آليات التلف API 571، والتفتيش المبني على المخاطر RBI",
+        "en": "Minimum Wall Thickness, Remaining Life, API 571 Damage Mechanisms, RBI & API 579 FFS"
+      },
+      "discipline": "API_INTEGRITY",
+      "pages": 9,
+      "estimatedMinutes": 420,
+      "accent": "#fb7185",
+      "edition": "الطبعة الهندسية المعتمدة - 2026",
+      "standards": [
+        "API 510",
+        "API 570",
+        "API 653",
+        "API RP 571",
+        "API RP 580",
+        "API 579-1"
+      ],
+      "checksum": "d28c167d38d03f808c06cb9cf992ed782ce83dc8babcc4cefb259835ec64c47e",
+      "bytes": 35002
+    },
+    {
+      "id": "edb-book-coating-qaqc",
+      "file": "book-coating-qaqc.edb",
+      "kind": "textbook",
+      "title": {
+        "ar": "المرجع الهندسي في هندسة الطلاء والحماية من التآكل وضمان الجودة QA/QC",
+        "en": "Industrial Coatings, Corrosion Protection & QA/QC Engineering"
+      },
+      "subtitle": {
+        "ar": "نقطة الندى ISO 8501-1، سمك الطلاء SSPC-PA 2، فحص NACE SP0188، وخطط الجودة ITP و ISO 17025",
+        "en": "Dew Point, ISO 8501-1 Blast Grades, SSPC-PA 2 DFT, NACE SP0188 Holiday Testing & ITP / ISO 17025 QA/QC"
+      },
+      "discipline": "COATING_QAQC",
+      "pages": 9,
+      "estimatedMinutes": 360,
+      "accent": "#10b981",
+      "edition": "الطبعة الهندسية المعتمدة - 2026",
+      "standards": [
+        "ISO 8501-1",
+        "SSPC-PA 2",
+        "NACE SP0188",
+        "ASTM D4541",
+        "EN 10204",
+        "ISO/IEC 17025",
+        "ISO 9712"
+      ],
+      "checksum": "261f6e74c66043393e0063293c89355179c2e3beada8d34afb7f6593ab097a16",
+      "bytes": 37603
     },
     {
       "id": "edb-course-nde-physics",

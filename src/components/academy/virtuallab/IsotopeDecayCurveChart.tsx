@@ -1,12 +1,13 @@
-import React, { useMemo, useState, useCallback } from 'react';
+import React, { useMemo, useState, useCallback, useRef, useEffect } from 'react';
 import * as d3 from 'd3';
-import { Activity, Calendar, Crosshair, Layers, Pause, Play, RotateCcw } from 'lucide-react';
+import { Activity, Calendar, Check, Crosshair, ImageDown, Layers, Pause, Play, RotateCcw } from 'lucide-react';
 import {
   GE_ISOTOPES,
   GeIsotopeSpec,
   GeSourceType,
   calculateIsotopeDecay
 } from '../../../utils/geExposureTimeEngine';
+import { exportDossierChartPng } from '../../../utils/dossierChartExport';
 
 export interface DecayCurvePoint {
   dayOffset: number;
@@ -91,6 +92,17 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
   };
   const [showCompareIsotopes, setShowCompareIsotopes] = useState<boolean>(false);
   const [hoverDayOffset, setHoverDayOffset] = useState<number | null>(null);
+  const [chartSavedConfirmed, setChartSavedConfirmed] = useState<boolean>(false);
+  const decaySvgRef = useRef<SVGSVGElement | null>(null);
+  const saveChartTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (saveChartTimeoutRef.current) {
+        clearTimeout(saveChartTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const safeInitialCi = Math.max(1, Number.isFinite(initialActivityCi) ? initialActivityCi : 45);
   const isGamma = isotope.category === 'gamma' && isotope.halfLifeDays > 0;
@@ -378,6 +390,37 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
       ? 'start'
       : 'middle';
 
+  const handleSaveDecayChartPng = async () => {
+    const svgEl = decaySvgRef.current;
+    if (!svgEl) return;
+    const exportedDate = new Date().toISOString().slice(0, 10);
+    const saved = await exportDossierChartPng(svgEl, {
+      title: isAr
+        ? `منحنى التحلل الإشعاعي — ${isotope.nameAr}`
+        : `Radioactive Isotope Decay Curve — ${isotope.nameEn}`,
+      subtitle: isGamma
+        ? `T1/2 = ${isotope.halfLifeDays}d · A0 = ${safeInitialCi} Ci (${initialCalibrationDate})`
+        : `${isotope.nameEn} · Constant Potential Output`,
+      activeReadout: isGamma
+        ? `${measurementDate} -> ${liveDecay.currentCi} Ci (${shotPercentRemaining}%)`
+        : `${measurementDate} -> 100% Output`,
+      scaleLabel: isGamma ? `${horizonHalfLives}×T1/2` : 'Constant',
+      exportedDate,
+      filename: `ge-isotope-decay-chart-${isotope.id}-${measurementDate || exportedDate}.png`,
+      accentHex: isGamma ? '#b45309' : '#0e7490',
+      sourceWidth: svgWidth,
+      sourceHeight: svgHeight
+    });
+
+    if (saved) {
+      setChartSavedConfirmed(true);
+      if (saveChartTimeoutRef.current) {
+        clearTimeout(saveChartTimeoutRef.current);
+      }
+      saveChartTimeoutRef.current = setTimeout(() => setChartSavedConfirmed(false), 2000);
+    }
+  };
+
   return (
     <div
       data-testid="isotope-decay-curve-card"
@@ -422,45 +465,79 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
         </div>
 
         {/* Interactive Controls */}
-        {isGamma && (
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              data-testid="isotope-decay-compare-btn"
-              onClick={() => setShowCompareIsotopes((prev) => !prev)}
-              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-semibold border transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-                showCompareIsotopes
-                  ? 'bg-sky-500/15 border-sky-500/50 text-sky-600 dark:text-sky-400'
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-400'
-              }`}
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span>{isAr ? 'مقارنة النظائر' : 'Compare Isotopes'}</span>
-            </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isGamma && (
+            <>
+              <button
+                type="button"
+                data-testid="isotope-decay-compare-btn"
+                onClick={() => setShowCompareIsotopes((prev) => !prev)}
+                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-semibold border transition inline-flex items-center gap-1.5 cursor-pointer ${
+                  showCompareIsotopes
+                    ? 'bg-sky-500/15 border-sky-500/50 text-sky-600 dark:text-sky-400'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-400'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{isAr ? 'مقارنة النظائر' : 'Compare Isotopes'}</span>
+              </button>
 
-            <div
-              role="group"
-              aria-label={isAr ? 'نطاق أنصاف العمر' : 'Half-life range'}
-              className="inline-flex items-center p-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] font-mono"
-            >
-              {([2, 3, 5] as const).map((mult) => (
-                <button
-                  key={mult}
-                  type="button"
-                  data-testid={`isotope-decay-horizon-${mult}`}
-                  onClick={() => setHorizonHalfLives(mult)}
-                  className={`px-2.5 py-1 rounded-md font-bold transition cursor-pointer whitespace-nowrap ${
-                    horizonHalfLives === mult
-                      ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
-                  }`}
-                >
-                  {mult}×T½
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+              <div
+                role="group"
+                aria-label={isAr ? 'نطاق أنصاف العمر' : 'Half-life range'}
+                className="inline-flex items-center p-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] font-mono"
+              >
+                {([2, 3, 5] as const).map((mult) => (
+                  <button
+                    key={mult}
+                    type="button"
+                    data-testid={`isotope-decay-horizon-${mult}`}
+                    onClick={() => setHorizonHalfLives(mult)}
+                    className={`px-2.5 py-1 rounded-md font-bold transition cursor-pointer ${
+                      horizonHalfLives === mult
+                        ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
+                        : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'
+                    }`}
+                  >
+                    {mult}×T½
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          <button
+            type="button"
+            data-testid="isotope-decay-save-chart-btn"
+            onClick={handleSaveDecayChartPng}
+            title={
+              isAr
+                ? 'حفظ منحنى التحلل كصورة PNG لإرفاقها بملف الفحص'
+                : 'Save isotope decay curve as a PNG image for inspection dossiers'
+            }
+            aria-label={
+              isAr
+                ? 'حفظ منحنى التحلل الإشعاعي كصورة PNG'
+                : 'Save isotope decay chart as PNG'
+            }
+            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono font-semibold border transition inline-flex items-center gap-1.5 cursor-pointer ${
+              chartSavedConfirmed
+                ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-500/60 hover:text-emerald-600 dark:hover:text-emerald-400'
+            }`}
+          >
+            {chartSavedConfirmed ? (
+              <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <ImageDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              {chartSavedConfirmed
+                ? (isAr ? 'تم حفظ المخطط' : 'Chart Saved')
+                : (isAr ? 'حفظ المخطط' : 'Save Chart')}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* Interactive Hover / Crosshair Telemetry Strip */}
@@ -516,6 +593,7 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
       {/* Main D3 SVG Canvas */}
       <div className="relative overflow-x-auto rounded-2xl bg-white dark:bg-slate-900 p-3 sm:p-4 border border-slate-200 dark:border-slate-800">
         <svg
+          ref={decaySvgRef}
           data-testid="isotope-decay-svg"
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
           role="img"

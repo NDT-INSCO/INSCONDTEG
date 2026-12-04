@@ -461,8 +461,7 @@ body {
 .rt-beam-curve-color-transition {
   transition:
     stroke 280ms ease,
-    fill 280ms ease,
-    opacity 280ms ease;
+    fill 280ms ease;
 }
 
 .rt-beam-curve-transition {
@@ -649,6 +648,81 @@ body {
 .rt-pb-electron-ghost-trail-residual.rt-pb-ghost-len-long {
   --rt-pb-ghost-flow-duration: 2.05s;
   --rt-pb-ghost-wake-duration: 3.1s;
+}
+
+@keyframes rtPbPathsActivePulse {
+  0%, 100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 1.5px #2dd4bf);
+  }
+  50% {
+    opacity: 0.82;
+    filter: drop-shadow(0 0 5px #fbbf24);
+  }
+}
+
+@keyframes rtPbVectorActivePulse {
+  0%, 100% {
+    stroke-opacity: 1;
+  }
+  50% {
+    stroke-opacity: 0.66;
+  }
+}
+
+@keyframes rtPbOriginSparkActivePulse {
+  0%, 100% {
+    fill-opacity: 1;
+    filter: drop-shadow(0 0 1px rgba(253, 224, 71, 0.45));
+  }
+  50% {
+    fill-opacity: 0.72;
+    filter: drop-shadow(0 0 3.5px rgba(254, 240, 138, 0.9));
+  }
+}
+
+.rt-pb-paths-active-pulse {
+  animation: rtPbPathsActivePulse 1.4s ease-in-out infinite;
+}
+
+.rt-pb-paths-active-pulse .rt-pb-electron-vector {
+  animation:
+    rtPbElectronFlow 0.72s linear infinite,
+    rtPbVectorActivePulse 1.4s ease-in-out infinite;
+}
+
+.rt-pb-paths-active-pulse .rt-pb-energy-origin-spark {
+  animation:
+    rtPbEnergyOriginSpark 1.25s ease-in-out infinite,
+    rtPbOriginSparkActivePulse 1.4s ease-in-out infinite;
+}
+
+.rt-pb-paths-active-pulse .rt-pb-electron-ghost-trail-primary {
+  animation:
+    rtPbElectronFlow 0.85s linear infinite,
+    rtPbGhostTrailWakePrimary 1.25s ease-in-out infinite;
+}
+
+.rt-pb-paths-active-pulse .rt-pb-electron-ghost-trail-residual {
+  animation:
+    rtPbElectronFlow 1.05s linear infinite,
+    rtPbGhostTrailWakeResidual 1.4s ease-in-out infinite;
+}
+
+.rt-pb-energy-stop-origin.rt-pb-energy-active {
+  animation-duration: 1.25s;
+}
+
+.rt-pb-energy-stop-mid.rt-pb-energy-active {
+  animation-duration: 1.25s;
+}
+
+.rt-pb-energy-stop-tip.rt-pb-energy-active {
+  animation-duration: 1.25s;
+}
+
+.rt-pb-energy-arrow-tip.rt-pb-energy-active {
+  animation-duration: 1.25s;
 }
 
 /* Respect users who ask the OS to reduce motion: the flip/scale affordances

@@ -1,7 +1,7 @@
 {
   "format": "EDB-INDEX",
   "version": "1.0",
-  "generatedAt": "2026-12-01T12:01:46.062Z",
+  "generatedAt": "2026-10-21T00:00:00Z",
   "generator": "INSCO-EDB-Builder/1.0",
   "books": [
     {
@@ -29,7 +29,7 @@
         "API 1104"
       ],
       "checksum": "408297e397a2040d1802943f0e25ddfce9edf0c66cd25b0423dc5320e1f20fa1",
-      "bytes": 39960
+      "bytes": 39952
     },
     {
       "id": "edb-book-pt",
@@ -56,7 +56,7 @@
         "AWS D1.1"
       ],
       "checksum": "3a11825ae70d5ddce2abd59222313ee8f460570d3a46e232cced0411eadf6022",
-      "bytes": 31569
+      "bytes": 31561
     },
     {
       "id": "edb-book-mt",
@@ -83,7 +83,7 @@
         "API 1104"
       ],
       "checksum": "8f99184da20b7308df58651f81207be6811402b5d2903f2fd70044467416a577",
-      "bytes": 32807
+      "bytes": 32799
     },
     {
       "id": "edb-book-rt",
@@ -110,7 +110,7 @@
         "ASTM E1032"
       ],
       "checksum": "050b300c1ccbcf90d9117134b382a7dd11aa26cb25619aee4bfc670c9fc28d38",
-      "bytes": 35710
+      "bytes": 35702
     },
     {
       "id": "edb-book-et",
@@ -136,8 +136,8 @@
         "ISO 15549",
         "ASME Sec XI"
       ],
-      "checksum": "f290d3dc78e7c56207bb2c487c85b62d937f85f7e4a458c3dd245a0b205de6e2",
-      "bytes": 34612
+      "checksum": "ffd5c2fc0d070aa112faea5797f9b1062518ea3d9c3a4755aa40d66fbf7c92c4",
+      "bytes": 34993
     },
     {
       "id": "edb-book-vt",
@@ -164,7 +164,7 @@
         "AWS D1.1"
       ],
       "checksum": "266f23e0d4e60ddc715c95ef37b42cd6c771f7ddbcd95b954647b425fa159115",
-      "bytes": 32813
+      "bytes": 32805
     },
     {
       "id": "edb-book-materials",
@@ -191,7 +191,7 @@
         "NACE MR0175"
       ],
       "checksum": "666cb69766fd271cd659066d5ea55474fcf493c9434623f6f69bd48578019189",
-      "bytes": 34657
+      "bytes": 34649
     },
     {
       "id": "edb-book-intro",
@@ -218,7 +218,7 @@
         "API 579 FFS"
       ],
       "checksum": "da080aaf25226ab080c9d7997945149c610fdeb07def415b04da246ecd7911b3",
-      "bytes": 38651
+      "bytes": 38643
     },
     {
       "id": "edb-book-paut-tofd",
@@ -245,7 +245,7 @@
         "API 1104 App A"
       ],
       "checksum": "7f70fbd3e7191edf7c8b0f28265735c84bf4d9ff6c771742730982b85c9e911e",
-      "bytes": 37810
+      "bytes": 37802
     },
     {
       "id": "edb-book-welding-codes",
@@ -272,7 +272,7 @@
         "API 579-1/ASME FFS-1"
       ],
       "checksum": "b9d19166ba2576b1651787e691219ea493702439db25d995acb0f850ef95ca7e",
-      "bytes": 39172
+      "bytes": 39164
     },
     {
       "id": "edb-book-ae-lt",
@@ -299,7 +299,64 @@
         "ASTM E499"
       ],
       "checksum": "6b7756046fb95f5c3da5f9770826dc805b72f45dea34cc1737237a854cf057f8",
-      "bytes": 40970
+      "bytes": 40962
+    },
+    {
+      "id": "edb-book-api-integrity",
+      "file": "book-api-integrity.edb",
+      "kind": "textbook",
+      "title": {
+        "ar": "المرجع الهندسي في سلامة المعدات وأكواد API 510/570/653 و FFS",
+        "en": "API 510/570/653 Integrity, Damage Mechanisms & Fitness-For-Service"
+      },
+      "subtitle": {
+        "ar": "حسابات السماكة الدنيا، العمر المتبقي، آليات التلف API 571، والتفتيش المبني على المخاطر RBI",
+        "en": "Minimum Wall Thickness, Remaining Life, API 571 Damage Mechanisms, RBI & API 579 FFS"
+      },
+      "discipline": "API_INTEGRITY",
+      "pages": 9,
+      "estimatedMinutes": 420,
+      "accent": "#fb7185",
+      "edition": "الطبعة الهندسية المعتمدة - 2026",
+      "standards": [
+        "API 510",
+        "API 570",
+        "API 653",
+        "API RP 571",
+        "API RP 580",
+        "API 579-1"
+      ],
+      "checksum": "d28c167d38d03f808c06cb9cf992ed782ce83dc8babcc4cefb259835ec64c47e",
+      "bytes": 34994
+    },
+    {
+      "id": "edb-book-coating-qaqc",
+      "file": "book-coating-qaqc.edb",
+      "kind": "textbook",
+      "title": {
+        "ar": "المرجع الهندسي في هندسة الطلاء والحماية من التآكل وضمان الجودة QA/QC",
+        "en": "Industrial Coatings, Corrosion Protection & QA/QC Engineering"
+      },
+      "subtitle": {
+        "ar": "نقطة الندى ISO 8501-1، سمك الطلاء SSPC-PA 2، فحص NACE SP0188، وخطط الجودة ITP و ISO 17025",
+        "en": "Dew Point, ISO 8501-1 Blast Grades, SSPC-PA 2 DFT, NACE SP0188 Holiday Testing & ITP / ISO 17025 QA/QC"
+      },
+      "discipline": "COATING_QAQC",
+      "pages": 9,
+      "estimatedMinutes": 360,
+      "accent": "#10b981",
+      "edition": "الطبعة الهندسية المعتمدة - 2026",
+      "standards": [
+        "ISO 8501-1",
+        "SSPC-PA 2",
+        "NACE SP0188",
+        "ASTM D4541",
+        "EN 10204",
+        "ISO/IEC 17025",
+        "ISO 9712"
+      ],
+      "checksum": "261f6e74c66043393e0063293c89355179c2e3beada8d34afb7f6593ab097a16",
+      "bytes": 37595
     },
     {
       "id": "edb-course-nde-physics",
@@ -324,7 +381,7 @@
         "ISO 9712 principles"
       ],
       "checksum": "eca70a9a6aba0a16469e0058c247d32bd87600a527dd645a1c57afc8a8752f2c",
-      "bytes": 41457
+      "bytes": 41449
     },
     {
       "id": "edb-course-nde-vt",
@@ -349,7 +406,7 @@
         "API 1104 visual acceptance"
       ],
       "checksum": "5709d08477c3f81f7f77d071187430ef2ad744cc0e499cbf19b42886f994a644",
-      "bytes": 36031
+      "bytes": 36023
     },
     {
       "id": "edb-course-nde-pt",
@@ -374,7 +431,7 @@
         "ISO 3452"
       ],
       "checksum": "3e9a84999a56e332700a72b167d2bf2d23fdf700f21471bbba643eb6b0c46283",
-      "bytes": 45697
+      "bytes": 45689
     },
     {
       "id": "edb-course-nde-mt",
@@ -399,7 +456,7 @@
         "ISO 9934"
       ],
       "checksum": "bd21643a47f898f827b1528d47bce7ec90a73963dbfb591998b23a5ea259c63f",
-      "bytes": 44454
+      "bytes": 44446
     },
     {
       "id": "edb-course-nde-ut",
@@ -425,7 +482,7 @@
         "ISO 17640"
       ],
       "checksum": "988a45904186883e3458e2ae22f635a3773cd7beb37fd8568c9491b0bc01e8a9",
-      "bytes": 52289
+      "bytes": 52281
     },
     {
       "id": "edb-course-nde-rt",
@@ -450,7 +507,7 @@
         "ISO 17636"
       ],
       "checksum": "1a51c720bf276d055595432ecd34382a87c5cbab0cf10d9324b8be895c4fec42",
-      "bytes": 41644
+      "bytes": 41636
     },
     {
       "id": "edb-course-nde-et",
@@ -476,7 +533,7 @@
         "ASTM E309"
       ],
       "checksum": "2e652acbbfe87ad78fb399e0e3d720253d2e53fe669279795e51c4d663e41607",
-      "bytes": 47189
+      "bytes": 47181
     }
   ]
 }

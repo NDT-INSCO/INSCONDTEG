@@ -21,6 +21,28 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const outputDir = path.join(root, 'public', 'edb');
 const checkMode = process.argv.includes('--check');
+/**
+ * The date stamped into `metadata.createdAt/updatedAt`.
+ *
+ * It must not be `new Date()`: the committed books live in `public/edb/` and
+ * `docs/edb/`, and `npm run edb:check` / `compare-docs-build` regenerate them
+ * and compare byte-for-byte. A wall-clock stamp made every fresh build differ
+ * from the committed one, so those checks could never pass — they reported a
+ * "stale library" on a perfectly rebuilt tree. Same convention as
+ * `build-epub.ts`, which already pins its release date.
+ */
+const RELEASE = process.env.EDB_RELEASE_DATE || '2026-10-21T00:00:00Z';
+
+const documents: { document: EdbDocument; kind: 'textbook' | 'course' }[] = [
+  ...NDT_TEXTBOOKS.map(book => ({
+    document: textbookToEdb(book, { createdAt: RELEASE, updatedAt: RELEASE }),
+    kind: 'textbook' as const,
+  })),
+  ...NDE_ED_COURSES.map(course => ({
+    document: courseToEdb(course, NDE_ED_SOURCE_MAP, { createdAt: RELEASE, updatedAt: RELEASE }),
+    kind: 'course' as const,
+  })),
+];
 
 function fileName(id: string) {
   return `${id.replace(/^edb-/, '')}.edb`;
@@ -43,11 +65,6 @@ function entryFromDocument(document: EdbDocument, kind: 'textbook' | 'course', f
     bytes,
   };
 }
-
-const documents: { document: EdbDocument; kind: 'textbook' | 'course' }[] = [
-  ...NDT_TEXTBOOKS.map(book => ({ document: textbookToEdb(book), kind: 'textbook' as const })),
-  ...NDE_ED_COURSES.map(course => ({ document: courseToEdb(course, NDE_ED_SOURCE_MAP), kind: 'course' as const })),
-];
 
 const entries: EdbIndexEntry[] = [];
 let failures = 0;
@@ -80,7 +97,9 @@ if (failures > 0) {
 const index: EdbIndex = {
   format: 'EDB-INDEX',
   version: EDB_VERSION,
-  generatedAt: new Date().toISOString(),
+  // Pinned like `build-epub.ts` does: a wall-clock stamp made the committed
+  // index differ from every fresh build, so the staleness check never passed.
+  generatedAt: RELEASE,
   generator: EDB_GENERATOR,
   books: entries,
 };

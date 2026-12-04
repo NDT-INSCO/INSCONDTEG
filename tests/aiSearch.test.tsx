@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { getCorpus } from '../src/ai/corpus';
+import { getCorpus, getCorpusStats } from '../src/ai/corpus';
 import {
   buildIndex,
   expandQuery,
@@ -58,11 +58,17 @@ test('the corpus indexes every textbook page and every lesson', () => {
   const textbooks = corpus.filter(document => document.kind === 'textbook');
   const lessons = corpus.filter(document => document.kind === 'lesson');
   const courses = corpus.filter(document => document.kind === 'course');
+  const stats = getCorpusStats();
 
-  assert.equal(textbooks.length, 90);
-  assert.equal(lessons.length, 35);
-  assert.equal(courses.length, 7);
-  assert.equal(corpus.length, 132);
+  // Derived from the data, never hard-coded: a literal count here used to go
+  // stale the moment a textbook page was added, and then the failure looked
+  // like a broken search index instead of the harmless data change it was.
+  assert.ok(textbooks.length > 0, 'the corpus must ship textbook pages');
+  assert.equal(stats.pages, textbooks.length);
+  assert.equal(stats.lessons, lessons.length);
+  assert.equal(stats.courses, courses.length);
+  assert.equal(stats.documents, corpus.length);
+  assert.equal(corpus.length, textbooks.length + lessons.length + courses.length);
 
   const ids = new Set(corpus.map(document => document.id));
   assert.equal(ids.size, corpus.length, 'document ids must be unique');

@@ -9,6 +9,8 @@ import { ADMIN_API, ANNOUNCEMENT_API } from '../src/admin/contract';
 import { handleRfqRequest } from '../src/rfq/gateway';
 import { adminConfig, createAdminRouter, publicAnnouncement, publicSiteCors } from '../server/admin/router';
 import { AdminStore, adminDatabasePath, deliverToInbox } from '../server/admin/store';
+import { localDatabase } from '../server/admin/database';
+import { ADMIN_SCHEMA } from '../server/admin/schema';
 import type { FactoryDrafter } from '../server/admin/factory';
 import './helpers/adminFactoryCases';
 
@@ -303,4 +305,49 @@ test('agent proposals persist behind admin auth and require a one-time human rev
     { event: 'proposed', actor: 'site-manager', createdAt: task.createdAt },
     { event: 'approved', actor: events[1]?.actor, createdAt: (await store!.agentTask(task.id))!.reviewedAt },
   ]);
+});
+
+
+test('agent task state and audit event are atomic for proposal and human review', async () => {
+  const db = localDatabase(':memory:', ADMIN_SCHEMA);
+  const store = new AdminStore(db);
+  try {
+    await db.run(`CREATE TRIGGER fail_agent_audit BEFORE INSERT ON agent_task_events
+      BEGIN SELECT RAISE(ABORT, 'simulated audit write failure'); END`);
+    await assert.rejects(store.proposeAgentTask({
+      id: 'atomic-proposal', agent: 'site-manager', title: 'Check navigation',
+      summary: 'Prepare a report for an administrator.', createdAt: '2026-12-04T10:00:00.000Z',
+    }), /simulated audit write failure/);
+    assert.equal(await store.agentTask('atomic-proposal'), null,
+      'failed audit insertion must roll back the task insert');
+
+    await db.run('DROP TRIGGER fail_agent_audit');
+    const task = await store.proposeAgentTask({
+      id: 'atomic-review', agent: 'site-manager', title: 'Check navigation',
+      summary: 'Prepare a report for an administrator.', createdAt: '2026-12-04T10:01:00.000Z',
+    });
+    assert.equal(task?.status, 'proposed');
+    assert.equal((await store.agentTaskEvents('atomic-review')).length, 1);
+
+    await db.run(`CREATE TRIGGER fail_agent_audit BEFORE INSERT ON agent_task_events
+      WHEN NEW.event = 'approved'
+      BEGIN SELECT RAISE(ABORT, 'simulated audit write failure'); END`);
+    await assert.rejects(
+      store.reviewAgentTask('atomic-review', 'approved', 'admin-session:test', '2026-12-04T10:02:00.000Z'),
+      /simulated audit write failure/,
+    );
+    assert.equal((await store.agentTask('atomic-review'))?.status, 'proposed',
+      'failed audit insertion must roll back the status transition');
+    assert.equal((await store.agentTaskEvents('atomic-review')).length, 1,
+      'failed review must not append a partial audit event');
+
+    await db.run('DROP TRIGGER fail_agent_audit');
+    assert.equal(await store.reviewAgentTask(
+      'atomic-review', 'approved', 'admin-session:test', '2026-12-04T10:03:00.000Z',
+    ), true);
+    assert.equal((await store.agentTask('atomic-review'))?.status, 'approved');
+    assert.equal((await store.agentTaskEvents('atomic-review')).length, 2);
+  } finally {
+    store.close();
+  }
 });

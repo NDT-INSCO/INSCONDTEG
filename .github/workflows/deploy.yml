@@ -28,6 +28,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       # A GitHub Pages *project* site is served from /<repo-name>/, so the asset
       # base has to match the repository this workflow runs in.
@@ -48,9 +49,9 @@ jobs:
       VITE_ADMIN_PORTAL_URL: ${{ vars.VITE_ADMIN_PORTAL_URL }}
       VITE_PAGES_ADMIN_API_URL: ${{ vars.VITE_PAGES_ADMIN_API_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -74,20 +75,21 @@ jobs:
       # token is allowed to administer Pages; otherwise the run stops here and
       # prints exactly that, and the site has to be enabled once by hand — see
       # documentation/DEPLOY_GITHUB_PAGES_AR.md.
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
         with:
           enablement: true
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: docs
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

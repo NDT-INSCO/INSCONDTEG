@@ -112,4 +112,18 @@ END;
 CREATE TRIGGER IF NOT EXISTS agent_task_events_no_delete BEFORE DELETE ON agent_task_events BEGIN
   SELECT RAISE(ABORT, 'agent task events are immutable');
 END;
+-- Keep task state and its audit trail in the same SQLite/libSQL transaction.
+CREATE TRIGGER IF NOT EXISTS agent_task_audit_proposed
+AFTER INSERT ON agent_tasks
+BEGIN
+  INSERT INTO agent_task_events (task_id, event, actor, created_at)
+  VALUES (NEW.id, 'proposed', NEW.agent, NEW.created_at);
+END;
+CREATE TRIGGER IF NOT EXISTS agent_task_audit_reviewed
+AFTER UPDATE OF status ON agent_tasks
+WHEN OLD.status = 'proposed' AND NEW.status IN ('approved', 'rejected')
+BEGIN
+  INSERT INTO agent_task_events (task_id, event, actor, created_at)
+  VALUES (NEW.id, NEW.status, NEW.reviewed_by, NEW.reviewed_at);
+END;
 `;

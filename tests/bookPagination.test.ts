@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { DEFAULT_TOC_WINDOW_SIZE, getPageWindow } from '../src/utils/bookPagination';
+import { NDT_TEXTBOOKS } from '../src/data/ndeTextbooksData';
 
 test('large books keep the table of contents bounded around the current page', () => {
   assert.equal(DEFAULT_TOC_WINDOW_SIZE, 60);
@@ -25,7 +26,6 @@ test('page windows clamp invalid indexes and handle empty or small books', () =>
   assert.deepEqual(getPageWindow(200, 100, 0), { start: 100, end: 101, total: 200 });
 });
 
-import { NDT_TEXTBOOKS } from '../src/data/ndeTextbooksData';
 
 test('every published textbook page index is sequential and matches its declared count', () => {
   for (const book of NDT_TEXTBOOKS) {

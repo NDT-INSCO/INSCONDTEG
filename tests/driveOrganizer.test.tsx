@@ -121,7 +121,7 @@ await mock.module('../src/client/googleDriveService.ts', {
 
 const { GoogleDriveOrganizer } = await import('../src/components/academy/GoogleDriveOrganizer');
 const { DriveSimulatorRunner } = await import('../src/components/academy/DriveSimulatorRunner');
-const { EducationalAcademy } = await import('../src/components/EducationalAcademy');
+const { EdbLibraryView } = await import('../src/components/academy/EdbLibraryView');
 const { render, fireEvent, cleanup, waitFor } = await import('@testing-library/react');
 
 afterEach(() => {
@@ -342,7 +342,7 @@ describe('GoogleDriveOrganizer & DriveSimulatorRunner stay 100% inside platform'
     assert.equal(driveMutationCount, 0);
   });
 
-  test('EducationalAcademy Learn section syncs all Drive curricula across folder tracks in one click', async () => {
+  test('EDB library imports Drive curricula from multiple folder tracks into the on-platform vocational library', async () => {
     activeMockFiles = [
       ...defaultMockFiles,
       {
@@ -369,10 +369,14 @@ describe('GoogleDriveOrganizer & DriveSimulatorRunner stay 100% inside platform'
     });
     assert.equal(entryCheck.folderPath, 'منهج UT');
 
-    const ui = render(<EducationalAcademy language="ar" section="learn" />);
-    assert.ok(ui.getByTestId('drive-learn-curricula-hub'));
+    const ui = render(<EdbLibraryView language="ar" />);
+    fireEvent.click(ui.getByTestId('google-drive-signin-btn'));
 
-    fireEvent.click(ui.getByTestId('drive-learn-sync-all-btn'));
+    await waitFor(() => {
+      assert.equal(ui.getAllByTestId('google-drive-file-row').length, 4);
+    });
+
+    fireEvent.click(ui.getByTestId('google-drive-import-academy-btn'));
 
     await waitFor(() => {
       const library = readDriveAcademyLibrary();
@@ -383,16 +387,13 @@ describe('GoogleDriveOrganizer & DriveSimulatorRunner stay 100% inside platform'
     });
 
     await waitFor(() => {
-      assert.equal(ui.getAllByTestId('drive-learn-curriculum-card').length, 3);
+      assert.ok(ui.getByTestId('drive-vocational-books-section'));
+      assert.ok(ui.getByText('منهج UT'));
+      assert.ok(ui.getByText('منهج RT'));
     });
 
     const externalAnchors = Array.from(ui.container.querySelectorAll('a[href*="drive.google.com"]'));
     assert.equal(externalAnchors.length, 0);
     assert.equal(driveMutationCount, 0);
-
-    fireEvent.click(ui.getAllByRole('button', { name: 'فتح المنهج في القارئ' })[0]);
-    await waitFor(() => {
-      assert.ok(ui.getByTestId('drive-learn-reader'));
-    });
   });
 });

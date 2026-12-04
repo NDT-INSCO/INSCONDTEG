@@ -8,6 +8,7 @@ import { quiz, t } from './helpers.js';
 export const utApplicationLessons: NdeEdLesson[] = [
   {
     id: 'ut-angle-beam-location',
+    curriculum: { disciplineId: 'conventional_ndt', levelId: 'level1', moduleId: 'mod_c_ut' },
     title: t('تحديد موقع العيوب بالحزمة المائلة', 'Locating indications with angle-beam UT'),
     summary: t('تحويل مسار الصوت وزاوية الانكسار إلى إحداثيات مفهومة على وصلة اللحام.', 'Convert sound path and refracted angle into interpretable coordinates on a weld.'),
     minutes: 32,

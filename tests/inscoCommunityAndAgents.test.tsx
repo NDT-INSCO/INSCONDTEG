@@ -4,7 +4,7 @@
  * and All RT & UT Augmented Reality (AR) techniques.
  */
 import React from 'react';
-import { afterEach, beforeEach, test } from 'node:test';
+import { afterEach, beforeEach, mock, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 
@@ -27,6 +27,29 @@ Object.assign(globalThis, {
 
 dom.window.scrollTo = () => {};
 dom.window.HTMLElement.prototype.scrollIntoView = () => {};
+
+mock.module('../src/client/firestoreClientService.ts', {
+  namedExports: {
+    connectWithCommunityMember: async () => {},
+    createCommunityPost: async () => ({ id: 'post-new' }),
+    endorseMemberWorkspace: async () => {},
+    upsertCommunityWorkspace: async () => {},
+    addCommunityPostComment: async () => {},
+    deleteCommunityPost: async () => {},
+    setCommunityPostReaction: async () => {},
+    subscribePostComments: (_postId: string, onData: (rows: unknown[]) => void) => {
+      onData([]);
+      return () => {};
+    },
+    subscribePostReactions: (_postId: string, onData: (rows: unknown[]) => void) => {
+      onData([]);
+      return () => {};
+    },
+    updateCommunityPostModeration: async () => {},
+    createCommunityOpportunity: async () => ({ id: 'opp-new' }),
+    updateCommunityOpportunityStatus: async () => {},
+  },
+});
 
 const agentsContract = await import('../src/ai/agentsContract');
 const { InscoDualAiDock } = await import('../src/components/ai/InscoDualAiDock');

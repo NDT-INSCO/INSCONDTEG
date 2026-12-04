@@ -7,7 +7,10 @@ import { createChatGptStreamRouter } from '../server/ai/chatgptStream.ts';
 
 const servers: Server[] = [];
 after(async () => {
-  await Promise.all(servers.map(server => new Promise<void>(resolve => server.close(() => resolve()))));
+  await Promise.all(servers.map(server => {
+    server.closeAllConnections?.();
+    return new Promise<void>(resolve => server.close(() => resolve()));
+  }));
 });
 
 async function requestChatGpt(ai: unknown, body: unknown): Promise<Response> {

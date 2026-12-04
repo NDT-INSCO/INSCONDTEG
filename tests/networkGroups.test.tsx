@@ -145,6 +145,17 @@ mock.module('../src/client/firestoreClientService.ts', {
   },
 });
 
+mock.module('../src/client/networkPlatformService.ts', {
+  namedExports: {
+    subscribeGroupResources: (_groupId: string, onData: (rows: unknown[]) => void) => {
+      onData([]);
+      return () => {};
+    },
+    addGroupResource: async () => 'res-1',
+    deleteGroupResource: async () => {},
+  },
+});
+
 const form = await import('../src/network/networkGroupsForm');
 const { SiteAccountProvider } = await import('../src/account/SiteAccountContext');
 const { NetworkGroupsSection } = await import('../src/components/network/NetworkGroupsSection');

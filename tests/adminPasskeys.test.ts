@@ -28,6 +28,7 @@ async function fixture(t: TestContext, { persisted = false, origin = ORIGIN as s
     const listener = app.listen(0, '127.0.0.1', () => resolve(listener));
   });
   t.after(async () => {
+    server.closeAllConnections?.();
     await new Promise<void>(resolve => server.close(() => resolve()));
     store.close();
     if (directory) rmSync(directory, { recursive: true, force: true });

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { getCorpus } from '../src/ai/corpus';
+import { NDT_TEXTBOOKS } from '../src/data/ndeTextbooksData';
+import { NDE_ED_COURSES } from '../src/data/ndeEd';
 import {
   buildIndex,
   expandQuery,
@@ -59,10 +61,10 @@ test('the corpus indexes every textbook page and every lesson', () => {
   const lessons = corpus.filter(document => document.kind === 'lesson');
   const courses = corpus.filter(document => document.kind === 'course');
 
-  assert.equal(textbooks.length, 90);
-  assert.equal(lessons.length, 35);
-  assert.equal(courses.length, 7);
-  assert.equal(corpus.length, 132);
+  assert.equal(textbooks.length, NDT_TEXTBOOKS.reduce((total, book) => total + book.pages.length, 0));
+  assert.equal(lessons.length, NDE_ED_COURSES.reduce((total, course) => total + course.lessons.length, 0));
+  assert.equal(courses.length, NDE_ED_COURSES.length);
+  assert.equal(corpus.length, textbooks.length + lessons.length + courses.length);
 
   const ids = new Set(corpus.map(document => document.id));
   assert.equal(ids.size, corpus.length, 'document ids must be unique');

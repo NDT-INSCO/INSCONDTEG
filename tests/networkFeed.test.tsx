@@ -109,6 +109,34 @@ mock.module('../src/client/firestoreClientService.ts', {
   },
 });
 
+mock.module('../src/client/networkPlatformService.ts', {
+  namedExports: {
+    subscribeMyFollows: (_uid: string, onData: (rows: unknown[]) => void) => {
+      onData([]);
+      return () => {};
+    },
+    subscribeMyBookmarks: (_uid: string, onData: (rows: unknown[]) => void) => {
+      onData([]);
+      return () => {};
+    },
+    subscribePollVotes: (_postId: string, onData: (rows: unknown[]) => void) => {
+      onData([]);
+      return () => {};
+    },
+    subscribePostAnswers: (_postId: string, onData: (rows: unknown[]) => void) => {
+      onData([]);
+      return () => {};
+    },
+    toggleBookmark: async () => false,
+    castPollVote: async () => {},
+    addPostAnswer: async () => {},
+    toggleAnswerUpvote: async () => {},
+    setAnswerAccepted: async () => {},
+    toggleAnswerExpertReview: async () => {},
+    submitModerationReport: async () => 'rep-1',
+  },
+});
+
 const feedForm = await import('../src/network/networkFeedForm');
 const { SiteAccountProvider } = await import('../src/account/SiteAccountContext');
 const { NetworkFeedSection } = await import('../src/components/network/NetworkFeedSection');

@@ -21,8 +21,8 @@ Object.assign(globalThis, {
     unobserve() {}
     disconnect() {}
   },
-  requestAnimationFrame: (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 16),
-  cancelAnimationFrame: (id: number) => clearTimeout(id),
+  requestAnimationFrame: (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 16).unref(),
+  cancelAnimationFrame: (id: ReturnType<typeof setTimeout>) => clearTimeout(id),
   IS_REACT_ACT_ENVIRONMENT: true,
 });
 

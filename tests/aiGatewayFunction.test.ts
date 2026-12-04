@@ -35,6 +35,7 @@ before(async () => {
 });
 
 after(async () => {
+  server.closeAllConnections?.();
   await new Promise<void>(resolve => server.close(() => resolve()));
 });
 
@@ -115,6 +116,7 @@ test('the status route answers with the academy library when the reviewed corpus
     assert.ok(body.retrieval.documents > 0, 'and it is not empty');
     assert.equal(body.retrieval.ready, true);
   } finally {
+    local.closeAllConnections?.();
     await new Promise<void>(resolve => local.close(() => resolve()));
   }
 });

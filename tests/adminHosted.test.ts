@@ -21,7 +21,7 @@ async function worker(t: TestContext, config: NodeJS.ProcessEnv) {
   const handler = createVercelHandler(config) as RequestListener;
   const server = createServer(handler);
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
-  t.after(() => new Promise<void>(resolve => server.close(() => resolve())));
+  t.after(() => { server.closeAllConnections?.(); return new Promise<void>(resolve => server.close(() => resolve())); });
   const port = (server.address() as AddressInfo).port;
   return function call(path: string, { method = 'GET', body, cookie, from = ORIGIN, host = HOST, ip = '192.0.2.7' }: {
     method?: string; body?: unknown; cookie?: string; from?: string; host?: string; ip?: string;

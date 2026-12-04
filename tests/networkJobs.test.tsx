@@ -89,6 +89,26 @@ mock.module('../src/client/firestoreClientService.ts', {
   },
 });
 
+mock.module('../src/client/networkPlatformService.ts', {
+  namedExports: {
+    subscribeMyJobApplications: (_uid: string, onData: (rows: unknown[]) => void) => {
+      onData([]);
+      return () => {};
+    },
+    subscribeEmployerJobApplications: (_uid: string, onData: (rows: unknown[]) => void) => {
+      onData([]);
+      return () => {};
+    },
+    subscribeMyBookmarks: (_uid: string, onData: (rows: unknown[]) => void) => {
+      onData([]);
+      return () => {};
+    },
+    toggleBookmark: async () => false,
+    submitJobApplication: async () => ({ id: 'app-1' }),
+    updateJobApplicationStatus: async () => {},
+  },
+});
+
 const jobsForm = await import('../src/network/networkJobsForm');
 const { SiteAccountProvider } = await import('../src/account/SiteAccountContext');
 const { NetworkJobsSection } = await import('../src/components/network/NetworkJobsSection');

@@ -48,7 +48,10 @@ test('the research endpoint calls the configured search provider and returns sou
     else process.env.BRAVE_SEARCH_API_KEY = oldKey;
     if (oldAiProvider === undefined) delete process.env.AI_PROVIDER;
     else process.env.AI_PROVIDER = oldAiProvider;
-    if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
+    if (server) {
+      server.closeAllConnections?.();
+      await new Promise<void>(resolve => server!.close(() => resolve()));
+    }
   }
 });
 
@@ -72,6 +75,9 @@ test('the Vercel AI gateway mounts the shared ChatGPT streaming endpoint', async
     const body = await response.json() as { error?: { code?: string } };
     assert.equal(body.error?.code, 'invalid_request');
   } finally {
-    if (server) await new Promise<void>(resolve => server!.close(() => resolve()));
+    if (server) {
+      server.closeAllConnections?.();
+      await new Promise<void>(resolve => server!.close(() => resolve()));
+    }
   }
 });

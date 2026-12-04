@@ -64,6 +64,17 @@ mock.module('../src/client/firestoreClientService.ts', {
   },
 });
 
+mock.module('../src/client/networkPlatformService.ts', {
+  namedExports: {
+    subscribeMyFollows: (_uid: string, onData: (rows: unknown[]) => void) => {
+      onData([]);
+      return () => {};
+    },
+    toggleFollow: async () => false,
+    submitModerationReport: async () => 'rep-1',
+  },
+});
+
 const { SiteAccountProvider } = await import('../src/account/SiteAccountContext');
 const { NetworkMemberProfile } = await import('../src/components/network/NetworkMemberProfile');
 const { render, cleanup, waitFor } = await import('@testing-library/react');

@@ -70,6 +70,7 @@ before(async () => {
 
 after(async () => {
   globalThis.fetch = realFetch;
+  server.closeAllConnections?.();
   await new Promise<void>(resolve => server.close(() => resolve()));
 });
 

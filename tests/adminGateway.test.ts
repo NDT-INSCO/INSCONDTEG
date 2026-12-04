@@ -50,7 +50,7 @@ async function fixture(t: TestContext, { enabled = true, persisted = false, pass
   const server = await new Promise<ReturnType<typeof app.listen>>(resolve => {
     const listening = app.listen(0, '127.0.0.1', () => resolve(listening));
   });
-  t.after(async () => { await new Promise<void>(resolve => server.close(() => resolve())); store?.close(); });
+  t.after(async () => { server.closeAllConnections?.(); await new Promise<void>(resolve => server.close(() => resolve())); store?.close(); });
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   async function call(path: string, options: { method?: string; body?: unknown; cookie?: string; origin?: string } = {}) {
     const { method = 'GET', body, cookie, origin } = options;

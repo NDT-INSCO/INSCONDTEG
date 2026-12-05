@@ -1,5 +1,9 @@
 name: regenerate-academic-library-artifacts
 
+concurrency:
+  group: academic-library-artifacts-${{ github.ref }}
+  cancel-in-progress: false
+
 on:
   push:
     branches: [feat/academic-ebook-large-library]

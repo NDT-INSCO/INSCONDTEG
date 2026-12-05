@@ -27,14 +27,38 @@ import {
   WeldGrooveType,
 } from '../../../utils/pautWeldOverlayRenderer';
 import {
+  Activity,
+  Award,
+  Box,
   CheckCircle2,
   ClipboardCheck,
+  Compass,
   Cpu,
+  Droplets,
   Eye,
   Info,
   Layers,
+  Pause,
+  Play,
+  Sliders,
+  Sparkles,
   XCircle,
 } from 'lucide-react';
+import { PautSceneDimensionMode, PautThreeScene } from './PautThreeScene';
+import {
+  PAUT_METAL_SCENARIOS,
+  PautAdvisorFixId,
+  PautColorPaletteId,
+  PautDevicePageId,
+  PautFocusType,
+  PautMetalScenarioId,
+  PautMetalScenarioSpec,
+  PautParamSlotIndex,
+  PautRectificationMode,
+  evaluatePautCalibrationAdvisor,
+} from '../../../data/pautDeviceEngine';
+import { PautDevicePagesConsole } from './PautDevicePagesConsole';
+import { PautCalibrationAdvisorPanel } from './PautCalibrationAdvisorPanel';
 
 interface PautOmniScanDeviceProps {
   language: Language;
@@ -42,6 +66,93 @@ interface PautOmniScanDeviceProps {
 
 export type PautFlawTarget = ExtendedWeldFlawId | 'sound_weld';
 type OmniLayoutMode = 'asc_tri' | 'abcs_quad' | 'sscan_large';
+type PautWorkflowStage = 'setup_cal' | 'field_deploy' | 'evaluate_flaw' | 'dossier_7d';
+type PautProbeKitId = '5L64_A12' | '10L32_A15' | '225L16_A10';
+type PautProjectId = 'pressure_vessel' | 'offshore_pipe' | 'structural_girder';
+
+const PAUT_PROBE_KITS: Array<{
+  id: PautProbeKitId;
+  label: string;
+  freqMhz: number;
+  aperture: 16 | 32 | 64;
+  wedgeDelayUs: number;
+  descAr: string;
+  descEn: string;
+}> = [
+  {
+    id: '5L64_A12',
+    label: '5L64-A12 + SA12-N55S',
+    freqMhz: 5.0,
+    aperture: 32,
+    wedgeDelayUs: 2.4,
+    descAr: 'مجس مصفوفات قياسي 5MHz / 64 عنصر للحامات الألواح والأنابيب 12–40mm',
+    descEn: 'Standard 5MHz 64-element phased array for 12–40mm plate & pipe welds',
+  },
+  {
+    id: '10L32_A15',
+    label: '10L32-A15 + SA15-N60S',
+    freqMhz: 10.0,
+    aperture: 16,
+    wedgeDelayUs: 1.9,
+    descAr: 'دقة عالية 10MHz للوصلات الرقيقة وكشف الشروخ الدقيقة',
+    descEn: 'High-resolution 10MHz kit for thin-wall joints & fine tip diffraction',
+  },
+  {
+    id: '225L16_A10',
+    label: '2.25L16-A10 + SA10-N45S',
+    freqMhz: 2.25,
+    aperture: 64,
+    wedgeDelayUs: 3.1,
+    descAr: 'تردد اختراق عميق 2.25MHz للسماكات الثقيلة والستانلس ستيل',
+    descEn: 'Deep-penetration 2.25MHz kit for heavy wall & austenitic steel welds',
+  },
+];
+
+const PAUT_FIELD_PROJECTS: Array<{
+  id: PautProjectId;
+  jointCode: string;
+  titleAr: string;
+  titleEn: string;
+  geometry: 'flat' | 'curved';
+  groove: WeldGrooveType;
+  code: InspectionCodeId;
+  pipeOdMm: number;
+  flawId: PautFlawTarget;
+}> = [
+  {
+    id: 'pressure_vessel',
+    jointCode: 'PV-SEAM-W104',
+    titleAr: 'مصفاة تكرير — لحام خزان ضغط ASME VIII',
+    titleEn: 'Refinery Pressure Vessel Seam (ASME VIII)',
+    geometry: 'flat',
+    groove: 'single_v',
+    code: 'asme_viii',
+    pipeOdMm: 219,
+    flawId: 'root_crack',
+  },
+  {
+    id: 'offshore_pipe',
+    jointCode: 'SUB-LINE-12-G08',
+    titleAr: 'خط أنابيب بحري Ø219mm — API 1104',
+    titleEn: 'Offshore Pipe Girth Weld Ø219mm (API 1104)',
+    geometry: 'curved',
+    groove: 'j_groove',
+    code: 'api_1104',
+    pipeOdMm: 219,
+    flawId: 'lack_of_fusion',
+  },
+  {
+    id: 'structural_girder',
+    jointCode: 'BRG-BOX-B22',
+    titleAr: 'جسر فولاذي — عارضة رئيسية AWS D1.1',
+    titleEn: 'Steel Bridge Main Box Girder (AWS D1.1)',
+    geometry: 'flat',
+    groove: 'double_v',
+    code: 'aws_d1_1',
+    pipeOdMm: 324,
+    flawId: 'slag_inclusion',
+  },
+];
 
 export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language }) => {
   const isAr = language === 'ar';
@@ -81,13 +192,59 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
   const [traineeVerdictChoice, setTraineeVerdictChoice] = useState<'ACCEPT' | 'REJECT'>('REJECT');
   const [logFeedbackMsg, setLogFeedbackMsg] = useState<string | null>(null);
 
+  // --- Full 4-Stage Project Workshop + 3D / 4D / AR / 7D Immersion State ---
+  const [workflowStage, setWorkflowStage] = useState<PautWorkflowStage>('setup_cal');
+  const [probeKitId, setProbeKitId] = useState<PautProbeKitId>('5L64_A12');
+  const [projectId, setProjectId] = useState<PautProjectId>('pressure_vessel');
+  const [calWedgeDone, setCalWedgeDone] = useState<boolean>(false);
+  const [calVelDone, setCalVelDone] = useState<boolean>(false);
+  const [calTcgPointsDone, setCalTcgPointsDone] = useState<boolean>(true);
+  const [calEncoderDone, setCalEncoderDone] = useState<boolean>(false);
+  const [couplantApplied, setCouplantApplied] = useState<boolean>(true);
+  const [isAutoRaster, setIsAutoRaster] = useState<boolean>(false);
+  const [measuredLengthMm, setMeasuredLengthMm] = useState<number>(14);
+  const [dimensionMode, setDimensionMode] = useState<PautSceneDimensionMode>('4d');
+  const [xrayWeldMode, setXrayWeldMode] = useState<boolean>(true);
+  const [arHudVisible, setArHudVisible] = useState<boolean>(true);
+  const [time4dProgress01, setTime4dProgress01] = useState<number>(0.68);
+  const [is4dPlaying, setIs4dPlaying] = useState<boolean>(true);
+
+  // --- Authentic Olympus OmniScan X3 Full 7-Page Hardware & Metal Scenario State ---
+  const [activeDevicePage, setActiveDevicePage] = useState<PautDevicePageId>('ut_settings');
+  const [activeParamSlot, setActiveParamSlot] = useState<PautParamSlotIndex>(0);
+  const [activeMetalScenarioId, setActiveMetalScenarioId] = useState<PautMetalScenarioId>('corner_trap_root');
+  const [pulserVoltageV, setPulserVoltageV] = useState<40 | 80 | 115>(80);
+  const [prfHz, setPrfHz] = useState<number>(600);
+  const [rectificationMode, setRectificationMode] = useState<PautRectificationMode>('full_wave');
+  const [rejectPct, setRejectPct] = useState<number>(2);
+  const [plateThicknessMm, setPlateThicknessMm] = useState<number>(20);
+  const [materialVelocityMs, setMaterialVelocityMs] = useState<number>(3240);
+  const [attenuationDbPerMm, setAttenuationDbPerMm] = useState<number>(0.04);
+  const [angleStartDeg, setAngleStartDeg] = useState<number>(40);
+  const [angleEndDeg, setAngleEndDeg] = useState<number>(70);
+  const [focusType, setFocusType] = useState<PautFocusType>('true_depth');
+  const [gateAStartMm, setGateAStartMm] = useState<number>(12);
+  const [gateAWidthMm, setGateAWidthMm] = useState<number>(36);
+  const [gateAThresholdPct, setGateAThresholdPct] = useState<number>(40);
+  const [gateBStartMm, setGateBStartMm] = useState<number>(38);
+  const [gateBThresholdPct, setGateBThresholdPct] = useState<number>(50);
+  const [colorPalette, setColorPalette] = useState<PautColorPaletteId>('omniscan_classic');
+  const [peakMemoryHold, setPeakMemoryHold] = useState<boolean>(false);
+  const [refGainDeltaDb, setRefGainDeltaDb] = useState<number>(0);
+  const [fineStepMode, setFineStepMode] = useState<boolean>(true);
+
+  const activeProbeKit = PAUT_PROBE_KITS.find((k) => k.id === probeKitId) ?? PAUT_PROBE_KITS[0];
+  const activeProject = PAUT_FIELD_PROJECTS.find((p) => p.id === projectId) ?? PAUT_FIELD_PROJECTS[0];
+  const activeMetalScenario =
+    PAUT_METAL_SCENARIOS.find((s) => s.id === activeMetalScenarioId) ?? PAUT_METAL_SCENARIOS[0];
+  const calibrationStepsCompleted =
+    Number(calWedgeDone) + Number(calVelDone) + Number(calTcgPointsDone && isTcgCalibrated) + Number(calEncoderDone);
+
   const sScanCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const aScanCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const cScanCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const bScanCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const workSimCanvasRef = useRef<HTMLCanvasElement | null>(null);
-
-  const plateThicknessMm = 20;
 
   // Map any of the 16 catalog defects + sound_weld cleanly
   const catalogMatch = ALL_WELD_DEFECTS_CATALOG.find((d) => d.id === activeFlawTarget);
@@ -156,8 +313,8 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
   const measuredFlawHeightMm = Math.abs(caliperY2Mm - caliperY1Mm);
 
   const coneMetrics = computeUltrasonicBeamCone({
-    frequencyMhz: 5.0,
-    velocityMs: waveMode === 'longitudinal' ? 5920 : 3240,
+    frequencyMhz: activeProbeKit.freqMhz,
+    velocityMs: waveMode === 'longitudinal' ? Math.max(5200, materialVelocityMs) : materialVelocityMs,
     isPaut: true,
     pautApertureElements: apertureElements,
     pautPitchMm: 0.6,
@@ -165,6 +322,20 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
     wedgeTravelMm: 12,
     wedgeVelocityMs: 2330,
   });
+
+  useEffect(() => {
+    if (!isAutoRaster) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+    const timer = setInterval(() => {
+      setEncoderYmm((prev) => (prev >= 90 ? 10 : prev + 2));
+    }, 110);
+    timer.unref?.();
+    return () => clearInterval(timer);
+  }, [isAutoRaster]);
 
   const activeDefectTolerance =
     activeFlawTarget === 'sound_weld'
@@ -252,17 +423,21 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const pulserBoostDb = pulserVoltageV === 115 ? 3 : pulserVoltageV === 40 ? -3 : 0;
+    const scenarioAttenDrop = Math.max(0, (attenuationDbPerMm - 0.04) * 35);
     renderModernPautSectorialScan(ctx, {
       width: canvas.width,
       height: canvas.height,
       plateThicknessMm,
       probeIndexOffsetMm,
-      minAngleDeg: 40,
-      maxAngleDeg: 70,
+      minAngleDeg: angleStartDeg,
+      maxAngleDeg: angleEndDeg,
       selectedAngleDeg,
       apertureElements,
       focalDepthMm,
-      gainDb,
+      gainDb: couplantApplied
+        ? Math.min(80, Math.max(15, gainDb + refGainDeltaDb + pulserBoostDb - scenarioAttenDrop))
+        : Math.max(10, gainDb - 28),
       isTcgCalibrated,
       scanLawMode,
       specimenGeometry,
@@ -296,6 +471,13 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
     });
   }, [
     gainDb,
+    refGainDeltaDb,
+    pulserVoltageV,
+    attenuationDbPerMm,
+    angleStartDeg,
+    angleEndDeg,
+    plateThicknessMm,
+    couplantApplied,
     selectedAngleDeg,
     probeIndexOffsetMm,
     encoderYmm,
@@ -326,6 +508,58 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
     currentFlaw.asmeVerdict,
   ]);
 
+  const livePeakAmplitudePct = (() => {
+    const activeProj = sectorProjectionSummary.primaryActiveProjection;
+    const angleDiff = activeProj
+      ? Math.abs(selectedAngleDeg - activeProj.beamAngleDeg)
+      : Math.abs(selectedAngleDeg - currentFlaw.optimalAngleDeg);
+    const standoffDiff = Math.abs(probeIndexOffsetMm - currentFlaw.standoffAtPeakMm);
+    const pulserBoostDb = pulserVoltageV === 115 ? 3 : pulserVoltageV === 40 ? -3 : 0;
+    const effectiveGainDb = couplantApplied
+      ? gainDb + refGainDeltaDb + pulserBoostDb - Math.max(0, (attenuationDbPerMm - 0.04) * 35)
+      : Math.max(10, gainDb - 28);
+    if (activeFlawTarget === 'sound_weld' || yLongitudinalFactor <= 0.08 || !couplantApplied) return 0;
+    if (activeProj && activeProj.isInsideSector && angleDiff < 12) {
+      const legFactor = activeProj.leg === 1 ? 1.0 : isTcgCalibrated ? 0.92 : 0.75;
+      return Math.min(
+        98,
+        Math.max(0, (90 - angleDiff * 5.2) * Math.pow(10, (effectiveGainDb - 40) / 20) * yLongitudinalFactor * legFactor)
+      );
+    }
+    if (angleDiff < 14 && standoffDiff < 16) {
+      return Math.min(
+        98,
+        Math.max(0, (88 - angleDiff * 4.5 - standoffDiff * 2.8) * Math.pow(10, (effectiveGainDb - 40) / 20) * yLongitudinalFactor)
+      );
+    }
+    return 0;
+  })();
+
+  const gateACrossing = livePeakAmplitudePct >= gateAThresholdPct;
+  const advisorResult = evaluatePautCalibrationAdvisor({
+    probeKitId,
+    freqMhz: activeProbeKit.freqMhz,
+    apertureElements,
+    focalDepthMm,
+    nearFieldLengthMm: coneMetrics.nearFieldLengthMm,
+    selectedAngleDeg,
+    optimalAngleDeg: currentFlaw.optimalAngleDeg,
+    waveMode,
+    materialVelocityMs,
+    plateThicknessMm,
+    gainDb,
+    gateAThresholdPct,
+    calWedgeDone,
+    calVelDone,
+    calTcgDone: calTcgPointsDone && isTcgCalibrated,
+    calEncoderDone,
+    couplantApplied,
+    showSkipMirror,
+    isWeldOverlayVisible,
+    activeScenario: activeMetalScenario,
+    activeFlawId: activeFlawTarget,
+  });
+
   // ---------------------------------------------------------------------------
   // 2. Render Synchronized A-Scan, Encoded C-Scan, and Side B-Scan
   // ---------------------------------------------------------------------------
@@ -333,28 +567,9 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
     if (isFrozen) return;
 
     const activeProj = sectorProjectionSummary.primaryActiveProjection;
-    const angleDiff = activeProj
-      ? Math.abs(selectedAngleDeg - activeProj.beamAngleDeg)
-      : Math.abs(selectedAngleDeg - currentFlaw.optimalAngleDeg);
-    const standoffDiff = Math.abs(probeIndexOffsetMm - currentFlaw.standoffAtPeakMm);
+    const peakAmp = livePeakAmplitudePct;
 
-    let peakAmp = 0;
-    if (activeFlawTarget !== 'sound_weld' && yLongitudinalFactor > 0.08) {
-      if (activeProj && activeProj.isInsideSector && angleDiff < 12) {
-        const legFactor = activeProj.leg === 1 ? 1.0 : isTcgCalibrated ? 0.92 : 0.75;
-        peakAmp = Math.min(
-          98,
-          Math.max(0, (90 - angleDiff * 5.2) * Math.pow(10, (gainDb - 40) / 20) * yLongitudinalFactor * legFactor)
-        );
-      } else if (angleDiff < 14 && standoffDiff < 16) {
-        peakAmp = Math.min(
-          98,
-          (88 - angleDiff * 4.5 - standoffDiff * 2.8) * Math.pow(10, (gainDb - 40) / 20) * yLongitudinalFactor
-        );
-      }
-    }
-
-    // A-Scan
+    // A-Scan with Real Gate A / Gate B Threshold Bars, RF/FW Rectification & Grain Noise
     const aCanvas = aScanCanvasRef.current;
     if (aCanvas) {
       const ctx = aCanvas.getContext('2d');
@@ -372,33 +587,73 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
           ctx.stroke();
         }
 
+        const isRf = rectificationMode === 'rf';
+        const baseMidY = isRf ? h * 0.5 : h - 4;
+        const ampSpan = isRf ? h * 0.42 : h - 16;
         const echoNormPos = activeProj ? Math.min(0.88, Math.max(0.18, activeProj.soundPathMm / 65)) : 0.56;
+        const grainBase =
+          activeMetalScenario.simulatedGrainNoisePct * (waveMode === 'shear' && activeProbeKit.freqMhz >= 5 ? 1.15 : 0.45);
 
-        ctx.strokeStyle = '#22c55e';
+        ctx.strokeStyle = peakMemoryHold ? '#a855f7' : '#22c55e';
         ctx.lineWidth = 1.8;
         ctx.beginPath();
         for (let x = 0; x < w; x++) {
-          let y = h - 4;
-          if (x < w * 0.08) y -= h * 0.72 * Math.exp(-Math.pow(x / (w * 0.024), 2));
+          let ampPct = 0;
+          if (x < w * 0.08) ampPct = 72 * Math.exp(-Math.pow(x / (w * 0.024), 2));
           if (peakAmp > 0) {
             const dist = Math.abs(x - w * echoNormPos);
             if (dist < w * 0.08) {
-              y -=
-                (peakAmp / 100) *
-                (h - 16) *
-                Math.exp(-Math.pow(dist / (w * 0.025), 2)) *
-                Math.abs(Math.sin(dist * 0.55));
+              ampPct = Math.max(
+                ampPct,
+                peakAmp * Math.exp(-Math.pow(dist / (w * 0.025), 2)) * Math.abs(Math.sin(dist * 0.55))
+              );
             }
+          }
+          // Simulated in-metal grain scatter floor reduced by Reject %
+          const grassPct = Math.max(0, grainBase * (0.4 + 0.6 * Math.abs(Math.sin(x * 0.72))) - rejectPct);
+          ampPct = Math.max(ampPct, grassPct);
+
+          let y = baseMidY;
+          if (isRf) {
+            y = baseMidY - (ampPct / 100) * ampSpan * Math.sin(x * 0.65);
+          } else if (rectificationMode === 'half_neg') {
+            y = baseMidY - ((ampPct * 0.85) / 100) * ampSpan * (Math.sin(x * 0.45) < 0 ? 1 : 0.35);
+          } else {
+            y = baseMidY - (ampPct / 100) * ampSpan;
           }
           if (x === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
         ctx.stroke();
 
-        ctx.fillStyle = '#22c55e';
+        // Gate A & Gate B Visual Bars
+        const gateAY = h - 4 - (gateAThresholdPct / 100) * (h - 14);
+        const gxStart = Math.max(8, (gateAStartMm / 70) * w);
+        const gxEnd = Math.min(w - 8, ((gateAStartMm + gateAWidthMm) / 70) * w);
+        ctx.strokeStyle = gateACrossing ? '#fb7185' : '#f43f5e';
+        ctx.lineWidth = gateACrossing ? 2.4 : 1.6;
+        ctx.beginPath();
+        ctx.moveTo(gxStart, gateAY);
+        ctx.lineTo(gxEnd, gateAY);
+        ctx.stroke();
+
+        const gateBY = h - 4 - (gateBThresholdPct / 100) * (h - 14);
+        const gbxStart = Math.max(8, (gateBStartMm / 70) * w);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(gbxStart, gateBY);
+        ctx.lineTo(Math.min(w - 8, gbxStart + w * 0.25), gateBY);
+        ctx.stroke();
+
+        ctx.fillStyle = gateACrossing ? '#fb7185' : '#22c55e';
         ctx.font = 'bold 9.5px monospace';
         const legTag = activeProj && activeProj.isInsideSector ? ` · L${activeProj.leg}` : '';
-        ctx.fillText(`A-SCAN @ ${selectedAngleDeg}°${legTag} · ${peakAmp.toFixed(0)}% FSH`, 8, 13);
+        ctx.fillText(
+          `A-SCAN (${rectificationMode.toUpperCase()}) @ ${selectedAngleDeg}°${legTag} · ${peakAmp.toFixed(0)}% FSH`,
+          8,
+          13
+        );
       }
     }
 
@@ -468,6 +723,23 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
     }
   }, [
     gainDb,
+    refGainDeltaDb,
+    pulserVoltageV,
+    attenuationDbPerMm,
+    rectificationMode,
+    rejectPct,
+    gateAStartMm,
+    gateAWidthMm,
+    gateAThresholdPct,
+    gateBStartMm,
+    gateBThresholdPct,
+    gateACrossing,
+    livePeakAmplitudePct,
+    peakMemoryHold,
+    activeMetalScenario.simulatedGrainNoisePct,
+    waveMode,
+    activeProbeKit.freqMhz,
+    couplantApplied,
     selectedAngleDeg,
     probeIndexOffsetMm,
     encoderYmm,
@@ -801,13 +1073,728 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
     );
   };
 
+  const handleSelectMetalScenario = (sc: PautMetalScenarioSpec) => {
+    setActiveMetalScenarioId(sc.id);
+    setActiveFlawTarget(sc.flawId);
+    setProbeIndexOffsetMm(sc.recommendedStandoffMm);
+    setWeldGrooveType(sc.recommendedGroove);
+    setAttenuationDbPerMm(sc.simulatedAttenuationDbPerMm);
+    setCouplantApplied(sc.requiresCouplant);
+    setShowSkipMirror(sc.requiresSkipMirror);
+  };
+
+  const handleApplyAdvisorFix = (fixId: PautAdvisorFixId) => {
+    if (fixId === 'fix_couplant' || fixId === 'fix_all') setCouplantApplied(true);
+    if (fixId === 'fix_wedge_delay' || fixId === 'fix_all') {
+      setWedgeDelayUs(activeProbeKit.wedgeDelayUs);
+      setCalWedgeDone(true);
+    }
+    if (fixId === 'fix_velocity' || fixId === 'fix_all') {
+      setMaterialVelocityMs(waveMode === 'longitudinal' ? 5920 : 3240);
+      setCalVelDone(true);
+    }
+    if (fixId === 'fix_tcg' || fixId === 'fix_all') {
+      setIsTcgCalibrated(true);
+      setCalTcgPointsDone(true);
+    }
+    if (fixId === 'fix_encoder' || fixId === 'fix_all') setCalEncoderDone(true);
+    if (fixId === 'fix_skip_mirror' || fixId === 'fix_all') {
+      setShowSkipMirror(true);
+      setIsWeldOverlayVisible(true);
+    }
+    if (fixId === 'fix_gate_a' || fixId === 'fix_all') setGateAThresholdPct(40);
+    if (fixId === 'fix_aperture_nearfield') {
+      setApertureElements(64);
+      setFocalDepthMm(Math.min(focalDepthMm, Math.round(plateThicknessMm * 0.95)));
+    }
+    if (fixId === 'fix_wave_freq_grain') {
+      setProbeKitId('225L16_A10');
+      setWaveMode('longitudinal');
+      setApertureElements(64);
+      setMaterialVelocityMs(5920);
+      setFocalDepthMm(22);
+    }
+    if (fixId === 'fix_optimal_angle') {
+      const tgt =
+        activeFlawTarget === 'sound_weld'
+          ? activeMetalScenario.recommendedAngleDeg
+          : currentFlaw.optimalAngleDeg;
+      setSelectedAngleDeg(Math.min(70, Math.max(40, tgt)));
+    }
+    if (fixId === 'fix_all') {
+      const kit = PAUT_PROBE_KITS.find((k) => k.id === activeMetalScenario.recommendedProbeKit) ?? PAUT_PROBE_KITS[0];
+      setProbeKitId(kit.id);
+      setWedgeDelayUs(kit.wedgeDelayUs);
+      setApertureElements(activeMetalScenario.recommendedAperture);
+      setWaveMode(activeMetalScenario.recommendedWaveMode);
+      setMaterialVelocityMs(activeMetalScenario.recommendedWaveMode === 'longitudinal' ? 5920 : 3240);
+      setFocalDepthMm(activeMetalScenario.recommendedFocusMm);
+      setSelectedAngleDeg(activeMetalScenario.recommendedAngleDeg);
+      setGainDb(activeMetalScenario.recommendedGainDb);
+      setProbeIndexOffsetMm(activeMetalScenario.recommendedStandoffMm);
+      setShowSkipMirror(activeMetalScenario.requiresSkipMirror);
+      setIsWeldOverlayVisible(true);
+      setCouplantApplied(true);
+      setCalWedgeDone(true);
+      setCalVelDone(true);
+      setIsTcgCalibrated(true);
+      setCalTcgPointsDone(true);
+      setCalEncoderDone(true);
+      setGateAThresholdPct(40);
+    }
+  };
+
+  const handleStepActiveDial = (dir: -1 | 1) => {
+    const mult = fineStepMode ? 1 : 4;
+    if (activeDevicePage === 'ut_settings') {
+      if (activeParamSlot === 0) {
+        setGainDb((g) => Math.min(80, Math.max(20, Number((g + dir * 0.5 * mult).toFixed(1)))));
+      } else if (activeParamSlot === 1) {
+        setPrfHz((p) => Math.min(2000, Math.max(100, p + dir * 50 * mult)));
+      } else if (activeParamSlot === 2) {
+        const modes: PautRectificationMode[] = ['full_wave', 'rf', 'half_pos', 'half_neg'];
+        const nextIdx = (modes.indexOf(rectificationMode) + dir + modes.length) % modes.length;
+        setRectificationMode(modes[nextIdx]);
+      } else {
+        setRejectPct((r) => Math.min(25, Math.max(0, r + dir * mult)));
+      }
+      return;
+    }
+
+    if (activeDevicePage === 'probe_part') {
+      if (activeParamSlot === 0) {
+        const ids = PAUT_PROBE_KITS.map((k) => k.id);
+        const nextKit = PAUT_PROBE_KITS[(ids.indexOf(probeKitId) + dir + ids.length) % ids.length];
+        setProbeKitId(nextKit.id);
+        setApertureElements(nextKit.aperture);
+        setWedgeDelayUs(nextKit.wedgeDelayUs);
+      } else if (activeParamSlot === 1) {
+        setPlateThicknessMm((t) => Math.min(45, Math.max(10, t + dir * mult)));
+      } else if (activeParamSlot === 2) {
+        setProbeIndexOffsetMm((x) => Math.min(58, Math.max(18, x + dir * mult)));
+      } else {
+        setAttenuationDbPerMm((a) => Math.min(0.2, Math.max(0.02, Number((a + dir * 0.01 * mult).toFixed(2)))));
+      }
+      return;
+    }
+
+    if (activeDevicePage === 'focal_law') {
+      if (activeParamSlot === 0) {
+        setWaveMode((w) => (w === 'shear' ? 'longitudinal' : 'shear'));
+      } else if (activeParamSlot === 1) {
+        setSelectedAngleDeg((a) => Math.min(angleEndDeg, Math.max(angleStartDeg, a + dir * mult)));
+      } else if (activeParamSlot === 2) {
+        setStartElement((el) => Math.min(Math.max(1, 65 - apertureElements), Math.max(1, el + dir * mult)));
+      } else {
+        setFocalDepthMm((f) => Math.min(42, Math.max(8, f + dir * mult)));
+      }
+      return;
+    }
+
+    if (activeDevicePage === 'gates_alarms') {
+      if (activeParamSlot === 0) {
+        setGateAStartMm((s) => Math.min(50, Math.max(5, s + dir * mult)));
+      } else if (activeParamSlot === 1) {
+        setGateAWidthMm((w) => Math.min(60, Math.max(8, w + dir * mult)));
+      } else if (activeParamSlot === 2) {
+        setGateAThresholdPct((t) => Math.min(90, Math.max(10, t + dir * 2 * mult)));
+      } else {
+        setGateBThresholdPct((t) => Math.min(85, Math.max(10, t + dir * 2 * mult)));
+      }
+      return;
+    }
+
+    if (activeDevicePage === 'calibration') {
+      if (activeParamSlot === 0) {
+        setWedgeDelayUs((w) => Math.min(5.0, Math.max(1.0, Number((w + dir * 0.1 * mult).toFixed(1)))));
+      } else if (activeParamSlot === 1) {
+        const vels = [3100, 3240, 5920];
+        const idx = vels.indexOf(materialVelocityMs);
+        setMaterialVelocityMs(vels[((idx === -1 ? 1 : idx) + dir + vels.length) % vels.length]);
+      } else if (activeParamSlot === 2) {
+        setIsTcgCalibrated((v) => !v);
+      } else {
+        setCalEncoderDone((v) => !v);
+      }
+      return;
+    }
+
+    if (activeDevicePage === 'weld_geometry') {
+      if (activeParamSlot === 0) {
+        const ods = [114, 219, 324];
+        setSpecimenGeometry('curved');
+        setPipeOdMm(ods[(ods.indexOf(pipeOdMm) + dir + ods.length) % ods.length]);
+      } else if (activeParamSlot === 1) {
+        const grooves: WeldGrooveType[] = ['single_v', 'double_v', 'j_groove'];
+        setWeldGrooveType(grooves[(grooves.indexOf(weldGrooveType) + dir + grooves.length) % grooves.length]);
+      } else if (activeParamSlot === 2) {
+        const bevels = [25, 30, 37.5];
+        const idx = bevels.indexOf(bevelAngleDeg);
+        setBevelAngleDeg(bevels[((idx === -1 ? 1 : idx) + dir + bevels.length) % bevels.length]);
+      } else {
+        setShowSkipMirror((v) => !v);
+      }
+      return;
+    }
+
+    // scan_display (F7)
+    if (activeParamSlot === 0) {
+      const layouts: OmniLayoutMode[] = ['abcs_quad', 'asc_tri', 'sscan_large'];
+      setLayoutMode(layouts[(layouts.indexOf(layoutMode) + dir + layouts.length) % layouts.length]);
+    } else if (activeParamSlot === 1) {
+      const pals: PautColorPaletteId[] = ['omniscan_classic', 'rainbow', 'hot_metal', 'grayscale'];
+      setColorPalette(pals[(pals.indexOf(colorPalette) + dir + pals.length) % pals.length]);
+    } else if (activeParamSlot === 2) {
+      setEncoderYmm((y) => Math.min(90, Math.max(10, y + dir * 2 * mult)));
+    } else {
+      setPeakMemoryHold((v) => !v);
+    }
+  };
+
+  const handleTriggerEnterAction = (): string => {
+    if (activeDevicePage === 'ut_settings') {
+      if (activeParamSlot === 0) {
+        setRefGainDeltaDb((v) => (v === 0 ? 6 : 0));
+        return refGainDeltaDb === 0 ? 'REF +6 dB Scan ON' : 'REF Gain Reset 0 dB';
+      }
+      if (activeParamSlot === 1) {
+        const vs: Array<40 | 80 | 115> = [40, 80, 115];
+        const nextV = vs[(vs.indexOf(pulserVoltageV) + 1) % vs.length];
+        setPulserVoltageV(nextV);
+        return `Pulser ${nextV} V`;
+      }
+      if (activeParamSlot === 2) {
+        const modes: PautRectificationMode[] = ['full_wave', 'rf', 'half_pos', 'half_neg'];
+        const nextMode = modes[(modes.indexOf(rectificationMode) + 1) % modes.length];
+        setRectificationMode(nextMode);
+        return `Rectify ${nextMode.toUpperCase()}`;
+      }
+      setRejectPct(2);
+      return 'Noise Reject Reset 2%';
+    }
+
+    if (activeDevicePage === 'probe_part') {
+      if (activeParamSlot === 0) {
+        const ids = PAUT_PROBE_KITS.map((k) => k.id);
+        const nextKit = PAUT_PROBE_KITS[(ids.indexOf(probeKitId) + 1) % ids.length];
+        setProbeKitId(nextKit.id);
+        setApertureElements(nextKit.aperture);
+        setWedgeDelayUs(nextKit.wedgeDelayUs);
+        return `Kit ${nextKit.label}`;
+      }
+      if (activeParamSlot === 3) {
+        const vels = [3240, 5920, 3100];
+        const nextV = vels[(vels.indexOf(materialVelocityMs) + 1) % vels.length];
+        setMaterialVelocityMs(nextV);
+        return `Velocity ${nextV} m/s`;
+      }
+      return isAr ? 'تأكيد أبعاد القطعة' : 'Part geometry confirmed';
+    }
+
+    if (activeDevicePage === 'focal_law') {
+      if (activeParamSlot === 0) {
+        const nextLaw = scanLawMode === 'sectorial' ? 'linear' : 'sectorial';
+        setScanLawMode(nextLaw);
+        return nextLaw === 'sectorial' ? 'S-SCAN Sectorial' : 'E-SCAN Linear';
+      }
+      if (activeParamSlot === 2) {
+        const aps: Array<16 | 32 | 64> = [16, 32, 64];
+        const nextAp = aps[(aps.indexOf(apertureElements) + 1) % aps.length];
+        setApertureElements(nextAp);
+        return `Aperture ${nextAp}E`;
+      }
+      if (activeParamSlot === 3) {
+        const fts: PautFocusType[] = ['true_depth', 'half_path', 'projection'];
+        const nextFt = fts[(fts.indexOf(focusType) + 1) % fts.length];
+        setFocusType(nextFt);
+        return `Focus ${nextFt}`;
+      }
+      return `Cursor ${selectedAngleDeg}°`;
+    }
+
+    if (activeDevicePage === 'gates_alarms') {
+      if (activeParamSlot === 2) {
+        setGateAThresholdPct(40);
+        return 'Gate A Threshold -> 40% FSH';
+      }
+      return `Gate A ${gateAStartMm}..${gateAStartMm + gateAWidthMm}mm`;
+    }
+
+    if (activeDevicePage === 'calibration') {
+      if (activeParamSlot === 0) {
+        setWedgeDelayUs(activeProbeKit.wedgeDelayUs);
+        setCalWedgeDone(true);
+        return 'Wedge Delay Calibrated ✓';
+      }
+      if (activeParamSlot === 1) {
+        setMaterialVelocityMs(waveMode === 'longitudinal' ? 5920 : 3240);
+        setCalVelDone(true);
+        return 'Velocity Verified ✓';
+      }
+      if (activeParamSlot === 2) {
+        setIsTcgCalibrated(true);
+        setCalTcgPointsDone(true);
+        return '3-Pt TCG Active ✓';
+      }
+      setCalEncoderDone(true);
+      return 'Encoder 100mm Verified ✓';
+    }
+
+    if (activeDevicePage === 'weld_geometry') {
+      if (activeParamSlot === 0) {
+        const nextGeo = specimenGeometry === 'flat' ? 'curved' : 'flat';
+        setSpecimenGeometry(nextGeo);
+        return nextGeo === 'curved' ? `Curved Pipe Ø${pipeOdMm}mm` : 'Flat Plate';
+      }
+      if (activeParamSlot === 1) {
+        const grooves: WeldGrooveType[] = ['single_v', 'double_v', 'j_groove'];
+        const nextG = grooves[(grooves.indexOf(weldGrooveType) + 1) % grooves.length];
+        setWeldGrooveType(nextG);
+        return nextG.toUpperCase();
+      }
+      if (activeParamSlot === 2) {
+        const bevels = [25, 30, 37.5];
+        const idx = bevels.indexOf(bevelAngleDeg);
+        const nextB = bevels[((idx === -1 ? 0 : idx) + 1) % bevels.length];
+        setBevelAngleDeg(nextB);
+        return `Bevel ${nextB}°`;
+      }
+      setIsWeldOverlayVisible((v) => !v);
+      return isWeldOverlayVisible ? 'Weld Overlay OFF' : 'Weld Overlay ON';
+    }
+
+    // scan_display
+    if (activeParamSlot === 0) {
+      const layouts: OmniLayoutMode[] = ['abcs_quad', 'asc_tri', 'sscan_large'];
+      const nextL = layouts[(layouts.indexOf(layoutMode) + 1) % layouts.length];
+      setLayoutMode(nextL);
+      return `Layout ${nextL.toUpperCase()}`;
+    }
+    if (activeParamSlot === 1) {
+      const pals: PautColorPaletteId[] = ['omniscan_classic', 'rainbow', 'hot_metal', 'grayscale'];
+      const nextP = pals[(pals.indexOf(colorPalette) + 1) % pals.length];
+      setColorPalette(nextP);
+      return `Palette ${nextP}`;
+    }
+    if (activeParamSlot === 3) {
+      handleLogPautInspection();
+      return 'Inspection Saved ✓';
+    }
+    return `Encoder Y = ${encoderYmm} mm`;
+  };
+
+  const handleResetHardware = () => {
+    setActiveDevicePage('ut_settings');
+    setActiveParamSlot(0);
+    setGainDb(44.0);
+    setRefGainDeltaDb(0);
+    setSelectedAngleDeg(55);
+    setProbeIndexOffsetMm(36);
+    setEncoderYmm(50);
+    setApertureElements(32);
+    setFocalDepthMm(18);
+    setPulserVoltageV(80);
+    setRectificationMode('full_wave');
+    setRejectPct(2);
+    setGateAThresholdPct(40);
+    setIsFrozen(false);
+    setPeakMemoryHold(false);
+    setCouplantApplied(true);
+  };
+
   return (
     <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4 sm:p-6 space-y-5">
+      {/* 4-Stage End-to-End PAUT Project Workflow Stepper */}
+      <div
+        data-testid="paut-workflow-stepper"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"
+      >
+        {(
+          [
+            {
+              id: 'setup_cal',
+              num: 1,
+              ar: '1. إعداد ومعايرة الجهاز (Setup & IIW/TCG)',
+              en: '1. Device Setup & IIW/TCG Cal',
+              icon: Sliders,
+            },
+            {
+              id: 'field_deploy',
+              num: 2,
+              ar: '2. الطلوع على الشغل (المشروع الميداني)',
+              en: '2. Field Workpiece Deployment',
+              icon: Compass,
+            },
+            {
+              id: 'evaluate_flaw',
+              num: 3,
+              ar: '3. تقييم وتحجيم العيوب (-6dB & Δh)',
+              en: '3. Flaw Sizing & Code Verdict',
+              icon: Activity,
+            },
+            {
+              id: 'dossier_7d',
+              num: 4,
+              ar: '4. ورشة 3D · 4D · AR · 7D الكاملة',
+              en: '4. 3D · 4D · AR · 7D Project Dossier',
+              icon: Layers,
+            },
+          ] as const
+        ).map((st) => {
+          const IconComp = st.icon;
+          const active = workflowStage === st.id;
+          return (
+            <button
+              key={st.id}
+              type="button"
+              data-testid={`paut-stage-btn-${st.id}`}
+              onClick={() => {
+                setWorkflowStage(st.id);
+                if (st.id === 'field_deploy') setDimensionMode('ar');
+                if (st.id === 'dossier_7d') setDimensionMode('7d');
+              }}
+              className={`px-3 py-2.5 rounded-xl border text-start transition cursor-pointer flex items-center gap-2 text-xs font-bold ${
+                active
+                  ? 'bg-amber-500 text-slate-950 border-amber-300 font-black shadow'
+                  : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-amber-400/50'
+              }`}
+            >
+              <IconComp className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{isAr ? st.ar : st.en}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Contextual Stage Workbench Card (Calibration Rack / Field Deployment / Evaluation Guide / 7D Summary) */}
+      {workflowStage === 'setup_cal' && (
+        <div
+          data-testid="paut-calibration-panel"
+          className="rounded-xl border border-amber-500/30 bg-slate-900/80 p-3.5 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <span className="text-xs font-mono font-bold text-amber-300 flex items-center gap-1.5">
+              <Sliders className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>
+                {isAr
+                  ? 'المرحلة 1: اختيار طقم المجس/الويدج + المعايرة القياسية (IIW V1 + Velocity + TCG + Encoder)'
+                  : 'Stage 1: Probe/Wedge Kit Selection & 4-Step PAUT Calibration (IIW V1 + TCG + Encoder)'}
+              </span>
+            </span>
+            <span className="text-xs font-mono text-emerald-300 font-bold tabular-nums">
+              {calibrationStepsCompleted}/4 {isAr ? 'مكتمل' : 'Done'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+            {/* Probe & Wedge Selection */}
+            <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-1.5">
+              {PAUT_PROBE_KITS.map((kit) => (
+                <button
+                  key={kit.id}
+                  type="button"
+                  data-testid={`paut-probe-kit-${kit.id}`}
+                  onClick={() => {
+                    setProbeKitId(kit.id);
+                    setApertureElements(kit.aperture);
+                    setWedgeDelayUs(kit.wedgeDelayUs);
+                  }}
+                  className={`p-2 rounded-lg border text-start cursor-pointer transition text-xs ${
+                    probeKitId === kit.id
+                      ? 'bg-cyan-500/15 border-cyan-400 text-cyan-200 font-bold'
+                      : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                  }`}
+                >
+                  <div className="font-mono text-[11px]">{kit.label}</div>
+                  <div className="text-[10px] text-slate-400 mt-0.5">{isAr ? kit.descAr : kit.descEn}</div>
+                </button>
+              ))}
+            </div>
+
+            {/* 4-Step Interactive Calibration Actions */}
+            <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                data-testid="paut-cal-wedge-btn"
+                onClick={() => {
+                  setWedgeDelayUs(activeProbeKit.wedgeDelayUs);
+                  setCalWedgeDone(true);
+                }}
+                className={`p-2.5 rounded-lg border text-start cursor-pointer transition ${
+                  calWedgeDone
+                    ? 'bg-emerald-950/30 border-emerald-500/50 text-emerald-200'
+                    : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-amber-400/50'
+                }`}
+              >
+                <div className="text-xs font-bold flex items-center justify-between">
+                  <span>{isAr ? 'A. معايرة تأخير الويدج IIW R100' : 'A. Wedge Delay (IIW R100)'}</span>
+                  <span className="font-mono text-[10px]">{calWedgeDone ? '✓' : `${wedgeDelayUs.toFixed(1)}µs`}</span>
+                </div>
+                <div className="text-[10px] text-slate-400 mt-0.5">
+                  {isAr ? 'توحيد المسار عبر جميع الزوايا 40°–70°' : 'Equalize wedge path across 40°–70° laws'}
+                </div>
+              </button>
+
+              <button
+                type="button"
+                data-testid="paut-cal-vel-btn"
+                onClick={() => {
+                  setWaveMode('shear');
+                  setCalVelDone(true);
+                }}
+                className={`p-2.5 rounded-lg border text-start cursor-pointer transition ${
+                  calVelDone
+                    ? 'bg-emerald-950/30 border-emerald-500/50 text-emerald-200'
+                    : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-amber-400/50'
+                }`}
+              >
+                <div className="text-xs font-bold flex items-center justify-between">
+                  <span>{isAr ? 'B. التحقق من السرعة (3240 m/s)' : 'B. Shear Velocity Check'}</span>
+                  <span className="font-mono text-[10px]">{calVelDone ? '3240 ✓' : 'VERIFY'}</span>
+                </div>
+                <div className="text-[10px] text-slate-400 mt-0.5">
+                  {isAr ? 'تطابق قوس R100 و R200 للموجة القصية' : 'Confirm 3240 m/s shear speed on V1'}
+                </div>
+              </button>
+
+              <button
+                type="button"
+                data-testid="paut-cal-tcg-btn"
+                onClick={() => {
+                  setIsTcgCalibrated(true);
+                  setCalTcgPointsDone(true);
+                }}
+                className={`p-2.5 rounded-lg border text-start cursor-pointer transition ${
+                  calTcgPointsDone && isTcgCalibrated
+                    ? 'bg-emerald-950/30 border-emerald-500/50 text-emerald-200'
+                    : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-amber-400/50'
+                }`}
+              >
+                <div className="text-xs font-bold flex items-center justify-between">
+                  <span>{isAr ? 'C. موازنة ACG + منحنى TCG (3 نقاط)' : 'C. ACG + 3-Pt TCG Curve'}</span>
+                  <span className="font-mono text-[10px]">{calTcgPointsDone && isTcgCalibrated ? '80% FSH ✓' : 'CALIBRATE'}</span>
+                </div>
+                <div className="text-[10px] text-slate-400 mt-0.5">
+                  {isAr ? 'توحيد صدى 1/4T · 1/2T · 3/4T إلى 80% FSH' : 'Flatten 1/4T · 1/2T · 3/4T SDH to 80% FSH'}
+                </div>
+              </button>
+
+              <button
+                type="button"
+                data-testid="paut-cal-encoder-btn"
+                onClick={() => setCalEncoderDone(true)}
+                className={`p-2.5 rounded-lg border text-start cursor-pointer transition ${
+                  calEncoderDone
+                    ? 'bg-emerald-950/30 border-emerald-500/50 text-emerald-200'
+                    : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-amber-400/50'
+                }`}
+              >
+                <div className="text-xs font-bold flex items-center justify-between">
+                  <span>{isAr ? 'D. معايرة عجلة Encoder (12 tick/mm)' : 'D. Wheel Encoder Cal'}</span>
+                  <span className="font-mono text-[10px]">{calEncoderDone ? '12.0/mm ✓' : 'CALIBRATE'}</span>
+                </div>
+                <div className="text-[10px] text-slate-400 mt-0.5">
+                  {isAr ? 'تحقق من مسافة 100mm لخريطة C-Scan' : 'Verify 100mm stroke for B/C-Scan'}
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {workflowStage === 'field_deploy' && (
+        <div
+          data-testid="paut-field-deploy-panel"
+          className="rounded-xl border border-cyan-500/30 bg-slate-900/80 p-3.5 space-y-3"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <span className="text-xs font-mono font-bold text-cyan-300 flex items-center gap-1.5">
+              <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>
+                {isAr
+                  ? 'المرحلة 2: الطلوع على الشغل الميداني — اختر وصلة المشروع والكابلنت والمسح'
+                  : 'Stage 2: Field Project Deployment — Select Joint, Apply Couplant & Raster Scan'}
+              </span>
+            </span>
+            <span className="text-[11px] font-mono text-amber-300">
+              {activeProject.jointCode}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+            {PAUT_FIELD_PROJECTS.map((proj) => (
+              <button
+                key={proj.id}
+                type="button"
+                data-testid={`paut-project-${proj.id}`}
+                onClick={() => {
+                  setProjectId(proj.id);
+                  setSpecimenGeometry(proj.geometry);
+                  setWeldGrooveType(proj.groove);
+                  setSelectedCode(proj.code);
+                  setPipeOdMm(proj.pipeOdMm);
+                  setActiveFlawTarget(proj.flawId);
+                }}
+                className={`p-2.5 rounded-lg border text-start cursor-pointer transition ${
+                  projectId === proj.id
+                    ? 'bg-cyan-500/15 border-cyan-400 text-white'
+                    : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-cyan-400/50'
+                }`}
+              >
+                <div className="text-[10px] font-mono text-amber-300">{proj.jointCode}</div>
+                <div className="text-xs font-bold mt-0.5">{isAr ? proj.titleAr : proj.titleEn}</div>
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              type="button"
+              data-testid="paut-couplant-toggle"
+              onClick={() => setCouplantApplied((v) => !v)}
+              className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer flex items-center gap-1.5 ${
+                couplantApplied
+                  ? 'bg-sky-500 text-slate-950 border-sky-300'
+                  : 'bg-slate-950 text-rose-300 border-rose-500/40'
+              }`}
+            >
+              <Droplets className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                {couplantApplied
+                  ? isAr
+                    ? 'تم وضع الكابلنت (Couplant Active ✓)'
+                    : 'Couplant Applied ✓'
+                  : isAr
+                  ? 'تنبيه: ضع سائل الكابلنت (No Coupling!)'
+                  : 'Apply Couplant Gel!'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="paut-auto-raster-btn"
+              onClick={() => setIsAutoRaster((v) => !v)}
+              className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer flex items-center gap-1.5 ${
+                isAutoRaster
+                  ? 'bg-emerald-500 text-slate-950 border-emerald-300'
+                  : 'bg-slate-950 text-emerald-300 border-emerald-500/40'
+              }`}
+            >
+              {isAutoRaster ? (
+                <Pause className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              ) : (
+                <Play className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              )}
+              <span>
+                {isAutoRaster
+                  ? isAr
+                    ? 'إيقاف المسح الآلي (Encoder Sweep)'
+                    : 'Stop Raster Scan'
+                  : isAr
+                  ? 'تشغيل مسح الماسح Encoded Sweep'
+                  : 'Run Auto Encoded Raster'}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {workflowStage === 'evaluate_flaw' && (
+        <div
+          data-testid="paut-evaluate-panel"
+          className="rounded-xl border border-emerald-500/30 bg-slate-900/80 p-3.5 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs font-mono"
+        >
+          <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
+            <div className="text-cyan-300 font-bold">{isAr ? 'قياس طول العيب (-6 dB Drop):' : '-6 dB Length Sizing (ΔL):'}</div>
+            <div className="flex justify-between text-white font-bold tabular-nums">
+              <span>ΔL: {measuredLengthMm} mm</span>
+              <span className="text-slate-400">Actual: {currentFlaw.lengthMm} mm</span>
+            </div>
+            <input
+              type="range"
+              min={2}
+              max={45}
+              value={measuredLengthMm}
+              onChange={(e) => setMeasuredLengthMm(Number(e.target.value))}
+              className="w-full accent-cyan-400 cursor-pointer"
+            />
+          </div>
+
+          <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
+            <div className="text-amber-300 font-bold">{isAr ? 'قياس الارتفاع والحيود (Δh):' : 'Tip Diffraction Height (Δh):'}</div>
+            <div className="text-lg font-black text-white tabular-nums">
+              Δh = {measuredFlawHeightMm.toFixed(1)} mm
+            </div>
+            <div className="text-[10px] text-slate-400">
+              {pautProj ? `Leg ${pautProj.leg} · Z = ${pautProj.unfoldedDepthMm.toFixed(1)}mm` : 'Sweep index & angle onto indication'}
+            </div>
+          </div>
+
+          <div className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
+            <div className="text-emerald-300 font-bold">{isAr ? 'مطابقة كود المشروع:' : 'Code Compliance Check:'}</div>
+            <div className={`text-base font-black ${currentFlaw.asmeVerdict === 'REJECT' ? 'text-rose-400' : 'text-emerald-400'}`}>
+              {activeProject.code.toUpperCase()} → {currentFlaw.asmeVerdict}
+            </div>
+            <div className="text-[10px] text-slate-400">
+              {isAr ? 'قارن وسجل قرارك في صندوق التقييم بالأسفل' : 'Compare and log final verdict in Evaluation card'}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {workflowStage === 'dossier_7d' && (
+        <div
+          data-testid="paut-dossier-stage-card"
+          className="rounded-xl border border-purple-500/35 bg-slate-900/80 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs font-mono"
+        >
+          <div className="space-y-1">
+            <div className="text-purple-300 font-bold flex items-center gap-1.5">
+              <Award className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>
+                {isAr
+                  ? 'المرحلة 4: ملف المشروع التفاعلي المتكامل (3D · 4D · AR · 7D Asset Twin)'
+                  : 'Stage 4: Integrated 3D · 4D · AR · 7D PAUT Project Dossier'}
+              </span>
+            </div>
+            <div className="text-[11px] text-slate-300 tabular-nums">
+              {activeProject.jointCode} · {activeProbeKit.label} · Cal {calibrationStepsCompleted}/4 · ΔL={measuredLengthMm}mm · Δh={measuredFlawHeightMm.toFixed(1)}mm · {selectedCode.toUpperCase()} {currentFlaw.asmeVerdict}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            data-testid="paut-export-dossier-btn"
+            onClick={() => {
+              const summary = [
+                'PAUT 7D ENGINEERING INSPECTION DOSSIER',
+                `Project Joint: ${activeProject.jointCode} (${activeProject.titleEn})`,
+                `Probe/Wedge Kit: ${activeProbeKit.label}`,
+                `Calibration Progress: ${calibrationStepsCompleted}/4`,
+                `Focal Law: ${scanLawMode.toUpperCase()} | ${apertureElements}E | ${selectedAngleDeg} deg | Focus ${focalDepthMm}mm`,
+                `Defect Indication: ${currentFlaw.name.en} | Length dL=${measuredLengthMm}mm | Height dh=${measuredFlawHeightMm.toFixed(1)}mm`,
+                `Code Standard: ${selectedCode.toUpperCase()} | Verdict: ${currentFlaw.asmeVerdict}`,
+              ].join('\n');
+              const blob = new Blob([summary], { type: 'text/plain;charset=utf-8' });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = `PAUT_7D_Dossier_${activeProject.jointCode}.txt`;
+              link.click();
+              URL.revokeObjectURL(url);
+            }}
+            className="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold cursor-pointer flex items-center gap-1.5"
+          >
+            <ClipboardCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{isAr ? 'تصدير ملف الفحص 7D (.txt)' : 'Export 7D Dossier (.txt)'}</span>
+          </button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <div>
           <div className="flex items-center gap-2 text-xs font-mono text-amber-400 mb-1">
-            <Cpu className="w-4 h-4" />
+            <Cpu className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
               {isAr
                 ? 'جهاز الفحص المتقدم بالمصفوفات الطورية (Olympus OmniScan X3)'
@@ -816,8 +1803,8 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
           </div>
           <h3 className="text-xl sm:text-2xl font-black text-white">
             {isAr
-              ? 'جهاز PAUT بجميع مفاتيحه الواقعية مدمج بجانبه محاكي العمل وكوم الأشعة الطوري'
-              : 'Full-Key PAUT OmniScan X3 Merged Side-by-Side with Phased Beam Cone Work Simulator'}
+              ? 'جهاز PAUT بجميع مفاتيحه الواقعية مدمج بجانبه محاكي العمل وكوم الأشعة الطوري + 3D/4D/AR/7D'
+              : 'Full-Key PAUT OmniScan X3 + Synchronized 3D / 4D / AR / 7D Project Workshop'}
           </h3>
         </div>
 
@@ -848,7 +1835,7 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
                 : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
             }`}
           >
-            {currentFlaw.asmeVerdict === 'REJECT' ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
+            {currentFlaw.asmeVerdict === 'REJECT' ? <XCircle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
             <span>ASME: {currentFlaw.asmeVerdict}</span>
           </div>
         </div>
@@ -948,343 +1935,293 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
       )}
 
       {/* =====================================================================
-          SIDE-BY-SIDE MERGED WORKSPACE:
-          [1] OMNISCAN X3 MULTI-SCAN CHASSIS  +  [2] LIVE PAUT WORK & PHASED CONE SIMULATOR
+          UNIFIED REAL OLYMPUS OMNISCAN X3 INSTRUMENT CHASSIS
+          (LIVE S/A/B/C SCANS + F1–F7 SETUP PAGES + S1–S4 SOFTKEYS + PHYSICAL KEYPAD)
          ===================================================================== */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-        {/* ==================== [1] AUTHENTIC OMNISCAN X3 HARDWARE CHASSIS (7 Cols) ==================== */}
-        <div className="xl:col-span-7 rounded-2xl border-2 border-slate-700 bg-[#0b1224] p-3.5 sm:p-4 shadow-2xl space-y-3">
-          {/* OmniScan Top Hardware Connector & Layout Selector Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 font-mono text-[10px]">
-            <div className="flex items-center gap-2.5">
-              <span className="font-black text-amber-400 tracking-wider">OLYMPUS OmniScan X3</span>
-              <span className="text-slate-400">128-PIN PA ●</span>
-              <span className="text-cyan-400">
-                SECTORIAL S-SCAN (40°-70°) · {apertureElements}E · FOCUS {focalDepthMm}mm
+      <PautDevicePagesConsole
+        language={language}
+        activePage={activeDevicePage}
+        onChangePage={setActiveDevicePage}
+        activeParamSlot={activeParamSlot}
+        onChangeParamSlot={setActiveParamSlot}
+        liveWaveformsSlot={
+          <div className="space-y-2 flex flex-col justify-between h-full">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono text-slate-400">
+              <span className="tabular-nums">
+                LAW: {scanLawMode.toUpperCase()} · WD {wedgeDelayUs.toFixed(1)}µs · {isTcgCalibrated ? 'TCG ON' : 'TCG OFF'}
               </span>
-            </div>
-
-            <div className="flex items-center gap-1">
-              {(
-                [
-                  { id: 'abcs_quad', label: 'A+B+C+S' },
-                  { id: 'asc_tri', label: 'A+S+C' },
-                  { id: 'sscan_large', label: 'S-ZOOM' },
-                ] as const
-              ).map((ly) => (
+              <div className="flex flex-wrap items-center gap-1">
                 <button
-                  key={ly.id}
                   type="button"
-                  onClick={() => setLayoutMode(ly.id)}
-                  className={`px-2 py-0.5 rounded border cursor-pointer ${
-                    layoutMode === ly.id
-                      ? 'bg-amber-500 text-slate-950 font-bold border-amber-300'
-                      : 'bg-slate-900 text-slate-400 border-slate-800'
+                  onClick={() => setIsWeldOverlayVisible(!isWeldOverlayVisible)}
+                  className={`px-2 py-0.5 rounded border cursor-pointer shrink-0 ${
+                    isWeldOverlayVisible
+                      ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 font-bold'
+                      : 'bg-slate-900 text-slate-500 border-slate-800'
                   }`}
                 >
-                  {ly.label}
+                  {isAr ? 'شكل اللحام' : 'Weld Bevel'}
                 </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => setIsFrozen(!isFrozen)}
-                className={`px-2 py-0.5 rounded border font-bold cursor-pointer ${
-                  isFrozen ? 'bg-cyan-500 text-slate-950 border-cyan-300' : 'bg-slate-900 text-slate-300 border-slate-800'
-                }`}
-              >
-                {isFrozen ? 'FROZEN' : 'FREEZE'}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setShowSkipMirror(!showSkipMirror)}
+                  className={`px-2 py-0.5 rounded border cursor-pointer shrink-0 ${
+                    showSkipMirror
+                      ? 'bg-sky-500/20 text-sky-300 border-sky-500/40 font-bold'
+                      : 'bg-slate-900 text-slate-500 border-slate-800'
+                  }`}
+                >
+                  {isAr ? 'انعكاس 1T/2T' : '1T/2T Mirror'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowSizingCaliper(!showSizingCaliper)}
+                  className={`px-2 py-0.5 rounded border cursor-pointer shrink-0 ${
+                    showSizingCaliper
+                      ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40 font-bold'
+                      : 'bg-slate-900 text-slate-500 border-slate-800'
+                  }`}
+                >
+                  Δh Calipers
+                </button>
+              </div>
             </div>
-          </div>
 
-          {/* Multi-Panel OmniScan Screen + Right Scroll Wheel Console */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-            {/* Multi-View Display Area (8 Cols) */}
-            <div className="md:col-span-8 rounded-xl border-2 border-slate-800 bg-black p-2.5 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono text-slate-400">
-                <span className="tabular-nums">
-                  LAW: {scanLawMode.toUpperCase()} · WD {wedgeDelayUs.toFixed(1)}µs · {isTcgCalibrated ? 'TCG ON' : 'TCG OFF'}
-                </span>
+            {isWeldOverlayVisible && (
+              <div className="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-slate-950/90 border border-slate-800/90 text-[10px] font-mono">
                 <div className="flex flex-wrap items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setIsWeldOverlayVisible(!isWeldOverlayVisible)}
-                    className={`px-2 py-0.5 rounded border cursor-pointer whitespace-nowrap shrink-0 ${
-                      isWeldOverlayVisible
-                        ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 font-bold'
-                        : 'bg-slate-900 text-slate-500 border-slate-800'
-                    }`}
-                  >
-                    {isAr ? 'شكل اللحام' : 'Weld Bevel'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowSkipMirror(!showSkipMirror)}
-                    className={`px-2 py-0.5 rounded border cursor-pointer whitespace-nowrap shrink-0 ${
-                      showSkipMirror
-                        ? 'bg-sky-500/20 text-sky-300 border-sky-500/40 font-bold'
-                        : 'bg-slate-900 text-slate-500 border-slate-800'
-                    }`}
-                  >
-                    {isAr ? 'انعكاس 1T/2T' : '1T/2T Mirror'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowSizingCaliper(!showSizingCaliper)}
-                    className={`px-2 py-0.5 rounded border cursor-pointer whitespace-nowrap shrink-0 ${
-                      showSizingCaliper
-                        ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40 font-bold'
-                        : 'bg-slate-900 text-slate-500 border-slate-800'
-                    }`}
-                  >
-                    Δh Calipers
-                  </button>
-                </div>
-              </div>
-
-              {/* Interactive Weld Geometry Profile Bar inside PAUT Angular Graduation */}
-              {isWeldOverlayVisible && (
-                <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-slate-950/90 border border-slate-800/90 text-[10px] font-mono">
-                  <div className="flex items-center gap-1">
-                    <span className="text-slate-400 whitespace-nowrap shrink-0">
-                      {isAr ? 'وصلة اللحام بالتدريج:' : 'Groove:'}
-                    </span>
-                    {(
-                      [
-                        { id: 'single_v', ar: 'V مفردة', en: 'Single-V' },
-                        { id: 'double_v', ar: 'X مزدوجة', en: 'Double-V' },
-                        { id: 'j_groove', ar: 'أنابيب U/J', en: 'U/J-Bevel' },
-                      ] as const
-                    ).map((g) => (
-                      <button
-                        key={g.id}
-                        type="button"
-                        onClick={() => setWeldGrooveType(g.id)}
-                        className={`px-1.5 py-0.5 rounded border cursor-pointer whitespace-nowrap shrink-0 ${
-                          weldGrooveType === g.id
-                            ? 'bg-amber-500 text-slate-950 border-amber-300 font-bold'
-                            : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
-                        }`}
-                      >
-                        {isAr ? g.ar : g.en}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex items-center gap-1 tabular-nums">
-                    <span className="text-slate-400 whitespace-nowrap shrink-0">
-                      {isAr ? 'شطف:' : 'Bevel:'}
-                    </span>
-                    {[25, 30, 37.5].map((ang) => (
-                      <button
-                        key={ang}
-                        type="button"
-                        onClick={() => setBevelAngleDeg(ang)}
-                        className={`px-1.5 py-0.5 rounded border cursor-pointer whitespace-nowrap shrink-0 ${
-                          bevelAngleDeg === ang
-                            ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400/50 font-bold'
-                            : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
-                        }`}
-                      >
-                        {ang}°
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Primary Sectorial S-Scan with Multi-Leg Weld Bevel Overlay */}
-              <canvas
-                ref={sScanCanvasRef}
-                width={600}
-                height={280}
-                className={`w-full ${layoutMode === 'sscan_large' ? 'h-72' : 'h-56'} rounded-lg bg-slate-950 border border-slate-800 select-none cursor-crosshair`}
-              />
-
-              {/* Synchronized A-Scan + Side B-Scan Row */}
-              {layoutMode !== 'sscan_large' && (
-                <div className={`grid ${layoutMode === 'abcs_quad' ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
-                  <canvas
-                    ref={aScanCanvasRef}
-                    width={280}
-                    height={95}
-                    className="w-full h-24 rounded-lg bg-slate-950 border border-slate-800 select-none"
-                  />
-                  {layoutMode === 'abcs_quad' && (
-                    <canvas
-                      ref={bScanCanvasRef}
-                      width={280}
-                      height={95}
-                      className="w-full h-24 rounded-lg bg-slate-950 border border-slate-800 select-none"
-                    />
-                  )}
-                </div>
-              )}
-
-              {/* Encoded Top C-Scan Strip */}
-              <div className="space-y-0.5">
-                <div className="flex justify-between text-[9.5px] font-mono text-slate-400 tabular-nums">
-                  <span>TOP C-SCAN PLANAR MAP (0..100mm)</span>
-                  <span className="text-cyan-400">ENC Y = {encoderYmm} mm</span>
-                </div>
-                <canvas
-                  ref={cScanCanvasRef}
-                  width={540}
-                  height={42}
-                  className="w-full h-10 rounded-lg bg-slate-950 border border-slate-800 select-none"
-                />
-              </div>
-            </div>
-
-            {/* Right Tactile OmniScan Wheel & Focal Law Keypad (4 Cols) */}
-            <div className="md:col-span-4 rounded-xl border border-slate-800 bg-slate-900/90 p-3 flex flex-col justify-between space-y-2.5 font-mono text-xs">
-              {/* Gain & Scroll Wheel */}
-              <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
-                <div className="flex justify-between text-[10px]">
-                  <span className="text-slate-400">PA GAIN:</span>
-                  <span className="text-amber-400 font-black tabular-nums">{gainDb.toFixed(1)} dB</span>
-                </div>
-                <div className="grid grid-cols-4 gap-1 text-[10px]">
-                  {[-6, -1, 1, 6].map((delta) => (
+                  <span className="text-slate-400 shrink-0">
+                    {isAr ? 'وصلة اللحام بالتدريج:' : 'Groove:'}
+                  </span>
+                  {(
+                    [
+                      { id: 'single_v', ar: 'V مفردة', en: 'Single-V' },
+                      { id: 'double_v', ar: 'X مزدوجة', en: 'Double-V' },
+                      { id: 'j_groove', ar: 'أنابيب U/J', en: 'U/J-Bevel' },
+                    ] as const
+                  ).map((g) => (
                     <button
-                      key={delta}
+                      key={g.id}
                       type="button"
-                      onClick={() => setGainDb((prev) => Math.min(80, Math.max(20, prev + delta)))}
-                      className="py-1 rounded bg-slate-900 border border-slate-700 hover:border-amber-400 text-white font-bold cursor-pointer tabular-nums"
+                      onClick={() => setWeldGrooveType(g.id)}
+                      className={`px-1.5 py-0.5 rounded border cursor-pointer shrink-0 ${
+                        weldGrooveType === g.id
+                          ? 'bg-amber-500 text-slate-950 border-amber-300 font-bold'
+                          : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
+                      }`}
                     >
-                      {delta > 0 ? `+${delta}` : delta}
+                      {isAr ? g.ar : g.en}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-1 tabular-nums">
+                  <span className="text-slate-400 shrink-0">
+                    {isAr ? 'شطف:' : 'Bevel:'}
+                  </span>
+                  {[25, 30, 37.5].map((ang) => (
+                    <button
+                      key={ang}
+                      type="button"
+                      onClick={() => setBevelAngleDeg(ang)}
+                      className={`px-1.5 py-0.5 rounded border cursor-pointer shrink-0 ${
+                        bevelAngleDeg === ang
+                          ? 'bg-cyan-500/25 text-cyan-200 border-cyan-400/50 font-bold'
+                          : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
+                      }`}
+                    >
+                      {ang}°
                     </button>
                   ))}
                 </div>
               </div>
+            )}
 
-              {/* Active Beam Angle Scrub */}
-              <div>
-                <div className="flex justify-between text-[10px] text-slate-300 mb-0.5">
-                  <span>CURSOR ANGLE:</span>
-                  <span className="text-emerald-400 font-bold tabular-nums">{selectedAngleDeg}°</span>
-                </div>
-                <input
-                  type="range"
-                  min="40"
-                  max="70"
-                  value={selectedAngleDeg}
-                  onChange={(e) => setSelectedAngleDeg(Number(e.target.value))}
-                  className="w-full accent-emerald-500 cursor-pointer"
+            {/* Primary Sectorial S-Scan with Multi-Leg Weld Bevel Overlay */}
+            <canvas
+              ref={sScanCanvasRef}
+              width={600}
+              height={280}
+              className={`w-full ${layoutMode === 'sscan_large' ? 'h-72' : 'h-56'} rounded-lg bg-slate-950 border border-slate-800 select-none cursor-crosshair`}
+            />
+
+            {/* Synchronized A-Scan + Side B-Scan Row */}
+            {layoutMode !== 'sscan_large' && (
+              <div className={`grid ${layoutMode === 'abcs_quad' ? 'grid-cols-2' : 'grid-cols-1'} gap-2`}>
+                <canvas
+                  ref={aScanCanvasRef}
+                  width={280}
+                  height={95}
+                  className="w-full h-24 rounded-lg bg-slate-950 border border-slate-800 select-none"
                 />
-              </div>
-
-              {/* Focal Law Configuration */}
-              <div className="space-y-2 pt-2 border-t border-slate-800 text-[10px]">
-                <div className="grid grid-cols-2 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setScanLawMode('sectorial')}
-                    className={`py-1 rounded border cursor-pointer ${
-                      scanLawMode === 'sectorial' ? 'bg-amber-500 text-slate-950 font-bold border-amber-300' : 'bg-slate-950 text-slate-400 border-slate-800'
-                    }`}
-                  >
-                    S-SCAN
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setScanLawMode('linear')}
-                    className={`py-1 rounded border cursor-pointer ${
-                      scanLawMode === 'linear' ? 'bg-amber-500 text-slate-950 font-bold border-amber-300' : 'bg-slate-950 text-slate-400 border-slate-800'
-                    }`}
-                  >
-                    E-SCAN
-                  </button>
-                </div>
-
-                <div>
-                  <div className="text-slate-400 mb-1">APERTURE ELEMENTS:</div>
-                  <div className="grid grid-cols-3 gap-1">
-                    {([16, 32, 64] as const).map((el) => (
-                      <button
-                        key={el}
-                        type="button"
-                        onClick={() => setApertureElements(el)}
-                        className={`py-1 rounded border cursor-pointer ${
-                          apertureElements === el ? 'bg-amber-500 text-slate-950 font-bold border-amber-300' : 'bg-slate-950 text-slate-400 border-slate-800'
-                        }`}
-                      >
-                        {el}E
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex justify-between text-slate-400 tabular-nums">
-                    <span>Focus: {focalDepthMm}mm</span>
-                    <span>El #{startElement}</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="8"
-                    max="40"
-                    value={focalDepthMm}
-                    onChange={(e) => setFocalDepthMm(Number(e.target.value))}
-                    className="w-full accent-amber-500 cursor-pointer"
+                {layoutMode === 'abcs_quad' && (
+                  <canvas
+                    ref={bScanCanvasRef}
+                    width={280}
+                    height={95}
+                    className="w-full h-24 rounded-lg bg-slate-950 border border-slate-800 select-none"
                   />
-                  <input
-                    type="range"
-                    min="1"
-                    max={Math.max(1, 65 - apertureElements)}
-                    value={startElement}
-                    onChange={(e) => setStartElement(Number(e.target.value))}
-                    className="w-full accent-cyan-500 cursor-pointer"
-                  />
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setIsTcgCalibrated(!isTcgCalibrated)}
-                  className={`w-full py-1.5 rounded border font-bold cursor-pointer ${
-                    isTcgCalibrated ? 'bg-emerald-600/25 text-emerald-300 border-emerald-500/40' : 'bg-slate-950 text-slate-400 border-slate-800'
-                  }`}
-                >
-                  {isTcgCalibrated ? 'ACG + TCG ACTIVE ✓' : 'CALIBRATE TCG'}
-                </button>
+                )}
               </div>
+            )}
 
-              {/* Calipers U1 / U2 */}
+            {/* Encoded Top C-Scan Strip + Interactive Sizing Calipers U1/U2 */}
+            <div className="space-y-1">
+              <div className="flex justify-between text-[9.5px] font-mono text-slate-400 tabular-nums">
+                <span>TOP C-SCAN PLANAR MAP (0..100mm)</span>
+                <span className="text-cyan-400">ENC Y = {encoderYmm} mm</span>
+              </div>
+              <canvas
+                ref={cScanCanvasRef}
+                width={540}
+                height={42}
+                className="w-full h-10 rounded-lg bg-slate-950 border border-slate-800 select-none"
+              />
               {showSizingCaliper && (
-                <div className="p-2 rounded-xl bg-slate-950 border border-slate-800 space-y-1 text-[10px] tabular-nums">
-                  <div className="flex justify-between text-cyan-400 font-bold">
-                    <span>HEIGHT Δh:</span>
-                    <span>{measuredFlawHeightMm.toFixed(1)} mm</span>
-                  </div>
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center px-2 py-1 rounded-lg bg-slate-950 border border-slate-800 text-[10px] font-mono tabular-nums">
+                  <span className="sm:col-span-3 text-cyan-400 font-bold">
+                    HEIGHT Δh: {measuredFlawHeightMm.toFixed(1)} mm
+                  </span>
                   <input
                     type="range"
+                    aria-label="Upper Caliper U1"
                     min="0"
                     max="22"
                     step="0.5"
                     value={caliperY1Mm}
                     onChange={(e) => setCaliperY1Mm(Number(e.target.value))}
-                    className="w-full accent-cyan-500 cursor-pointer"
+                    className="sm:col-span-4 w-full accent-cyan-500 cursor-pointer"
                   />
                   <input
                     type="range"
+                    aria-label="Lower Caliper U2"
                     min="0"
                     max="22"
                     step="0.5"
                     value={caliperY2Mm}
                     onChange={(e) => setCaliperY2Mm(Number(e.target.value))}
-                    className="w-full accent-cyan-500 cursor-pointer"
+                    className="sm:col-span-5 w-full accent-amber-500 cursor-pointer"
                   />
                 </div>
               )}
             </div>
           </div>
-        </div>
+        }
+        gainDb={gainDb}
+        onChangeGainDb={setGainDb}
+        refGainDeltaDb={refGainDeltaDb}
+        onToggleRefGain={() => setRefGainDeltaDb((v) => (v === 0 ? 6 : 0))}
+        pulserVoltageV={pulserVoltageV}
+        onChangePulserVoltageV={setPulserVoltageV}
+        prfHz={prfHz}
+        onChangePrfHz={setPrfHz}
+        rectificationMode={rectificationMode}
+        onChangeRectificationMode={setRectificationMode}
+        rejectPct={rejectPct}
+        onChangeRejectPct={setRejectPct}
+        probeKitId={probeKitId}
+        onSelectProbeKit={(id) => {
+          const kit = PAUT_PROBE_KITS.find((k) => k.id === id) ?? PAUT_PROBE_KITS[0];
+          setProbeKitId(kit.id);
+          setApertureElements(kit.aperture);
+          setWedgeDelayUs(kit.wedgeDelayUs);
+        }}
+        probeKits={PAUT_PROBE_KITS}
+        plateThicknessMm={plateThicknessMm}
+        onChangePlateThicknessMm={setPlateThicknessMm}
+        materialVelocityMs={materialVelocityMs}
+        onChangeMaterialVelocityMs={setMaterialVelocityMs}
+        probeIndexOffsetMm={probeIndexOffsetMm}
+        onChangeProbeIndexOffsetMm={setProbeIndexOffsetMm}
+        attenuationDbPerMm={attenuationDbPerMm}
+        onChangeAttenuationDbPerMm={setAttenuationDbPerMm}
+        scanLawMode={scanLawMode}
+        onChangeScanLawMode={setScanLawMode}
+        waveMode={waveMode}
+        onChangeWaveMode={setWaveMode}
+        angleStartDeg={angleStartDeg}
+        onChangeAngleStartDeg={setAngleStartDeg}
+        angleEndDeg={angleEndDeg}
+        onChangeAngleEndDeg={setAngleEndDeg}
+        selectedAngleDeg={selectedAngleDeg}
+        onChangeSelectedAngleDeg={setSelectedAngleDeg}
+        apertureElements={apertureElements}
+        onChangeApertureElements={setApertureElements}
+        startElement={startElement}
+        onChangeStartElement={setStartElement}
+        focusType={focusType}
+        onChangeFocusType={setFocusType}
+        focalDepthMm={focalDepthMm}
+        onChangeFocalDepthMm={setFocalDepthMm}
+        gateAStartMm={gateAStartMm}
+        onChangeGateAStartMm={setGateAStartMm}
+        gateAWidthMm={gateAWidthMm}
+        onChangeGateAWidthMm={setGateAWidthMm}
+        gateAThresholdPct={gateAThresholdPct}
+        onChangeGateAThresholdPct={setGateAThresholdPct}
+        gateBStartMm={gateBStartMm}
+        onChangeGateBStartMm={setGateBStartMm}
+        gateBThresholdPct={gateBThresholdPct}
+        onChangeGateBThresholdPct={setGateBThresholdPct}
+        gateACrossing={gateACrossing}
+        peakAmplitudePct={livePeakAmplitudePct}
+        calWedgeDone={calWedgeDone}
+        onRunWedgeCal={() => {
+          setWedgeDelayUs(activeProbeKit.wedgeDelayUs);
+          setCalWedgeDone(true);
+        }}
+        wedgeDelayUs={wedgeDelayUs}
+        onChangeWedgeDelayUs={setWedgeDelayUs}
+        calVelDone={calVelDone}
+        onRunVelCal={() => {
+          setMaterialVelocityMs(waveMode === 'longitudinal' ? 5920 : 3240);
+          setCalVelDone(true);
+        }}
+        isTcgCalibrated={isTcgCalibrated}
+        onRunTcgCal={() => {
+          setIsTcgCalibrated(true);
+          setCalTcgPointsDone(true);
+        }}
+        calEncoderDone={calEncoderDone}
+        onRunEncoderCal={() => setCalEncoderDone(true)}
+        specimenGeometry={specimenGeometry}
+        onChangeSpecimenGeometry={setSpecimenGeometry}
+        pipeOdMm={pipeOdMm}
+        onChangePipeOdMm={setPipeOdMm}
+        weldGrooveType={weldGrooveType}
+        onChangeWeldGrooveType={setWeldGrooveType}
+        bevelAngleDeg={bevelAngleDeg}
+        onChangeBevelAngleDeg={setBevelAngleDeg}
+        isWeldOverlayVisible={isWeldOverlayVisible}
+        onToggleWeldOverlay={() => setIsWeldOverlayVisible((v) => !v)}
+        showSkipMirror={showSkipMirror}
+        onToggleSkipMirror={() => setShowSkipMirror((v) => !v)}
+        layoutMode={layoutMode}
+        onChangeLayoutMode={setLayoutMode}
+        colorPalette={colorPalette}
+        onChangeColorPalette={setColorPalette}
+        isFrozen={isFrozen}
+        onToggleFreeze={() => setIsFrozen((v) => !v)}
+        peakMemoryHold={peakMemoryHold}
+        onTogglePeakMemory={() => setPeakMemoryHold((v) => !v)}
+        encoderYmm={encoderYmm}
+        onChangeEncoderYmm={setEncoderYmm}
+        fineStepMode={fineStepMode}
+        onToggleFineStepMode={() => setFineStepMode((v) => !v)}
+        onStepActiveDial={handleStepActiveDial}
+        onTriggerEnterAction={handleTriggerEnterAction}
+        onSaveSnapshot={handleLogPautInspection}
+        onResetHardware={handleResetHardware}
+      />
 
-        {/* ==================== [2] SIDE-BY-SIDE PAUT PHYSICAL WORK & BEAM CONE SIMULATOR (5 Cols) ==================== */}
-        <div className="xl:col-span-5 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 flex flex-col justify-between space-y-3">
+      {/* =====================================================================
+          SYNCHRONIZED WORKPIECE SPECIMEN CROSS-SECTION + CODE VERDICT EVALUATION
+         ===================================================================== */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
+        <div className="xl:col-span-7 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 flex flex-col justify-between space-y-3">
           <div className="flex items-center justify-between pb-2 border-b border-slate-800">
             <span className="text-xs font-mono font-bold text-white flex items-center gap-1.5">
-              <Eye className="w-4 h-4 text-amber-400" />
+              <Eye className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
               <span>
                 {isAr
                   ? 'محاكي العمل المدمج وكوم الأشعة الطوري الممركز:'
@@ -1318,7 +2255,6 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
             className="w-full h-56 rounded-xl bg-slate-950 border border-slate-800 cursor-ew-resize select-none"
           />
 
-          {/* Compact Wave Mode & Incident/Reflected Ray Breakdown Strip */}
           <div className="p-2 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5 font-mono text-[10px]">
             <div className="flex flex-wrap items-center justify-between gap-1.5">
               <div className="flex items-center gap-1">
@@ -1385,7 +2321,6 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
             </div>
           </div>
 
-          {/* Probe Standoff X + Encoder Wheel Y Sliders */}
           <div className="grid grid-cols-2 gap-3 font-mono text-xs">
             <div>
               <div className="flex justify-between text-[10px] text-slate-300 mb-1">
@@ -1394,6 +2329,7 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
               </div>
               <input
                 type="range"
+                aria-label="Probe Index Offset X"
                 min="18"
                 max="58"
                 value={probeIndexOffsetMm}
@@ -1408,6 +2344,7 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
               </div>
               <input
                 type="range"
+                aria-label="Wheel Encoder Y"
                 min="10"
                 max="90"
                 value={encoderYmm}
@@ -1436,91 +2373,236 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
               </div>
             </div>
           )}
+        </div>
 
-          {/* Evaluation Notes + PAUT Near-Field & Per-Defect Code Tolerance + Log to Training Results */}
-          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5 text-xs">
-            <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-slate-800 font-mono text-[10.5px] tabular-nums">
-              <span className="text-purple-300 font-bold">
-                {isAr
-                  ? `المجال القريب للمصفوفة (${apertureElements}E): N = A²/4λ = ${coneMetrics.nearFieldLengthMm.toFixed(1)}مم`
-                  : `PAUT Array Near Field (${apertureElements}E): N = A²/4λ = ${coneMetrics.nearFieldLengthMm.toFixed(1)}mm`}
-              </span>
-              <span className="text-amber-300">
-                {isAr ? `البؤرة F=${focalDepthMm}مم ≤ N` : `Focus F=${focalDepthMm}mm`}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1 font-mono text-[9.5px]">
-              {INSPECTION_CODES_META.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setSelectedCode(c.id)}
-                  className={`px-1.5 py-0.5 rounded border cursor-pointer ${
-                    selectedCode === c.id
-                      ? 'bg-amber-500 text-slate-950 border-amber-300 font-bold'
-                      : 'bg-slate-900 text-slate-400 border-slate-800'
-                  }`}
-                >
-                  {c.shortLabel}
-                </button>
-              ))}
-            </div>
-
-            {activeDefectTolerance && (
-              <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] tabular-nums bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-800">
-                <span className="text-slate-400">{isAr ? 'سماحية الكود لهذا العيب:' : 'Code Tolerance:'}</span>
-                <span className={`font-bold ${activeDefectTolerance.isZeroTolerance ? 'text-rose-400' : 'text-emerald-300'}`}>
-                  {activeDefectTolerance.toleranceBadge[language]}
+        <div className="xl:col-span-5 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 flex flex-col justify-between space-y-3">
+          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5 text-xs flex-1 flex flex-col justify-between">
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-slate-800 font-mono text-[10.5px] tabular-nums">
+                <span className="text-purple-300 font-bold">
+                  {isAr
+                    ? `المجال القريب للمصفوفة (${apertureElements}E): N = A²/4λ = ${coneMetrics.nearFieldLengthMm.toFixed(1)}مم`
+                    : `PAUT Array Near Field (${apertureElements}E): N = A²/4λ = ${coneMetrics.nearFieldLengthMm.toFixed(1)}mm`}
+                </span>
+                <span className="text-amber-300">
+                  {isAr ? `البؤرة F=${focalDepthMm}مم ≤ N` : `Focus F=${focalDepthMm}mm`}
                 </span>
               </div>
-            )}
 
-            <div className="text-cyan-400 font-bold flex items-center gap-1.5 font-mono text-[11px]">
-              <Info className="w-3.5 h-3.5" />
-              <span>{isAr ? 'تحليل البصمة الصوتية:' : 'Acoustic Signature Analysis:'}</span>
+              <div className="flex flex-wrap items-center gap-1 font-mono text-[9.5px]">
+                {INSPECTION_CODES_META.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setSelectedCode(c.id)}
+                    className={`px-1.5 py-0.5 rounded border cursor-pointer ${
+                      selectedCode === c.id
+                        ? 'bg-amber-500 text-slate-950 border-amber-300 font-bold'
+                        : 'bg-slate-900 text-slate-400 border-slate-800'
+                    }`}
+                  >
+                    {c.shortLabel}
+                  </button>
+                ))}
+              </div>
+
+              {activeDefectTolerance && (
+                <div className="flex items-center justify-between gap-2 font-mono text-[10.5px] tabular-nums bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-800">
+                  <span className="text-slate-400">{isAr ? 'سماحية الكود لهذا العيب:' : 'Code Tolerance:'}</span>
+                  <span className={`font-bold ${activeDefectTolerance.isZeroTolerance ? 'text-rose-400' : 'text-emerald-300'}`}>
+                    {activeDefectTolerance.toleranceBadge[language]}
+                  </span>
+                </div>
+              )}
+
+              <div className="text-cyan-400 font-bold flex items-center gap-1.5 font-mono text-[11px]">
+                <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{isAr ? 'تحليل البصمة الصوتية:' : 'Acoustic Signature Analysis:'}</span>
+              </div>
+              <p className="text-[11px] text-slate-400 leading-relaxed">{currentFlaw.reason[language]}</p>
             </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed">{currentFlaw.reason[language]}</p>
 
-            <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 font-mono">
-              <div className="flex gap-1">
+            <div className="space-y-2">
+              <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 font-mono">
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setTraineeVerdictChoice('ACCEPT')}
+                    className={`px-2.5 py-1 rounded text-[10px] font-bold border cursor-pointer ${
+                      traineeVerdictChoice === 'ACCEPT' ? 'bg-emerald-600 text-white border-emerald-400' : 'bg-slate-900 text-slate-400 border-slate-800'
+                    }`}
+                  >
+                    ACCEPT
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTraineeVerdictChoice('REJECT')}
+                    className={`px-2.5 py-1 rounded text-[10px] font-bold border cursor-pointer ${
+                      traineeVerdictChoice === 'REJECT' ? 'bg-rose-600 text-white border-rose-400' : 'bg-slate-900 text-slate-400 border-slate-800'
+                    }`}
+                  >
+                    REJECT
+                  </button>
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => setTraineeVerdictChoice('ACCEPT')}
-                  className={`px-2.5 py-1 rounded text-[10px] font-bold border cursor-pointer ${
-                    traineeVerdictChoice === 'ACCEPT' ? 'bg-emerald-600 text-white border-emerald-400' : 'bg-slate-900 text-slate-400 border-slate-800'
-                  }`}
+                  onClick={handleLogPautInspection}
+                  className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] cursor-pointer flex items-center gap-1.5"
                 >
-                  ACCEPT
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTraineeVerdictChoice('REJECT')}
-                  className={`px-2.5 py-1 rounded text-[10px] font-bold border cursor-pointer ${
-                    traineeVerdictChoice === 'REJECT' ? 'bg-rose-600 text-white border-rose-400' : 'bg-slate-900 text-slate-400 border-slate-800'
-                  }`}
-                >
-                  REJECT
+                  <ClipboardCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{isAr ? 'تسجيل نتيجة PAUT بالتدريب' : 'Log PAUT Result'}</span>
                 </button>
               </div>
 
-              <button
-                type="button"
-                onClick={handleLogPautInspection}
-                className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] cursor-pointer flex items-center gap-1.5"
-              >
-                <ClipboardCheck className="w-3.5 h-3.5" />
-                <span>{isAr ? 'تسجيل نتيجة PAUT بالتدريب' : 'Log PAUT Result'}</span>
-              </button>
+              {logFeedbackMsg && (
+                <div className="text-[11px] text-emerald-400 font-mono flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{logFeedbackMsg}</span>
+                </div>
+              )}
             </div>
-
-            {logFeedbackMsg && (
-              <div className="text-[11px] text-emerald-400 font-mono flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                <span>{logFeedbackMsg}</span>
-              </div>
-            )}
           </div>
+        </div>
+      </div>
+
+      {/* =====================================================================
+          IN-METAL ACOUSTIC SCENARIOS + SMART CALIBRATION ADVISOR
+         ===================================================================== */}
+      <PautCalibrationAdvisorPanel
+        language={language}
+        activeScenarioId={activeMetalScenarioId}
+        onSelectScenario={handleSelectMetalScenario}
+        advisorResult={advisorResult}
+        onApplyTipFix={handleApplyAdvisorFix}
+        onApplyAllOptimal={() => handleApplyAdvisorFix('fix_all')}
+      />
+
+      {/* =====================================================================
+          INTERACTIVE 3D / 4D / AR SPATIAL STAGE + 7D PROJECT LIFECYCLE MATRIX
+         ===================================================================== */}
+      <PautThreeScene
+        language={language}
+        stageMode={workflowStage === 'setup_cal' ? 'calibration' : 'inspection'}
+        dimensionMode={dimensionMode}
+        onChangeDimensionMode={setDimensionMode}
+        specimenGeometry={specimenGeometry}
+        weldGrooveType={weldGrooveType}
+        plateThicknessMm={plateThicknessMm}
+        probeIndexOffsetMm={probeIndexOffsetMm}
+        encoderYmm={encoderYmm}
+        selectedAngleDeg={selectedAngleDeg}
+        apertureElements={apertureElements}
+        focalDepthMm={focalDepthMm}
+        showSkipMirror={showSkipMirror}
+        xrayWeldMode={xrayWeldMode}
+        onToggleXrayWeld={() => setXrayWeldMode((v) => !v)}
+        arHudVisible={arHudVisible}
+        onToggleArHud={() => setArHudVisible((v) => !v)}
+        time4dProgress01={time4dProgress01}
+        is4dPlaying={is4dPlaying}
+        onToggle4dPlay={() => setIs4dPlaying((v) => !v)}
+        onChangeTime4d={(val) => {
+          setIs4dPlaying(false);
+          setTime4dProgress01(val);
+        }}
+        flaw={
+          activeFlawTarget === 'sound_weld'
+            ? null
+            : {
+                id: currentFlaw.id,
+                nameAr: currentFlaw.name.ar,
+                nameEn: currentFlaw.name.en,
+                depthMm: currentFlaw.depthMm,
+                heightMm: currentFlaw.heightMm,
+                lengthMm: currentFlaw.lengthMm,
+                offsetXMm: currentFlaw.offsetXMm,
+                verdict: currentFlaw.asmeVerdict,
+                isHit: isPautFlawHit,
+              }
+        }
+      />
+
+      {/* 7D Project Lifecycle Integration Matrix */}
+      <div
+        data-testid="paut-7d-matrix-panel"
+        className="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+          <div className="flex items-center gap-2 text-xs font-mono font-bold text-amber-300">
+            <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>
+              {isAr
+                ? 'منظومة الأبعاد السبعة للمشروع (1D → 7D PAUT Engineering Immersion)'
+                : '7D PAUT Engineering Project Lifecycle Integration'}
+            </span>
+          </div>
+          <span className="text-[11px] font-mono text-cyan-300">
+            {activeProject.jointCode} · {activeProbeKit.label}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2 font-mono text-[10.5px]">
+          {[
+            {
+              dim: '1D',
+              titleAr: 'إشارة A-Scan',
+              titleEn: '1D A-Scan RF',
+              val: `Echo ${pautReflectionBreakdown.reflectedToProbePct}%`,
+              tone: 'text-emerald-300 border-emerald-500/30',
+            },
+            {
+              dim: '2D',
+              titleAr: 'مقطع S/B/C',
+              titleEn: '2D S/B/C Maps',
+              val: `${selectedAngleDeg}° · L${pautProj?.leg ?? 1}`,
+              tone: 'text-amber-300 border-amber-500/30',
+            },
+            {
+              dim: '3D',
+              titleAr: 'المجسم 3D',
+              titleEn: '3D Weld & Probe',
+              val: `${specimenGeometry.toUpperCase()} · ${weldGrooveType}`,
+              tone: 'text-cyan-300 border-cyan-500/30',
+            },
+            {
+              dim: '4D',
+              titleAr: 'زمن الموجات 4D',
+              titleEn: '4D Waveflight',
+              val: `t=${(time4dProgress01 * 12.4).toFixed(1)}µs`,
+              tone: 'text-sky-300 border-sky-500/30',
+            },
+            {
+              dim: '5D AR',
+              titleAr: 'الواقع المعزز AR',
+              titleEn: 'AR Field HUD',
+              val: arHudVisible ? 'HOLOGRAM ON' : 'HOLOGRAM OFF',
+              tone: 'text-teal-300 border-teal-500/30',
+            },
+            {
+              dim: '6D',
+              titleAr: 'الكود والسلامة',
+              titleEn: 'Code Compliance',
+              val: `${selectedCode.toUpperCase()} ${currentFlaw.asmeVerdict}`,
+              tone: 'text-purple-300 border-purple-500/30',
+            },
+            {
+              dim: '7D',
+              titleAr: 'تتبع المشروع',
+              titleEn: '7D Asset Twin',
+              val: `Cal ${calibrationStepsCompleted}/4 · Δh ${measuredFlawHeightMm.toFixed(1)}mm`,
+              tone: 'text-rose-300 border-rose-500/30',
+            },
+          ].map((card) => (
+            <div key={card.dim} className={`rounded-xl border bg-slate-950 p-2.5 space-y-1 ${card.tone}`}>
+              <div className="flex items-center justify-between font-black">
+                <span>{card.dim}</span>
+                <Box className="w-3 h-3 shrink-0" aria-hidden="true" />
+              </div>
+              <div className="text-slate-200 font-bold">{isAr ? card.titleAr : card.titleEn}</div>
+              <div className="text-[10px] text-slate-400 tabular-nums">{card.val}</div>
+            </div>
+          ))}
         </div>
       </div>
 

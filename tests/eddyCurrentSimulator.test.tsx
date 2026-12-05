@@ -312,3 +312,134 @@ test('All 5 Eddy Current NDE-Ed lessons & book-et chapters render dedicated inte
   assert.ok(catalogUi.getByTestId('nde-ed-lesson-simulator'));
   assert.ok(catalogUi.getByTestId('simulator-exp-et-probes-liftoff'));
 });
+
+test('ET Calibration Engine computes f90, 40 deg 100% TW phase, 8Vpp gain, and 6-step ASME/Surface validation', async () => {
+  const {
+    computeRecommendedF90Khz,
+    evaluateEtCalibrationState,
+    ET_ASME_TUBING_CAL_ZONES,
+    ET_SURFACE_EDM_CAL_ZONES,
+  } = await import('../src/data/eddyCurrentEngine');
+
+  assert.equal(ET_ASME_TUBING_CAL_ZONES.length, 7);
+  assert.equal(ET_SURFACE_EDM_CAL_ZONES.length, 6);
+
+  const f90Ss = computeRecommendedF90Khz(74, 1.65);
+  assert.ok(f90Ss >= 80 && f90Ss <= 180);
+
+  // Uncalibrated baseline fails calibration
+  const uncalibrated = evaluateEtCalibrationState({
+    standardId: 'asme_tubing_sb163',
+    alloyId: '316l_ss',
+    frequencyKhz: 110,
+    mixFrequencyKhz: 40,
+    gainDb: 34,
+    phaseRotationDeg: 0,
+    shimThicknessMm: 0.5,
+    probePositionMm: 85,
+    nullCapturedX: 0,
+    nullCapturedY: 0,
+    nullApplied: false,
+    mixEnabled: false,
+    mixAngleOffsetDeg: 15,
+    recordedCurveZones: [],
+  });
+  assert.equal(uncalibrated.isFullyCalibrated, false);
+  assert.ok(uncalibrated.readinessPct < 50);
+
+  // Capture clean null residual on cal_zero_ref and run calibrated ASME parameters
+  const calibrated = evaluateEtCalibrationState({
+    standardId: 'asme_tubing_sb163',
+    alloyId: '316l_ss',
+    frequencyKhz: f90Ss,
+    mixFrequencyKhz: 40,
+    gainDb: 38,
+    phaseRotationDeg: 18,
+    shimThicknessMm: 0.5,
+    probePositionMm: 220,
+    nullCapturedX: uncalibrated.rawX,
+    nullCapturedY: uncalibrated.rawY,
+    nullApplied: true,
+    mixEnabled: true,
+    mixAngleOffsetDeg: 0,
+    recordedCurveZones: ['cal_100_tw', 'cal_80_od', 'cal_60_od', 'cal_40_od'],
+  });
+  assert.equal(calibrated.isFullyCalibrated, true);
+  assert.equal(calibrated.readinessPct, 100);
+  assert.equal(calibrated.hole100PhaseDeg, 40);
+  assert.ok(calibrated.primaryGainVpp >= 7.0 && calibrated.primaryGainVpp <= 9.0);
+  assert.ok(calibrated.tspSuppressionPct >= 80);
+
+  // Verify Surface EDM + %IACS calibrated state passes too (after nulling on surf_zero_ref)
+  const surfPreNull = evaluateEtCalibrationState({
+    standardId: 'surface_edm_iacs',
+    alloyId: 'al_7075_t6',
+    frequencyKhz: 240,
+    mixFrequencyKhz: 50,
+    gainDb: 38,
+    phaseRotationDeg: 0,
+    shimThicknessMm: 0.5,
+    probePositionMm: 95,
+    nullCapturedX: 0,
+    nullCapturedY: 0,
+    nullApplied: false,
+    mixEnabled: false,
+    mixAngleOffsetDeg: 0,
+    recordedCurveZones: [],
+  });
+  const surfCal = evaluateEtCalibrationState({
+    standardId: 'surface_edm_iacs',
+    alloyId: 'al_7075_t6',
+    frequencyKhz: 240,
+    mixFrequencyKhz: 50,
+    gainDb: 38,
+    phaseRotationDeg: 18,
+    shimThicknessMm: 0.5,
+    probePositionMm: 745,
+    nullCapturedX: surfPreNull.rawX,
+    nullCapturedY: surfPreNull.rawY,
+    nullApplied: true,
+    mixEnabled: true,
+    mixAngleOffsetDeg: 0,
+    recordedCurveZones: ['surf_edm_02', 'surf_edm_05', 'surf_edm_10'],
+  });
+  assert.equal(surfCal.isFullyCalibrated, true);
+  assert.equal(surfCal.readinessPct, 100);
+});
+
+test('EddyCurrentDeviceConsole opens Full ET Calibration Lab, auto-calibrates, certifies, and transfers to live console in AR & EN', () => {
+  const arUi = render(<EddyCurrentDeviceConsole language="ar" />);
+  fireEvent.click(arUi.getByTestId('et-workspace-calibration-btn'));
+  assert.ok(arUi.getByTestId('eddy-current-calibration-lab'));
+  assert.ok(arUi.getByTestId('et-cal-block-svg'));
+  assert.ok(arUi.getByTestId('et-cal-lissajous-svg'));
+  assert.ok(arUi.getByTestId('et-cal-curve-svg'));
+
+  // Switch to Surface EDM standard & back to ASME
+  fireEvent.click(arUi.getByTestId('et-cal-std-surface'));
+  fireEvent.click(arUi.getByTestId('et-cal-std-asme'));
+
+  // Run auto-calibrate -> readiness reaches 100% (6/6)
+  fireEvent.click(arUi.getByTestId('et-cal-auto-complete-btn'));
+  assert.ok(arUi.getByTestId('et-cal-readiness-pct').textContent?.includes('100%'));
+
+  // Sign off certificate
+  fireEvent.click(arUi.getByTestId('et-cal-certify-btn'));
+  assert.ok(arUi.getByTestId('et-cal-certificate-card'));
+
+  // Transfer calibrated parameters to live console
+  fireEvent.click(arUi.getByTestId('et-cal-transfer-to-console-btn'));
+  assert.ok(arUi.getByTestId('et-hardware-chassis'));
+  assert.ok(arUi.getByTestId('et-hardkey-mix').textContent?.includes('ON'));
+  cleanup();
+
+  // English Calibration Lab smoke check
+  const enUi = render(<EddyCurrentDeviceConsole language="en" initialWorkspaceView="calibration" />);
+  assert.ok(enUi.getByTestId('eddy-current-calibration-lab'));
+  fireEvent.click(enUi.getByTestId('et-cal-setf90-btn'));
+  fireEvent.click(enUi.getByTestId('et-cal-null-btn'));
+  fireEvent.click(enUi.getByTestId('et-cal-align-phase-btn'));
+  fireEvent.click(enUi.getByTestId('et-cal-auto-gain-btn'));
+  assert.ok(enUi.getByTestId('et-cal-step-step_null').textContent?.includes('PASS'));
+});
+

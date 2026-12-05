@@ -227,3 +227,243 @@ test('PautOmniScanDevice and PautInspectorController expose interactive weld bev
   assert.equal(x0Slider.value, '44');
 });
 
+test('PautOmniScanDevice renders complete 4-Stage PAUT Workshop, 3D/4D/AR Three.js stage, and 7D Project Matrix in AR & EN', () => {
+  const arUi = render(<PautOmniScanDevice language="ar" />);
+  assert.ok(arUi.getByTestId('paut-workflow-stepper'));
+  assert.ok(arUi.getByTestId('paut-calibration-panel'));
+  assert.ok(arUi.getByTestId('paut-three-scene-container'));
+  assert.ok(arUi.getByTestId('paut-three-webgl-fallback'));
+  assert.ok(arUi.getByTestId('paut-7d-matrix-panel'));
+
+  // Stage 1: Probe kit selection & 4-step calibration actions
+  fireEvent.click(arUi.getByTestId('paut-probe-kit-10L32_A15'));
+  fireEvent.click(arUi.getByTestId('paut-cal-wedge-btn'));
+  fireEvent.click(arUi.getByTestId('paut-cal-vel-btn'));
+  fireEvent.click(arUi.getByTestId('paut-cal-tcg-btn'));
+  fireEvent.click(arUi.getByTestId('paut-cal-encoder-btn'));
+  assert.ok(arUi.getByTestId('paut-calibration-panel').textContent?.includes('4/4'));
+
+  // Stage 2: Field Deployment project switch + couplant toggle
+  fireEvent.click(arUi.getByTestId('paut-stage-btn-field_deploy'));
+  assert.ok(arUi.getByTestId('paut-field-deploy-panel'));
+  fireEvent.click(arUi.getByTestId('paut-project-offshore_pipe'));
+  assert.ok(arUi.getByTestId('paut-field-deploy-panel').textContent?.includes('SUB-LINE-12-G08'));
+  fireEvent.click(arUi.getByTestId('paut-couplant-toggle'));
+  assert.ok(arUi.getByTestId('paut-couplant-toggle').textContent?.includes('No Coupling'));
+
+  // Stage 3: Flaw evaluation & sizing
+  fireEvent.click(arUi.getByTestId('paut-stage-btn-evaluate_flaw'));
+  assert.ok(arUi.getByTestId('paut-evaluate-panel'));
+
+  // Stage 4: 7D Dossier & interactive dimension mode switches (3D / 4D / AR / 7D)
+  fireEvent.click(arUi.getByTestId('paut-stage-btn-dossier_7d'));
+  assert.ok(arUi.getByTestId('paut-dossier-stage-card'));
+  fireEvent.click(arUi.getByTestId('paut-dim-mode-ar'));
+  fireEvent.click(arUi.getByTestId('paut-three-xray-btn'));
+  fireEvent.click(arUi.getByTestId('paut-4d-play-toggle'));
+  cleanup();
+
+  // English smoke check
+  const enUi = render(<PautOmniScanDevice language="en" />);
+  assert.ok(enUi.getByTestId('paut-calibration-panel').textContent?.includes('Stage 1:'));
+  assert.ok(enUi.getByTestId('paut-7d-matrix-panel').textContent?.includes('7D PAUT Engineering'));
+});
+
+test('PAUT device engine covers all 7 hardware pages, 8 in-metal scenarios, and Smart Calibration Advisor diagnostics', async () => {
+  const {
+    PAUT_DEVICE_PAGES,
+    PAUT_METAL_SCENARIOS,
+    evaluatePautCalibrationAdvisor,
+  } = await import('../src/data/pautDeviceEngine');
+
+  assert.equal(PAUT_DEVICE_PAGES.length, 7);
+  assert.equal(PAUT_METAL_SCENARIOS.length, 8);
+
+  const austeniticScenario = PAUT_METAL_SCENARIOS.find((s) => s.id === 'austenitic_grain_attenuation')!;
+  assert.ok(austeniticScenario);
+
+  // Uncalibrated + missing couplant + austenitic frequency mismatch => critical score with actionable fixIds
+  const poorResult = evaluatePautCalibrationAdvisor({
+    probeKitId: '5L64_A12',
+    freqMhz: 5,
+    apertureElements: 16,
+    focalDepthMm: 35,
+    nearFieldLengthMm: 18,
+    selectedAngleDeg: 40,
+    optimalAngleDeg: 60,
+    waveMode: 'shear',
+    materialVelocityMs: 3240,
+    plateThicknessMm: 20,
+    gainDb: 44,
+    gateAThresholdPct: 85,
+    calWedgeDone: false,
+    calVelDone: false,
+    calTcgDone: false,
+    calEncoderDone: false,
+    couplantApplied: false,
+    showSkipMirror: false,
+    isWeldOverlayVisible: true,
+    activeScenario: austeniticScenario,
+    activeFlawId: 'lack_of_fusion',
+  });
+
+  assert.equal(poorResult.statusLevel, 'critical');
+  assert.ok(poorResult.optimizationScorePct < 50);
+  assert.ok(poorResult.tips.some((t) => t.id === 'tip_couplant' && t.fixId === 'fix_couplant'));
+  assert.ok(poorResult.tips.some((t) => t.id === 'tip_austenitic' && t.fixId === 'fix_wave_freq_grain'));
+  assert.ok(poorResult.tips.some((t) => t.id === 'tip_nearfield' && t.fixId === 'fix_aperture_nearfield'));
+
+  // Fully calibrated optimal configuration => 100% optimal
+  const optimalResult = evaluatePautCalibrationAdvisor({
+    probeKitId: '225L16_A10',
+    freqMhz: 2.25,
+    apertureElements: 64,
+    focalDepthMm: 22,
+    nearFieldLengthMm: 28,
+    selectedAngleDeg: 60,
+    optimalAngleDeg: 60,
+    waveMode: 'longitudinal',
+    materialVelocityMs: 5920,
+    plateThicknessMm: 20,
+    gainDb: 54,
+    gateAThresholdPct: 40,
+    calWedgeDone: true,
+    calVelDone: true,
+    calTcgDone: true,
+    calEncoderDone: true,
+    couplantApplied: true,
+    showSkipMirror: true,
+    isWeldOverlayVisible: true,
+    activeScenario: austeniticScenario,
+    activeFlawId: 'lack_of_fusion',
+  });
+
+  assert.equal(optimalResult.statusLevel, 'optimal');
+  assert.equal(optimalResult.optimizationScorePct, 100);
+  assert.equal(optimalResult.tips[0].id, 'tip_all_good');
+});
+
+test('PautOmniScanDevice renders all 7 OmniScan hardware setup pages, physical keypad/dial, 8 metal scenarios & 1-click advisor optimization', () => {
+  const ui = render(<PautOmniScanDevice language="ar" />);
+
+  assert.ok(ui.getByTestId('paut-hardware-pages-console'));
+  assert.ok(ui.getByTestId('paut-physical-keypad'));
+  assert.ok(ui.getByTestId('paut-scenarios-advisor-panel'));
+
+  // Switch across all 7 hardware pages (F1..F7)
+  const pageIds = [
+    'ut_settings',
+    'probe_part',
+    'focal_law',
+    'gates_alarms',
+    'calibration',
+    'weld_geometry',
+    'scan_display',
+  ] as const;
+
+  for (const pageId of pageIds) {
+    fireEvent.click(ui.getByTestId(`paut-hw-page-btn-${pageId}`));
+    assert.ok(ui.getByTestId(`paut-hw-page-panel-${pageId}`));
+  }
+
+  // Exercise physical keypad buttons & rotary scroll wheel
+  fireEvent.click(ui.getByTestId('paut-hardkey-gain'));
+  assert.ok(ui.getByTestId('paut-hw-page-panel-ut_settings'));
+  fireEvent.click(ui.getByTestId('paut-pulser-v-115'));
+  fireEvent.click(ui.getByTestId('paut-rect-rf'));
+  fireEvent.click(ui.getByTestId('paut-fine-step-btn'));
+  fireEvent.click(ui.getByTestId('paut-dial-inc-btn'));
+  fireEvent.click(ui.getByTestId('paut-hardkey-gate'));
+  assert.ok(ui.getByTestId('paut-hw-page-panel-gates_alarms'));
+  assert.ok(ui.getByTestId('paut-gate-a-alarm-badge'));
+
+  // Select Austenitic Coarse Grain in-metal scenario & verify explanation + critical advisor tip
+  fireEvent.click(ui.getByTestId('paut-metal-scenario-austenitic_grain_attenuation'));
+  assert.ok(ui.getByTestId('paut-metal-physics-explanation').textContent?.includes('الستانلس'));
+  assert.ok(ui.getByTestId('paut-advisor-tip-tip_austenitic'));
+
+  // One-click Auto-Apply Optimal Calibration (100%)
+  fireEvent.click(ui.getByTestId('paut-advisor-apply-all-btn'));
+  assert.ok(ui.getByTestId('paut-advisor-score-badge').textContent?.includes('100%'));
+});
+
+test('Hardware buttons (D-Pad, Rotary Wheel, S1-S4 Softkeys, Menu/Esc/Enter) synchronize directly with all 7 PAUT setup pages', async () => {
+  const { PAUT_PAGE_PARAM_MAP } = await import('../src/data/pautDeviceEngine');
+  assert.equal(Object.keys(PAUT_PAGE_PARAM_MAP).length, 7);
+  for (const slots of Object.values(PAUT_PAGE_PARAM_MAP)) {
+    assert.equal(slots.length, 4);
+  }
+
+  const ui = render(<PautOmniScanDevice language="ar" />);
+
+  assert.ok(ui.getByTestId('paut-softkeys-bar'));
+  assert.ok(ui.getByTestId('paut-dpad'));
+  assert.ok(ui.getByTestId('paut-rotary-knob'));
+
+  // 1. Navigate slots on F1 UT Settings using D-Pad Down & step Pulser Voltage via ENTER
+  assert.ok(ui.getByTestId('paut-active-param-readout').textContent?.includes('44.0 dB'));
+  fireEvent.click(ui.getByTestId('paut-dial-inc-btn'));
+  assert.ok(ui.getByTestId('paut-active-param-readout').textContent?.includes('44.5 dB'));
+
+  fireEvent.click(ui.getByTestId('paut-dpad-down'));
+  assert.ok(ui.getByTestId('paut-active-param-readout').textContent?.includes('80 V'));
+  fireEvent.click(ui.getByTestId('paut-dpad-enter'));
+  assert.ok(ui.getByTestId('paut-active-param-readout').textContent?.includes('115 V'));
+
+  // 2. Use bottom softkey S3 to switch directly to Rectification and step with D-Pad Right
+  fireEvent.click(ui.getByTestId('paut-softkey-s3'));
+  fireEvent.click(ui.getByTestId('paut-dpad-right'));
+  assert.ok(ui.getByTestId('paut-active-param-readout').textContent?.includes('RF'));
+
+  // 3. Cycle pages with physical MENU button (F1 -> F2 Probe & Part), then switch to F5 CALIB and execute Wedge Cal with Rotary SET
+  fireEvent.click(ui.getByTestId('paut-key-menu'));
+  assert.ok(ui.getByTestId('paut-hw-page-panel-probe_part'));
+
+  fireEvent.click(ui.getByTestId('paut-hardkey-cal'));
+  assert.ok(ui.getByTestId('paut-hw-page-panel-calibration'));
+  assert.ok(ui.getByTestId('paut-active-param-readout').textContent?.includes('PEND'));
+  fireEvent.click(ui.getByTestId('paut-rotary-enter-btn'));
+  assert.ok(ui.getByTestId('paut-active-param-readout').textContent?.includes('OK'));
+
+  // 4. Jump to F7 DISP via hardkey, then return home via ESC/HOME
+  fireEvent.click(ui.getByTestId('paut-hardkey-disp'));
+  assert.ok(ui.getByTestId('paut-hw-page-panel-scan_display'));
+  fireEvent.click(ui.getByTestId('paut-key-esc'));
+  assert.ok(ui.getByTestId('paut-hw-page-panel-ut_settings'));
+});
+
+test('Unified Olympus OmniScan X3 chassis integrates live LCD scans with setup pages & page-flip buttons', () => {
+  const ui = render(<PautOmniScanDevice language="ar" />);
+
+  // 1. Unified chassis renders live waveform pane and active F1 setup page side-by-side inside the same LCD
+  assert.ok(ui.getByTestId('paut-omniscan-real-chassis'));
+  assert.ok(ui.getByTestId('paut-lcd-waveforms-pane'));
+  assert.ok(ui.getByTestId('paut-hw-page-panel-ut_settings'));
+
+  // 2. Physical Page-Flip Rocker buttons cycle across F1 <-> F2 <-> F7 cleanly
+  fireEvent.click(ui.getByTestId('paut-page-next-btn'));
+  assert.ok(ui.getByTestId('paut-hw-page-panel-probe_part'));
+  fireEvent.click(ui.getByTestId('paut-page-prev-btn'));
+  assert.ok(ui.getByTestId('paut-hw-page-panel-ut_settings'));
+  fireEvent.click(ui.getByTestId('paut-page-prev-btn'));
+  assert.ok(ui.getByTestId('paut-hw-page-panel-scan_display'));
+
+  // 3. LCD Display Partition switches between Full Setup Page, Full Scans, and Split LCD
+  fireEvent.click(ui.getByTestId('paut-lcd-mode-full_page'));
+  assert.equal(ui.queryByTestId('paut-lcd-waveforms-pane'), null);
+  assert.ok(ui.getByTestId('paut-hw-page-panel-scan_display'));
+
+  fireEvent.click(ui.getByTestId('paut-lcd-mode-full_scan'));
+  assert.ok(ui.getByTestId('paut-lcd-waveforms-pane'));
+  assert.equal(ui.queryByTestId('paut-hw-page-panel-scan_display'), null);
+
+  // Pressing any hardware page button (e.g. LAW F3) from Full Scan automatically re-opens split view
+  fireEvent.click(ui.getByTestId('paut-hardkey-law'));
+  assert.ok(ui.getByTestId('paut-lcd-waveforms-pane'));
+  assert.ok(ui.getByTestId('paut-hw-page-panel-focal_law'));
+
+  // Explicit Split button keeps both panes docked
+  fireEvent.click(ui.getByTestId('paut-lcd-mode-split'));
+  assert.ok(ui.getByTestId('paut-lcd-waveforms-pane'));
+  assert.ok(ui.getByTestId('paut-hw-page-panel-focal_law'));
+});

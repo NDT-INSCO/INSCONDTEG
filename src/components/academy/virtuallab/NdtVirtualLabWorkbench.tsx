@@ -308,31 +308,35 @@ export const NdtVirtualLabWorkbench: React.FC<NdtVirtualLabWorkbenchProps> = ({ 
             <button
               type="button"
               onClick={() => setActiveLabMode('paut_phased_array')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border whitespace-nowrap ${
+              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border ${
                 activeLabMode === 'paut_phased_array'
                   ? 'bg-amber-500 text-slate-950 font-black border-amber-400 shadow-lg shadow-amber-950/50'
                   : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white hover:border-slate-700'
               }`}
             >
-              <Cpu className="w-4 h-4" />
-              <span>{isAr ? 'جهاز PAUT المستقل (OmniScan + محاكي العمل)' : 'Standalone PAUT Console'}</span>
+              <Cpu className="w-4 h-4 shrink-0" />
+              <span>
+                {isAr
+                  ? 'جهاز PAUT المستقل (OmniScan + ورشة 3D / 4D / AR / 7D)'
+                  : 'Standalone PAUT Console (OmniScan + 3D / 4D / AR / 7D Workshop)'}
+              </span>
             </button>
 
             <button
               type="button"
               data-testid="lab-mode-eddy-current-console"
               onClick={() => setActiveLabMode('eddy_current_console')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border whitespace-nowrap ${
+              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border ${
                 activeLabMode === 'eddy_current_console'
                   ? 'bg-amber-400 text-slate-950 font-black border-amber-300 shadow-lg shadow-amber-950/50'
                   : 'bg-slate-950 text-amber-300 border-amber-500/40 hover:text-white hover:border-amber-400'
               }`}
             >
-              <Compass className="w-4 h-4" />
+              <Compass className="w-4 h-4 shrink-0" />
               <span>
                 {isAr
-                  ? 'جهاز التيارات الدوامية الكامل (ET/RFT — فحص داخلي وخارجي)'
-                  : 'Complete ET/RFT Device (Internal & External)'}
+                  ? 'جهاز التيارات الدوامية والمعايرة الكاملة (ET Calibration & RFT)'
+                  : 'ET Calibration Lab & Complete ET/RFT Device'}
               </span>
             </button>
 

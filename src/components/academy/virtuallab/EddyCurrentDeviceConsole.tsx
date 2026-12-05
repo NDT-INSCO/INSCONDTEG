@@ -14,6 +14,7 @@ import {
   Radio,
   RotateCcw,
   ShieldCheck,
+  Sliders,
   Volume2,
   VolumeX,
   Wrench,
@@ -44,12 +45,14 @@ import {
   evaluateEddyCurrentSimulation,
 } from '../../../data/eddyCurrentEngine';
 import { EtMechanismAndTrainingPanel } from './EtMechanismAndTrainingPanel';
+import { CalibratedEtParams, EddyCurrentCalibrationLab } from './EddyCurrentCalibrationLab';
 
 export interface EddyCurrentDeviceConsoleProps {
   language: Language;
   variant?: 'full' | 'compact';
   initialDomain?: EtInspectionDomain;
   initialPresetId?: string;
+  initialWorkspaceView?: 'console' | 'calibration';
 }
 
 type SoftMenuId = 'freq_probe' | 'phase_null' | 'gain_alarm' | 'mix_rft' | 'code_log';
@@ -74,9 +77,11 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
   variant = 'full',
   initialDomain = 'internal',
   initialPresetId,
+  initialWorkspaceView = 'console',
 }) => {
   const isAr = language === 'ar';
   const { isLight } = useTheme();
+  const [workspaceView, setWorkspaceView] = useState<'console' | 'calibration'>(initialWorkspaceView);
 
   const initialPreset = initialPresetId
     ? ET_PRESET_SCENARIOS.find((p) => p.id === initialPresetId)
@@ -473,12 +478,38 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {/* CALIBRATION vs LIVE INSPECTION WORKSPACE SWITCHER */}
+          <button
+            type="button"
+            data-testid="et-workspace-calibration-btn"
+            onClick={() =>
+              setWorkspaceView((v) => (v === 'calibration' ? 'console' : 'calibration'))
+            }
+            className={`px-3.5 py-2 rounded-xl text-xs font-black border transition cursor-pointer flex items-center gap-2 ${
+              workspaceView === 'calibration'
+                ? 'bg-emerald-500 text-slate-950 border-emerald-300 shadow'
+                : 'bg-slate-900 text-emerald-300 border-emerald-500/40 hover:border-emerald-400 hover:text-white'
+            }`}
+          >
+            <Sliders className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>
+              {workspaceView === 'calibration'
+                ? isAr
+                  ? 'العودة لجهاز الفحص المباشر'
+                  : 'Back to Live ET Console'
+                : isAr
+                ? 'معمل المعايرة الكاملة (ET Calibration)'
+                : 'Full ET Calibration Lab'}
+            </span>
+          </button>
+
           {/* DEFECTS TRAINING MODE TOGGLE */}
           <button
             type="button"
             data-testid="et-defects-training-toggle"
             aria-pressed={isDefectsTrainingMode}
             onClick={() => {
+              setWorkspaceView('console');
               const next = !isDefectsTrainingMode;
               setIsDefectsTrainingMode(next);
               if (next && screenLayout === 'strip_skin') {
@@ -512,7 +543,10 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
             <button
               type="button"
               data-testid="et-domain-internal-btn"
-              onClick={() => handleDomainSwitch('internal')}
+              onClick={() => {
+                setWorkspaceView('console');
+                handleDomainSwitch('internal');
+              }}
               className={`px-3.5 py-2 rounded-lg text-xs font-black transition cursor-pointer flex items-center justify-center gap-2 ${
                 domain === 'internal'
                   ? 'bg-cyan-500 text-slate-950 shadow'
@@ -528,7 +562,10 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
             <button
               type="button"
               data-testid="et-domain-external-btn"
-              onClick={() => handleDomainSwitch('external')}
+              onClick={() => {
+                setWorkspaceView('console');
+                handleDomainSwitch('external');
+              }}
               className={`px-3.5 py-2 rounded-lg text-xs font-black transition cursor-pointer flex items-center justify-center gap-2 ${
                 domain === 'external'
                   ? 'bg-amber-400 text-slate-950 shadow'
@@ -543,6 +580,27 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
           </div>
         </div>
       </div>
+
+      {workspaceView === 'calibration' ? (
+        <EddyCurrentCalibrationLab
+          language={language}
+          onApplyCalibrationToConsole={(params: CalibratedEtParams) => {
+            const nextDomain = params.standardId === 'asme_tubing_sb163' ? 'internal' : 'external';
+            setDomain(nextDomain);
+            setMode(nextDomain === 'internal' ? 'bobbin_diff' : 'weld_scan');
+            setAlloyId(params.alloyId);
+            setFrequencyKhz(params.frequencyKhz);
+            setMixFrequencyKhz(params.mixFrequencyKhz);
+            setGainDb(params.gainDb);
+            setPhaseRotationDeg(params.phaseRotationDeg);
+            setMixEnabled(params.mixEnabled);
+            setNullOffsetX(params.nullOffsetX);
+            setNullOffsetY(params.nullOffsetY);
+            setWorkspaceView('console');
+          }}
+        />
+      ) : (
+        <>
 
       {/* ====================================================================
           MODERN INDUSTRY ET INSTRUMENTS FLEET SELECTOR (2025/2026)
@@ -1998,6 +2056,8 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
         onApplyPreset={applyPreset}
         onSelectInstrument={handleSelectInstrument}
       />
+        </>
+      )}
     </section>
   );
 };

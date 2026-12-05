@@ -1442,3 +1442,642 @@ export function buildDefectOverlayPoints(
   return pts.join(' ');
 }
 
+/* ============================================================================
+ * COMPLETE EDDY CURRENT CALIBRATION ENGINE (ASME Sec V Art. 8 · ASTM E309/E1004)
+ * ============================================================================ */
+
+export type EtCalStandardId = 'asme_tubing_sb163' | 'surface_edm_iacs';
+
+export type EtCalZoneType =
+  | 'zero_ref'
+  | 'hole_100_tw'
+  | 'fbh_80_od'
+  | 'fbh_60_od'
+  | 'fbh_40_od'
+  | 'groove_20_id'
+  | 'tsp_ring'
+  | 'liftoff_shim'
+  | 'edm_notch_02'
+  | 'edm_notch_05'
+  | 'edm_notch_10'
+  | 'iacs_coupon';
+
+export interface EtCalibrationTargetZone {
+  id: string;
+  standardId: EtCalStandardId;
+  zoneType: EtCalZoneType;
+  positionMm: number;
+  widthMm: number;
+  wallLossPct: number;
+  depthMm: number;
+  side: 'REF' | 'TW' | 'OD' | 'ID' | 'TSP' | 'SHIM' | 'SURFACE' | 'IACS';
+  rawAngleDeg: number;
+  baseVolt: number;
+  labelAr: string;
+  labelEn: string;
+  specDetailAr: string;
+  specDetailEn: string;
+}
+
+export const ET_ASME_TUBING_CAL_ZONES: readonly EtCalibrationTargetZone[] = [
+  {
+    id: 'cal_zero_ref',
+    standardId: 'asme_tubing_sb163',
+    zoneType: 'zero_ref',
+    positionMm: 85,
+    widthMm: 50,
+    wallLossPct: 0,
+    depthMm: 0,
+    side: 'REF',
+    rawAngleDeg: 0,
+    baseVolt: 0.1,
+    labelAr: 'منطقة مرجعية سليمة (Zero Null)',
+    labelEn: 'Flaw-Free Null Reference Zone',
+    specDetailAr: 'المعدن الأساسي الخالي من العيوب — تُضغط هنا نقطة التصفير NULL (0,0)',
+    specDetailEn: 'Clean parent tube wall — press NULL / Balance here to zero X=0, Y=0',
+  },
+  {
+    id: 'cal_100_tw',
+    standardId: 'asme_tubing_sb163',
+    zoneType: 'hole_100_tw',
+    positionMm: 220,
+    widthMm: 28,
+    wallLossPct: 100,
+    depthMm: 1.65,
+    side: 'TW',
+    rawAngleDeg: 22,
+    baseVolt: 6.4,
+    labelAr: 'ثقب معايرة نافذ 100% TW (Ø1.32 mm)',
+    labelEn: '100% Through-Wall Drilled Hole (Ø1.32 mm)',
+    specDetailAr: 'ASME Sec V Art. 8: يُدوَّر الطور ليقرأ 40° وتُضبط السعة على 8.0 Vpp (80% FSH)',
+    specDetailEn: 'ASME Sec V Art. 8: Rotate phase to 40° and scale gain to 8.0 Vpp (80% FSH)',
+  },
+  {
+    id: 'cal_80_od',
+    standardId: 'asme_tubing_sb163',
+    zoneType: 'fbh_80_od',
+    positionMm: 360,
+    widthMm: 30,
+    wallLossPct: 80,
+    depthMm: 1.32,
+    side: 'OD',
+    rawAngleDeg: 62,
+    baseVolt: 5.1,
+    labelAr: 'ثقب مسطح القاع 80% OD FBH',
+    labelEn: '80% OD Flat-Bottom Hole (FBH)',
+    specDetailAr: 'نقطة منحنى المعايرة 80% — طور متوقع ~80°',
+    specDetailEn: 'Calibration curve 80% point — expected calibrated phase ~80°',
+  },
+  {
+    id: 'cal_60_od',
+    standardId: 'asme_tubing_sb163',
+    zoneType: 'fbh_60_od',
+    positionMm: 495,
+    widthMm: 32,
+    wallLossPct: 60,
+    depthMm: 0.99,
+    side: 'OD',
+    rawAngleDeg: 85,
+    baseVolt: 4.1,
+    labelAr: 'ثقب مسطح القاع 60% OD FBH',
+    labelEn: '60% OD Flat-Bottom Hole (FBH)',
+    specDetailAr: 'نقطة منحنى المعايرة 60% — طور متوقع ~103°',
+    specDetailEn: 'Calibration curve 60% point — expected calibrated phase ~103°',
+  },
+  {
+    id: 'cal_40_od',
+    standardId: 'asme_tubing_sb163',
+    zoneType: 'fbh_40_od',
+    positionMm: 625,
+    widthMm: 34,
+    wallLossPct: 40,
+    depthMm: 0.66,
+    side: 'OD',
+    rawAngleDeg: 106,
+    baseVolt: 2.9,
+    labelAr: 'تآكل خارجي 40% OD (حد السد TEMA)',
+    labelEn: '40% OD Calibration Holes (TEMA Plug Limit)',
+    specDetailAr: 'نقطة 40% الحرجة — طور متوقع ~124° وعندها يتخذ قرار السد',
+    specDetailEn: 'Critical 40% limit point — calibrated phase ~124° triggers plugging limit',
+  },
+  {
+    id: 'cal_20_id',
+    standardId: 'asme_tubing_sb163',
+    zoneType: 'groove_20_id',
+    positionMm: 755,
+    widthMm: 32,
+    wallLossPct: 20,
+    depthMm: 0.33,
+    side: 'ID',
+    rawAngleDeg: 12,
+    baseVolt: 2.3,
+    labelAr: 'أخدود داخلي 20% ID 360° Groove',
+    labelEn: '20% ID 360° Calibration Groove',
+    specDetailAr: 'نقطة السطح الداخلي ID — طور مبكر ~30° بفارق ~94° عن 40% OD',
+    specDetailEn: 'ID wall point — early phase ~30° yielding >90° separation from OD',
+  },
+  {
+    id: 'cal_tsp_ring',
+    standardId: 'asme_tubing_sb163',
+    zoneType: 'tsp_ring',
+    positionMm: 900,
+    widthMm: 52,
+    wallLossPct: 35,
+    depthMm: 0.58,
+    side: 'TSP',
+    rawAngleDeg: 142,
+    baseVolt: 7.2,
+    labelAr: 'حلقة لوح الدعم الفولاذي TSP Ring',
+    labelEn: 'Carbon Steel Support Plate (TSP) Ring',
+    specDetailAr: 'تُعاير هنا قناة المزج f1/f2 لطرح إشارة الدعم الحديدي بنسبة ≥80%',
+    specDetailEn: 'Calibrate f1/f2 Dual-Freq Mix channel here to cancel ≥80% baffle signal',
+  },
+];
+
+export const ET_SURFACE_EDM_CAL_ZONES: readonly EtCalibrationTargetZone[] = [
+  {
+    id: 'surf_zero_ref',
+    standardId: 'surface_edm_iacs',
+    zoneType: 'zero_ref',
+    positionMm: 95,
+    widthMm: 50,
+    wallLossPct: 0,
+    depthMm: 0,
+    side: 'REF',
+    rawAngleDeg: 0,
+    baseVolt: 0.1,
+    labelAr: 'سطح المعدن المرجعي السليم (Zero Balance)',
+    labelEn: 'Clean Reference Coupon (Zero Balance)',
+    specDetailAr: 'ضع المجس على المعدن النظيف واضغط NULL لضبط نقطة الصفر (0,0)',
+    specDetailEn: 'Seat probe flat on clean metal and press NULL to center flying dot',
+  },
+  {
+    id: 'surf_liftoff_shim',
+    standardId: 'surface_edm_iacs',
+    zoneType: 'liftoff_shim',
+    positionMm: 245,
+    widthMm: 46,
+    wallLossPct: 0,
+    depthMm: 0,
+    side: 'SHIM',
+    rawAngleDeg: 162,
+    baseVolt: 4.2,
+    labelAr: 'شريحة عزل غير موصلة (Lift-Off Shim 0.5mm)',
+    labelEn: 'Non-Conductive PTFE Lift-Off Shim (0.5 mm)',
+    specDetailAr: 'دوّر زاوية الطور حتى يتحرك متجه Lift-Off أفقياً تماماً (180° ± 4°)',
+    specDetailEn: 'Rotate phase until Lift-Off excursion lies flat horizontal (180° ± 4°)',
+  },
+  {
+    id: 'surf_edm_02',
+    standardId: 'surface_edm_iacs',
+    zoneType: 'edm_notch_02',
+    positionMm: 420,
+    widthMm: 28,
+    wallLossPct: 20,
+    depthMm: 0.2,
+    side: 'SURFACE',
+    rawAngleDeg: 74,
+    baseVolt: 2.6,
+    labelAr: 'شق معايرة شراري دقيق 0.2 mm EDM Notch',
+    labelEn: '0.2 mm (0.008") Fine EDM Surface Notch',
+    specDetailAr: 'عتبة الكشف الدنيا لهياكل الطيران واللحامات الحرجة (~92° عمودي)',
+    specDetailEn: 'Minimum detection threshold notch (~92° upright above Lift-Off)',
+  },
+  {
+    id: 'surf_edm_05',
+    standardId: 'surface_edm_iacs',
+    zoneType: 'edm_notch_05',
+    positionMm: 585,
+    widthMm: 30,
+    wallLossPct: 50,
+    depthMm: 0.5,
+    side: 'SURFACE',
+    rawAngleDeg: 72,
+    baseVolt: 4.5,
+    labelAr: 'شق معايرة قياسي 0.5 mm EDM Notch',
+    labelEn: '0.5 mm (0.020") Standard EDM Surface Notch',
+    specDetailAr: 'نقطة فحص التدرج الخطي للارتفاع العمودي (ΔY ~ 50% FSH)',
+    specDetailEn: 'Mid-scale linearity check point (~50% FSH vertical excursion)',
+  },
+  {
+    id: 'surf_edm_10',
+    standardId: 'surface_edm_iacs',
+    zoneType: 'edm_notch_10',
+    positionMm: 745,
+    widthMm: 32,
+    wallLossPct: 100,
+    depthMm: 1.0,
+    side: 'SURFACE',
+    rawAngleDeg: 70,
+    baseVolt: 6.4,
+    labelAr: 'شق معايرة مرجعي 1.0 mm EDM Notch (80% FSH)',
+    labelEn: '1.0 mm (0.040") Primary EDM Notch (80% FSH Target)',
+    specDetailAr: 'اضبط الكسب Gain dB ليصل الشق العمودي إلى ~8.0 Vpp (80% FSH)',
+    specDetailEn: 'Adjust Gain dB so vertical crack peak reaches ~8.0 Vpp (80% FSH)',
+  },
+  {
+    id: 'surf_iacs_coupon',
+    standardId: 'surface_edm_iacs',
+    zoneType: 'iacs_coupon',
+    positionMm: 905,
+    widthMm: 48,
+    wallLossPct: 0,
+    depthMm: 0,
+    side: 'IACS',
+    rawAngleDeg: 132,
+    baseVolt: 3.8,
+    labelAr: 'شاهد موصلية قياسي (%IACS ASTM E1004)',
+    labelEn: 'Certified %IACS Conductivity Block (ASTM E1004)',
+    specDetailAr: 'التحقق من انزياح الموصلية الكهربائية للسبيكة ±0.5% IACS',
+    specDetailEn: 'Verify electrical conductivity locus within ±0.5% IACS tolerance',
+  },
+];
+
+export interface EtCalibrationInputs {
+  standardId: EtCalStandardId;
+  alloyId: EtAlloyId;
+  frequencyKhz: number;
+  mixFrequencyKhz: number;
+  gainDb: number;
+  phaseRotationDeg: number;
+  shimThicknessMm: number;
+  probePositionMm: number;
+  nullCapturedX: number;
+  nullCapturedY: number;
+  nullApplied: boolean;
+  mixEnabled: boolean;
+  mixAngleOffsetDeg: number;
+  recordedCurveZones: readonly string[];
+}
+
+export interface EtCalibrationStepStatus {
+  id: 'step_freq' | 'step_null' | 'step_liftoff' | 'step_phase' | 'step_gain' | 'step_curve_mix';
+  stepNumber: number;
+  passed: boolean;
+  titleAr: string;
+  titleEn: string;
+  targetSpecAr: string;
+  targetSpecEn: string;
+  currentReadoutAr: string;
+  currentReadoutEn: string;
+}
+
+export interface EtCalibrationCurvePoint {
+  zoneId: string;
+  label: string;
+  wallLossPct: number;
+  depthMm: number;
+  phaseDeg: number;
+  vpp: number;
+  recorded: boolean;
+}
+
+export interface EtCalibrationOutput {
+  alloy: EtAlloySpec;
+  recommendedF90Khz: number;
+  skinDepthMm: number;
+  effective3DeltaMm: number;
+  activeZone: EtCalibrationTargetZone | null;
+  rawX: number;
+  rawY: number;
+  cursorX: number;
+  cursorY: number;
+  lissajousLoop: EtImpedancePoint[];
+  displayedPhaseDeg: number;
+  vpp: number;
+  fshPct: number;
+  liftOffHorizontalAngleDeg: number;
+  liftOffErrorDeg: number;
+  hole100PhaseDeg: number;
+  primaryGainVpp: number;
+  tspSuppressionPct: number;
+  steps: EtCalibrationStepStatus[];
+  passedCount: number;
+  readinessPct: number;
+  isFullyCalibrated: boolean;
+  calCurvePoints: EtCalibrationCurvePoint[];
+}
+
+export function computeRecommendedF90Khz(
+  resistivityMicroOhmCm: number,
+  wallThicknessMm: number
+): number {
+  // ASME tubing heuristic f90 ≈ 3 * rho(uOhm*cm) / t(mm)^2 (in kHz)
+  const raw = (3 * resistivityMicroOhmCm) / Math.max(0.4, wallThicknessMm * wallThicknessMm);
+  return Math.round(Math.max(5, Math.min(600, raw)));
+}
+
+function sampleCalZoneVector(
+  posMm: number,
+  zones: readonly EtCalibrationTargetZone[],
+  inputs: EtCalibrationInputs,
+  alloy: EtAlloySpec,
+  skinDepthMm: number
+): { rawX: number; rawY: number; nearest: EtCalibrationTargetZone | null; suppressionPct: number } {
+  let rawX = 0;
+  let rawY = 0;
+  let nearest: EtCalibrationTargetZone | null = null;
+  let minDist = 9999;
+  let suppressionPct = 0;
+
+  const gainScale = Math.pow(10, (inputs.gainDb - 36) / 20);
+  const shimLiftVec = -inputs.shimThicknessMm * 22;
+
+  for (const z of zones) {
+    const d = posMm - z.positionMm;
+    const absD = Math.abs(d);
+    if (absD < minDist) {
+      minDist = absD;
+      nearest = z;
+    }
+    const sigma = z.widthMm * 0.45;
+    if (absD > z.widthMm * 2.2) continue;
+
+    // Include baseline alloy conductivity impedance bias prior to nulling
+    const depthPen =
+      z.side === 'OD'
+        ? Math.min(1.1, Math.max(0.32, (3 * skinDepthMm) / Math.max(0.8, alloy.typicalWallMm)))
+        : 1.0;
+
+    let amp = z.baseVolt * depthPen * gainScale;
+    const rad = (z.rawAngleDeg * Math.PI) / 180;
+
+    if (z.zoneType === 'tsp_ring' && inputs.mixEnabled) {
+      const freqSpread = Math.abs(inputs.frequencyKhz - inputs.mixFrequencyKhz) / Math.max(20, inputs.frequencyKhz);
+      const angleAlign = Math.max(0.25, 1 - Math.abs(inputs.mixAngleOffsetDeg) / 35);
+      suppressionPct = Math.round(Math.min(96, (68 + freqSpread * 28) * angleAlign));
+      amp *= 1 - suppressionPct / 100;
+    }
+
+    if (z.zoneType === 'zero_ref') {
+      continue;
+    }
+
+    if (z.zoneType === 'liftoff_shim' || z.zoneType === 'iacs_coupon') {
+      const env = Math.exp(-(d * d) / (2 * sigma * sigma));
+      rawX += env * amp * 11 * Math.cos(rad);
+      rawY += env * amp * 11 * Math.sin(rad);
+    } else {
+      // Classic bipolar figure-8 differential calibration response
+      const env = -(d / sigma) * Math.exp(-(d * d) / (2 * sigma * sigma)) * 1.65;
+      rawX += env * amp * 11 * Math.cos(rad);
+      rawY += env * amp * 11 * Math.sin(rad);
+    }
+  }
+
+  // Constant coil impedance offset from metal & lift-off before electronic NULL
+  const baseCoilOffsetX = 18 + (alloy.conductivityIacs * 0.45) + shimLiftVec;
+  const baseCoilOffsetY = 14 + (alloy.ferromagnetic ? 18 : 4);
+
+  return {
+    rawX: rawX + baseCoilOffsetX,
+    rawY: rawY + baseCoilOffsetY,
+    nearest: minDist <= 55 ? nearest : null,
+    suppressionPct,
+  };
+}
+
+export function evaluateEtCalibrationState(inputs: EtCalibrationInputs): EtCalibrationOutput {
+  const alloy = getAlloyById(inputs.alloyId);
+  const zones =
+    inputs.standardId === 'asme_tubing_sb163' ? ET_ASME_TUBING_CAL_ZONES : ET_SURFACE_EDM_CAL_ZONES;
+
+  const recommendedF90Khz =
+    inputs.standardId === 'asme_tubing_sb163'
+      ? computeRecommendedF90Khz(alloy.resistivityMicroOhmCm, alloy.typicalWallMm)
+      : alloy.id === 'al_7075_t6'
+      ? 240
+      : 200;
+
+  const skinDepthMm = computeSkinDepthMm(
+    alloy.resistivityMicroOhmCm,
+    inputs.frequencyKhz,
+    alloy.relativePermeability
+  );
+  const effective3DeltaMm = Number((skinDepthMm * 3).toFixed(3));
+
+  const centerSample = sampleCalZoneVector(inputs.probePositionMm, zones, inputs, alloy, skinDepthMm);
+
+  const nulledX = inputs.nullApplied
+    ? centerSample.rawX - inputs.nullCapturedX
+    : centerSample.rawX;
+  const nulledY = inputs.nullApplied
+    ? centerSample.rawY - inputs.nullCapturedY
+    : centerSample.rawY;
+
+  const rotCenter = rotatePoint(nulledX, nulledY, inputs.phaseRotationDeg);
+  const cursorX = Number(Math.max(-96, Math.min(96, rotCenter.x)).toFixed(1));
+  const cursorY = Number(Math.max(-96, Math.min(96, rotCenter.y)).toFixed(1));
+
+  // Lissajous sweep around probePositionMm
+  const lissajousLoop: EtImpedancePoint[] = [];
+  for (let off = -42; off <= 42; off += 4) {
+    const p = Math.max(0, Math.min(1000, inputs.probePositionMm + off));
+    const s = sampleCalZoneVector(p, zones, inputs, alloy, skinDepthMm);
+    const nx = inputs.nullApplied ? s.rawX - inputs.nullCapturedX : s.rawX;
+    const ny = inputs.nullApplied ? s.rawY - inputs.nullCapturedY : s.rawY;
+    const rp = rotatePoint(nx, ny, inputs.phaseRotationDeg);
+    lissajousLoop.push({
+      x: Number(Math.max(-95, Math.min(95, rp.x)).toFixed(1)),
+      y: Number(Math.max(-95, Math.min(95, rp.y)).toFixed(1)),
+    });
+  }
+
+  const peakMag = lissajousLoop.reduce((m, pt) => Math.max(m, Math.hypot(pt.x, pt.y)), Math.hypot(rotCenter.x, rotCenter.y));
+  const peakVert = lissajousLoop.reduce((m, pt) => Math.max(m, Math.abs(pt.y)), Math.abs(rotCenter.y));
+  const vpp = Number(Math.min(12.0, peakMag / 10).toFixed(2));
+  const fshPct = Math.min(100, Math.round((peakVert / 80) * 100));
+  const displayedPhaseDeg = Math.round(((Math.atan2(cursorY, cursorX) * 180) / Math.PI + 360) % 360);
+
+  // Target verification metrics independent of cursor location
+  const liftOffRawDeg = inputs.standardId === 'asme_tubing_sb163' ? 164 : 162;
+  const liftOffHorizontalAngleDeg = Math.round(((liftOffRawDeg + inputs.phaseRotationDeg) % 360 + 360) % 360);
+  const liftOffErr0 = Math.min(liftOffHorizontalAngleDeg, 360 - liftOffHorizontalAngleDeg);
+  const liftOffErr180 = Math.abs(liftOffHorizontalAngleDeg - 180);
+  const liftOffErrorDeg = Math.min(liftOffErr0, liftOffErr180);
+
+  const primaryZone = zones.find(
+    (z) => z.zoneType === (inputs.standardId === 'asme_tubing_sb163' ? 'hole_100_tw' : 'edm_notch_10')
+  )!;
+  const hole100PhaseDeg = Math.round(((primaryZone.rawAngleDeg + inputs.phaseRotationDeg) % 360 + 360) % 360);
+  const gainScale = Math.pow(10, (inputs.gainDb - 36) / 20);
+  const primaryGainVpp = Number((primaryZone.baseVolt * gainScale).toFixed(2));
+
+  // TSP check
+  const tspFreqSpread = Math.abs(inputs.frequencyKhz - inputs.mixFrequencyKhz) / Math.max(20, inputs.frequencyKhz);
+  const tspSuppressionPct = inputs.mixEnabled
+    ? Math.round(Math.min(96, (72 + tspFreqSpread * 24) * Math.max(0.3, 1 - Math.abs(inputs.mixAngleOffsetDeg) / 35)))
+    : 0;
+
+  // Step-by-Step Pass/Fail checks
+  const freqLower = Math.max(10, recommendedF90Khz * 0.55);
+  const freqUpper = recommendedF90Khz * 1.65;
+  const stepFreqPass = inputs.frequencyKhz >= freqLower && inputs.frequencyKhz <= freqUpper;
+
+  const zeroRefSample = sampleCalZoneVector(zones[0].positionMm, zones, inputs, alloy, skinDepthMm);
+  const zeroResX = inputs.nullApplied ? Math.abs(zeroRefSample.rawX - inputs.nullCapturedX) : 99;
+  const zeroResY = inputs.nullApplied ? Math.abs(zeroRefSample.rawY - inputs.nullCapturedY) : 99;
+  const stepNullPass = inputs.nullApplied && zeroResX <= 4.5 && zeroResY <= 4.5;
+
+  const stepLiftoffPass = liftOffErrorDeg <= 8;
+  const stepPhasePass =
+    inputs.standardId === 'asme_tubing_sb163'
+      ? Math.abs(hole100PhaseDeg - 40) <= 6
+      : Math.abs(hole100PhaseDeg - 90) <= 8;
+
+  const stepGainPass = primaryGainVpp >= 7.0 && primaryGainVpp <= 9.0;
+
+  const recordedCount = inputs.recordedCurveZones.length;
+  const stepCurveMixPass =
+    inputs.standardId === 'asme_tubing_sb163'
+      ? inputs.mixEnabled && tspSuppressionPct >= 75 && recordedCount >= 3
+      : recordedCount >= 3;
+
+  const steps: EtCalibrationStepStatus[] = [
+    {
+      id: 'step_freq',
+      stepNumber: 1,
+      passed: stepFreqPass,
+      titleAr: '1. ضبط التردد الأساسي f وعمق الاختراق 3δ',
+      titleEn: '1. Set Operating Frequency f & 3δ Depth',
+      targetSpecAr: `اضبط f ضمن [${Math.round(freqLower)}–${Math.round(freqUpper)} kHz] (الموصى: ${recommendedF90Khz} kHz)`,
+      targetSpecEn: `Set f within ${Math.round(freqLower)}–${Math.round(freqUpper)} kHz (f90 ≈ ${recommendedF90Khz} kHz)`,
+      currentReadoutAr: `f = ${inputs.frequencyKhz} kHz · δ = ${skinDepthMm.toFixed(2)} mm`,
+      currentReadoutEn: `f = ${inputs.frequencyKhz} kHz · δ = ${skinDepthMm.toFixed(2)} mm`,
+    },
+    {
+      id: 'step_null',
+      stepNumber: 2,
+      passed: stepNullPass,
+      titleAr: '2. التصفير الإلكتروني (Null Balance) بالمنطقة السليمة',
+      titleEn: '2. Electronic Null / Balance on Clean Reference',
+      targetSpecAr: 'قف عند المنطقة المرجعية واضغط NULL (انحراف < 4.5 وحدة)',
+      targetSpecEn: 'Park on clean reference zone and press NULL (residual < 4.5)',
+      currentReadoutAr: stepNullPass ? 'مُصفّر بنجاح (0, 0) ✓' : 'غير مُصفّر — اضغط NULL',
+      currentReadoutEn: stepNullPass ? 'Balanced (0, 0) ✓' : 'Unbalanced — Press NULL',
+    },
+    {
+      id: 'step_liftoff',
+      stepNumber: 3,
+      passed: stepLiftoffPass,
+      titleAr: '3. محاذاة رفع المجس أفقياً (Lift-Off 180°/0°)',
+      titleEn: '3. Align Lift-Off Vector Horizontally (180°/0°)',
+      targetSpecAr: 'أدر الطور لتصبح زاوية الرفع أفقية ضمن ±8° من 180°',
+      targetSpecEn: 'Rotate phase until Lift-Off sits within ±8° of 180° horizontal',
+      currentReadoutAr: `زاوية الرفع = ${liftOffHorizontalAngleDeg}° (خطأ ${liftOffErrorDeg}°)`,
+      currentReadoutEn: `Lift-Off = ${liftOffHorizontalAngleDeg}° (error ${liftOffErrorDeg}°)`,
+    },
+    {
+      id: 'step_phase',
+      stepNumber: 4,
+      passed: stepPhasePass,
+      titleAr:
+        inputs.standardId === 'asme_tubing_sb163'
+          ? '4. معايرة زاوية الطور على ثقب 100% TW عند 40°'
+          : '4. توجيه شرخ 1.0 mm EDM عمودياً عند ~90°',
+      titleEn:
+        inputs.standardId === 'asme_tubing_sb163'
+          ? '4. Set 100% Through-Wall Hole Phase to 40° (ASME)'
+          : '4. Orient 1.0 mm EDM Notch Upright (~90°)',
+      targetSpecAr:
+        inputs.standardId === 'asme_tubing_sb163'
+          ? 'اضبط طور ثقب 100% TW بين 34°–46°'
+          : 'اضبط طور شق 1.0mm بين 82°–98°',
+      targetSpecEn:
+        inputs.standardId === 'asme_tubing_sb163'
+          ? 'Target 100% TW phase = 40° (±6°)'
+          : 'Target 1.0mm EDM phase = 90° (±8°)',
+      currentReadoutAr: `طور المرجع = ${hole100PhaseDeg}°`,
+      currentReadoutEn: `Reference Phase = ${hole100PhaseDeg}°`,
+    },
+    {
+      id: 'step_gain',
+      stepNumber: 5,
+      passed: stepGainPass,
+      titleAr: '5. معايرة الحساسية والجهد (Gain dB → 8.0 Vpp)',
+      titleEn: '5. Calibrate Sensitivity Gain (7.0–9.0 Vpp / 80% FSH)',
+      targetSpecAr: 'اضبط Gain dB لتقرأ إشارة المرجع الأساسية 7.0–9.0 Vpp',
+      targetSpecEn: 'Adjust Gain dB so primary notch/hole reads 7.0–9.0 Vpp',
+      currentReadoutAr: `${primaryGainVpp.toFixed(1)} Vpp (${inputs.gainDb} dB)`,
+      currentReadoutEn: `${primaryGainVpp.toFixed(1)} Vpp (${inputs.gainDb} dB)`,
+    },
+    {
+      id: 'step_curve_mix',
+      stepNumber: 6,
+      passed: stepCurveMixPass,
+      titleAr:
+        inputs.standardId === 'asme_tubing_sb163'
+          ? '6. تفعيل مزج f1/f2 لقمع الدعم وتوثيق 3+ نقاط بالمنحنى'
+          : '6. تسجيل 3+ نقاط لإنشاء منحنى المعايرة المعتمد',
+      titleEn:
+        inputs.standardId === 'asme_tubing_sb163'
+          ? '6. Verify f1/f2 Support Mix (≥75%) & Log 3+ Curve Points'
+          : '6. Capture 3+ Reference Notches on Calibration Curve',
+      targetSpecAr:
+        inputs.standardId === 'asme_tubing_sb163'
+          ? 'فعّل MIX (قمع ≥75%) وسجّل ≥3 نقاط من البلوك القياسي'
+          : 'سجّل ≥3 نقاط معايرة بالمنحنى (0.2 / 0.5 / 1.0 mm)',
+      targetSpecEn:
+        inputs.standardId === 'asme_tubing_sb163'
+          ? 'Enable MIX (≥75% TSP suppression) & capture ≥3 curve points'
+          : 'Capture ≥3 EDM notch points on calibration curve',
+      currentReadoutAr:
+        inputs.standardId === 'asme_tubing_sb163'
+          ? `قمع TSP: ${tspSuppressionPct}% · نقاط مسجلة: ${recordedCount}`
+          : `نقاط مسجلة: ${recordedCount}`,
+      currentReadoutEn:
+        inputs.standardId === 'asme_tubing_sb163'
+          ? `TSP Mix: ${tspSuppressionPct}% · Logged: ${recordedCount}`
+          : `Logged Points: ${recordedCount}`,
+    },
+  ];
+
+  const passedCount = steps.filter((s) => s.passed).length;
+  const readinessPct = Math.round((passedCount / steps.length) * 100);
+
+  // Build Phase-vs-%Wall-Loss Calibration Curve Points
+  const calCurvePoints: EtCalibrationCurvePoint[] = zones
+    .filter((z) => z.wallLossPct > 0 || z.zoneType === 'edm_notch_02')
+    .map((z) => {
+      const calPhase = Math.round(((z.rawAngleDeg + inputs.phaseRotationDeg) % 360 + 360) % 360);
+      const v = Number((z.baseVolt * gainScale).toFixed(2));
+      return {
+        zoneId: z.id,
+        label: z.side === 'TW' ? '100% TW' : z.side === 'TSP' ? 'TSP' : `${z.wallLossPct}%`,
+        wallLossPct: z.wallLossPct,
+        depthMm: z.depthMm,
+        phaseDeg: calPhase,
+        vpp: v,
+        recorded: inputs.recordedCurveZones.includes(z.id),
+      };
+    })
+    .sort((a, b) => a.wallLossPct - b.wallLossPct);
+
+  return {
+    alloy,
+    recommendedF90Khz,
+    skinDepthMm,
+    effective3DeltaMm,
+    activeZone: centerSample.nearest,
+    rawX: Number(centerSample.rawX.toFixed(1)),
+    rawY: Number(centerSample.rawY.toFixed(1)),
+    cursorX,
+    cursorY,
+    lissajousLoop,
+    displayedPhaseDeg,
+    vpp,
+    fshPct,
+    liftOffHorizontalAngleDeg,
+    liftOffErrorDeg,
+    hole100PhaseDeg,
+    primaryGainVpp,
+    tspSuppressionPct,
+    steps,
+    passedCount,
+    readinessPct,
+    isFullyCalibrated: passedCount === steps.length,
+    calCurvePoints,
+  };
+}
+
+

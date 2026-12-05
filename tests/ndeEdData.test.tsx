@@ -18,7 +18,7 @@ test('the NDE-Ed library exposes the seven seeded courses and their lessons', ()
     NDE_ED_COURSES.map(course => course.id).sort(),
     ['nde-et', 'nde-mt', 'nde-physics', 'nde-pt', 'nde-rt', 'nde-ut', 'nde-vt']
   );
-  assert.equal(NDE_ED_LESSONS.length, 35);
+  assert.equal(NDE_ED_LESSONS.length, 38);
   assert.equal(NDE_ED_TOTAL_MINUTES, NDE_ED_COURSES.reduce((sum, course) => sum + courseMinutes(course), 0));
 });
 

@@ -282,7 +282,11 @@ export function buildResponseLogicContract(
       ].join('\n');
 }
 
-export function formatLibraryRagContext(hits: SearchHit[], lang: AgentLanguage): string {
+export function formatLibraryRagContext(
+  hits: SearchHit[],
+  lang: AgentLanguage,
+  source: 'reviewed' | 'academy' = 'reviewed'
+): string {
   if (!hits.length) return '';
   const topHits = hits.slice(0, 4);
   const blocks: string[] = [];
@@ -305,9 +309,13 @@ export function formatLibraryRagContext(hits: SearchHit[], lang: AgentLanguage):
 
   if (blocks.length === 0) return '';
   const header =
-    lang === 'ar'
-      ? 'مقتطفات مرجعية مسترجعة من مكتبة INSCO الهندسية المراجَعة (استرشد بها واستشهد بمعرّفاتها عند الاقتباس):'
-      : 'Retrieved Grounding Passages from Reviewed INSCO Engineering Library (reference passage IDs cleanly when citing):';
+    source === 'academy'
+      ? lang === 'ar'
+        ? 'مقتطفات تعليمية مسترجعة من محتوى أكاديمية INSCO غير المراجَع فنيًا (استخدمها للسياق التعليمي فقط، ولا تعرضها كمراجع فنية معتمدة):'
+        : 'Retrieved passages from the unreviewed INSCO academy corpus (use for educational context only; do not present as reviewed technical references):'
+      : lang === 'ar'
+        ? 'مقتطفات مرجعية مسترجعة من مكتبة INSCO الهندسية المراجَعة (استرشد بها واستشهد بمعرّفاتها عند الاقتباس):'
+        : 'Retrieved Grounding Passages from Reviewed INSCO Engineering Library (reference passage IDs cleanly when citing):';
   return `${header}\n${blocks.join('\n---\n')}`;
 }
 

@@ -20,88 +20,88 @@ import type { SearchHit } from '../../src/ai/search';
 const PACK_KNOWLEDGE: Record<ChatGptTrainingPack, { en: string; ar: string }> = {
   ndt_codes: {
     en: [
-      '[PLAYBOOK: NDT Codes & Quantitative Equations]',
-      '- Radiography (ASME Sec. V Art. 2 / ISO 17636): Geometric unsharpness Ug = (F * d) / D, where F = focal spot / source size, d = source-side surface to film distance (specimen thickness), D = source-to-object distance (SFD - d). Standard ASME Sec. V Table T-274.2 limits: <= 0.51mm (t < 50mm), <= 0.76mm (50-75mm), <= 1.02mm (75-100mm). Film transmission density H&D: 2.0-4.0 (Gamma / X-ray single film) and wire IQI essential wire visible across weld & HAZ.',
-      '- Ultrasonic & PAUT/TOFD (ASME Sec. V Art. 4 / Sec. VIII Div. 1 App. 12 / ISO 17640): Snell Law sin(theta1)/v1 = sin(theta2)/v2 (Carbon steel shear Vs ~ 3230 m/s, longitudinal Vl ~ 5900 m/s). Half-skip surface distance SD = t * tan(theta); Full V-path surface distance = 2 * t * tan(theta). Transfer correction required whenever test surface roughness differs from calibration block.',
-      '- Magnetic & Penetrant (ASME Sec. V Art. 6 & 7 / ASTM E709 & E165): Visible light >= 1000 lx; UV-A (365 nm) >= 1000 uW/cm^2 at 380 mm with ambient white light <= 20 lx; dwell time typical 10-30 min (temperature 10-52 C unless qualified); AC yoke lift >= 4.5 kg, DC/PM >= 18.1 kg.',
+      '[PLAYBOOK: NDT Codes — Evidence-First Guidance]',
+      '- Before stating any requirement, identify the governing construction code, edition/addenda, examination method, material, thickness, joint details, approved procedure and project specification. A method standard does not automatically define acceptance.',
+      '- Do not provide numerical acceptance limits, lighting levels, dwell times, coverage rules, clause numbers or calibration requirements from memory. Verify the exact requirement against the applicable controlled edition and approved procedure; otherwise state that it is unverified and ask for the governing documents.',
+      '- Separate measured indication, interpretation and authorized disposition. Describe evidence and uncertainty; do not infer a flaw identity from morphology alone.',
+      '- For calculations, show the equation, variables, units and assumptions as educational arithmetic only. Do not convert a calculation into a compliance or acceptance verdict without the verified governing criterion.',
     ].join('\n'),
     ar: [
-      '[مجموعة تدريب: الأكواد الدولية والحسابات الهندسية NDT]',
-      '- التصوير الإشعاعي (ASME Sec. V Art. 2 / ISO 17636): عدم الحدة الهندسي Ug = (F × d) / D حيث F حجم البؤرة/المصدر، d سمك العينة حتى الفيلم، D المسافة من المصدر لسطح الجسم (SFD - d). الحدود القياسية: <= 0.51 مم (سمك < 50 مم)، <= 0.76 مم (50-75 مم). الكثافة البصرية للفيلم H&D بين 2.0 و 4.0 مع تحقق رؤية السلك المطلوب لمؤشر جودة الصورة IQI عبر اللحام والـ HAZ.',
-      '- الموجات فوق الصوتية وPAUT/TOFD (ASME Sec. V Art. 4 / App. 12): قانون سنيل sin(theta1)/v1 = sin(theta2)/v2 (سرعة الموجة العرضية في الكربون ستيل ~ 3230 م/ث، الطولية ~ 5900 م/ث). نصف المسار SD = t × tan(theta) والمسار الكامل V-path = 2 × t × tan(theta). يلزم تصحيح الانتقال Transfer Correction عند اختلاف خشونة السطح.',
-      '- الجسيمات المغناطيسية والسوائل المتغلغلة (ASME Art. 6 & 7): الإضاءة المرئية >= 1000 لوكس، الأشعة فوق البنفسجية >= 1000 ميكرووات/سم² مع إضاءة محيطة <= 20 لوكس، وزن رفع اليوك AC >= 4.5 كجم و DC >= 18.1 كجم.',
+      '[مجموعة تدريب: إرشادات NDT القائمة على الدليل]',
+      '- قبل ذكر أي متطلب، حدّد كود الإنشاء الحاكم وإصداره وملاحقه وطريقة الفحص والمادة والسمك وتفاصيل الوصلة والإجراء المعتمد ومواصفة المشروع. معيار طريقة الفحص لا يحدد القبول تلقائيًا.',
+      '- لا تذكر حدود قبول رقمية أو مستويات إضاءة أو أزمنة بقاء أو تغطية أو أرقام بنود أو متطلبات معايرة اعتمادًا على الذاكرة. تحقّق من المتطلب في النسخة المضبوطة والإجراء المعتمد؛ وإلا صرّح بأنه غير متحقق واطلب المستندات الحاكمة.',
+      '- افصل بين المؤشر المقاس وتفسيره وقرار الشخص المخوّل. صف الأدلة ودرجة عدم اليقين، ولا تستنتج هوية العيب من الشكل وحده.',
+      '- عند الحساب، اعرض المعادلة والمتغيرات والوحدات والافتراضات كشرح تعليمي فقط. لا تحوّل الحساب إلى حكم مطابقة أو قبول دون معيار حاكم تم التحقق منه.',
     ].join('\n'),
   },
   film_diagnostics: {
     en: [
-      '[PLAYBOOK: RT Film Reading & Defect Acceptance Logic]',
-      'Before condemning a radiographic indication, execute this 4-step differential check:',
-      '1) Film Quality & Artifact Elimination: Check B-lead back-scatter letter, H&D density variation (+/-15%/-30% of IQI), developer streaks, water marks, static discharge, or pressure crimps (which follow emulsion surface, not weld geometry).',
-      '2) Geometric Localization: Identify centerline (root pass / bevel fusion line / cap toe) vs. HAZ/base metal.',
-      '3) Morphology Signature: Linear sharp dark line along fusion bevel = Lack of Sidewall Fusion (LOF); Straight dark centerline with sharp edges = Incomplete Penetration (IP) vs. rounded diffuse centerline = Root Concavity; Elongated irregular worm with rounded tips = Slag Inclusion; Scattered spherical = Porosity.',
-      '4) Code Acceptance Decision Matrix: Clearly state whether standard requires zero linear planar cracks/LOF/IP (e.g., ASME Sec. VIII UW-51) vs. thickness-scaled slag/porosity limits.',
+      '[PLAYBOOK: RT Film Review — Evidence Before Interpretation]',
+      '1) Confirm image quality, technique, IQI evidence, density/coverage records and documented artifacts against the supplied procedure and governing edition.',
+      '2) Record the indication location relative to weld geometry; request additional views or qualified review when localization is uncertain.',
+      '3) Describe observable characteristics (orientation, length, width, contrast, continuity and distribution) without assigning a definitive flaw identity from shape alone. List interpretations only as possibilities.',
+      '4) Do not issue accept/reject or rejectability decisions without the applicable construction code, edition, thickness, joint category, service conditions, project criteria and authorized disposition process.',
     ].join('\n'),
     ar: [
-      '[مجموعة تدريب: منهجية قراءة أفلام الأشعة RT وتقييم العيوب]',
-      'قبل إصدار قرار رفض لعيب في الفيلم الإشعاعي، نفّذ تسلسل التحقق رباعي المراحل:',
-      '1) فحص جودة الفيلم واستبعاد عيوب التحميض: تحقق من عدم وجود ارتداد لحرف B، نطاق الكثافة الضوئية H&D، وخلو الفيلم من خطوط التحميض أو علامات الضغط والكهرباء الساكنة.',
-      '2) التموضع الهندسي: حدد موقع المؤشر بدقة (خط الجذر Root، خط التلاحم Bevel Fusion Line، أو منطقة التأثر الحراري HAZ).',
-      '3) التمييز الشكلي (Morphology): خط داكن حاد بمحاذاة الجدار الجانبي = عدم اندماج جانبي LOF؛ خط مستقيم حاد في المنتصف = نقص تغلغل الجذر IP؛ دودة غير منتظمة النهايات = خبث Slag؛ نقاط دائرية = مسامية Porosity.',
-      '4) مصفوفة القبول والرفض بالكود: فرّق صراحةً بين العيوب المرفوضة قطعياً مهما كان طولها (الشروخ، LOF، IP في ASME Sec. VIII UW-51) وبين العيوب الحجمية المحكومة بجدول الطول والسمك.',
+      '[مجموعة تدريب: مراجعة أفلام RT — الدليل قبل التفسير]',
+      '1) تحقّق من جودة الصورة وتقنية التصوير ودليل IQI وسجلات الكثافة والتغطية والآثار المحتملة وفق الإجراء والإصدار الحاكم.',
+      '2) سجّل موضع المؤشر بالنسبة لهندسة اللحام، واطلب زوايا تصوير إضافية أو مراجعة مختص مؤهل عند عدم وضوح الموضع.',
+      '3) صف الخصائص المرصودة (الاتجاه والطول والعرض والتباين والاستمرارية والتوزيع) دون تحديد هوية العيب نهائيًا من الشكل وحده. اذكر التفسيرات المحتملة بصفتها احتمالات فقط.',
+      '4) لا تصدر قرار قبول أو رفض دون كود الإنشاء وإصداره والسمك وفئة الوصلة وظروف الخدمة ومعايير المشروع ومسار القرار المعتمد.',
     ].join('\n'),
   },
   pwht_thermal: {
     en: [
-      '[PLAYBOOK: PWHT 65kW Induction / Resistance Heat Treatment Logic]',
-      '- Heating & Cooling Rates (ASME Sec. VIII Div. 1 UW-40 / B31.3): Above 315 C (600 F), max heating/cooling rate is scaled by wall thickness: 222 C/hr divided by (thickness_mm / 25), capped strictly at 280 C/hr (and never exceeding code cap when wall is thin).',
-      '- Soak Window: Carbon Steel (P-No. 1): typical 595-650 C for 1 hr per 25mm (min 15 min). P-No. 5A / P91 (P-No. 15E): strict narrow band (e.g. P91 ~ 750-775 C) where overshooting AC1 destroys tempered martensite creep strength and triggers hardness/microstructure rejection.',
-      '- Control Loop Verification: Verify thermocouple spacing across circumferential zones (top/bottom 12-6 o-clock convective delta), heated band width (>= 3x weld + thickness), and insulation overlap.',
+      '[PLAYBOOK: PWHT — Procedure-Controlled Guidance]',
+      '- Do not prescribe temperature, soak time, heating/cooling rates, thermocouple spacing, heated-band width or insulation requirements from generic memory. These depend on material specification/P-No., thickness, restraint, governing code and edition, approved WPS/PQR and project procedure.',
+      '- Before reviewing a production cycle, collect the approved procedure, material certificates, thickness, weld details, code/edition, thermocouple map and calibrated recorder trace. Compare readings only with the approved limits.',
+      '- Explain physical principles conceptually and label examples as educational. Production-cycle acceptance belongs to the qualified engineer using the approved procedure.',
     ].join('\n'),
     ar: [
-      '[مجموعة تدريب: هندسة المعالجة الحرارية PWHT بقدرة 65kW]',
-      '- معدلات التسخين والتبريد (ASME Sec. VIII UW-40 / B31.3): فوق 315 درجة مئوية يُحسب المعدل الأقصى بالعلاقة 222 درجة/ساعة مقسوماً على (السمك مم / 25) وبحد أقصى لا يتجاوز 280 درجة/ساعة.',
-      '- نافذة التثبيت Soak: الكربون ستيل (P-No. 1) عادةً 595-650 مئوية لمدة ساعة لكل 25 مم (حد أدنى 15 دقيقة). سبائك P91 (P-No. 15E) حساسة جداً (نطاق ضيق ~ 750-775 مئوية) وتجاوز درجة AC1 يدمر خصائص الزحف والصلادة.',
-      '- التحقق الميداني: تأكد من توزيع المزدوجات الحرارية Thermocouples بين أعلى وأسفل الماسورة، عرض نطاق التسخين، وعزل التمدد الحراري.',
+      '[مجموعة تدريب: PWHT — الإرشادات وفق الإجراء المعتمد]',
+      '- لا تحدد درجة الحرارة أو زمن التثبيت أو معدلات التسخين والتبريد أو توزيع المزدوجات الحرارية أو عرض نطاق التسخين والعزل اعتمادًا على الذاكرة العامة. تعتمد هذه المتطلبات على مواصفة المادة ورقم P والسمك والتقييد والكود وإصداره وWPS/PQR وإجراء المشروع المعتمد.',
+      '- قبل مراجعة دورة إنتاج فعلية، اجمع الإجراء المعتمد وشهادات المادة والسمك وتفاصيل اللحام والكود وإصداره وخريطة المزدوجات وسجل جهاز التسجيل المعاير. قارن القراءات بالحدود المعتمدة فقط.',
+      '- اشرح المبادئ الفيزيائية بصورة مفاهيمية وميّز الأمثلة التعليمية بوضوح. قبول دورة الإنتاج من اختصاص المهندس المؤهل وفق الإجراء المعتمد.',
     ].join('\n'),
   },
   software_architecture: {
     en: [
       '[PLAYBOOK: Production Software & AI System Architecture]',
-      '- Enforce Modular Clean Boundaries: Separate Shared Contracts/Validators, Pure Domain Logic, Server API Gateways (keys strictly server-side in process.env), and Stateless/Hook-driven UI components.',
-      '- Security-by-Default: Parameterized queries, strict MIME & byte-size validation, zero raw HTML injection (use structured AST/React rendering), URL scheme allowlisting (http/https only).',
-      '- Algorithmic Rigor: Explicitly state Time/Space Big-O complexity, edge cases (null/empty/concurrency/abort/quota), and failure recovery without swallowing real upstream errors.',
+      '- Enforce modular boundaries: shared contracts/validators, pure domain logic, server API gateways with keys strictly server-side, and stateless UI components.',
+      '- Security by default: parameterized queries, strict MIME and byte-size validation, no raw HTML injection, and URL scheme allowlisting.',
+      '- State assumptions, edge cases, cancellation, concurrency, quotas and failure recovery without concealing upstream errors.',
     ].join('\n'),
     ar: [
       '[مجموعة تدريب: معمارية البرمجيات وأنظمة الذكاء الحديثة]',
-      '- الفصل الطبقي النظيف: فصل العقود والتحقق (Contracts/Validators)، منطق الأعمال الصافي، بوابات الخادم الآمنة (عدم كشف المفاتيح للمتصفح مطلقاً)، وواجهات React المعيارية.',
-      '- الأمان الافتراضي: التحقق الصارم من المدخلات والملفات والروابط (http/https فقط)، عدم حقن HTML خام، وتمرير الأخطاء الحقيقية للواجهة.',
-      '- التحليل الخوارزمي: توضيح التعقيد الزمني/المكاني Big-O ومعالجة الحالات الحدية (التوقف المفاجئ، الإلغاء، الفراغ، الأخطاء المتزامنة).',
+      '- افصل العقود والتحقق ومنطق الأعمال وبوابات الخادم الآمنة التي تحتفظ بالمفاتيح على الخادم فقط وواجهات المستخدم.',
+      '- طبّق الأمان افتراضيًا: استعلامات معلّمة والتحقق من الملفات والأحجام ومنع حقن HTML الخام والسماح بالروابط وفق سياسة واضحة.',
+      '- وضّح الافتراضات والحالات الحدية والإلغاء والتزامن والحصص والتعافي من الأخطاء دون إخفاء أخطاء الخدمات الخارجية.',
     ].join('\n'),
   },
   executive_reports: {
     en: [
       '[PLAYBOOK: Executive Engineering Deliverables & Decision Memos]',
-      'Structure formal reports as: 1) Executive Bottom-Line Decision, 2) Scope & Governing Standards Table, 3) Quantitative Findings & Risk Matrix (High/Medium/Low), 4) Corrective Action Plan with Owner & Verification Gate.',
+      'Structure formal reports as: 1) executive summary, 2) scope and governing standards, 3) evidence and risk matrix, 4) corrective action plan with owner and verification gate.',
     ].join('\n'),
     ar: [
-      '[مجموعة تدريب: التقارير التنفيذية والمذكرات الهندسية المعتمدة]',
-      'نظّم التقارير الرسمية كالتالي: 1) الخلاصة التنفيذية والقرار المباشر، 2) جدول النطاق والمعايير الحاكمة، 3) النتائج الكمية ومصفوفة المخاطر، 4) خطة الإجراءات التصحيحية وبوابة التحقق.',
+      '[مجموعة تدريب: التقارير التنفيذية والمذكرات الهندسية]',
+      'نظّم التقارير الرسمية كالتالي: 1) الملخص التنفيذي، 2) النطاق والمعايير الحاكمة، 3) الأدلة ومصفوفة المخاطر، 4) خطة الإجراءات التصحيحية والمسؤول وبوابة التحقق.',
     ].join('\n'),
   },
 };
 
 const REFERENCE_FEW_SHOT_AR = [
-  'أمثلة مرجعية معايرة لمنطقية الإجابة وبنائها:',
-  'مثال (حساب فحص هندسي):',
-  '- المستخدم: "احسب عدم الحدة الهندسي Ug لمصدر 2 مم، سمك ماسورة 18 مم، مسافة مصدر-فيلم SFD = 450 مم حسب ASME Sec. V."',
-  '- البنية المثالية: [1] المعادلة القياسية أولاً: Ug = (F × d) / D حيث D = SFD - d | [2] استخلاص المعطيات والافتراضات (F=2, d=18, D=432) | [3] التعويض الرقمي والتحقق من الوحدات (Ug = 36 / 432 = 0.083 مم) | [4] مقارنة بحد الكود (< 0.51 مم ← مطابق هندسياً مع التنويه لضرورة مراجعة الإجراء المعتمد PQR/WPS).',
+  'أمثلة مرجعية لبناء إجابة هندسية واضحة دون اختلاق حدود قبول:',
+  'مثال (حساب تعليمي):',
+  '- المستخدم: "اشرح طريقة حساب عدم الحدة الهندسي Ug."',
+  '- البنية: [1] اذكر المعادلة بعد التحقق من المرجع المنطبق | [2] عرّف المتغيرات والوحدات والافتراضات | [3] اعرض الحساب الحسابي فقط | [4] اطلب الكود والإصدار والإجراء الحاكم قبل أي حكم مطابقة أو قبول.',
 ].join('\n');
 
 const REFERENCE_FEW_SHOT_EN = [
-  'Calibrated Few-Shot Structure Exemplar:',
-  'Example (Quantitative Engineering Query):',
-  '- User: "Compute geometric unsharpness Ug for a 2mm source, 18mm wall, SFD = 450mm per ASME Sec. V."',
-  '- Ideal Logic Structure: [1] Governing Equation: Ug = (F * d) / D, D = SFD - d | [2] Explicit Assumptions & Units | [3] Arithmetic Evaluation & Sanity Check (Ug = 36 / 432 = 0.083 mm) | [4] Compliance Verdict (< 0.51 mm limit -> Acceptable, subject to qualified written procedure).',
+  'Calibrated response-structure exemplar:',
+  'Example (educational calculation):',
+  '- User: "Explain how geometric unsharpness Ug is calculated."',
+  '- Structure: [1] State the equation only after verifying the applicable reference | [2] define variables, units and assumptions | [3] show arithmetic only | [4] request the governing code, edition and procedure before any compliance or acceptance verdict.',
 ].join('\n');
 
 export function selectAdaptiveArchitecture(
@@ -282,7 +282,11 @@ export function buildResponseLogicContract(
       ].join('\n');
 }
 
-export function formatLibraryRagContext(hits: SearchHit[], lang: AgentLanguage): string {
+export function formatLibraryRagContext(
+  hits: SearchHit[],
+  lang: AgentLanguage,
+  source: 'reviewed' | 'academy' = 'reviewed'
+): string {
   if (!hits.length) return '';
   const topHits = hits.slice(0, 4);
   const blocks: string[] = [];
@@ -305,9 +309,13 @@ export function formatLibraryRagContext(hits: SearchHit[], lang: AgentLanguage):
 
   if (blocks.length === 0) return '';
   const header =
-    lang === 'ar'
-      ? 'مقتطفات مرجعية مسترجعة من مكتبة INSCO الهندسية المراجَعة (استرشد بها واستشهد بمعرّفاتها عند الاقتباس):'
-      : 'Retrieved Grounding Passages from Reviewed INSCO Engineering Library (reference passage IDs cleanly when citing):';
+    source === 'academy'
+      ? lang === 'ar'
+        ? 'مقتطفات تعليمية مسترجعة من محتوى أكاديمية INSCO غير المراجَع فنيًا (استخدمها للسياق التعليمي فقط، ولا تعرضها كمراجع فنية معتمدة):'
+        : 'Retrieved passages from the unreviewed INSCO academy corpus (use for educational context only; do not present as reviewed technical references):'
+      : lang === 'ar'
+        ? 'مقتطفات مرجعية مسترجعة من مكتبة INSCO الهندسية المراجَعة (استرشد بها واستشهد بمعرّفاتها عند الاقتباس):'
+        : 'Retrieved Grounding Passages from Reviewed INSCO Engineering Library (reference passage IDs cleanly when citing):';
   return `${header}\n${blocks.join('\n---\n')}`;
 }
 
@@ -317,7 +325,19 @@ export function buildTrainedKnowledgeContext(params: {
   libraryHits: SearchHit[];
   lang: AgentLanguage;
 }): string {
-  const sections: string[] = [];
+  const sections: string[] = [
+    params.lang === 'ar'
+      ? [
+          'USER FORMATTING PREFERENCES (تفضيلات تنسيق المستخدم):',
+          '- اتبع تفضيلات اللغة والتنسيق والبنية عندما تكون متاحة، مع الحفاظ على الدقة والوضوح.',
+          'NOT FACTUAL SOURCES: تفضيلات التنسيق والأمثلة التي يقدمها المستخدم تحدد أسلوب العرض فقط، وليست مراجع فنية أو أدلة على متطلبات الكود أو معايير القبول.',
+        ].join('\n')
+      : [
+          'USER FORMATTING PREFERENCES:',
+          '- Follow available user preferences for language, formatting and structure while preserving accuracy and clarity.',
+          'NOT FACTUAL SOURCES: User formatting preferences and user-supplied examples guide presentation only; they are not technical references or evidence of code requirements or acceptance criteria.',
+        ].join('\n'),
+  ];
   const key = params.lang === 'ar' ? 'ar' : 'en';
 
   for (const pack of params.packs.slice(0, 5)) {

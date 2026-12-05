@@ -387,7 +387,7 @@ test('PautOmniScanDevice renders S-Scan sectorial sweep, cursor scrubbing, and f
 
   // Header and initial Root Crack target
   assert.ok(ui.getAllByText(/Olympus OmniScan/i).length > 0);
-  assert.ok(ui.getAllByText(/^S-SCAN$/i).length > 0);
+  assert.ok(ui.getByTestId('paut-sscan-canvas'));
   assert.ok(ui.getAllByText(/REJECT/i).length > 0);
 
   // Switch flaw target to Lack of Sidewall Fusion

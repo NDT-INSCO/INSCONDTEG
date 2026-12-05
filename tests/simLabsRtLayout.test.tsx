@@ -93,6 +93,13 @@ test('every lab switch keeps its icon inside its own cell', () => {
     assert.ok(cls.includes('min-w-0'), `${id} must shrink instead of overflowing its column`);
     assert.ok(!cls.includes('whitespace-nowrap'), `${id} must let its long label wrap`);
 
+    const label = Array.from(button.querySelectorAll('span')).at(-1)!;
+    assert.ok(
+      classes(label).includes('line-clamp-2'),
+      `${id} label must be clamped so a long name cannot stretch the tile`
+    );
+    assert.ok(classes(label).includes('break-words'), `${id} label must break long words`);
+
     const icon = button.querySelector('svg');
     assert.ok(icon, `${id} needs its icon`);
     assert.ok(classes(icon!).includes('shrink-0'), `${id} icon must not be squeezed by the label`);

@@ -19,6 +19,111 @@ export type SimulationLabsSectionId =
   | 'digital_3d_lab'
   | 'ndt_workbench';
 
+interface LabSwitchTone {
+  active: string;
+  iconIdle: string;
+  iconIdleLight: string;
+  iconActive: string;
+}
+
+/**
+ * One tint per lab, and the tint lives on the icon tile: the label stays neutral
+ * so it is legible on both light and dark cards. Classes are spelled out because
+ * Tailwind only ships what it can see in the source.
+ */
+const LAB_SWITCH_TONES: Record<'teal' | 'emerald' | 'amber' | 'cyan' | 'sky', LabSwitchTone> = {
+  teal: {
+    active: 'border-teal-400 bg-teal-400 shadow-sm',
+    iconIdle: 'border-teal-500/30 bg-teal-500/10 text-teal-300',
+    iconIdleLight: 'border-teal-500/40 bg-teal-50 text-teal-700',
+    iconActive: 'border-teal-300 bg-teal-600 text-white',
+  },
+  emerald: {
+    active: 'border-emerald-400 bg-emerald-500 shadow-sm',
+    iconIdle: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300',
+    iconIdleLight: 'border-emerald-500/40 bg-emerald-50 text-emerald-700',
+    iconActive: 'border-emerald-300 bg-emerald-600 text-white',
+  },
+  amber: {
+    active: 'border-amber-400 bg-amber-500 shadow-sm',
+    iconIdle: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+    iconIdleLight: 'border-amber-500/40 bg-amber-50 text-amber-700',
+    iconActive: 'border-amber-300 bg-amber-600 text-white',
+  },
+  cyan: {
+    active: 'border-cyan-400 bg-cyan-500 shadow-sm',
+    iconIdle: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300',
+    iconIdleLight: 'border-cyan-500/40 bg-cyan-50 text-cyan-700',
+    iconActive: 'border-cyan-300 bg-cyan-600 text-white',
+  },
+  sky: {
+    active: 'border-sky-400 bg-sky-500 shadow-sm',
+    iconIdle: 'border-sky-500/30 bg-sky-500/10 text-sky-300',
+    iconIdleLight: 'border-sky-500/40 bg-sky-50 text-sky-700',
+    iconActive: 'border-sky-300 bg-sky-600 text-white',
+  },
+};
+
+interface LabSwitch {
+  id: SimulationLabsSectionId;
+  Icon: React.ComponentType<{ className?: string }>;
+  testId: string;
+  tone: keyof typeof LAB_SWITCH_TONES;
+  ar: string;
+  en: string;
+}
+
+const LAB_SWITCHES: LabSwitch[] = [
+  {
+    id: 'ar_rt_all_codes',
+    Icon: Film,
+    testId: 'switch-ar-rt-all-codes',
+    tone: 'teal',
+    ar: 'الواقع المعزز الشامل لتكنيكات وعيوب وأكواد RT',
+    en: 'Complete AR RT Techniques, Defects & All Codes',
+  },
+  {
+    id: 'rt_panorama_ellipse_street',
+    Icon: Radio,
+    testId: 'switch-rt-panorama-ellipse-street',
+    tone: 'emerald',
+    ar: 'محاكاة (Panorama · Ellipse · Street) والمتغيرات الديناميكية',
+    en: 'Panorama · Ellipse · Street Dynamic Simulator',
+  },
+  {
+    id: 'ge_exposure_time',
+    Icon: Clock,
+    testId: 'switch-ge-exposure-time',
+    tone: 'amber',
+    ar: 'حاسبة وقت التعريض GE Exposure Time (أفلام Agfa و ASME)',
+    en: 'GE Radiographic Exposure Time App (Agfa & ASME)',
+  },
+  {
+    id: 'ar_camera_overlay',
+    Icon: Camera,
+    testId: 'switch-ar-camera-overlay',
+    tone: 'cyan',
+    ar: 'استخدام الكاميرا وتراكب عناصر NDT الحية',
+    en: 'Live Camera NDT Overlay (Media API)',
+  },
+  {
+    id: 'digital_3d_lab',
+    Icon: Atom,
+    testId: 'switch-digital-3d-lab',
+    tone: 'sky',
+    ar: 'المختبر الرقمي ثلاثي الأبعاد ولوحة المتغيرات (3D Lab)',
+    en: '3D Digital Lab & Side Settings',
+  },
+  {
+    id: 'ndt_workbench',
+    Icon: Wrench,
+    testId: 'switch-ndt-master-workbench',
+    tone: 'amber',
+    ar: 'معامل الورش الشاملة وأجهزة (UT · PAUT · RT · 3D)',
+    en: 'Master NDT Hardware Labs (UT · PAUT · RT · 3D)',
+  },
+];
+
 interface InteractiveWorkshopsProps {
   language: Language;
   initialLabSection?: SimulationLabsSectionId;
@@ -68,125 +173,47 @@ export const InteractiveWorkshops: React.FC<InteractiveWorkshopsProps> = ({
           data-testid="sim-labs-switcher"
           className="grid w-full min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6"
         >
-          <button
-            type="button"
-            data-testid="switch-ar-rt-all-codes"
-            onClick={() => setActiveSection('ar_rt_all_codes')}
-            className={`flex min-w-0 items-center gap-1.5 rounded-xl border px-2.5 py-2 text-start text-[11px] font-bold leading-tight transition cursor-pointer sm:text-xs ${
-              activeSection === 'ar_rt_all_codes'
-                ? 'bg-teal-400 text-slate-950 border-teal-300 font-black shadow-sm'
-                : isLight
-                ? 'bg-slate-50 border-slate-300 text-slate-700 hover:border-teal-500'
-                : 'bg-slate-950 border-slate-800 text-teal-300 hover:border-teal-400'
-            }`}
-          >
-            <Film className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="min-w-0">
-              {isAr
-                ? 'الواقع المعزز الشامل لتكنيكات وعيوب وأكواد RT'
-                : 'Complete AR RT Techniques, Defects & All Codes'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="switch-rt-panorama-ellipse-street"
-            onClick={() => setActiveSection('rt_panorama_ellipse_street')}
-            className={`flex min-w-0 items-center gap-1.5 rounded-xl border px-2.5 py-2 text-start text-[11px] font-bold leading-tight transition cursor-pointer sm:text-xs ${
-              activeSection === 'rt_panorama_ellipse_street'
-                ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-black shadow-sm'
-                : isLight
-                ? 'bg-slate-50 border-slate-300 text-slate-700 hover:border-emerald-500'
-                : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-emerald-400'
-            }`}
-          >
-            <Radio className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="min-w-0">
-              {isAr
-                ? 'محاكاة (Panorama · Ellipse · Street) والمتغيرات الديناميكية'
-                : 'Panorama · Ellipse · Street Dynamic Simulator'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="switch-ge-exposure-time"
-            onClick={() => setActiveSection('ge_exposure_time')}
-            className={`flex min-w-0 items-center gap-1.5 rounded-xl border px-2.5 py-2 text-start text-[11px] font-bold leading-tight transition cursor-pointer sm:text-xs ${
-              activeSection === 'ge_exposure_time'
-                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black shadow-sm'
-                : isLight
-                ? 'bg-slate-50 border-slate-300 text-slate-700 hover:border-amber-500'
-                : 'bg-slate-950 border-slate-800 text-amber-300 hover:border-amber-400'
-            }`}
-          >
-            <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="min-w-0">
-              {isAr
-                ? 'حاسبة وقت التعريض GE Exposure Time (أفلام Agfa و ASME)'
-                : 'GE Radiographic Exposure Time App (Agfa & ASME)'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="switch-ar-camera-overlay"
-            onClick={() => setActiveSection('ar_camera_overlay')}
-            className={`flex min-w-0 items-center gap-1.5 rounded-xl border px-2.5 py-2 text-start text-[11px] font-bold leading-tight transition cursor-pointer sm:text-xs ${
-              activeSection === 'ar_camera_overlay'
-                ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-black shadow-sm'
-                : isLight
-                ? 'bg-slate-50 border-slate-300 text-slate-700 hover:border-cyan-500'
-                : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-cyan-400'
-            }`}
-          >
-            <Camera className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="min-w-0">
-              {isAr
-                ? 'استخدام الكاميرا وتراكب عناصر NDT الحية'
-                : 'Live Camera NDT Overlay (Media API)'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="switch-digital-3d-lab"
-            onClick={() => setActiveSection('digital_3d_lab')}
-            className={`flex min-w-0 items-center gap-1.5 rounded-xl border px-2.5 py-2 text-start text-[11px] font-bold leading-tight transition cursor-pointer sm:text-xs ${
-              activeSection === 'digital_3d_lab'
-                ? 'bg-sky-500 text-slate-950 border-sky-400 font-black shadow-sm'
-                : isLight
-                ? 'bg-slate-50 border-slate-300 text-slate-700 hover:border-sky-500'
-                : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-sky-400'
-            }`}
-          >
-            <Atom className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="min-w-0">
-              {isAr
-                ? 'المختبر الرقمي ثلاثي الأبعاد ولوحة المتغيرات (3D Lab)'
-                : '3D Digital Lab & Side Settings'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="switch-ndt-master-workbench"
-            onClick={() => setActiveSection('ndt_workbench')}
-            className={`flex min-w-0 items-center gap-1.5 rounded-xl border px-2.5 py-2 text-start text-[11px] font-bold leading-tight transition cursor-pointer sm:text-xs ${
-              activeSection === 'ndt_workbench'
-                ? 'bg-amber-500 text-slate-950 border-amber-400 font-black shadow-sm'
-                : isLight
-                ? 'bg-slate-50 border-slate-300 text-slate-700 hover:border-amber-500'
-                : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-amber-400'
-            }`}
-          >
-            <Wrench className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="min-w-0">
-              {isAr
-                ? 'معامل الورش الشاملة وأجهزة (UT · PAUT · RT · 3D)'
-                : 'Master NDT Hardware Labs (UT · PAUT · RT · 3D)'}
-            </span>
-          </button>
+          {LAB_SWITCHES.map((lab) => {
+            const isActive = activeSection === lab.id;
+            const label = isAr ? lab.ar : lab.en;
+            const Icon = lab.Icon;
+            const tone = LAB_SWITCH_TONES[lab.tone];
+            return (
+              <button
+                key={lab.id}
+                type="button"
+                data-testid={lab.testId}
+                aria-pressed={isActive}
+                title={label}
+                onClick={() => setActiveSection(lab.id)}
+                className={`flex min-w-0 items-start gap-2 rounded-xl border p-2 text-start transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/70 focus-visible:ring-offset-2 ${
+                  isLight ? 'focus-visible:ring-offset-white' : 'focus-visible:ring-offset-slate-900'
+                } ${
+                  isActive
+                    ? tone.active
+                    : isLight
+                    ? 'border-slate-300 bg-slate-50 hover:border-slate-400'
+                    : 'border-slate-800 bg-slate-950 hover:border-slate-600'
+                }`}
+              >
+                <span
+                  className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border ${
+                    isActive ? tone.iconActive : isLight ? tone.iconIdleLight : tone.iconIdle
+                  }`}
+                  aria-hidden="true"
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                </span>
+                <span
+                  className={`line-clamp-2 min-w-0 flex-1 break-words text-[11px] font-bold leading-tight sm:line-clamp-3 sm:text-xs ${
+                    isActive ? 'text-slate-950' : isLight ? 'text-slate-700' : 'text-slate-200'
+                  }`}
+                >
+                  {label}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 

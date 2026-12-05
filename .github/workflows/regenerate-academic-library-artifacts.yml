@@ -1,0 +1,44 @@
+name: regenerate-academic-library-artifacts
+
+on:
+  push:
+    branches: [feat/academic-ebook-large-library]
+    paths:
+      - 'src/data/ndeEd/**'
+      - 'src/edb/**'
+      - 'scripts/build-edb.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/regenerate-academic-library-artifacts.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Generate and validate EDB library
+        run: |
+          npm run edb:build
+          npm run edb:check
+      - name: Build the published Pages folder
+        run: |
+          SITE_BASE=/INSCONDTEG/ npm run build
+          SITE_BASE=/INSCONDTEG/ npm run site:check
+      - name: Export generated artifacts for reviewed commit
+        uses: actions/upload-artifact@v6
+        with:
+          name: academic-library-generated-${{ github.sha }}
+          path: |
+            public/edb/
+            docs/
+          if-no-files-found: error
+          retention-days: 3

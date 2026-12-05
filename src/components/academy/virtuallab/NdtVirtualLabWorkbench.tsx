@@ -38,6 +38,216 @@ import {
   TrendingDown,
 } from 'lucide-react';
 
+type LabModeId =
+  | 'weld_ray_tracing'
+  | 'rt_gamma_xray_lab'
+  | 'rt_techniques_sim'
+  | 'v1_v2_calibration'
+  | 'virtual_3d_lab'
+  | 'dac_builder'
+  | 'ut_conventional'
+  | 'paut_phased_array'
+  | 'eddy_current_console'
+  | 'beam_cone_defects'
+  | 'ar_camera_ndt'
+  | 'ar_4d_all_branches'
+  | 'vt_mt_pt_pwht_ar4d'
+  | 'missing_ndt_tests'
+  | 'ge_exposure_calc'
+  | 'rt_advanced_suite'
+  | 'ut_advanced_suite';
+
+interface LabTone {
+  caption: string;
+  dot: string;
+  iconIdle: string;
+  iconActive: string;
+  tileActive: string;
+}
+
+/**
+ * Four discipline families, one accent colour each, so the seventeen labs read as
+ * a menu instead of seventeen unrelated chips. Every class is written out in full
+ * here — Tailwind only ships classes it can see in the source.
+ */
+const LAB_TONES: Record<'ut' | 'rt' | 'ar' | 'aux', LabTone> = {
+  ut: {
+    caption: 'text-cyan-400',
+    dot: 'bg-cyan-400',
+    iconIdle: 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300',
+    iconActive: 'border-cyan-300 bg-cyan-400 text-slate-950',
+    tileActive: 'border-cyan-400 bg-cyan-500/15 shadow-lg shadow-cyan-950/40',
+  },
+  rt: {
+    caption: 'text-amber-400',
+    dot: 'bg-amber-400',
+    iconIdle: 'border-amber-500/30 bg-amber-500/10 text-amber-300',
+    iconActive: 'border-amber-300 bg-amber-400 text-slate-950',
+    tileActive: 'border-amber-400 bg-amber-500/15 shadow-lg shadow-amber-950/40',
+  },
+  ar: {
+    caption: 'text-teal-300',
+    dot: 'bg-teal-300',
+    iconIdle: 'border-teal-500/30 bg-teal-500/10 text-teal-300',
+    iconActive: 'border-teal-200 bg-teal-300 text-slate-950',
+    tileActive: 'border-teal-300 bg-teal-400/15 shadow-lg shadow-teal-950/40',
+  },
+  aux: {
+    caption: 'text-sky-300',
+    dot: 'bg-sky-300',
+    iconIdle: 'border-sky-500/30 bg-sky-500/10 text-sky-300',
+    iconActive: 'border-sky-200 bg-sky-300 text-slate-950',
+    tileActive: 'border-sky-300 bg-sky-400/15 shadow-lg shadow-sky-950/40',
+  },
+};
+
+interface LabMode {
+  id: LabModeId;
+  Icon: React.ComponentType<{ className?: string }>;
+  ar: string;
+  en: string;
+  testId?: string;
+}
+
+const LAB_MODE_GROUPS: { key: string; tone: keyof typeof LAB_TONES; ar: string; en: string; modes: LabMode[] }[] = [
+  {
+    key: 'ut',
+    tone: 'ut',
+    ar: 'الموجات فوق الصوتية والمصفوفات الطورية (UT · PAUT)',
+    en: 'Ultrasonic & Phased Array (UT · PAUT)',
+    modes: [
+      {
+        id: 'weld_ray_tracing',
+        Icon: Compass,
+        ar: 'الورشة الشاملة (فلات وكيرف + كالبريشن + كود)',
+        en: 'Master Weld UT/PAUT Workshop',
+      },
+      { id: 'ut_conventional', Icon: Activity, ar: 'جهاز UT المستقل (USM 35X + محاكي العمل)', en: 'Standalone UT Console' },
+      {
+        id: 'paut_phased_array',
+        Icon: Cpu,
+        ar: 'جهاز PAUT المستقل (OmniScan + ورشة 3D / 4D / AR / 7D)',
+        en: 'Standalone PAUT Console (OmniScan + 3D / 4D / AR / 7D)',
+      },
+      {
+        id: 'v1_v2_calibration',
+        Icon: Ruler,
+        ar: 'بلوكات V1 & V2 3D واستارت تشيك الكود',
+        en: '3D V1 & V2 Blocks + Start-Check',
+      },
+      {
+        id: 'dac_builder',
+        Icon: TrendingDown,
+        ar: 'مختبر منحنى المعايرة DAC (ASME)',
+        en: 'ASME DAC Curve Builder',
+      },
+      {
+        id: 'beam_cone_defects',
+        Icon: Eye,
+        ar: 'كوم الأشعة 3D وموسوعة الـ 16 عيباً',
+        en: '3D Beam Cone & All 16 Defects',
+      },
+      {
+        id: 'ut_advanced_suite',
+        Icon: Activity,
+        testId: 'lab-mode-ut-advanced-suite',
+        ar: 'محاكيات UT المتقدمة (سنيل والحرجة · DGS · C-Scan)',
+        en: 'Advanced UT Suite (Snell & Critical Angles · DGS · Corrosion C-Scan)',
+      },
+    ],
+  },
+  {
+    key: 'rt',
+    tone: 'rt',
+    ar: 'التصوير الإشعاعي (RT)',
+    en: 'Radiographic Testing (RT)',
+    modes: [
+      {
+        id: 'rt_gamma_xray_lab',
+        Icon: Radio,
+        ar: 'معمل التصوير الإشعاعي RT (جاما وإكس راي + قراءة الأفلام)',
+        en: 'Gamma & X-Ray RT Lab + Film Reading',
+      },
+      {
+        id: 'rt_techniques_sim',
+        Icon: Radio,
+        ar: 'محاكي البانوراما والإليبس والستريت تكنيك RT',
+        en: 'Panoramic · Elliptical · Straight RT',
+      },
+      {
+        id: 'ge_exposure_calc',
+        Icon: Clock,
+        testId: 'lab-mode-ge-exposure-calc',
+        ar: 'حاسبة وقت التعريض GE Exposure Time App',
+        en: 'GE Exposure Time Calculator',
+      },
+      {
+        id: 'rt_advanced_suite',
+        Icon: Radio,
+        testId: 'lab-mode-rt-advanced-suite',
+        ar: 'محاكيات RT المتقدمة (H&D · العيوب التصنيعية · تغطية المواسير)',
+        en: 'Advanced RT Suite (H&D Curves · Film Artifacts · Pipe Coverage)',
+      },
+    ],
+  },
+  {
+    key: 'ar',
+    tone: 'ar',
+    ar: 'الواقع المعزز والمختبرات ثلاثية الأبعاد (AR · 3D)',
+    en: 'Augmented Reality & 3D Labs (AR · 3D)',
+    modes: [
+      {
+        id: 'ar_camera_ndt',
+        Icon: Camera,
+        ar: 'استخدام الكاميرا وتراكب NDT الحي (AR)',
+        en: 'Live Camera NDT Overlay (AR)',
+      },
+      {
+        id: 'ar_4d_all_branches',
+        Icon: Layers,
+        testId: 'lab-mode-ar-4d-all-branches',
+        ar: 'جميع محاكيات الورشة AR + 4D (8 فروع)',
+        en: 'All 8 Branches AR + 4D Workshop',
+      },
+      {
+        id: 'vt_mt_pt_pwht_ar4d',
+        Icon: Eye,
+        testId: 'lab-mode-vt-mt-pt-pwht-ar4d',
+        ar: 'محاكيات AR+3D+4D: VT · MT · PT · PWHT + الأكواد',
+        en: 'VT · MT · PT · PWHT AR+3D+4D & Codes',
+      },
+      {
+        id: 'virtual_3d_lab',
+        Icon: Atom,
+        ar: 'مختبر 3D NDT الشامل (+ مخطط D3)',
+        en: '3D NDT Lab (+ V1/V2 & D3)',
+      },
+    ],
+  },
+  {
+    key: 'aux',
+    tone: 'aux',
+    ar: 'أجهزة ومحاكيات مساندة',
+    en: 'Supporting Devices & Simulators',
+    modes: [
+      {
+        id: 'eddy_current_console',
+        Icon: Compass,
+        testId: 'lab-mode-eddy-current-console',
+        ar: 'جهاز التيارات الدوامية والمعايرة الكاملة (ET Calibration & RFT)',
+        en: 'ET Calibration Lab & Complete ET/RFT Device',
+      },
+      {
+        id: 'missing_ndt_tests',
+        Icon: Layers,
+        testId: 'lab-mode-missing-ndt-tests',
+        ar: 'محاكيات الاختبارات التكميلية وسيناريوهات الأكواد (ET · LT · TOFD · MFL · الطلاء · PMI)',
+        en: 'Missing NDT Sims & All Code Scenarios (ET · LT · TOFD · MFL · Coating · PMI)',
+      },
+    ],
+  },
+];
+
 interface NdtVirtualLabWorkbenchProps {
   language: Language;
 }
@@ -49,25 +259,9 @@ export const NdtVirtualLabWorkbench: React.FC<NdtVirtualLabWorkbenchProps> = ({ 
     consumePendingAr4dBranch()
   );
 
-  const [activeLabMode, setActiveLabMode] = useState<
-    | 'weld_ray_tracing'
-    | 'rt_gamma_xray_lab'
-    | 'rt_techniques_sim'
-    | 'v1_v2_calibration'
-    | 'virtual_3d_lab'
-    | 'dac_builder'
-    | 'ut_conventional'
-    | 'paut_phased_array'
-    | 'eddy_current_console'
-    | 'beam_cone_defects'
-    | 'ar_camera_ndt'
-    | 'ar_4d_all_branches'
-    | 'vt_mt_pt_pwht_ar4d'
-    | 'missing_ndt_tests'
-    | 'ge_exposure_calc'
-    | 'rt_advanced_suite'
-    | 'ut_advanced_suite'
-  >(() => (initialAr4dBranch ? 'ar_4d_all_branches' : 'weld_ray_tracing'));
+  const [activeLabMode, setActiveLabMode] = useState<LabModeId>(() =>
+    initialAr4dBranch ? 'ar_4d_all_branches' : 'weld_ray_tracing'
+  );
   const [activeTheoryTab, setActiveTheoryTab] = useState<'acoustics' | 'calibration' | 'acceptance'>('acoustics');
   const [completedMissions, setCompletedMissions] = useState<string[]>([]);
 
@@ -103,8 +297,8 @@ export const NdtVirtualLabWorkbench: React.FC<NdtVirtualLabWorkbenchProps> = ({ 
   return (
     <div className="space-y-8">
       {/* Top Workshop Mode Switcher */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-6 sm:p-8">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <div className="min-w-0 rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-6 lg:p-8">
+        <div className="flex flex-col gap-6">
           <div className="max-w-3xl">
             <div className="text-xs font-mono text-cyan-400 mb-2">
               {isAr ? 'ورشة UT و PAUT العملية الشاملة للتدريب الهندسي' : 'Complete UT & PAUT Hands-On Engineering Workshop'}
@@ -119,290 +313,70 @@ export const NdtVirtualLabWorkbench: React.FC<NdtVirtualLabWorkbenchProps> = ({ 
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveLabMode('weld_ray_tracing')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border whitespace-nowrap ${
-                activeLabMode === 'weld_ray_tracing'
-                  ? 'bg-cyan-600 text-white border-cyan-400 shadow-lg shadow-cyan-950/50'
-                  : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white hover:border-slate-700'
-              }`}
-            >
-              <Compass className="w-4 h-4" />
-              <span>{isAr ? 'الورشة الشاملة (فلات وكيرف + كالبريشن + كود)' : 'Master Weld UT/PAUT Workshop'}</span>
-            </button>
+          <div className="w-full min-w-0" data-testid="workbench-mode-switcher">
+            {LAB_MODE_GROUPS.map((group) => {
+              const tone = LAB_TONES[group.tone];
+              return (
+                <div key={group.key} className="min-w-0 first:mt-0 mt-4">
+                  <div className={`mb-1.5 flex min-w-0 items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider ${tone.caption}`}>
+                    <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${tone.dot}`} aria-hidden="true" />
+                    <span className="min-w-0">{isAr ? group.ar : group.en}</span>
+                  </div>
 
-            <button
-              type="button"
-              onClick={() => setActiveLabMode('rt_gamma_xray_lab')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border whitespace-nowrap ${
-                activeLabMode === 'rt_gamma_xray_lab'
-                  ? 'bg-amber-500 text-slate-950 font-black border-amber-400 shadow-lg shadow-amber-950/50'
-                  : 'bg-slate-950 text-amber-300 border-amber-500/40 hover:text-white hover:border-amber-400'
-              }`}
-            >
-              <Radio className="w-4 h-4" />
-              <span>
-                {isAr
-                  ? 'معمل التصوير الإشعاعي RT (جاما وإكس راي + قراءة الأفلام)'
-                  : 'Gamma & X-Ray RT Lab + Film Reading'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveLabMode('rt_techniques_sim')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border whitespace-nowrap ${
-                activeLabMode === 'rt_techniques_sim'
-                  ? 'bg-emerald-500 text-slate-950 font-black border-emerald-400 shadow-lg shadow-emerald-950/50'
-                  : 'bg-slate-950 text-emerald-300 border-emerald-500/40 hover:text-white hover:border-emerald-400'
-              }`}
-            >
-              <Radio className="w-4 h-4" />
-              <span>
-                {isAr
-                  ? 'محاكي البانوراما والإليبس والستريت تكنيك RT'
-                  : 'Panoramic · Elliptical · Straight RT'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="lab-mode-ge-exposure-calc"
-              onClick={() => setActiveLabMode('ge_exposure_calc')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border whitespace-nowrap ${
-                activeLabMode === 'ge_exposure_calc'
-                  ? 'bg-amber-500 text-slate-950 font-black border-amber-400 shadow-lg shadow-amber-950/50'
-                  : 'bg-slate-950 text-amber-300 border-amber-500/40 hover:text-white hover:border-amber-400'
-              }`}
-            >
-              <Clock className="w-4 h-4" />
-              <span>
-                {isAr
-                  ? 'حاسبة وقت التعريض GE Exposure Time App'
-                  : 'GE Exposure Time Calculator'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveLabMode('ar_camera_ndt')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border whitespace-nowrap ${
-                activeLabMode === 'ar_camera_ndt'
-                  ? 'bg-cyan-500 text-slate-950 font-black border-cyan-400 shadow-lg shadow-cyan-950/50'
-                  : 'bg-slate-950 text-cyan-300 border-cyan-500/40 hover:text-white hover:border-cyan-400'
-              }`}
-            >
-              <Camera className="w-4 h-4 shrink-0" />
-              <span>
-                {isAr
-                  ? 'استخدام الكاميرا وتراكب NDT الحي (AR)'
-                  : 'Live Camera NDT Overlay (AR)'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="lab-mode-ar-4d-all-branches"
-              onClick={() => setActiveLabMode('ar_4d_all_branches')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border ${
-                activeLabMode === 'ar_4d_all_branches'
-                  ? 'bg-teal-400 text-slate-950 font-black border-teal-300 shadow-lg shadow-teal-950/50'
-                  : 'bg-slate-950 text-teal-300 border-teal-500/40 hover:text-white hover:border-teal-400'
-              }`}
-            >
-              <Layers className="w-4 h-4 shrink-0" />
-              <span>
-                {isAr
-                  ? 'جميع محاكيات الورشة AR + 4D (8 فروع)'
-                  : 'All 8 Branches AR + 4D Workshop'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="lab-mode-vt-mt-pt-pwht-ar4d"
-              onClick={() => setActiveLabMode('vt_mt_pt_pwht_ar4d')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border ${
-                activeLabMode === 'vt_mt_pt_pwht_ar4d'
-                  ? 'bg-sky-400 text-slate-950 font-black border-sky-300 shadow-lg shadow-sky-950/50'
-                  : 'bg-slate-950 text-sky-300 border-sky-500/40 hover:text-white hover:border-sky-400'
-              }`}
-            >
-              <Eye className="w-4 h-4 shrink-0" />
-              <span>
-                {isAr
-                  ? 'محاكيات AR+3D+4D: VT · MT · PT · PWHT + الأكواد'
-                  : 'VT · MT · PT · PWHT AR+3D+4D & Codes'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="lab-mode-missing-ndt-tests"
-              onClick={() => setActiveLabMode('missing_ndt_tests')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border ${
-                activeLabMode === 'missing_ndt_tests'
-                  ? 'bg-cyan-400 text-slate-950 font-black border-cyan-300 shadow-lg shadow-cyan-950/50'
-                  : 'bg-slate-950 text-cyan-300 border-cyan-500/40 hover:text-white hover:border-cyan-400'
-              }`}
-            >
-              <Layers className="w-4 h-4 shrink-0" />
-              <span>
-                {isAr
-                  ? 'محاكيات الاختبارات التكميلية وسيناريوهات الأكواد (ET · LT · TOFD · MFL · الطلاء · PMI)'
-                  : 'Missing NDT Sims & All Code Scenarios (ET · LT · TOFD · MFL · Coating · PMI)'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="lab-mode-rt-advanced-suite"
-              onClick={() => setActiveLabMode('rt_advanced_suite')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border ${
-                activeLabMode === 'rt_advanced_suite'
-                  ? 'bg-amber-400 text-slate-950 font-black border-amber-300 shadow-lg shadow-amber-950/50'
-                  : 'bg-slate-950 text-amber-300 border-amber-500/40 hover:text-white hover:border-amber-400'
-              }`}
-            >
-              <Radio className="w-4 h-4 shrink-0" />
-              <span>
-                {isAr
-                  ? 'محاكيات RT المتقدمة (منحنيات H&D · العيوب التصنيعية · تغطية المواسير)'
-                  : 'Advanced RT Suite (H&D Curves · Film Artifacts · Pipe Coverage)'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="lab-mode-ut-advanced-suite"
-              onClick={() => setActiveLabMode('ut_advanced_suite')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border ${
-                activeLabMode === 'ut_advanced_suite'
-                  ? 'bg-emerald-400 text-slate-950 font-black border-emerald-300 shadow-lg shadow-emerald-950/50'
-                  : 'bg-slate-950 text-emerald-300 border-emerald-500/40 hover:text-white hover:border-emerald-400'
-              }`}
-            >
-              <Activity className="w-4 h-4 shrink-0" />
-              <span>
-                {isAr
-                  ? 'محاكيات UT المتقدمة (سنيل والحرجة · منحنيات DGS · مسح التآكل C-Scan)'
-                  : 'Advanced UT Suite (Snell & Critical Angles · DGS · Corrosion C-Scan)'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveLabMode('ut_conventional')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border whitespace-nowrap ${
-                activeLabMode === 'ut_conventional'
-                  ? 'bg-cyan-600 text-white border-cyan-400 shadow-lg shadow-cyan-950/50'
-                  : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white hover:border-slate-700'
-              }`}
-            >
-              <Activity className="w-4 h-4" />
-              <span>{isAr ? 'جهاز UT المستقل (USM 35X + محاكي العمل)' : 'Standalone UT Console'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveLabMode('paut_phased_array')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border ${
-                activeLabMode === 'paut_phased_array'
-                  ? 'bg-amber-500 text-slate-950 font-black border-amber-400 shadow-lg shadow-amber-950/50'
-                  : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white hover:border-slate-700'
-              }`}
-            >
-              <Cpu className="w-4 h-4 shrink-0" />
-              <span>
-                {isAr
-                  ? 'جهاز PAUT المستقل (OmniScan + ورشة 3D / 4D / AR / 7D)'
-                  : 'Standalone PAUT Console (OmniScan + 3D / 4D / AR / 7D Workshop)'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="lab-mode-eddy-current-console"
-              onClick={() => setActiveLabMode('eddy_current_console')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border ${
-                activeLabMode === 'eddy_current_console'
-                  ? 'bg-amber-400 text-slate-950 font-black border-amber-300 shadow-lg shadow-amber-950/50'
-                  : 'bg-slate-950 text-amber-300 border-amber-500/40 hover:text-white hover:border-amber-400'
-              }`}
-            >
-              <Compass className="w-4 h-4 shrink-0" />
-              <span>
-                {isAr
-                  ? 'جهاز التيارات الدوامية والمعايرة الكاملة (ET Calibration & RFT)'
-                  : 'ET Calibration Lab & Complete ET/RFT Device'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveLabMode('beam_cone_defects')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border whitespace-nowrap ${
-                activeLabMode === 'beam_cone_defects'
-                  ? 'bg-purple-600 text-white border-purple-400 shadow-lg shadow-purple-950/50'
-                  : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white hover:border-slate-700'
-              }`}
-            >
-              <Eye className="w-4 h-4" />
-              <span>{isAr ? 'كوم الأشعة 3D وموسوعة الـ 16 عيباً' : '3D Beam Cone & All 16 Defects'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveLabMode('v1_v2_calibration')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border whitespace-nowrap ${
-                activeLabMode === 'v1_v2_calibration'
-                  ? 'bg-teal-600 text-white border-teal-400 shadow-lg shadow-teal-950/50'
-                  : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white hover:border-slate-700'
-              }`}
-            >
-              <Ruler className="w-4 h-4" />
-              <span>{isAr ? 'بلوكات V1 & V2 3D واستارت تشيك الكود' : '3D V1 & V2 Blocks + Start-Check'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveLabMode('virtual_3d_lab')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border whitespace-nowrap ${
-                activeLabMode === 'virtual_3d_lab'
-                  ? 'bg-sky-600 text-white border-sky-400 shadow-lg shadow-sky-950/50'
-                  : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white hover:border-slate-700'
-              }`}
-            >
-              <Atom className="w-4 h-4" />
-              <span>{isAr ? 'مختبر 3D NDT الشامل (+ مخطط D3)' : '3D NDT Lab (+ V1/V2 & D3)'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveLabMode('dac_builder')}
-              className={`px-3.5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition cursor-pointer flex items-center gap-2 border whitespace-nowrap ${
-                activeLabMode === 'dac_builder'
-                  ? 'bg-emerald-600 text-white border-emerald-400 shadow-lg shadow-emerald-950/50'
-                  : 'bg-slate-950 text-slate-300 border-slate-800 hover:text-white hover:border-slate-700'
-              }`}
-            >
-              <TrendingDown className="w-4 h-4" />
-              <span>{isAr ? 'مختبر منحنى المعايرة DAC (ASME)' : 'ASME DAC Curve Builder'}</span>
-            </button>
+                  <div
+                    data-testid={`lab-modes-${group.key}`}
+                    className="grid w-full min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4"
+                  >
+                    {group.modes.map((mode) => {
+                      const isActive = activeLabMode === mode.id;
+                      const label = isAr ? mode.ar : mode.en;
+                      const Icon = mode.Icon;
+                      return (
+                        <button
+                          key={mode.id}
+                          type="button"
+                          data-testid={mode.testId}
+                          aria-pressed={isActive}
+                          title={label}
+                          onClick={() => setActiveLabMode(mode.id)}
+                          className={`flex min-w-0 items-start gap-2 rounded-xl border p-2.5 text-start transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 ${
+                            isActive ? tone.tileActive : 'border-slate-800 bg-slate-950 hover:border-slate-600'
+                          }`}
+                        >
+                          <span
+                            className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border ${
+                              isActive ? tone.iconActive : tone.iconIdle
+                            }`}
+                            aria-hidden="true"
+                          >
+                            <Icon className="h-4 w-4 shrink-0" />
+                          </span>
+                          <span
+                            className={`line-clamp-2 min-w-0 flex-1 break-words text-[11px] font-bold leading-snug sm:line-clamp-3 sm:text-xs ${
+                              isActive ? 'text-white' : 'text-slate-200'
+                            }`}
+                          >
+                            {label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
 
       {/* Practical Workshop Missions */}
       <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 sm:p-5">
-        <div className="flex items-center justify-between mb-3">
-          <div className="text-xs font-mono text-slate-300 flex items-center gap-2">
-            <Award className="w-4 h-4 text-cyan-400" />
+        <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <div className="flex min-w-0 items-center gap-2 text-xs font-mono text-slate-300">
+            <Award className="h-4 w-4 shrink-0 text-cyan-400" aria-hidden="true" />
             <span>{isAr ? 'مهام التدريب العملي بالورشة (اضغط لتحديد المهمة المكتملة):' : 'Guided Workshop Training Tasks:'}</span>
           </div>
-          <span className="text-xs font-mono text-cyan-400 tabular-nums">
+          <span className="shrink-0 text-xs font-mono tabular-nums text-cyan-400">
             {completedMissions.length} / {missions.length} {isAr ? 'مكتمل' : 'Completed'}
           </span>
         </div>
@@ -420,10 +394,10 @@ export const NdtVirtualLabWorkbench: React.FC<NdtVirtualLabWorkbenchProps> = ({ 
                     : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:border-slate-700'
                 }`}
               >
-                <div className={`p-1 rounded mt-0.5 ${isDone ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-500'}`}>
-                  <CheckCircle2 className="w-3.5 h-3.5" />
+                <div className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md ${isDone ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-500'}`}>
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <div className={`text-xs font-bold leading-tight ${isDone ? 'text-emerald-300' : 'text-slate-200'}`}>
                     {m.title[language]}
                   </div>
@@ -500,14 +474,14 @@ export const NdtVirtualLabWorkbench: React.FC<NdtVirtualLabWorkbenchProps> = ({ 
       {/* Acoustic Physics, Calibration & Code Equations Reference */}
       <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
-          <div className="flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-cyan-400" />
+          <div className="flex min-w-0 items-center gap-2">
+            <BookOpen className="h-4 w-4 shrink-0 text-cyan-400" aria-hidden="true" />
             <h3 className="text-base font-bold text-white">
               {isAr ? 'المرجع الهندسي لمعادلات الفحص والكالبريشن وتصحيح الكيرف' : 'Acoustic Physics, Curvature Math & Code Sizing Reference'}
             </h3>
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-slate-950 rounded-lg border border-slate-800 text-xs font-mono">
+          <div className="flex min-w-0 flex-wrap items-center gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1 text-xs font-mono">
             <button
               type="button"
               onClick={() => setActiveTheoryTab('acoustics')}

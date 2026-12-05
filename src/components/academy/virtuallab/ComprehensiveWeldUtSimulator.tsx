@@ -1769,8 +1769,12 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
             </p>
           </div>
 
-          {/* 5 Main Workshop Stages */}
-          <div className="flex flex-wrap items-center gap-2">
+          {/*
+            5 Main Workshop Stages. These were single-line chips whose Arabic
+            labels are wider than a phone, so the row (and its icons) escaped the
+            card. A bounded grid keeps every stage inside the page.
+          */}
+          <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" data-testid="weld-workshop-stages">
             {[
               { id: 'scan_inspect', label: { ar: '1. المسح والأجهزة وتتبع الأشعة', en: '1. Scan & Ray Trace' }, icon: Crosshair },
               { id: 'calibration', label: { ar: '2. محاكي الكالبريشن ومفاتيح الضبط', en: '2. Full Calibration Keys' }, icon: Sliders },
@@ -1784,15 +1788,32 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
                 <button
                   key={tab.id}
                   type="button"
+                  aria-pressed={isActive}
+                  title={tab.label[language]}
                   onClick={() => setActiveStep(tab.id as typeof activeStep)}
-                  className={`px-3.5 py-2.5 rounded-xl font-bold text-xs transition cursor-pointer flex items-center gap-2 border whitespace-nowrap ${
+                  className={`flex min-w-0 items-start gap-2 rounded-xl border p-2 text-start transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 ${
                     isActive
-                      ? 'bg-cyan-600 text-white border-cyan-400 shadow-lg shadow-cyan-950/50'
-                      : 'bg-slate-900 text-slate-300 border-slate-800 hover:text-white hover:border-slate-700'
+                      ? 'border-cyan-400 bg-cyan-500/15 shadow-lg shadow-cyan-950/40'
+                      : 'border-slate-800 bg-slate-950 hover:border-slate-600'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
-                  <span>{tab.label[language]}</span>
+                  <span
+                    className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg border ${
+                      isActive
+                        ? 'border-cyan-300 bg-cyan-500 text-slate-950'
+                        : 'border-cyan-500/30 bg-cyan-500/10 text-cyan-300'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                  </span>
+                  <span
+                    className={`min-w-0 flex-1 text-[11px] font-bold leading-snug ${
+                      isActive ? 'text-white' : 'text-slate-200'
+                    }`}
+                  >
+                    {tab.label[language]}
+                  </span>
                 </button>
               );
             })}

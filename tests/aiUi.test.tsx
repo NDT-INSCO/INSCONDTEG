@@ -100,7 +100,7 @@ test('the simulator handoff follows the original lesson after a continuation', a
     assert.ok(launcher, 'the virtual engineer launcher must be visible');
     fireEvent.click(launcher!);
 
-    const input = ui.container.querySelector('input') as HTMLInputElement;
+    const input = ui.container.querySelector('.ve-input input[aria-label="Your question"]') as HTMLInputElement;
     assert.ok(input, 'the question input must exist');
     fireEvent.change(input, { target: { value: 'Explain PAUT principles' } });
     const send = ui.container.querySelector('button[aria-label="Send"]') as HTMLButtonElement;
@@ -170,7 +170,7 @@ test('stopping a stream keeps the partial answer and ignores chunks that arrive 
   const ui = render(<VirtualEngineer language="en" route="learn" onOpenHash={() => undefined} />);
   try {
     fireEvent.click(buttonWith(ui.container, /Virtual Engineer/)!);
-    const input = ui.container.querySelector('input') as HTMLInputElement;
+    const input = ui.container.querySelector('.ve-input input[aria-label="Your question"]') as HTMLInputElement;
     fireEvent.change(input, { target: { value: 'Explain UT principles' } });
     fireEvent.click(ui.container.querySelector('button[aria-label="Send"]') as HTMLButtonElement);
 

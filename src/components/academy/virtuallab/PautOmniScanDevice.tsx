@@ -2039,6 +2039,7 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
 
             {/* Primary Sectorial S-Scan with Multi-Leg Weld Bevel Overlay */}
             <canvas
+              data-testid="paut-sscan-canvas"
               ref={sScanCanvasRef}
               width={600}
               height={280}

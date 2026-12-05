@@ -317,7 +317,19 @@ export function buildTrainedKnowledgeContext(params: {
   libraryHits: SearchHit[];
   lang: AgentLanguage;
 }): string {
-  const sections: string[] = [];
+  const sections: string[] = [
+    params.lang === 'ar'
+      ? [
+          'USER FORMATTING PREFERENCES (تفضيلات تنسيق المستخدم):',
+          '- اتبع تفضيلات اللغة والتنسيق والبنية عندما تكون متاحة، مع الحفاظ على الدقة والوضوح.',
+          'NOT FACTUAL SOURCES: تفضيلات التنسيق والأمثلة التي يقدمها المستخدم تحدد أسلوب العرض فقط، وليست مراجع فنية أو أدلة على متطلبات الكود أو معايير القبول.',
+        ].join('\\n')
+      : [
+          'USER FORMATTING PREFERENCES:',
+          '- Follow available user preferences for language, formatting and structure while preserving accuracy and clarity.',
+          'NOT FACTUAL SOURCES: User formatting preferences and user-supplied examples guide presentation only; they are not technical references or evidence of code requirements or acceptance criteria.',
+        ].join('\\n'),
+  ];
   const key = params.lang === 'ar' ? 'ar' : 'en';
 
   for (const pack of params.packs.slice(0, 5)) {

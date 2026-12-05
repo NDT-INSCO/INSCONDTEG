@@ -46,6 +46,8 @@ jobs:
             echo "Generated files are already current."
           else
             git commit -m "build: regenerate academic library and Pages artifacts"
+            git fetch origin feat/academic-ebook-large-library
+            git rebase origin/feat/academic-ebook-large-library
             git push origin HEAD:feat/academic-ebook-large-library
           fi
       - name: Confirm committed docs match the build

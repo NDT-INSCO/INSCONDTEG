@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bot, MessageCircle, Minimize2, Send, Sparkles, X } from 'lucide-react';
 import { VirtualEngineer3D } from './VirtualEngineer3D';
+import { VirtualEngineerClassroomBoard } from './VirtualEngineerClassroomBoard';
 import type { Language } from '../../types';
 import { fetchTutorStatus, streamTutor } from '../../ai/client';
 import {
@@ -63,7 +64,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const ask = async (raw: string) => {
+  const ask = async (raw: string, focusOverride?: 'ascan' | 'dac' | 'ut') => {
     const q = raw.trim();
     // The controller is also the "busy" flag: a stopped stream clears it, so
     // the learner can ask the next question without waiting for the old one.
@@ -75,7 +76,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     if (!continuing) {
       lessonTopic.current = q;
       const normalizedQuestion = q.toLowerCase();
-      setLessonFocus(/dac|calibrat|معاير/.test(normalizedQuestion) ? 'dac' : /principle|مبدأ|مبادئ/.test(normalizedQuestion) ? 'ut' : 'ascan');
+      setLessonFocus(focusOverride ?? (/dac|calibrat|معاير/.test(normalizedQuestion) ? 'dac' : /principle|مبدأ|مبادئ|sound path|مسار الموجة|probe angle|زاوية المسبار|انعكاس/.test(normalizedQuestion) ? 'ut' : 'ascan'));
     }
     setSessionEnded(false);
     setAnswer('');
@@ -199,23 +200,9 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
       {expanded && <div className="ve-body">
         <div className="ve-welcome"><Sparkles size={17}/><p>{isAr ? 'أهلاً بك! اسألني عن محتوى الدرس، وسأستخدم مدرس INSCO ومكتبته المتاحة للإجابة.' : 'Welcome! Ask about the lesson and I’ll use the INSCO tutor and its available library.'}</p></div>
         <div className="ve-classroom" aria-label={isAr ? 'المهندس يشرح على السبورة' : 'Engineer teaching at the whiteboard'}>
-          <div className="ve-board-wrap">
-            <div className="ve-board">
-              <div className="ve-board-top"><b>INSCO NDT ACADEMY</b><span>UT · A-SCAN</span></div>
-              <svg className="ve-ascangraph" viewBox="0 0 420 190" role="img" aria-label={isAr ? 'رسم توضيحي مبسط لإشارة A-Scan' : 'Illustrative A-scan signal'}>
-                <defs><pattern id="ve-grid" width="28" height="24" patternUnits="userSpaceOnUse"><path d="M28 0H0V24" fill="none" stroke="#b9d0d2" strokeWidth="1"/></pattern></defs>
-                <rect width="420" height="190" fill="url(#ve-grid)"/>
-                <path d="M20 154 L55 154 L66 45 L78 154 L175 154 L187 124 L199 154 L255 154 L266 82 L278 154 L400 154" fill="none" stroke="#087e83" strokeWidth="4" strokeLinejoin="round"/>
-                <path d="M20 154H400" stroke="#49616c" strokeWidth="1.5"/>
-                <path d="M66 30V166M266 67V166" stroke="#d18a2d" strokeDasharray="5 5" strokeWidth="2"/>
-                <text x="48" y="22" fill="#9b641e" fontSize="12">Entry</text><text x="245" y="56" fill="#9b641e" fontSize="12">Echo</text>
-                <text x="340" y="178" fill="#49616c" fontSize="11">Time →</text>
-              </svg>
-              <div className="ve-board-notes"><span>① Initial pulse</span><span>② Back-wall / reflector echo</span></div>
-            </div>
-          </div>
+          <VirtualEngineerClassroomBoard isAr={isAr} answer={answer} lesson={lessonFocus} onAsk={(prompt, focus) => { setLessonFocus(focus); void ask(prompt, focus); }} />
           <div className={`ve-instructor ${loading ? "is-thinking" : answer ? "is-speaking" : "is-idle"}`} aria-label={isAr ? "مهندس ثلاثي الأبعاد يشير إلى السبورة" : "3D instructor pointing at the whiteboard"} role="img">
-            <VirtualEngineer3D speaking={Boolean(answer)} thinking={loading} lesson={lessonFocus} />
+            <VirtualEngineer3D speaking={loading && Boolean(answer)} thinking={loading} lesson={lessonFocus} />
             <svg viewBox="0 0 230 300" className="ve-instructor-art ve-instructor-fallback">
               <defs><linearGradient id="ve-skin" x2="1" y2="1"><stop stopColor="#f0c6a3"/><stop offset="1" stopColor="#bd8061"/></linearGradient><linearGradient id="ve-jacket" x2="1" y2="1"><stop stopColor="#e8eef2"/><stop offset="1" stopColor="#8299aa"/></linearGradient></defs>
               <ellipse cx="119" cy="292" rx="78" ry="7" fill="#081a2a" opacity=".18"/>

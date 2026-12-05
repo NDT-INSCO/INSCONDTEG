@@ -30,6 +30,8 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({ isAr, answer, l
   const echoX = 100 + depth * 2.2;
   const reflectionX = 130 + depth * 2.1;
   const reflectionY = 78 + depth * 0.72;
+  const dacMarkerX = 30 + depth * 3.4;
+  const dacMarkerY = 42 + (100 - gain) * 0.35 + depth * 0.45;
   const boardQuestion = (topic: typeof topics[number]) => onAsk(isAr ? topic.questionAr : topic.questionEn, topic.id);
 
   return <section className="ve-smart-classroom" aria-label={isAr ? 'سبورة المحاضرة التفاعلية' : 'Interactive lecture board'}>
@@ -61,6 +63,8 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({ isAr, answer, l
           {showGrid && <rect x="18" y="12" width="360" height="155" fill="url(#ve-smart-grid-d)"/>}
           <path d="M24 166H378M24 166V14" stroke="#526b68" strokeWidth="1.5"/>
           <path d={`M30 ${42+(100-gain)*.35} Q105 55 160 85 T370 145`} fill="none" stroke="#078b80" strokeWidth="4"/>
+          <path d={`M${dacMarkerX} 24V166`} stroke="#d18b32" strokeWidth="2" strokeDasharray="5 4"/>
+          <circle cx={dacMarkerX} cy={dacMarkerY} r="5" fill="#d18b32" stroke="#fff" strokeWidth="2"/>
           <path d={`M30 ${68+(100-gain)*.3} Q105 80 160 110 T370 162`} fill="none" stroke="#d18b32" strokeWidth="2.5" strokeDasharray="6 5"/>
           {showLabels && <g fill="#98651f" fontSize="11" fontWeight="700"><text x="34" y="20">DAC</text><text x="275" y="190">{isAr ? 'المسافة / الزمن' : 'Sound path / time'}</text><text x="35" y="184">{isAr ? 'السعة' : 'Amplitude'}</text></g>}
         </svg>}

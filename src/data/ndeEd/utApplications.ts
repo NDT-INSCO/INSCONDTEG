@@ -9,14 +9,14 @@ export const utApplicationLessons: NdeEdLesson[] = [
   {
     id: 'ut-angle-beam-location',
     curriculum: { disciplineId: 'conventional_ndt', levelId: 'level1', moduleId: 'mod_c_ut' },
-    title: t('تحديد موقع العيوب بالحزمة المائلة', 'Locating indications with angle-beam UT'),
+    title: t('تحديد موقع الدلالات بالحزمة المائلة', 'Locating indications with angle-beam UT'),
     summary: t('تحويل مسار الصوت وزاوية الانكسار إلى إحداثيات مفهومة على وصلة اللحام.', 'Convert sound path and refracted angle into interpretable coordinates on a weld.'),
     minutes: 32,
     objectives: [
       t('التمييز بين مسار الصوت والمسافة السطحية والعمق.', 'Distinguish sound path, surface distance and depth.'),
       t('حساب الإسقاط الأفقي والعمق من مسار الصوت والزاوية.', 'Calculate horizontal projection and depth from sound path and angle.'),
       t('تفسير موقع الدلالة مع مراعاة نقطة خروج الحزمة وهندسة الوصلة.', 'Interpret indication location while accounting for beam index and joint geometry.'),
-      t('تحديد متى يلزم مسح إضافي أو اتجاه مغنطة/حزمة مختلف.', 'Identify when additional scanning or a different beam direction is needed.'),
+      t('تحديد متى يلزم مسح إضافي أو استخدام اتجاه مسح/حزمة مختلف.', 'Identify when additional scanning or a different beam direction is needed.'),
     ],
     sections: [
       {

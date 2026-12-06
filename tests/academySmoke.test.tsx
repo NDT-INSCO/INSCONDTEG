@@ -17,7 +17,8 @@ Object.assign(globalThis, {
 });
 
 const { EducationalAcademy } = await import('../src/components/EducationalAcademy');
-const { render, cleanup } = await import('@testing-library/react');
+const { render, cleanup, fireEvent } = await import('@testing-library/react');
+const { EngineeringMissionControl } = await import('../src/components/academy/EngineeringMissionControl');
 
 test('the academy opens the NDE-Ed courses tab without crashing', () => {
   const ui = render(<EducationalAcademy language="ar" initialSubTab="courses" />);
@@ -46,5 +47,21 @@ test('the academy opens the practical assessment tab without crashing', () => {
 test('the academy opens the self-study statement tab without crashing', () => {
   const ui = render(<EducationalAcademy language="en" initialSubTab="certificates" />);
   assert.match(ui.container.textContent || '', /Self-study learning statement/i);
+  cleanup();
+});
+
+
+test('engineering mission control guides a learner through evidence-based UT decisions', () => {
+  const ui = render(<EngineeringMissionControl language="ar" onOpenHash={() => undefined} />);
+  assert.match(ui.container.textContent || '', /غرفة المهمة الهندسية/);
+  fireEvent.click(ui.getByRole('button', { name: /إيقاف قرار القبول/ }));
+  assert.match(ui.container.textContent || '', /قرار سليم/);
+  fireEvent.click(ui.getByRole('button', { name: /المرحلة التالية/ }));
+  fireEvent.click(ui.getByRole('button', { name: /مراجعة المعايرة والتحقق المرجعي/ }));
+  fireEvent.click(ui.getByRole('button', { name: /المرحلة التالية/ }));
+  fireEvent.click(ui.getByRole('button', { name: /موقع اللحام وبيانات المؤشر/ }));
+  fireEvent.click(ui.getByRole('button', { name: /إنهاء المهمة/ }));
+  assert.match(ui.container.textContent || '', /اكتملت المهمة/);
+  assert.match(ui.container.textContent || '', /3\/3/);
   cleanup();
 });

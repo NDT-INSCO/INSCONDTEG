@@ -65,3 +65,20 @@ test('engineering mission control guides a learner through evidence-based UT dec
   assert.match(ui.container.textContent || '', /3\/3/);
   cleanup();
 });
+
+
+test('engineering mission control explains unsafe shortcuts and supports replay in English', () => {
+  const ui = render(<EngineeringMissionControl language="en" onOpenHash={() => undefined} />);
+  fireEvent.click(ui.getByRole('button', { name: /Accept the weld because it may be geometric/i }));
+  assert.match(ui.container.textContent || '', /Never assume an indication is geometric/i);
+  fireEvent.click(ui.getByRole('button', { name: /Next stage/i }));
+  fireEvent.click(ui.getByRole('button', { name: /Rely only on the indication shape/i }));
+  assert.match(ui.container.textContent || '', /Display shape alone is insufficient/i);
+  fireEvent.click(ui.getByRole('button', { name: /Next stage/i }));
+  fireEvent.click(ui.getByRole('button', { name: /A final accept\/reject decision/i }));
+  fireEvent.click(ui.getByRole('button', { name: /Complete mission/i }));
+  assert.match(ui.container.textContent || '', /Mission completed/i);
+  fireEvent.click(ui.getByRole('button', { name: /Replay mission/i }));
+  assert.match(ui.container.textContent || '', /Stage 1/i);
+  cleanup();
+});

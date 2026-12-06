@@ -22,11 +22,15 @@ import {
   buildTrainedKnowledgeContext,
   selectAdaptiveArchitecture,
 } from './cognitiveArchitecture.js';
-import { universityKnowledgeHits, formatUniversityHits } from '../university/agentsKnowledge.js';
+import { universityKnowledgeHits, formatUniversityHits, isUniversityArchiveAvailable } from '../university/agentsKnowledge.js';
+import { resolveAiProvider } from '../../src/ai/brain/index.js';
+import { createAiSelfAwareness, selfAwarenessInstruction } from '../../src/ai/selfAwareness.js';
+import { isManusAutoFallback, isManusConfigured } from '../../src/ai/manusContract.js';
 
 export interface ChatGptLibrary {
   retrieve(query: string): SearchHit[];
   source?: 'reviewed' | 'academy' | 'none';
+  documents?: number;
 }
 
 export interface ChatGptStreamOptions {
@@ -221,7 +225,17 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
   }
   const input = parsed.value;
   if (!guardAgentPreconditions(req, res, input.language)) return;
-  if (!ai) return;
+  if (!ai || resolveAiProvider(process.env) === 'local') {
+    res.status(503).json({
+      error: {
+        code: 'not_configured',
+        message: input.language === 'ar'
+          ? 'المحادثة المتدفقة وأدواتها تحتاج Gemini مهيأً على الخادم. المساعد المحلي والبحث في المكتبة يظلان متاحين.'
+          : 'Streaming chat and its tools require Gemini configured on the server. The local copilot and library search remain available.',
+      },
+    });
+    return;
+  }
 
   const started = Date.now();
   const controller = new AbortController();
@@ -255,12 +269,26 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
         ];
 
   let libraryHits: SearchHit[] = [];
+  let libraryDocuments = 0;
+  let librarySource: 'reviewed' | 'academy' | 'none' = 'none';
   try {
     const lib = await loadAiLibrary();
     libraryHits = lib.retrieve(input.verifyTargetTurn?.question || input.message);
+    libraryDocuments = Math.max(0, lib.documents ?? libraryHits.length);
+    librarySource = lib.source ?? (libraryDocuments > 0 ? 'academy' : 'none');
   } catch {
     libraryHits = [];
   }
+  const selfAwareness = createAiSelfAwareness({
+    provider: resolveAiProvider(process.env),
+    localDocuments: libraryDocuments,
+    source: librarySource,
+    geminiConfigured: Boolean(ai),
+    googleSearchGroundingConfigured: Boolean(ai && input.webSearchEnabled),
+    manusFallbackConfigured: isManusConfigured(process.env) && isManusAutoFallback(process.env),
+    braveSearchConfigured: Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
+    universityArchiveAvailable: await isUniversityArchiveAvailable(),
+  });
 
   // Robotic University archive: reviewed seeds plus clearly-labelled live records,
   // injected as their own labelled block — never blended into the "reviewed library" wording.
@@ -328,8 +356,9 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
 
   const systemInstruction = [
     isAr
-      ? 'أنت "INSCO AI Agent" — وكيل ذكاء اصطناعي متكامل بمستوى ChatGPT للمهام العامة والهندسية، مدمج مع منصة INSCO العالمية (NDT، المعالجة الحرارية PWHT، تقييم الأكواد ASME/API/AWS/ISO، مجتمع INSCO، عروض الأسعار RFQ، ومعامل المحاكاة AR/4D).'
-      : 'You are "INSCO AI Agent" — a ChatGPT-class autonomous general and engineering AI agent natively integrated into the INSCO platform (NDT, PWHT, ASME/API/AWS/ISO compliance, INSCO Community, RFQ operations, and Interactive AR/4D Labs).',
+      ? 'أنت مساعد INSCO المتدفق للمهام العامة والتقنية. استخدم الأدوات والأدلة التي يبيّن ملف التشغيل أنها متاحة، ولا تدّعِ اعتمادًا هندسيًا أو صلاحية تنفيذية مستقلة.'
+      : 'You are INSCO’s streaming assistant for general and technical tasks. Use only tools and evidence shown as available in the runtime profile; do not claim engineering certification or autonomous authority.',
+    selfAwarenessInstruction(selfAwareness, input.language),
     architectureBlueprint,
     logicContract,
     trainedKnowledge,
@@ -579,6 +608,7 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
       elapsedMs: Date.now() - started,
       architectureUsed: activeArch,
       libraryHitsCount: libraryHits.length,
+      selfAwareness,
     });
     res.end();
   } catch (error) {

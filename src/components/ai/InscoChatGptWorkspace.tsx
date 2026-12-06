@@ -706,6 +706,7 @@ export const InscoChatGptWorkspace: React.FC<InscoChatGptWorkspaceProps> = ({
                                 elapsedMs: ev.elapsedMs,
                                 architectureUsed: ev.architectureUsed,
                                 libraryHitsCount: ev.libraryHitsCount,
+                                selfAwareness: ev.selfAwareness,
                               }
                             : turn
                         ),
@@ -1240,6 +1241,19 @@ export const InscoChatGptWorkspace: React.FC<InscoChatGptWorkspaceProps> = ({
                           {typeof turn.libraryHitsCount === 'number' && turn.libraryHitsCount > 0 && (
                             <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">
                               {turn.libraryHitsCount} {isAr ? 'مراجع INSCO' : 'INSCO refs'}
+                            </span>
+                          )}
+                          {turn.selfAwareness && (
+                            <span
+                              data-testid={`chatgpt-turn-awareness-${turn.id}`}
+                              title={isAr ? 'وعي تشغيلي بالهوية والأدوات والحدود، وليس ادعاءً بوعي بشري.' : 'Operational awareness of identity, tools, and limits; not a claim of human consciousness.'}
+                              className="px-1.5 py-0.5 rounded bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 font-bold"
+                            >
+                              {turn.selfAwareness.engine.id} · {turn.selfAwareness.routing.localFirst ? (isAr ? 'محلي أولًا' : 'Local first') : (isAr ? 'مسار مزود' : 'Provider route')}
+                              {turn.selfAwareness.integrations.geminiConfigured ? ' · Gemini' : ''}
+                              {turn.selfAwareness.integrations.googleSearchGroundingConfigured ? ' · Google Search' : ''}
+                              {turn.selfAwareness.integrations.manusFallbackConfigured ? ' · Manus' : ''}
+                              {turn.selfAwareness.integrations.braveSearchConfigured ? ' · Brave' : ''}
                             </span>
                           )}
                           {turn.model.startsWith('insco-local') && (

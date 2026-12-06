@@ -9,6 +9,7 @@ import type {
   ChatGptThinkingEffort,
   ChatGptTrainingPack,
 } from './agentsContract';
+import type { AiSelfAwareness } from './selfAwareness';
 
 export const INSCO_CHATGPT_THREADS_KEY = 'insco_chatgpt_threads_v1';
 export const INSCO_CHATGPT_MEMORY_KEY = 'insco_chatgpt_memory_v1';
@@ -42,6 +43,7 @@ export interface ChatGptTurn {
   elapsedMs?: number;
   architectureUsed?: ChatGptReasoningArchitecture;
   libraryHitsCount?: number;
+  selfAwareness?: AiSelfAwareness;
   feedback?: 'up' | 'down' | null;
   createdAt: string;
 }

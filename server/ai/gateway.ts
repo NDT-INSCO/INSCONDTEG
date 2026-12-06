@@ -50,12 +50,13 @@ import {
 import { buildIndex, searchLibrary, type SearchHit } from '../../src/ai/search.js';
 import { composeSelfAnswer } from '../../src/ai/selfAnswer.js';
 import { learnedMemory } from './learnedMemory.js';
-import { universityKnowledgeHits, formatUniversityHits } from '../university/agentsKnowledge.js';
+import { universityKnowledgeHits, formatUniversityHits, isUniversityArchiveAvailable } from '../university/agentsKnowledge.js';
 import { searchPrivateKnowledge } from './privateKnowledge.js';
 import { searchPublicWeb, WebSearchError } from './webResearch.js';
 import { createChatGptStreamRouter } from './chatgptStream.js';
 import { buildGoogleGroundingPrompt, extractGoogleGroundingCitations, shouldUseGoogleGrounding } from './googleGrounding.js';
 import { answerCopilot, answerCommunity, copilotSearchQuery } from '../../src/ai/agentBrain.js';
+import { createAiSelfAwareness, selfAwarenessInstruction, type AiSelfAwareness } from '../../src/ai/selfAwareness.js';
 import { createAiCorsMiddleware } from './cors.js';
 import {
   MANUS_BASE_URL,
@@ -165,6 +166,20 @@ export function createAiGateway(edbRoot: string): express.Router {
       return EMPTY_TUTOR_LIBRARY;
     });
     return aiLibraryPromise;
+  }
+
+  async function runtimeSelfAwareness(): Promise<AiSelfAwareness> {
+    const library = await loadAiLibrary();
+    return createAiSelfAwareness({
+      provider: AI_PROVIDER,
+      localDocuments: library.documents,
+      source: library.source,
+      geminiConfigured: Boolean(ai),
+      googleSearchGroundingConfigured: Boolean(ai),
+      manusFallbackConfigured: manusFallbackEnabled,
+      braveSearchConfigured: Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
+      universityArchiveAvailable: await isUniversityArchiveAvailable(),
+    });
   }
 
 const API_KEY = (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim();
@@ -502,7 +517,7 @@ const SYSTEM: Record<'ar' | 'en', string> = {
   ar: [
     'أنت مدرّس في أكاديمية إنسكو للفحص غير الإتلافي (NDT) والمعالجة الحرارية.',
     'قواعد ملزمة:',
-    '1) أجب فقط من المقاطع المرفقة التي اجتازت المراجعة. إن لم يكفِ السياق فقل بصراحة: «لا أجد هذا في مكتبة إنسكو» واقترح ما يمكن البحث عنه.',
+    '1) أجب فقط من المقاطع المرفقة، واذكر بوضوح إن كانت من المكتبة المراجَعة أو من مادة الأكاديمية غير المراجَعة. إن لم يكفِ السياق فقل بصراحة: «لا أجد هذا في مكتبة إنسكو» واقترح ما يمكن البحث عنه.',
     '2) لا تخترع نص بند كود ولا رقم بند ولا نسبة قبول. عند ذكر كود، اذكر رقم البند فقط إن ورد في المقاطع.',
     '3) بعد كل فكرة استشهد بمعرّف المقطع بين قوسين مربعين مثل [edb-course-nde-ut#p3].',
     '4) هذه مادة دراسة ذاتية، وليست شهادة ولا تأهيلاً. لا تدّعِ اعتماداً من ASNT أو ISO.',
@@ -512,7 +527,7 @@ const SYSTEM: Record<'ar' | 'en', string> = {
   en: [
     'You are a tutor at the INSCO academy for non-destructive testing and heat treatment.',
     'Binding rules:',
-    '1) Answer only from the provided reviewed passages. If the context is insufficient, say plainly "I cannot find this in the INSCO library" and suggest what to search for.',
+    '1) Answer only from the supplied passages and identify whether they are from the reviewed library or the unreviewed academy corpus. If the context is insufficient, say plainly "I cannot find this in the INSCO library" and suggest what to search for.',
     '2) Never invent code clause text, clause numbers or acceptance percentages. Cite a clause number only when it appears in the passages.',
     '3) After each claim, cite the passage id in square brackets, e.g. [edb-course-nde-ut#p3].',
     '4) This is self-study material, not a certificate or a qualification. Never claim ASNT or ISO accreditation.',
@@ -722,9 +737,11 @@ router.get('/api/ai/selftest', async (req: Request, res: Response) => {
   const library = await loadAiLibrary();
   const hits = library.retrieve(question);
   const composed = composeTutorAnswer({ question, hits, language, mode });
+  const selfAwareness = await runtimeSelfAwareness();
   res.setHeader('Cache-Control', 'no-store');
   res.json({
     engine: BRAIN_MODEL,
+    selfAwareness,
     provider: AI_PROVIDER,
     external: !LOCAL_FIRST,
     localFirst: LOCAL_FIRST,
@@ -788,6 +805,16 @@ router.get(TUTOR_ENDPOINTS.status, async (_req: Request, res: Response) => {
     localFirst: LOCAL_FIRST,
     fallbackAvailable: externalReady,
     brain: { model: BRAIN_MODEL, documents: library.documents },
+    selfAwareness: createAiSelfAwareness({
+      provider: AI_PROVIDER,
+      localDocuments: library.documents,
+      source: library.source,
+      geminiConfigured: Boolean(ai),
+      googleSearchGroundingConfigured: Boolean(ai),
+      manusFallbackConfigured: manusFallbackEnabled,
+      braveSearchConfigured: Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
+      universityArchiveAvailable: await isUniversityArchiveAvailable(),
+    }),
     model: MODEL_CHAIN[0],
     deepModel: TUTOR_MODELS.deep,
     limits: TUTOR_LIMITS,
@@ -813,6 +840,12 @@ router.get(TUTOR_ENDPOINTS.status, async (_req: Request, res: Response) => {
   };
   res.setHeader('Cache-Control', 'no-store');
   res.json(status);
+});
+
+/** A compact, secret-free runtime self-model for every connected AI surface. */
+router.get('/api/ai/awareness', async (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ selfAwareness: await runtimeSelfAwareness() });
 });
 
 /* ------------------------------------------------------------------ */
@@ -1093,6 +1126,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
   // Validate first: a malformed body must be a 400 and must not spend quota.
   const payload = await prepare(req.body, res, bearerToken(req));
   if (!payload) return;
+  const selfAwareness = await runtimeSelfAwareness();
 
   const limit = takeToken(req.ip || req.socket.remoteAddress || 'unknown');
   if (!limit.allowed) {
@@ -1119,14 +1153,14 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
     if (local) {
       sendLocalTutorAnswer(res, streaming, local.text, {
         model: 'insco-library', citations: payload.citations, retrieved: payload.citations.length,
-        confident: true, elapsedMs: 0, source: payload.source, kind: 'library', steps: local.steps,
+        confident: true, elapsedMs: 0, source: payload.source, kind: 'library', steps: local.steps, selfAwareness,
       });
       return;
     }
     sendLocalTutorAnswer(res, streaming, payload.language === 'ar'
       ? 'لا توجد مقاطع مطابقة كافية في المكتبة للإجابة بأمان.'
       : 'There are not enough matching library passages to answer safely.', {
-      model: 'insco-library', citations: [], retrieved: 0, confident: false, elapsedMs: 0, source: payload.source,
+      model: 'insco-library', citations: [], retrieved: 0, confident: false, elapsedMs: 0, source: payload.source, selfAwareness,
     });
     return;
   }
@@ -1152,6 +1186,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
         elapsedMs: Date.now() - started,
         source: payload.source,
         provider: 'local',
+        selfAwareness,
       });
       return;
     }
@@ -1165,6 +1200,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
         elapsedMs: Date.now() - started,
         source: payload.source,
         provider: 'local',
+        selfAwareness,
       });
       return;
     }
@@ -1212,8 +1248,11 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
     confident: payload.confident,
     elapsedMs: 0,
     source: payload.source,
+    selfAwareness,
   };
-  const fallbackPrompt = `${payload.system}\n\n${payload.prompt}`;
+  const selfModelInstructions = selfAwarenessInstruction(selfAwareness, payload.language);
+  const effectiveSystem = `${payload.system}\n\n${selfModelInstructions}`;
+  const fallbackPrompt = `${effectiveSystem}\n\n${payload.prompt}`;
 
   if (!ai) {
     try {
@@ -1236,7 +1275,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
     const attempts: ChainAttempt[] = [];
     try {
       let text = '';
-      for await (const delta of streamFromModel(payload.prompt, payload.system, controller.signal, attempts)) {
+      for await (const delta of streamFromModel(payload.prompt, effectiveSystem, controller.signal, attempts)) {
         text += delta;
       }
       res.json({ text, content: text, meta: { ...meta, elapsedMs: Date.now() - started } });
@@ -1292,7 +1331,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
           ? payload.prompt
           : `${payload.prompt}\n\n${resumeInstruction(payload.language, written)}`;
       try {
-        for await (const delta of streamFromModel(prompt, payload.system, controller.signal, streamAttempts)) {
+        for await (const delta of streamFromModel(prompt, effectiveSystem, controller.signal, streamAttempts)) {
           written += delta;
           res.write(encodeSse({ type: 'delta', text: delta }));
         }
@@ -1545,12 +1584,13 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
   if (!guardAgentPreconditions(req, res, input.language, { allowManus })) return;
 
   const started = Date.now();
+  const selfAwareness = await runtimeSelfAwareness();
   const privateDocuments = await searchPrivateKnowledge(copilotSearchQuery(input), bearerToken(req));
   if (privateDocuments.length) {
     // Never forward licensed Drive passages to a hosted model. The deterministic
     // answer carries private-source citations and remains under the server-side claim gate.
     res.setHeader('Cache-Control', 'no-store');
-    res.json(answerCopilot(input, privateDocuments));
+    res.json({ ...answerCopilot(input, privateDocuments), selfAwareness });
     return;
   }
 
@@ -1593,6 +1633,7 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
         suggestedActions: local.suggestedActions.slice(0, 4),
         ...(local.draftPost ? { draftPost: local.draftPost } : {}),
         model: BRAIN_MODEL,
+        selfAwareness,
         elapsedMs: Date.now() - started,
       } satisfies UserCopilotResponse);
       return;
@@ -1608,7 +1649,7 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
   const systemInstruction =
     input.language === 'ar'
       ? [
-          'أنت "المساعد الذكي الشامل لمستخدمي منصة INSCO" — خبير هندسي في الفحص غير الإتلافي (NDT: RT, UT, PAUT, MT, PT, VT) والمعالجة الحرارية PWHT، ومستشار تفاعلي داخل منصة INSCO (بوابة الشركة، بوابة العملاء والملفات المكوّدة، مجتمع INSCO المهني الهجين بين LinkedIn وFacebook، والأكاديمية ومعامل الواقع المعزز AR).',
+          'أنت مساعد INSCO التفاعلي؛ تساعد في موضوعات NDT وPWHT وميزات المنصة بالاعتماد على الأدلة والأدوات المتاحة، لكنك لست مهندسًا بشريًا ولا جهة اعتماد.',
           'مهامك:',
           '1) مساعدة المستخدم في أي طلب: اختيار طريقة الفحص أو تقنية التصوير المناسبة، صياغة منشورات احترافية في مجتمع INSCO، تلخيص المناقشات، تجهيز طلبات عرض الأسعار والاختبارات RFQ، وشرح محاكيات الأكاديمية والواقع المعزز.',
           '2) أعد إجابة عملية ومختصرة ومنظمة بالعربية، واقترح أزرار إجراءات سريعة مفيدة للتنقل أو تطبيق المسودة مباشرة.',
@@ -1616,13 +1657,14 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
           '4) أجب بصيغة JSON مطابقة للمخطط فقط بدون نص خارج JSON.',
         ].join('\n')
       : [
-          'You are the "INSCO Universal User Copilot" — a senior NDT (RT, UT, PAUT, MT, PT, VT) & PWHT engineering advisor and interactive platform concierge across the INSCO Corporate Portal, Client & Dossier Portal, INSCO Community (LinkedIn + Facebook hybrid), and Engineering Academy / AR Simulators.',
+          'You are the INSCO interactive assistant for NDT, PWHT, and platform tasks. Use only the evidence and tools available in this request; you are not a human engineer or certifying authority.',
           'Responsibilities:',
           '1) Help users accomplish any task: choosing NDT methods or RT/UT techniques, drafting or polishing LinkedIn/Facebook community posts, summarizing discussions, structuring RFQs/test requests, and explaining simulator physics.',
           '2) Keep replies concise, directly actionable, and structured, plus 1-3 concrete suggestedActions buttons.',
           '3) When the user asks to draft or improve a post (or mode is draft_post / improve_post), populate draftPost completely.',
           '4) Respond strictly as JSON matching the schema.',
         ].join('\n');
+  const awareSystemInstruction = `${systemInstruction}\n\n${selfAwarenessInstruction(selfAwareness, input.language)}`;
 
   const historyBlock = input.history
     .map(m => `${m.role === 'assistant' ? 'Copilot' : 'User'}: ${m.content}`)
@@ -1645,7 +1687,7 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
       Omit<UserCopilotResponse, 'model' | 'elapsedMs'>
     >({
       prompt,
-      systemInstruction,
+      systemInstruction: awareSystemInstruction,
       signal: controller.signal,
       ...(shouldUseGoogleGrounding(input.message) ? { googleSearchQuery: input.message, language: input.language } : {}),
       responseSchema: {
@@ -1702,13 +1744,14 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
       ...(data.draftPost ? { draftPost: data.draftPost } : {}),
       ...(citations.length ? { citations } : {}),
       model,
+      selfAwareness,
       elapsedMs: Date.now() - started,
     } satisfies UserCopilotResponse);
   } catch (error) {
     const { code, signal, detail } = upstreamFailure(error, controller.signal.aborted);
     console.error(`[ai] user-copilot failed: ${signal}: ${detail}`);
     const fallback = !allowManus ? null : await manusAnswerFor(
-      `You are the INSCO copilot. Reply with plain text in the requested language. Draft only; don't take actions.\n\n${prompt}`,
+      `You are the INSCO copilot. Reply with plain text in the requested language. Draft only; don't take actions.\n\n${selfAwarenessInstruction(selfAwareness, input.language)}\n\n${prompt}`,
       input.language,
       REQUEST_TIMEOUT_MS - (Date.now() - started),
       'INSCO copilot',
@@ -1725,6 +1768,7 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
         reply: fallback.answer,
         suggestedActions: [],
         model: 'manus',
+        selfAwareness,
         elapsedMs: fallback.elapsedMs,
       } satisfies UserCopilotResponse);
       return;
@@ -1735,6 +1779,7 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
         reply: learned.entry.answer,
         suggestedActions: [],
         model: 'insco-learned-memory',
+        selfAwareness,
         elapsedMs: Date.now() - started,
       } satisfies UserCopilotResponse);
       return;
@@ -1762,6 +1807,7 @@ router.post(AGENT_ENDPOINTS.siteManager, async (req: Request, res: Response) => 
   if (!guardAgentPreconditions(req, res, input.language)) return;
 
   const started = Date.now();
+  const selfAwareness = await runtimeSelfAwareness();
 
   // The audit is arithmetic over the snapshot: the same numbers the prompt used to carry,
   // read directly. Nothing here can invent a request count.
@@ -1774,7 +1820,7 @@ router.post(AGENT_ENDPOINTS.siteManager, async (req: Request, res: Response) => 
     });
     const needsExternal = AI_PROVIDER === 'auto' && input.mode === 'custom' && externalReady;
     if (!needsExternal || !reserveExternalBudget().allowed) {
-      res.json({ ...local, model: BRAIN_MODEL, elapsedMs: Date.now() - started } satisfies SiteManagerResponse);
+      res.json({ ...local, model: BRAIN_MODEL, selfAwareness, elapsedMs: Date.now() - started } satisfies SiteManagerResponse);
       return;
     }
   }
@@ -1788,16 +1834,17 @@ router.post(AGENT_ENDPOINTS.siteManager, async (req: Request, res: Response) => 
   const systemInstruction =
     input.language === 'ar'
       ? [
-          'أنت "وكيل إدارة الموقع والعمليات في منصة INSCO" — مدير عمليات رقمي احترافي يشرف على تشغيل المنصة بالكامل.',
+          'أنت مساعد تحليلي لمنصة INSCO. حلّل لقطة البيانات المقدمة واقترح إجراءات للمراجعة البشرية؛ لا تملك صلاحية تنفيذية مستقلة ولست مراقبًا بشريًا.',
           'مسؤولياتك تشمل: تدقيق صحة المنصة، فرز أولويات طلبات الفحص والعملاء الجدد، تحليل تنبيهات الجيوفينس (تسجيل الحضور خارج النطاق الجغرافي للمشروع)، الإشراف على محتوى مجتمع INSCO ورصد أي منشورات تحتاج مراجعة أو توضيح، وصياغة إعلانات إدارية احترافية لنشرها وتثبيتها في المجتمع.',
           'اعتمد بدقة على بيانات التليمترى المقدمة ولا تخترع أرقاماً غير موجودة فيها.',
           'أجب بصيغة JSON مطابقة للمخطط فقط.',
         ].join('\n')
       : [
-          'You are the "INSCO Site Manager & Operations Director AI Agent" — the executive autonomous operator overseeing platform health, client request triage, field attendance geofencing alerts, and INSCO Community moderation & announcements.',
+          'You are an analytical assistant for INSCO operations. Review the supplied snapshot and suggest actions for a human reviewer; you have no autonomous executive authority and are not a human auditor.',
           'Rely strictly on the telemetry snapshot provided; never fabricate counts or employee alerts.',
           'Return strict JSON matching the schema.',
         ].join('\n');
+  const awareSystemInstruction = `${systemInstruction}\n\n${selfAwarenessInstruction(selfAwareness, input.language)}`;
 
   const prompt = [
     `Operation Mode: ${input.mode}`,
@@ -1810,7 +1857,7 @@ router.post(AGENT_ENDPOINTS.siteManager, async (req: Request, res: Response) => 
       Omit<SiteManagerResponse, 'model' | 'elapsedMs'>
     >({
       prompt,
-      systemInstruction,
+      systemInstruction: awareSystemInstruction,
       signal: controller.signal,
       responseSchema: {
         type: Type.OBJECT,
@@ -1866,6 +1913,7 @@ router.post(AGENT_ENDPOINTS.siteManager, async (req: Request, res: Response) => 
       flaggedPostIds: Array.isArray(data.flaggedPostIds) ? data.flaggedPostIds.slice(0, 10) : [],
       ...(data.announcementDraft ? { announcementDraft: data.announcementDraft } : {}),
       model,
+      selfAwareness,
       elapsedMs: Date.now() - started,
     } satisfies SiteManagerResponse);
   } catch (error) {
@@ -1889,12 +1937,13 @@ router.post(AGENT_ENDPOINTS.communityAssist, async (req: Request, res: Response)
   if (!guardAgentPreconditions(req, res, input.language, { allowManus: true })) return;
 
   const started = Date.now();
+  const selfAwareness = await runtimeSelfAwareness();
   const privateDocuments = input.action === 'code_check'
     ? await searchPrivateKnowledge(`${input.ndtMethod} ${input.title || ''} ${input.body}`, bearerToken(req))
     : [];
   if (privateDocuments.length) {
     res.setHeader('Cache-Control', 'no-store');
-    res.json(answerCommunity(input, privateDocuments));
+    res.json({ ...answerCommunity(input, privateDocuments), selfAwareness });
     return;
   }
 
@@ -1914,7 +1963,7 @@ router.post(AGENT_ENDPOINTS.communityAssist, async (req: Request, res: Response)
       && !local.technicalSnippet
       && externalReady;
     if (!needsExternal || !reserveExternalBudget().allowed) {
-      res.json({ ...local, model: BRAIN_MODEL, elapsedMs: Date.now() - started } satisfies CommunityAssistResponse);
+      res.json({ ...local, model: BRAIN_MODEL, selfAwareness, elapsedMs: Date.now() - started } satisfies CommunityAssistResponse);
       return;
     }
   }
@@ -1927,8 +1976,9 @@ router.post(AGENT_ENDPOINTS.communityAssist, async (req: Request, res: Response)
 
   const systemInstruction =
     input.language === 'ar'
-      ? 'أنت مساعد تحرير هندسي في مجتمع INSCO (مزيج LinkedIn وFacebook لمهندسي NDT وPWHT). حسّن المنشورات التقنية أو لخّصها أو اقترح ردوداً هندسية دقيقة متوافقة مع الأكواد الدولية بصيغة JSON فقط.'
-      : 'You are an engineering editorial AI inside INSCO Community (LinkedIn + Facebook hybrid for NDT & PWHT engineers). Draft, polish, summarize, or code-check posts strictly in JSON.';
+      ? 'أنت مساعد تحرير في مجتمع INSCO. ساعد في الصياغة والتلخيص، وعند مراجعة سؤال فني التزم بالمصادر المتاحة ولا تدّعِ اعتمادًا هندسيًا أو مطابقة للكود؛ أجب بصيغة JSON فقط.'
+      : 'You are an editorial assistant for the INSCO community. Draft and summarize from supplied material; for engineering questions, use available evidence and never claim code approval or engineering certification. Return strict JSON.';
+  const awareSystemInstruction = `${systemInstruction}\n\n${selfAwarenessInstruction(selfAwareness, input.language)}`;
 
   const prompt = JSON.stringify({
     action: input.action,
@@ -1946,7 +1996,7 @@ router.post(AGENT_ENDPOINTS.communityAssist, async (req: Request, res: Response)
       Omit<CommunityAssistResponse, 'model' | 'elapsedMs'>
     >({
       prompt,
-      systemInstruction,
+      systemInstruction: awareSystemInstruction,
       signal: controller.signal,
       ...(input.action === 'code_check' || shouldUseGoogleGrounding(`${input.title ?? ''} ${input.body}`)
         ? { googleSearchQuery: `${input.ndtMethod} ${input.title ?? ''} ${input.body}`.trim(), language: input.language }
@@ -1968,20 +2018,21 @@ router.post(AGENT_ENDPOINTS.communityAssist, async (req: Request, res: Response)
       ...data,
       ...(citations.length ? { citations } : {}),
       model,
+      selfAwareness,
       elapsedMs: Date.now() - started,
     } satisfies CommunityAssistResponse);
   } catch (error) {
     const { code, signal, detail } = upstreamFailure(error, controller.signal.aborted);
     console.error(`[ai] community-assist failed: ${signal}: ${detail}`);
     const fallback = await manusAnswerFor(
-      `You are the INSCO Community editor. Reply with plain text in the requested language. Draft only; don't take actions.\n\n${prompt}`,
+      `You are the INSCO Community editor. Reply with plain text in the requested language. Draft only; don't take actions.\n\n${selfAwarenessInstruction(selfAwareness, input.language)}\n\n${prompt}`,
       input.language,
       REQUEST_TIMEOUT_MS - (Date.now() - started),
       'INSCO community',
       controller.signal
     );
     if (completedManusAnswer(fallback)) {
-      res.json({ reply: fallback.answer, model: 'manus', elapsedMs: fallback.elapsedMs } satisfies CommunityAssistResponse);
+      res.json({ reply: fallback.answer, model: 'manus', selfAwareness, elapsedMs: fallback.elapsedMs } satisfies CommunityAssistResponse);
       return;
     }
     res.status(STATUS_CODE[code]).json({

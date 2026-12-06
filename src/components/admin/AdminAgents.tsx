@@ -111,7 +111,14 @@ export function AdminAgents({ language, active }: AdminAgentsProps) {
             <ul className="ad-services">
               <li><span>{ar ? 'جاهزية الإجابة' : 'Answer readiness'}</span><span className={'ad-service-state ' + (ready ? 'is-on' : '')}><span className="ad-dot" />{ready ? (ar ? 'جاهز' : 'Ready') : (ar ? 'يحتاج مراجعة' : 'Needs attention')}</span></li>
               <li><span>{ar ? 'مصدر المعرفة' : 'Knowledge source'}</span><span>{status.retrieval.source || '—'}</span></li>
-              <li><span>{ar ? 'الخدمات الخارجية' : 'External services'}</span><span>{status.external ? (ar ? 'مستخدمة في المسار الحالي' : 'Used by current provider mode') : (ar ? 'غير مستخدمة في المسار الحالي' : 'Not used by current provider mode')}</span></li>
+              <li><span>{ar ? 'سياسة التوجيه' : 'Routing policy'}</span><span>{status.localFirst ? (ar ? 'محلي أولًا، ثم خارجي عند الحاجة' : 'Local first; external only if needed') : (ar ? 'مزود خارجي حسب الإعداد' : 'External provider by configuration')}</span></li>
+              <li><span>{ar ? 'التكاملات الخارجية' : 'External integrations'}</span><span>{status.fallbackAvailable ? (ar ? 'مهيأة كخيار احتياطي' : 'Configured as fallback options') : (ar ? 'لا يوجد مزود احتياطي مهيأ' : 'No fallback provider configured')}</span></li>
+              <li><span>Gemini</span><span>{status.selfAwareness?.integrations.geminiConfigured ? (ar ? 'مهيأ' : 'Configured') : (ar ? 'غير مهيأ' : 'Not configured')}</span></li>
+              <li><span>{ar ? 'بحث Google المباشر' : 'Google live search'}</span><span>{status.selfAwareness?.integrations.googleSearchGroundingConfigured ? (ar ? 'متاح عبر Gemini' : 'Available through Gemini') : (ar ? 'غير مهيأ' : 'Not configured')}</span></li>
+              <li><span>{ar ? 'Manus' : 'Manus'}</span><span>{status.selfAwareness?.integrations.manusFallbackConfigured ? (ar ? 'مهيأ للاحتياط' : 'Configured for fallback') : (ar ? 'غير مهيأ للاحتياط' : 'No fallback configured')}</span></li>
+              <li><span>{ar ? 'بحث الويب Brave' : 'Brave web search'}</span><span>{status.selfAwareness?.integrations.braveSearchConfigured ? (ar ? 'مهيأ' : 'Configured') : (ar ? 'غير مهيأ' : 'Not configured')}</span></li>
+              <li><span>{ar ? 'مكتبة الجامعة الروبوتية' : 'Robotic University archive'}</span><span>{status.selfAwareness?.integrations.universityArchiveAvailable ? (ar ? 'متاحة' : 'Available') : (ar ? 'غير متاحة' : 'Unavailable')}</span></li>
+              <li><span>{ar ? 'الوعي التشغيلي' : 'Operational self-model'}</span><span>{status.selfAwareness ? (ar ? 'هوية وأدوات وحدود تشغيلية، دون ادعاء وعي بشري' : 'Runtime identity, tools, and limits; no claim of human consciousness') : (ar ? 'غير متاح' : 'Unavailable')}</span></li>
               <li><span>{ar ? 'الاسترجاع' : 'Retrieval'}</span><span>{status.retrieval.ready ? (ar ? 'متاح' : 'Available') : (ar ? 'غير جاهز' : 'Not ready')}</span></li>
             </ul>
             {status.retrieval.error && <p>{ar ? 'ملاحظة في مكتبة المعرفة: ' : 'Knowledge library note: '}{status.retrieval.error}</p>}

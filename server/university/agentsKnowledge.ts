@@ -94,6 +94,15 @@ async function combinedIndex(): Promise<LibraryIndex> {
   return index;
 }
 
+/** Reports whether the bundled and runtime archive can currently serve indexed records. */
+export async function isUniversityArchiveAvailable(): Promise<boolean> {
+  try {
+    return (await combinedIndex()).documents.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 /** Tests only — drop both caches so a fresh store can be exercised. */
 export function resetUniversityRetrieverCache(): void {
   resetUniversitySeedGrounding();

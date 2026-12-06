@@ -16,6 +16,7 @@
 
 import type { NdeEdText } from '../data/ndeEd/types.js';
 import type { ManusTaskHint } from './manusContract.js';
+import type { AiSelfAwareness } from './selfAwareness.js';
 
 /* ------------------------------------------------------------------ */
 /* models                                                              */
@@ -222,6 +223,8 @@ export interface TutorMeta {
   provider?: 'local' | 'gemini' | 'manus';
   /** The answer came from deterministic library composition rather than a model. */
   kind?: 'model' | 'library';
+  /** Safe runtime self-model; never includes provider credentials. */
+  selfAwareness?: AiSelfAwareness;
   steps?: string[];
 }
 
@@ -351,6 +354,8 @@ export interface TutorStatus {
    * paste or a stray quote from a key that Google has revoked.
    */
   keyShape?: { length: number; looksLikeAiStudioKey: boolean };
+  /** Safe runtime self-model shared by all AI surfaces; contains no credentials. */
+  selfAwareness?: AiSelfAwareness;
   /**
    * The second engine. Reported so a reader can tell "Gemini is rate-limited and Manus
    * is off" from "Gemini is rate-limited and Manus is answering instead".

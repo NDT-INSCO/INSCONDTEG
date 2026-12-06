@@ -97,6 +97,7 @@ test('every AI surface answers with the outside world cut off', async () => {
   assert.equal(tutor.status, 200);
   const tutorText = await tutor.text();
   assert.match(tutorText, /"type":"delta"/);
+  assert.match(tutorText, /"selfAwareness":/);
 
   const copilot = await post('/api/ai/agent/user-copilot', {
     message: 'ما الفرق بين PAUT و TOFD؟',
@@ -104,6 +105,7 @@ test('every AI surface answers with the outside world cut off', async () => {
     mode: 'assistant',
   });
   assert.equal(copilot.status, 200);
+  assert.equal((await copilot.json() as { selfAwareness?: { engine?: { id?: string } } }).selfAwareness?.engine?.id, 'insco-local-1');
 
   const community = await post('/api/ai/community/assist', {
     action: 'enhance_post',
@@ -113,6 +115,7 @@ test('every AI surface answers with the outside world cut off', async () => {
     body: 'لاحظنا اختلافاً في قراءة السماكة على وصلة أنبوب سميك.',
   });
   assert.equal(community.status, 200);
+  assert.equal((await community.json() as { selfAwareness?: { engine?: { id?: string } } }).selfAwareness?.engine?.id, 'insco-local-1');
 
   const manager = await post('/api/ai/agent/site-manager', {
     language: 'ar',
@@ -120,6 +123,11 @@ test('every AI surface answers with the outside world cut off', async () => {
     telemetry: { totalRequests: 12, newRequests: 3, urgentRequests: 1, totalCompanies: 4, activeTestingCompanies: 2 },
   });
   assert.equal(manager.status, 200);
+  assert.equal((await manager.json() as { selfAwareness?: { engine?: { id?: string } } }).selfAwareness?.engine?.id, 'insco-local-1');
+
+  const streamingAgent = await post('/api/ai/agent/chatgpt-stream', { message: 'Explain PAUT', language: 'en', mode: 'auto' });
+  assert.equal(streamingAgent.status, 503);
+  assert.equal((await streamingAgent.json() as { error?: { code?: string } }).error?.code, 'not_configured');
 
   assert.deepEqual(outbound, [], 'the local engine must not touch the network');
 });
@@ -138,6 +146,32 @@ test('the status route says plainly that nothing external is involved', async ()
   assert.equal(body.brain?.documents, corpus.length);
 });
 
+test('the awareness endpoint reports local limits and configured tools without exposing secrets', async () => {
+  const response = await realFetch(`${base}/api/ai/awareness`);
+  assert.equal(response.status, 200);
+  const body = await response.json() as {
+    selfAwareness: {
+      engine: { id: string; nature: string; sentienceClaim: boolean };
+      routing: { selectedProvider: string; localFirst: boolean };
+      integrations: { geminiConfigured: boolean; googleSearchGroundingConfigured: boolean; manusFallbackConfigured: boolean; privateDrive: string };
+      capabilities: Array<{ id: string; requiresHumanApproval: boolean }>;
+      limitations: string[];
+    };
+  };
+  assert.equal(body.selfAwareness.engine.id, 'insco-local-1');
+  assert.equal(body.selfAwareness.engine.nature, 'deterministic-retrieval-and-rules');
+  assert.equal(body.selfAwareness.engine.sentienceClaim, false);
+  assert.equal(body.selfAwareness.routing.selectedProvider, 'local');
+  assert.equal(body.selfAwareness.routing.localFirst, true);
+  assert.equal(body.selfAwareness.integrations.geminiConfigured, false);
+  assert.equal(body.selfAwareness.integrations.googleSearchGroundingConfigured, false);
+  assert.equal(body.selfAwareness.integrations.manusFallbackConfigured, false);
+  assert.equal(body.selfAwareness.integrations.privateDrive, 'authenticated-request-only');
+  assert.ok(body.selfAwareness.capabilities.some(capability => capability.id === 'ndt' && capability.requiresHumanApproval));
+  assert.ok(body.selfAwareness.limitations.some(limit => limit.includes('does not self-train')));
+  assert.doesNotMatch(JSON.stringify(body), /GEMINI_API_KEY|MANUS_API_KEY|AIza[0-9A-Za-z_-]{10,}/);
+});
+
 test('the GET self-test composes an answer for anyone who types the URL', async () => {
   const response = await realFetch(`${base}/api/ai/selftest?mode=compare&q=${encodeURIComponent('ما الفرق بين PAUT و TOFD؟')}`);
   assert.equal(response.status, 200);
@@ -147,9 +181,12 @@ test('the GET self-test composes an answer for anyone who types the URL', async 
     answer: string;
     usedIds: string[];
     confident: boolean;
+    selfAwareness?: { engine?: { id?: string }; routing?: { selectedProvider?: string } };
   };
   assert.equal(body.engine, 'insco-local-1');
   assert.equal(body.external, false);
+  assert.equal(body.selfAwareness?.engine?.id, 'insco-local-1');
+  assert.equal(body.selfAwareness?.routing?.selectedProvider, 'local');
   assert.equal(body.confident, true);
   assert.ok(body.usedIds.length >= 2);
   for (const id of body.usedIds) assert.ok(corpusIds.has(id));

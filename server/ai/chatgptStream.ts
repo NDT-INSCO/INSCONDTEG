@@ -12,6 +12,7 @@ import {
   type ChatGptGroundingSource,
   type ChatGptReasoningArchitecture,
   type ChatGptStreamEvent,
+  type ChatGptTrainingPack,
 } from '../../src/ai/agentsContract.js';
 import { failureMessage, type TutorErrorCode } from '../../src/ai/contract.js';
 import type { SearchHit } from '../../src/ai/search.js';
@@ -251,7 +252,7 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
       ? input.memoryProfile.activeTrainingPacks
       : [];
   const inferredPacks = inferTrainingPacks(input.verifyTargetTurn?.question || input.message);
-  const effectivePacks = requestedPacks.length
+  const effectivePacks: ChatGptTrainingPack[] = requestedPacks.length
     ? requestedPacks
     : inferredPacks.length
       ? inferredPacks

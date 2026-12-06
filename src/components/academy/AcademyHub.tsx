@@ -17,6 +17,7 @@ import { ENGINEERING_DISCIPLINES } from '../../data/academyCurriculum';
 import { useUserCourseProgress } from '../../utils/userCourseProgressStore';
 import { useDriveAcademyLibrary } from '../../utils/driveAcademyStore';
 import { AcademyPageHeader } from './AcademyShell';
+import { EngineeringMissionControl } from './EngineeringMissionControl';
 import {
   ACADEMY_SECTION_COPY,
   ACADEMY_JOURNEY_SECTIONS,
@@ -82,6 +83,8 @@ export const AcademyHub: React.FC<AcademyHubProps> = ({ language, onOpenHash }) 
           </button>
         }
       />
+
+      <EngineeringMissionControl language={language} onOpenHash={onOpenHash} />
 
       <nav aria-label={isAr ? 'أدوات التعلّم' : 'Learning tools'} className="flex flex-wrap gap-2">
         {[

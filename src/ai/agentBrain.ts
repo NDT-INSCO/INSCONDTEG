@@ -7,6 +7,7 @@
  * supported answers. Operational conclusions come from telemetry fields, never guesses.
  */
 import { getCorpus, type CorpusDocument } from './corpus.js';
+import { detectInscoCapabilities } from './capabilityRegistry.js';
 import { buildIndex, searchLibrary, type SearchHit } from './search.js';
 import { universitySeedHits } from './universitySeedGrounding.js';
 import type {
@@ -127,6 +128,11 @@ export function answerCopilot(input: UserCopilotRequest, privateDocuments: Corpu
   let draftPost: UserCopilotResponse['draftPost'];
   let kind: UserCopilotResponse['kind'] = 'rules';
   const steps: string[] = [];
+  const capabilities = detectInscoCapabilities(query);
+  if (capabilities.length) {
+    const labels = capabilities.map(item => item.id).join(', ');
+    steps.push(ar ? `وجّهت الطلب عبر سجل قدرات INSCO: ${labels}.` : `Routed the request through the INSCO capability registry: ${labels}.`);
+  }
 
   if (isSocialOrGreeting(input.message)) {
     reply = ar

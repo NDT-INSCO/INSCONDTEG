@@ -20,6 +20,7 @@ import {
   buildArchitectureBlueprint,
   buildResponseLogicContract,
   buildTrainedKnowledgeContext,
+  inferTrainingPacks,
   selectAdaptiveArchitecture,
 } from './cognitiveArchitecture.js';
 import { universityKnowledgeHits, formatUniversityHits } from '../university/agentsKnowledge.js';
@@ -244,15 +245,17 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
     input.mode,
     Boolean(input.verifyTargetTurn)
   );
-  const effectivePacks =
-    input.trainingPacks && input.trainingPacks.length > 0
-      ? input.trainingPacks
-      : input.memoryProfile?.activeTrainingPacks ?? [
-          'ndt_codes',
-          'film_diagnostics',
-          'pwht_thermal',
-          'software_architecture',
-        ];
+  const requestedPacks = input.trainingPacks?.length
+    ? input.trainingPacks
+    : input.memoryProfile?.activeTrainingPacks?.length
+      ? input.memoryProfile.activeTrainingPacks
+      : [];
+  const inferredPacks = inferTrainingPacks(input.verifyTargetTurn?.question || input.message);
+  const effectivePacks = requestedPacks.length
+    ? requestedPacks
+    : inferredPacks.length
+      ? inferredPacks
+      : ['ndt_codes', 'film_diagnostics', 'pwht_thermal', 'software_architecture'];
 
   let libraryHits: SearchHit[] = [];
   try {

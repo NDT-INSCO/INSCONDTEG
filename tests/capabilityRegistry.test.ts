@@ -19,7 +19,7 @@ test('capability detection recognises bilingual NDT and welding queries', () => 
 test('capabilities select the intended knowledge stores', () => {
   assert.deepEqual(getInscoKnowledgeSources('اشرح خواص المعادن ومقاومة التآكل'), ['university-archive']);
   assert.deepEqual(getInscoKnowledgeSources('Explain PAUT inspection'), ['site-corpus']);
-  assert.deepEqual(getInscoKnowledgeSources('simulate PAUT inspection'), ['site-corpus', 'site-data']);
+  assert.deepEqual(getInscoKnowledgeSources('PAUT simulation'), ['site-corpus', 'site-data']);
 });
 
 test('empty and unrelated queries do not get assigned a fabricated capability', () => {

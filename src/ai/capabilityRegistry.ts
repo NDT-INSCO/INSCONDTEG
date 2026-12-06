@@ -46,3 +46,8 @@ export function detectInscoCapabilities(query: string): InscoCapability[] {
 export function getInscoCapability(id: InscoCapabilityId): InscoCapability | undefined {
   return INSCO_CAPABILITIES.find(capability => capability.id === id);
 }
+
+/** Knowledge stores selected by the matched capabilities, in stable order. */
+export function getInscoKnowledgeSources(query: string): InscoCapability['knowledge'][] {
+  return [...new Set(detectInscoCapabilities(query).map(capability => capability.knowledge))];
+}

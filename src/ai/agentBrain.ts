@@ -7,7 +7,7 @@
  * supported answers. Operational conclusions come from telemetry fields, never guesses.
  */
 import { getCorpus, type CorpusDocument } from './corpus.js';
-import { detectInscoCapabilities } from './capabilityRegistry.js';
+import { detectInscoCapabilities, getInscoKnowledgeSources } from './capabilityRegistry.js';
 import { buildIndex, searchLibrary, type SearchHit } from './search.js';
 import { universitySeedHits } from './universitySeedGrounding.js';
 import type {
@@ -61,11 +61,19 @@ function promotePrivate(hits: SearchHit[]): SearchHit[] {
 }
 
 function confidentHits(query: string, privateDocuments: CorpusDocument[] = []): SearchHit[] {
+  const knowledgeSources = getInscoKnowledgeSources(query);
+  const searchSiteCorpus = privateDocuments.length > 0 || knowledgeSources.length === 0 || knowledgeSources.includes('site-corpus');
+  const searchUniversityArchive = knowledgeSources.length === 0 || knowledgeSources.includes('university-archive');
   const searchIndex = privateDocuments.length ? buildIndex([...getCorpus(), ...privateDocuments]) : index();
-  const result = searchLibrary(query, { index: searchIndex, limit: 5, minScore: 4.2 });
-  // The bundled, reviewed university seed is part of local knowledge: the same gate,
-  // the same threshold — a weak identity keyword is still not an engineering question.
-  const university = universitySeedHits(query, { limit: 3, minScore: 4.2 });
+  const result = searchSiteCorpus
+    ? searchLibrary(query, { index: searchIndex, limit: 5, minScore: 4.2 })
+    : { confident: false, hits: [] as SearchHit[] };
+  // Materials and metallurgy route to the reviewed university archive; NDT,
+  // welding, standards and QA/QC route to the site's searchable textbook corpus.
+  // Unknown technical queries retain the previous dual-source fallback.
+  const university = searchUniversityArchive
+    ? universitySeedHits(query, { limit: 3, minScore: 4.2 })
+    : [];
   const engineeringCapability = detectInscoCapabilities(query).some(capability =>
     ['ndt', 'welding', 'codes-standards', 'materials', 'quality'].includes(capability.id),
   );

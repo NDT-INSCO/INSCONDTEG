@@ -135,3 +135,20 @@ test('English quality questions use the engineering capability route', () => {
   assert.notEqual(answer.kind, 'rules');
   assert.ok(answer.reasoningSteps.some(step => step.includes('quality')));
 });
+
+test('community code-check shares the capability router for materials topics', () => {
+  const parsed = normaliseCommunityAssistRequest({
+    action: 'code_check',
+    language: 'en',
+    ndtMethod: 'GENERAL',
+    title: 'Material properties and corrosion resistance',
+    body: 'Explain the metallurgy and corrosion resistance considerations for stainless steel.',
+  });
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  const answer = answerCommunity(parsed.value);
+  assert.equal(answer.model, null);
+  assert.ok(answer.kind === 'library' || answer.kind === 'decline');
+  assert.doesNotMatch(answer.reply, /compliant|approved|certified/i);
+  if (answer.kind === 'library') assert.ok(answer.citations.length > 0);
+});

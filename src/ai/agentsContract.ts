@@ -429,7 +429,12 @@ export type ChatGptTrainingPack =
   | 'film_diagnostics'
   | 'pwht_thermal'
   | 'software_architecture'
-  | 'executive_reports';
+  | 'executive_reports'
+  | 'materials_metallurgy'
+  | 'quality_systems'
+  | 'simulation_labs'
+  | 'learning_design'
+  | 'community_operations';
 
 export interface ChatGptFewShotExample {
   id: string;
@@ -564,6 +569,11 @@ const VALID_TRAINING_PACKS: ReadonlySet<string> = new Set([
   'pwht_thermal',
   'software_architecture',
   'executive_reports',
+  'materials_metallurgy',
+  'quality_systems',
+  'simulation_labs',
+  'learning_design',
+  'community_operations',
 ]);
 
 const ALLOWED_IMAGE_MIMES: ReadonlySet<string> = new Set([

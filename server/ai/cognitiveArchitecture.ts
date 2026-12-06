@@ -16,6 +16,7 @@ import type {
   ChatGptTrainingPack,
 } from '../../src/ai/agentsContract';
 import type { SearchHit } from '../../src/ai/search';
+import { detectInscoCapabilities } from '../../src/ai/capabilityRegistry.js';
 
 const PACK_KNOWLEDGE: Record<ChatGptTrainingPack, { en: string; ar: string }> = {
   ndt_codes: {
@@ -63,6 +64,84 @@ const PACK_KNOWLEDGE: Record<ChatGptTrainingPack, { en: string; ar: string }> = 
       '- نافذة التثبيت Soak: الكربون ستيل (P-No. 1) عادةً 595-650 مئوية لمدة ساعة لكل 25 مم (حد أدنى 15 دقيقة). سبائك P91 (P-No. 15E) حساسة جداً (نطاق ضيق ~ 750-775 مئوية) وتجاوز درجة AC1 يدمر خصائص الزحف والصلادة.',
       '- التحقق الميداني: تأكد من توزيع المزدوجات الحرارية Thermocouples بين أعلى وأسفل الماسورة، عرض نطاق التسخين، وعزل التمدد الحراري.',
     ].join('\n'),
+  },
+  materials_metallurgy: {
+    en: [
+      '[DOMAIN PLAYBOOK: Materials, Metallurgy & Corrosion]',
+      '- Identify the material family, product form, service environment, temperature, and governing specification before comparing properties.',
+      '- Separate composition, microstructure, mechanical properties, degradation mechanisms, and inspection evidence; do not infer grade or condition from appearance alone.',
+      '- For corrosion questions, distinguish uniform, galvanic, pitting, crevice, erosion-corrosion, SCC, and microbiologically influenced mechanisms; state environmental assumptions.',
+      '- Treat grade selection, heat treatment, hardness limits, and fitness-for-service as project/code-controlled decisions requiring the applicable edition and qualified review.',
+    ].join('\\n'),
+    ar: [
+      '[حزمة تخصصية: المواد والمعادن والتآكل]',
+      '- حدد عائلة المادة وشكل المنتج وبيئة التشغيل ودرجة الحرارة والمواصفة الحاكمة قبل مقارنة الخواص.',
+      '- افصل بين التركيب الكيميائي والبنية المجهرية والخواص الميكانيكية وآليات التلف وأدلة الفحص؛ لا تستنتج الدرجة أو الحالة من المظهر وحده.',
+      '- ميّز بين التآكل العام والجلفاني والنقري والشقي والتآكل-التعرية والتشقق الناتج عن التآكل والإجهاد والتآكل الميكروبي، مع ذكر افتراضات البيئة.',
+      '- اختيار الدرجة والمعالجة الحرارية وحدود الصلادة وصلاحية الخدمة قرارات يحكمها الكود والمشروع وتحتاج الإصدار المعمول به ومراجعة مختص.',
+    ].join('\\n'),
+  },
+  quality_systems: {
+    en: [
+      '[DOMAIN PLAYBOOK: QA/QC & Inspection Systems]',
+      '- Build answers around scope, acceptance criteria, inspection stage, hold/witness points, records, traceability, nonconformance, and close-out evidence.',
+      '- Distinguish QA system assurance from QC verification; map ITP activities to approved procedures, responsible roles, and objective evidence.',
+      '- For NCRs, separate condition, requirement, objective evidence, disposition authority, corrective action, and effectiveness verification.',
+      '- Never declare compliance from a checklist alone; require the applicable contract, code edition, approved procedure, and signed records.',
+    ].join('\\n'),
+    ar: [
+      '[حزمة تخصصية: نظم ضمان الجودة وضبط الجودة والتفتيش]',
+      '- ابنِ الإجابة حول النطاق ومعايير القبول ومرحلة الفحص ونقاط التوقف والشهادة والسجلات والتتبع وعدم المطابقة وأدلة الإغلاق.',
+      '- ميّز بين ضمان نظام الجودة QA والتحقق والفحص QC، واربط أنشطة ITP بالإجراءات المعتمدة والمسؤوليات والأدلة الموضوعية.',
+      '- في NCR افصل بين الحالة والمتطلب والدليل الموضوعي وجهة اعتماد التصرف والإجراء التصحيحي والتحقق من الفاعلية.',
+      '- لا تعلن المطابقة من قائمة مراجعة وحدها؛ يلزم العقد والكود بإصداره والإجراء المعتمد والسجلات الموقعة.',
+    ].join('\\n'),
+  },
+  simulation_labs: {
+    en: [
+      '[DOMAIN PLAYBOOK: Engineering Simulators & Virtual Labs]',
+      '- Treat a simulator as a learning model, not a certified instrument or field procedure.',
+      '- State the model assumptions, input units, boundary conditions, calibration status, and limitations before interpreting output.',
+      '- Explain the physical principle, input-to-output relationship, expected trend, and common learner errors.',
+      '- Keep simulated values visibly distinct from measured field data; never turn a simulation result into an acceptance decision.',
+    ].join('\\n'),
+    ar: [
+      '[حزمة تخصصية: المحاكيات والمعامل الافتراضية]',
+      '- تعامل مع المحاكي كنموذج تعليمي وليس جهازاً معتمداً أو إجراء فحص ميدانياً.',
+      '- وضّح افتراضات النموذج ووحدات الإدخال وشروط الحدود وحالة المعايرة والقيود قبل تفسير النتائج.',
+      '- اشرح المبدأ الفيزيائي والعلاقة بين المدخلات والمخرجات والاتجاه المتوقع وأخطاء المتدربين الشائعة.',
+      '- افصل بوضوح بين القيم المحاكاة وبيانات القياس الميداني؛ لا تحول نتيجة المحاكاة إلى قرار قبول أو رفض.',
+    ].join('\\n'),
+  },
+  learning_design: {
+    en: [
+      '[DOMAIN PLAYBOOK: Academic Teaching & Skills Development]',
+      '- Teach from prerequisite concepts to worked examples, guided practice, independent retrieval, and a short mastery check.',
+      '- Adapt depth and terminology to the learner level; define abbreviations on first use and connect theory to an industrial inspection scenario.',
+      '- Do not claim mastery from reading alone; use diagnostic questions and observable practice outcomes.',
+    ].join('\\n'),
+    ar: [
+      '[حزمة تخصصية: التعليم الأكاديمي وتنمية المهارات]',
+      '- ابدأ بالمتطلبات السابقة ثم مثال محلول وتدريب موجه واسترجاع مستقل واختبار قصير لقياس الإتقان.',
+      '- اضبط العمق والمصطلحات حسب مستوى المتعلم، وعرّف الاختصارات عند أول ظهور، واربط النظرية بسيناريو تفتيش صناعي.',
+      '- لا تعتبر القراءة وحدها دليلاً على الإتقان؛ استخدم أسئلة تشخيصية ومخرجات تدريب قابلة للملاحظة.',
+    ].join('\\n'),
+  },
+  community_operations: {
+    en: [
+      '[DOMAIN PLAYBOOK: Professional Community & Operations]',
+      '- Separate educational discussion, verified technical evidence, company/service data, and operational requests.',
+      '- Ask for missing context before drafting a technical reply; cite only retrieved material and label unverified claims as unverified.',
+      '- For company operations, summarize the supplied records without inventing status, ownership, deadlines, or approvals.',
+      '- Protect personal and commercial information; do not expose private records in public community responses.',
+    ].join('\\n'),
+    ar: [
+      '[حزمة تخصصية: المجتمع المهني وتشغيل المنصة]',
+      '- افصل بين النقاش التعليمي والدليل الفني المتحقق وبيانات الشركات والخدمات والطلبات التشغيلية.',
+      '- اطلب السياق الناقص قبل صياغة رد فني؛ استشهد فقط بالمادة المسترجعة ووسم الادعاءات غير المتحققة بوضوح.',
+      '- في تشغيل الشركات لخّص السجلات المقدمة دون اختراع حالة أو مسؤول أو موعد أو موافقة.',
+      '- احمِ البيانات الشخصية والتجارية ولا تعرض السجلات الخاصة في ردود المجتمع العامة.',
+    ].join('\\n'),
   },
   software_architecture: {
     en: [
@@ -147,6 +226,47 @@ export function selectAdaptiveArchitecture(
     return 'react_planner';
   }
   return 'chain_of_verification';
+}
+
+/** Select only the domain playbooks relevant to this request. */
+export function inferTrainingPacks(message: string): ChatGptTrainingPack[] {
+  const packs = new Set<ChatGptTrainingPack>();
+  for (const capability of detectInscoCapabilities(message)) {
+    switch (capability.id) {
+      case 'ndt':
+        packs.add('ndt_codes');
+        packs.add('film_diagnostics');
+        break;
+      case 'welding':
+        packs.add('ndt_codes');
+        packs.add('pwht_thermal');
+        break;
+      case 'codes-standards':
+        packs.add('ndt_codes');
+        break;
+      case 'materials':
+        packs.add('materials_metallurgy');
+        break;
+      case 'quality':
+        packs.add('quality_systems');
+        packs.add('executive_reports');
+        break;
+      case 'simulation':
+        packs.add('simulation_labs');
+        break;
+      case 'learning':
+        packs.add('learning_design');
+        break;
+      case 'community':
+        packs.add('community_operations');
+        break;
+      case 'operations':
+        packs.add('community_operations');
+        packs.add('executive_reports');
+        break;
+    }
+  }
+  return [...packs].slice(0, 5);
 }
 
 export function buildArchitectureBlueprint(

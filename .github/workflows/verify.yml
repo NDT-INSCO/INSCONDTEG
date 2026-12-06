@@ -56,6 +56,18 @@ jobs:
           done
           npm run build
 
+
+      # Keep the freshly generated Pages folder available even when the
+      # committed-docs comparison fails, so maintainers can inspect/repair it.
+      - name: Upload generated Pages folder
+        if: always() && hashFiles('docs/index.html') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-docs-build
+          path: docs/
+          if-no-files-found: error
+          retention-days: 3
+
       # Pages publishes `main` → `/docs` (branch source), so the committed
       # folder *is* the site. Building here and diffing catches a source change
       # that forgot to ship the rebuilt folder — a stale `docs/` is how the live

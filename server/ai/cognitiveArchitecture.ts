@@ -228,6 +228,47 @@ export function selectAdaptiveArchitecture(
   return 'chain_of_verification';
 }
 
+/** Select only the domain playbooks relevant to this request. */
+export function inferTrainingPacks(message: string): ChatGptTrainingPack[] {
+  const packs = new Set<ChatGptTrainingPack>();
+  for (const capability of detectInscoCapabilities(message)) {
+    switch (capability.id) {
+      case 'ndt':
+        packs.add('ndt_codes');
+        packs.add('film_diagnostics');
+        break;
+      case 'welding':
+        packs.add('ndt_codes');
+        packs.add('pwht_thermal');
+        break;
+      case 'codes-standards':
+        packs.add('ndt_codes');
+        break;
+      case 'materials':
+        packs.add('materials_metallurgy');
+        break;
+      case 'quality':
+        packs.add('quality_systems');
+        packs.add('executive_reports');
+        break;
+      case 'simulation':
+        packs.add('simulation_labs');
+        break;
+      case 'learning':
+        packs.add('learning_design');
+        break;
+      case 'community':
+        packs.add('community_operations');
+        break;
+      case 'operations':
+        packs.add('community_operations');
+        packs.add('executive_reports');
+        break;
+    }
+  }
+  return [...packs].slice(0, 5);
+}
+
 export function buildArchitectureBlueprint(
   arch: Exclude<ChatGptReasoningArchitecture, 'auto'>,
   lang: AgentLanguage,

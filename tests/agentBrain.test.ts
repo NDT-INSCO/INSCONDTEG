@@ -115,3 +115,23 @@ test('community code-check never certifies compliance and cites only a matched l
   assert.doesNotMatch(answer.reply, /compliant|approved|certified/i);
   if (answer.kind === 'library') assert.ok(answer.citations.length > 0);
 });
+
+test('Arabic materials questions are routed as engineering retrieval, not generic chat', () => {
+  const parsed = normaliseUserCopilotRequest({ message: 'اشرح خواص المعادن ومقاومة التآكل', language: 'ar', history: [], mode: 'assistant' });
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  const answer = answerCopilot(parsed.value);
+  assert.notEqual(answer.kind, 'rules');
+  assert.ok(answer.reasoningSteps.some(step => step.includes('materials')));
+  if (answer.kind === 'library') assert.ok(answer.citations.length > 0);
+  if (answer.kind === 'decline') assert.equal(answer.citations.length, 0);
+});
+
+test('English quality questions use the engineering capability route', () => {
+  const parsed = normaliseUserCopilotRequest({ message: 'Explain quality assurance and inspection planning', language: 'en', history: [], mode: 'assistant' });
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  const answer = answerCopilot(parsed.value);
+  assert.notEqual(answer.kind, 'rules');
+  assert.ok(answer.reasoningSteps.some(step => step.includes('quality')));
+});

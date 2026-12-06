@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { detectInscoCapabilities, getInscoCapability, INSCO_CAPABILITIES } from '../src/ai/capabilityRegistry.js';
 
-test('capability registry covers the site's major knowledge and workflow domains', () => {
+test("capability registry covers the site's major knowledge and workflow domains", () => {
   const ids = INSCO_CAPABILITIES.map(item => item.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ['ndt', 'welding', 'codes-standards', 'materials', 'quality', 'simulation', 'learning', 'community', 'operations']) {

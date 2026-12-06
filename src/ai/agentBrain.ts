@@ -69,7 +69,7 @@ function confidentHits(query: string, privateDocuments: CorpusDocument[] = []): 
   const engineeringCapability = detectInscoCapabilities(query).some(capability =>
     ['ndt', 'welding', 'codes-standards', 'materials', 'quality'].includes(capability.id),
   );
-  const hasEngineeringAnchor = engineeringCapability || /\\b(?:NDT|RT|UT|PAUT|TOFD|MT|PT|VT|PWHT|ASME|AWS|ISO|API|ASTM|WPS|PQR|weld|welding|inspection|radiograph|ultrasonic|code|standard|defect)\\b|(?:فحص|لحام|اشعه|أشعة|موجات|كود|معيار|عيب|عيوب|معالجة حرارية|تآكل|تأكسد|طلاء|كاثود|حماية)/i.test(query);
+  const hasEngineeringAnchor = engineeringCapability || /\b(?:NDT|RT|UT|PAUT|TOFD|MT|PT|VT|PWHT|ASME|AWS|ISO|API|ASTM|WPS|PQR|weld|welding|inspection|radiograph|ultrasonic|code|standard|defect)\b|(?:فحص|لحام|اشعه|أشعة|موجات|كود|معيار|عيب|عيوب|معالجة حرارية|تآكل|تأكسد|طلاء|كاثود|حماية)/i.test(query);
   if (!hasEngineeringAnchor) return [];
   if (!result.confident && university.length === 0) return [];
   return [...result.hits, ...university].sort((a, b) => b.score - a.score).slice(0, 5);
@@ -84,7 +84,7 @@ function isTechnicalQuestion(message: string): boolean {
     ['ndt', 'welding', 'codes-standards', 'materials', 'quality'].includes(capability.id),
   );
   return engineeringCapability
-    || /\\b(?:NDT|RT|UT|PAUT|TOFD|MT|PT|VT|PWHT|ASME|AWS|ISO|API|ASTM|WPS|PQR|weld|welding|inspection|radiograph|ultrasonic|code|standard|defect|acceptance|technical|engineering|procedure|explain|define|describe)\\b|what\\s+is|what\\s+the\\s+difference|why|how\\s+(?:does|do|is|to)\\b/i.test(message)
+    || /\b(?:NDT|RT|UT|PAUT|TOFD|MT|PT|VT|PWHT|ASME|AWS|ISO|API|ASTM|WPS|PQR|weld|welding|inspection|radiograph|ultrasonic|code|standard|defect|acceptance|technical|engineering|procedure|explain|define|describe)\b|what\s+is|what\s+the\s+difference|why|how\s+(?:does|do|is|to)\b/i.test(message)
     || /(?:اشرح|ما هو|ما الفرق|لماذا|كيف|فحص|لحام|اشعه|أشعة|موجات|كود|معيار|عيب|عيوب|اختراق|سمك|سماكة|معالجة حرارية|تآكل|تشقّق|شرخ|شقوق)/i.test(message);
 }
 

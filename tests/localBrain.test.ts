@@ -345,31 +345,24 @@ test('the copilot answers, drafts and summarises without a model', () => {
   assert.match(nothing.reply, /لم أجد في مكتبة إنسكو/);
 });
 
-test('the copilot handles Arabic method-selection requests with bounded local rules', async () => {
-  const internalQuestion = 'اختر طريقة فحص لحام بها عيب داخلي وكيف أوثق الاختيار';
-  const internalResponse = await post('/api/ai/agent/user-copilot', {
-    message: internalQuestion,
-    mode: 'assistant',
-    language: 'ar',
-  });
-  assert.equal(internalResponse.status, 200);
-  const internal = (await internalResponse.json()) as { reply: string; model: string };
-  assert.equal(internal.model, 'insco-local-1');
-  assert.match(internal.reply, /UT.*RT|RT.*UT/);
-  assert.match(internal.reply, /السماكة|التعاقد/);
-  assert.doesNotMatch(internal.reply, /إعادة اللحام|preheat/i);
-
-  const surfaceQuestion = 'كيف أفحص شقاً سطحياً في قطعة حديدية؟';
-  const surfaceResponse = await post('/api/ai/agent/user-copilot', {
-    message: surfaceQuestion,
-    mode: 'assistant',
-    language: 'ar',
-  });
-  assert.equal(surfaceResponse.status, 200);
-  const surface = (await surfaceResponse.json()) as { reply: string; model: string };
-  assert.equal(surface.model, 'insco-local-1');
-  assert.match(surface.reply, /PT.*MT|MT.*PT/);
-  assert.match(surface.reply, /حديدية|السطح/);
+test('the copilot does not guess an NDT method from broad keywords', async () => {
+  for (const message of [
+    'اختر طريقة فحص لحام بها عيب داخلي وكيف أوثق الاختيار',
+    'كيف أفحص شقاً سطحياً في قطعة حديدية؟',
+  ]) {
+    const response = await post('/api/ai/agent/user-copilot', {
+      message,
+      mode: 'assistant',
+      language: 'ar',
+    });
+    assert.equal(response.status, 200);
+    const body = (await response.json()) as { reply: string; model: string };
+    assert.equal(body.model, 'insco-local-1');
+    assert.match(body.reply, /لا أستطيع ترشيح طريقة فحص/);
+    assert.match(body.reply, /إجراء الفحص المعتمد/);
+    assert.match(body.reply, /السمك|هندستها/);
+    assert.doesNotMatch(body.reply, /المرشح من جدول الاختيار|UT.*RT|RT.*UT|PT.*MT|MT.*PT/);
+  }
 });
 
 test('the improve mode keeps the reader’s own draft', () => {

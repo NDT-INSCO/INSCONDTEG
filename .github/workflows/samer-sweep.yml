@@ -1,0 +1,89 @@
+name: samer-sweep
+
+# سامر — كنس الأخطاء والبرمجيات الخاملة كل ٦ ساعات
+# يُحدّث تقارير samer/ (REPORT.md · QUEUE.md · report.json) ويفتح issue بالنتائج.
+# ملاحظة: الجدولة التلقائية (cron) تعمل من الفرع الافتراضي فقط على GitHub؛
+# التشغيل اليدوي (workflow_dispatch) يعمل من أي فرع.
+
+on:
+  schedule:
+    - cron: '0 */6 * * *' # كل ٦ ساعات (00:00 · 06:00 · 12:00 · 18:00 UTC)
+  workflow_dispatch:
+    inputs:
+      deep:
+        description: 'تشغيل الوضع العميق (يشمل فحص الأنواع tsc)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: samer-sweep-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Sweep (structural — always works)
+        run: node scripts/samer-sweep.mjs
+
+      - name: Install dependencies (for deep checks)
+        run: npm ci
+        continue-on-error: true
+
+      - name: Sweep (deep — type-check)
+        if: ${{ github.event_name == 'schedule' || inputs.deep }}
+        run: node scripts/samer-sweep.mjs --deep
+
+      - name: Upload report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: samer-report-${{ github.run_number }}
+          path: samer/
+          retention-days: 30
+
+      - name: Commit refreshed report
+        run: |
+          git config user.name "samer-sweep[bot]"
+          git config user.email "samer-sweep[bot]@users.noreply.github.com"
+          git add samer/report.json samer/REPORT.md samer/QUEUE.md
+          if git diff --cached --quiet; then
+            echo "لا تغييرات في التقرير."
+          else
+            git commit -m "chore(samer): تحديث تقرير الكنس الدوري [skip ci]"
+            git push || echo "::warning::تعذر رفع التقرير (فرع محمي؟) — التقرير مرفوع كـ artifact."
+          fi
+
+      - name: Publish / update GitHub issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="تقرير سامر — كنس الأخطاء الدوري"
+          BODY_FILE="$(mktemp)"
+          {
+            echo "## تقرير سامر — $(date -u '+%Y-%m-%d %H:%M UTC')"
+            echo ""
+            head -c 60000 samer/REPORT.md
+            echo ""
+            echo "---"
+            echo "**للإصلاح:** قل للوكيل «**نفذ اوامر سامر**» ليقرأ \`samer/report.json\` ويطبّق \`samer/QUEUE.md\`."
+          } > "$BODY_FILE"
+          EXISTING=$(gh issue list --label samer --state open --json number --jq '.[0].number' 2>/dev/null || true)
+          if [ -n "$EXISTING" ]; then
+            gh issue edit "$EXISTING" --body-file "$BODY_FILE"
+            gh issue comment "$EXISTING" --body "🔄 تحديث دوري جديد — أُعيد تجهيز التقرير والطابور. الملفات المحدّثة في \`samer/\`."
+          else
+            gh issue create --title "$TITLE" --label samer --body-file "$BODY_FILE" || \
+              gh issue create --title "$TITLE" --body-file "$BODY_FILE"
+          fi

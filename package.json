@@ -11,6 +11,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
+    "samer": "node scripts/samer-sweep.mjs",
+    "samer:deep": "node scripts/samer-sweep.mjs --deep",
     "test:academy": "node --import tsx --test --test-timeout=60000 --test-force-exit tests/academy.test.tsx",
     "test:book": "node --import tsx --test --test-timeout=60000 --test-force-exit tests/bookViewer.test.tsx",
     "test:drive": "node --experimental-test-module-mocks --import tsx --test --test-timeout=60000 --test-force-exit tests/driveOrganizer.test.tsx tests/driveReferences.test.tsx",

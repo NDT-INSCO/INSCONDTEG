@@ -131,58 +131,26 @@ function summariseFeed(input: LocalCopilotInput): string {
     : [`${posts.length} posts in the preview, methods: ${joinList(methods, EN) || 'unspecified'}.`, '', ...lines].join('\n');
 }
 
-/** The method-selection table: physical access decides more than preference. */
-const SELECTION_RULES: Array<{ when: string[]; methods: string[]; whyAr: string; whyEn: string }> = [
-  {
-    when: ['سطح', 'سطحيه', 'surface', 'surface breaking', 'paint'],
-    methods: ['PT', 'MT'],
-    whyAr: 'العيوب المفتوحة على السطح يكشفها PT، والمغناطيسية MT للقطع الحديدية.',
-    whyEn: 'Open surface defects are found by PT; MT covers ferromagnetic parts.',
-  },
-  {
-    when: ['داخلي', 'حجمي', 'internal', 'volumetric', 'body', 'سماكه', 'thickness'],
-    methods: ['UT', 'RT'],
-    whyAr: 'العيوب الداخلية تحتاج حجماً صوتياً (UT) أو تصويراً إشعاعياً (RT) حسب السماكة والتعاقد.',
-    whyEn: 'Internal defects need ultrasonic (UT) or radiographic (RT) examination depending on thickness and contract.',
-  },
-  {
-    when: ['لحام', 'وصلات', 'weld', 'seam', 'haz'],
-    methods: ['PAUT', 'TOFD'],
-    whyAr: 'لحامات الجدار السميك تُقاس بـPAUT، وتقدير ارتفاع العيب أدق بـTOFD.',
-    whyEn: 'Thick-wall welds are covered by PAUT; TOFD gives the most accurate flaw height.',
-  },
-  {
-    when: ['معالجه', 'حراريه', 'pwht', 'stress relief', 'hardness'],
-    methods: ['PWHT', 'PMI'],
-    whyAr: 'التحقق من المعالجة الحرارية يحتاج توثيق الدورة، وتأكيد المادة يحتاج PMI.',
-    whyEn: 'Heat-treatment verification needs the cycle record; material confirmation needs PMI.',
-  },
-];
-
-function recommendMethods(input: LocalCopilotInput, methods: NdtMethod[]): string {
-  const question = input.message.toLowerCase();
-  const rule = SELECTION_RULES.find(entry => entry.when.some(word => question.includes(word)));
-  const suggestions = rule ? rule.methods : methods.map(method => method.code);
-  const why = rule
-    ? input.language === AR
-      ? rule.whyAr
-      : rule.whyEn
-    : input.language === AR
-      ? 'حدد مكان العيب (سطح/داخلي) والسماكة والمادة، وسأحدد الطريقة من جدول الاختيار.'
-      : 'Tell me where the defect is (surface/internal), the thickness and the material, and I will pick from the selection table.';
-
-  const composed = composeTutorAnswer({
-    question: input.message,
-    hits: input.hits,
-    language: input.language,
-    mode: 'explain',
-  });
-
-  const head =
-    input.language === AR
-      ? `المرشح من جدول الاختيار: ${joinList(suggestions, AR)}.`
-      : `Candidates from the selection table: ${joinList(suggestions, EN)}.`;
-  return [head, why, composed ? '' : '', composed?.text ?? ''].filter(Boolean).join('\n\n');
+/**
+ * A selector must not turn a broad keyword into an engineering recommendation.
+ * The local corpus is educational material, not a qualified method-selection
+ * procedure. Until a reviewed decision matrix is wired to this route, ask for
+ * the governing procedure and missing inspection inputs instead of guessing.
+ */
+function recommendMethods(input: LocalCopilotInput, _methods: NdtMethod[]): string {
+  return input.language === AR
+    ? [
+        'لا أستطيع ترشيح طريقة فحص أو اعتمادها من وصف عام وحده.',
+        'قبل الاختيار، يلزم الرجوع إلى مواصفة المشروع وإجراء الفحص المعتمد ومراجعتهما بواسطة الشخص المؤهل.',
+        'استكمل البيانات التالية: نوع المعدن وحالته، نوع الوصلة وهندستها، السمك، موضع العيب المتوقع وإمكانية الوصول، مرحلة الفحص، ومتطلبات الكود/الإصدار ونطاق القبول.',
+        'بعد توفر هذه البيانات يمكن إعداد مقارنة تعليمية موثقة؛ ولا تتحول إلى قرار قبول أو اعتماد ميداني.',
+      ].join('\\n\\n')
+    : [
+        'I cannot select or approve an examination method from a broad description alone.',
+        'The project specification and approved examination procedure must be checked by a qualified person.',
+        'Required inputs include material and condition, joint geometry, thickness, expected flaw location and access, examination stage, and governing code/edition and acceptance scope.',
+        'With those inputs I can prepare a sourced educational comparison; it is not a field acceptance or authorization decision.',
+      ].join('\\n\\n');
 }
 
 export function draftCopilotAnswer(input: LocalCopilotInput): LocalCopilotAnswer {

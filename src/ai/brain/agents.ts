@@ -144,13 +144,13 @@ function recommendMethods(input: LocalCopilotInput, _methods: NdtMethod[]): stri
         'قبل الاختيار، يلزم الرجوع إلى مواصفة المشروع وإجراء الفحص المعتمد ومراجعتهما بواسطة الشخص المؤهل.',
         'استكمل البيانات التالية: نوع المعدن وحالته، نوع الوصلة وهندستها، السمك، موضع العيب المتوقع وإمكانية الوصول، مرحلة الفحص، ومتطلبات الكود/الإصدار ونطاق القبول.',
         'بعد توفر هذه البيانات يمكن إعداد مقارنة تعليمية موثقة؛ ولا تتحول إلى قرار قبول أو اعتماد ميداني.',
-      ].join('\\n\\n')
+      ].join('\n\n')
     : [
         'I cannot select or approve an examination method from a broad description alone.',
         'The project specification and approved examination procedure must be checked by a qualified person.',
         'Required inputs include material and condition, joint geometry, thickness, expected flaw location and access, examination stage, and governing code/edition and acceptance scope.',
         'With those inputs I can prepare a sourced educational comparison; it is not a field acceptance or authorization decision.',
-      ].join('\\n\\n');
+      ].join('\n\n');
 }
 
 export function draftCopilotAnswer(input: LocalCopilotInput): LocalCopilotAnswer {

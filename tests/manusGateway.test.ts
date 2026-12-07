@@ -389,13 +389,13 @@ test('auto mode keeps supported method-selection requests local instead of escal
   const cases = [
     {
       message: 'اختر طريقة فحص لحام بها عيب داخلي وكيف أوثق الاختيار',
-      expected: /UT.*RT|RT.*UT/,
-      caveat: /السماكة|التعاقد/,
+      expected: /لا أستطيع ترشيح طريقة فحص/,
+      caveat: /إجراء الفحص المعتمد|السمك/,
     },
     {
       message: 'كيف أفحص شقاً سطحياً في قطعة حديدية؟',
-      expected: /PT.*MT|MT.*PT/,
-      caveat: /حديدية|السطح/,
+      expected: /لا أستطيع ترشيح طريقة فحص/,
+      caveat: /إجراء الفحص المعتمد|السمك/,
     },
   ];
 
@@ -410,6 +410,8 @@ test('auto mode keeps supported method-selection requests local instead of escal
     assert.equal(body.model, 'insco-local-1');
     assert.match(body.reply, sample.expected);
     assert.match(body.reply, sample.caveat);
+    assert.doesNotMatch(body.reply, /\b(?:PT|MT|UT|RT|PAUT|TOFD)\b.*(?:اختر|رشح)|(?:اختر|رشح).*\b(?:PT|MT|UT|RT|PAUT|TOFD)\b/i,
+      'a broad description must not trigger an unsupported method recommendation');
   }
 
   assert.equal(upstream.length, before, 'these deterministic rules must not create a paid Manus task');

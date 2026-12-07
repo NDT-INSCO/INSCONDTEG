@@ -23,6 +23,9 @@ const {
   evaluateEddyCurrentSimulation,
   ET_PRESET_SCENARIOS,
   ET_MODERN_INSTRUMENTS,
+  ET_ALLOYS,
+  ET_HARDWARE_WIRING_GUIDES,
+  ET_COIL_TOPOLOGIES,
   ET_MECHANISM_STEPS,
   ET_TRAINING_MISSIONS,
   ET_DEFECT_TRAINING_SIGNATURES,
@@ -46,7 +49,11 @@ afterEach(() => {
 });
 
 test('eddyCurrentEngine computes accurate skin depth, internal TEMA plugging, baffle mix suppression, external Lift-Off, and training fleet catalog', () => {
-  assert.equal(ET_MODERN_INSTRUMENTS.length, 4);
+  assert.equal(ET_MODERN_INSTRUMENTS.length, 5);
+  assert.ok(ET_MODERN_INSTRUMENTS.some((i) => i.id === 'eddyfi_reddy'));
+  assert.equal(ET_ALLOYS.length, 13);
+  assert.equal(ET_HARDWARE_WIRING_GUIDES.length, 5);
+  assert.equal(ET_COIL_TOPOLOGIES.length, 6);
   assert.equal(ET_MECHANISM_STEPS.length, 5);
   assert.equal(ET_TRAINING_MISSIONS.length, 6);
   assert.equal(ET_DEFECT_TRAINING_SIGNATURES.length, 5);
@@ -133,7 +140,7 @@ test('eddyCurrentEngine computes accurate skin depth, internal TEMA plugging, ba
   });
   assert.equal(extCrack.codeVerdict, 'PLUG_OR_REJECT');
   assert.ok(extCrack.insideMetalPhysicsEn.includes('Lift-Off'));
-  assert.equal(ET_PRESET_SCENARIOS.length, 6);
+  assert.equal(ET_PRESET_SCENARIOS.length, 11);
 });
 
 test('EddyCurrentDeviceConsole switches modern instruments, mechanism steps, and practical missions in AR & EN', () => {
@@ -265,10 +272,14 @@ test('All 5 Eddy Current NDE-Ed lessons & book-et chapters render dedicated inte
     'exp-et-advanced-multifreq-pec-rft'
   );
 
-  // 1. Probes & Lift-Off Lab (EN & AR)
+  // 1. Probes & Lift-Off Lab (EN & AR + Eddyfi ECA/TECA Connector Specs)
   const probesUi = render(<InteractiveBookExperiment experimentId="exp-et-probes-liftoff" language="en" />);
   assert.ok(probesUi.getByTestId('simulator-exp-et-probes-liftoff'));
   assert.ok(probesUi.getByTestId('et-probe-cross-section-svg'));
+  assert.ok(probesUi.getByTestId('et-probe-connector-bar'));
+  fireEvent.click(probesUi.getByTestId('et-probe-type-eca_array'));
+  assert.ok(probesUi.getByTestId('et-probe-connector-bar').textContent?.includes('Hypertronics'));
+  fireEvent.click(probesUi.getByTestId('et-probe-type-differential'));
   fireEvent.click(probesUi.getByTestId('et-probe-feature-gradual_thinning'));
   assert.ok(probesUi.getByTestId('et-probe-diagnostic-box').textContent?.includes('Critical pitfall'));
   fireEvent.click(probesUi.getByTestId('et-probe-type-absolute'));
@@ -284,7 +295,7 @@ test('All 5 Eddy Current NDE-Ed lessons & book-et chapters render dedicated inte
   assert.ok(impUi.getByTestId('et-imp-overfilter-warning'));
   cleanup();
 
-  // 3. Applications: Crack Orientation & ASME/API Tube Plugging
+  // 3. Applications: Crack Orientation, ASME/API Tube Plugging & 13-Alloy Recommendation
   const appUi = render(<InteractiveBookExperiment experimentId="exp-et-applications-crack-tube" language="ar" />);
   assert.ok(appUi.getByTestId('simulator-exp-et-applications-crack-tube'));
   fireEvent.click(appUi.getByTestId('et-app-twopass-btn'));
@@ -293,15 +304,23 @@ test('All 5 Eddy Current NDE-Ed lessons & book-et chapters render dedicated inte
   assert.equal(appUi.getByTestId('et-app-tube-verdict').textContent, 'PLUG');
   fireEvent.click(appUi.getByTestId('et-app-tube-ind-od_18'));
   assert.equal(appUi.getByTestId('et-app-tube-verdict').textContent, 'ACCEPT');
+  fireEvent.click(appUi.getByTestId('et-app-mode-metrology'));
+  assert.ok(appUi.getByTestId('et-app-alloy-select'));
+  fireEvent.change(appUi.getByTestId('et-app-alloy-select'), { target: { value: 'duplex_2205' } });
+  assert.ok(appUi.getByTestId('et-app-metal-technique-card').textContent?.includes('MFL'));
   cleanup();
 
-  // 4. Advanced: Multi-Frequency Mixing Auto-Mix, PEC, RFT & Limits
+  // 4. Advanced: Multi-Frequency Mixing Auto-Mix, PEC, RFT, Eddyfi ECA/TECA, NFT/MFL/IRIS & Limits
   const advUi = render(<InteractiveBookExperiment experimentId="exp-et-advanced-multifreq-pec-rft" language="en" />);
   assert.ok(advUi.getByTestId('simulator-exp-et-advanced-multifreq-pec-rft'));
   fireEvent.click(advUi.getByTestId('et-adv-automix-btn'));
   assert.ok(advUi.getByTestId('et-adv-mix-suppression').textContent?.includes('100%'));
   fireEvent.click(advUi.getByTestId('et-adv-mode-rft_steel'));
   assert.ok(advUi.getByTestId('et-adv-rft-svg'));
+  fireEvent.click(advUi.getByTestId('et-adv-mode-eddyfi_eca_teca'));
+  assert.ok(advUi.getByTestId('et-adv-eddyfi-arrays-panel'));
+  fireEvent.click(advUi.getByTestId('et-adv-mode-nft_mfl_iris'));
+  assert.ok(advUi.getByTestId('et-adv-nft-mfl-iris-panel'));
   fireEvent.click(advUi.getByTestId('et-adv-mode-explicit_limits'));
   assert.ok(advUi.getByTestId('et-adv-limits-statement'));
   cleanup();
@@ -442,4 +461,162 @@ test('EddyCurrentDeviceConsole opens Full ET Calibration Lab, auto-calibrates, c
   fireEvent.click(enUi.getByTestId('et-cal-auto-gain-btn'));
   assert.ok(enUi.getByTestId('et-cal-step-step_null').textContent?.includes('PASS'));
 });
+
+test('EddyCurrentDeviceConsole launches Eddyfi Magnifi/Lyft Software View and Connections/13-Metals Studio', () => {
+  const ui = render(<EddyCurrentDeviceConsole language="ar" />);
+
+  // 1. Select Eddyfi Reddy -> should activate external domain & Sharck TECA software Magnifi GO
+  fireEvent.click(ui.getByTestId('et-instrument-card-eddyfi_reddy'));
+  assert.ok(ui.getByTestId('et-active-instrument-badge').textContent?.includes('Reddy'));
+  assert.ok(ui.getByTestId('et-worktable-svg-external'));
+
+  // 2. Open Eddyfi Software UI ("سوفت الجهاز")
+  fireEvent.click(ui.getByTestId('et-workspace-software-btn'));
+  assert.ok(ui.getByTestId('eddyfi-magnifi-software-view'));
+  assert.ok(ui.getByTestId('et-software-title-badge').textContent?.includes('Magnifi'));
+  assert.ok(ui.getByTestId('et-software-cscan-svg'));
+
+  // Test Software Ribbon Tabs: Setup Wizard, Tubesheet Map, Report Table
+  fireEvent.click(ui.getByTestId('et-software-tab-setup_wizard'));
+  assert.ok(ui.getByTestId('et-software-setup-wizard'));
+  fireEvent.click(ui.getByTestId('et-software-tab-tubesheet_map'));
+  assert.ok(ui.getByTestId('et-software-tubesheet-map'));
+  fireEvent.click(ui.getByTestId('et-tubesheet-cell-R3-C4'));
+  fireEvent.click(ui.getByTestId('et-sw-log-entry-btn'));
+  fireEvent.click(ui.getByTestId('et-software-tab-report_table'));
+  assert.ok(ui.getByTestId('et-software-report-table').textContent?.includes('4'));
+
+  // 3. Open Hardware Connections, Pinouts, Coil Schematics & 13-Metals Studio
+  fireEvent.click(ui.getByTestId('et-workspace-wiring-btn'));
+  assert.ok(ui.getByTestId('et-connections-wiring-studio'));
+  fireEvent.click(ui.getByTestId('et-wiring-inst-ectane_3'));
+  assert.ok(ui.getByTestId('et-wiring-diagram-svg'));
+  assert.ok(ui.getByTestId('et-wiring-hardware-section').textContent?.includes('41-Pin Amphenol'));
+
+  // Coil bridge circuits tab
+  fireEvent.click(ui.getByTestId('et-wiring-tab-coil_circuits'));
+  assert.ok(ui.getByTestId('et-coil-schematic-svg'));
+  fireEvent.click(ui.getByTestId('et-coil-topology-rft_remote_field'));
+  assert.ok(ui.getByTestId('et-wiring-coils-section').textContent?.includes('2.5 OD'));
+
+  // All 13 Engineering Metals tab -> load Duplex 2205 directly into console
+  fireEvent.click(ui.getByTestId('et-wiring-tab-metals_matrix'));
+  assert.ok(ui.getByTestId('et-wiring-metals-section'));
+  fireEvent.click(ui.getByTestId('et-metals-filter-lightly_magnetic'));
+  assert.ok(ui.getByTestId('et-metal-card-duplex_2205'));
+  assert.ok(ui.getByTestId('et-metal-card-monel_400'));
+  fireEvent.click(ui.getByTestId('et-metal-load-duplex_2205'));
+
+  // Verify studio transferred Duplex 2205 into live Ectane 3 console
+  assert.ok(ui.getByTestId('et-hardware-chassis'));
+  assert.ok(ui.getByTestId('et-inside-metal-physics').textContent?.includes('2205'));
+});
+
+test('ET AR/3D/4D/7D Practical Exam evaluator and spatial exam workspace score calibration, scan coverage, and log grade', async () => {
+  const { ET_PRACTICAL_EXAM_SCENARIOS, evaluateEtPracticalExam } = await import(
+    '../src/data/eddyCurrentEngine'
+  );
+  assert.equal(ET_PRACTICAL_EXAM_SCENARIOS.length, 4);
+
+  const reddyScenario = ET_PRACTICAL_EXAM_SCENARIOS.find(
+    (s) => s.id === 'et_prac_reddy_weld_teca'
+  )!;
+  assert.ok(reddyScenario);
+
+  const reddyInputsFail = {
+    domain: 'internal' as const,
+    mode: 'bobbin_diff' as const,
+    alloyId: '316l_ss' as const,
+    frequencyKhz: 140,
+    mixFrequencyKhz: 40,
+    gainDb: 40,
+    phaseRotationDeg: 0,
+    liftOffMm: 0.1,
+    fillFactorPct: 85,
+    probePositionMm: 100,
+    nullOffsetX: 0,
+    nullOffsetY: 0,
+    mixEnabled: false,
+    highPassHz: 0,
+    lowPassHz: 450,
+    alarmThresholdPct: 40,
+  };
+  const failOut = evaluateEddyCurrentSimulation(reddyInputsFail);
+  const failResult = evaluateEtPracticalExam(reddyScenario, {
+    instrumentId: 'ectane_3',
+    inputs: reddyInputsFail,
+    output: failOut,
+    coverageBucketsPct: 20,
+    spatialDimensionMode: '3d',
+    xrayFluxVisible: false,
+    arHudVisible: false,
+    wavePhaseScrubbed: false,
+    nullBalanced: false,
+    traineeDisposition: 'ACCEPT',
+  });
+  assert.equal(failResult.passed, false);
+  assert.ok(failResult.calibrationQualityPct < 55);
+
+  const reddyInputsPass = {
+    domain: 'external' as const,
+    mode: 'teca_tangential_weld' as const,
+    alloyId: 'carbon_steel_sa179' as const,
+    frequencyKhz: 120,
+    mixFrequencyKhz: 40,
+    gainDb: 44,
+    phaseRotationDeg: 12,
+    liftOffMm: 1.0,
+    fillFactorPct: 86,
+    probePositionMm: 575,
+    nullOffsetX: 1.2,
+    nullOffsetY: 0.6,
+    mixEnabled: false,
+    highPassHz: 0,
+    lowPassHz: 450,
+    alarmThresholdPct: 40,
+  };
+  const passOut = evaluateEddyCurrentSimulation(reddyInputsPass);
+  const passResult = evaluateEtPracticalExam(reddyScenario, {
+    instrumentId: 'eddyfi_reddy',
+    inputs: reddyInputsPass,
+    output: passOut,
+    coverageBucketsPct: 100,
+    spatialDimensionMode: 'ar',
+    xrayFluxVisible: true,
+    arHudVisible: true,
+    wavePhaseScrubbed: true,
+    nullBalanced: true,
+    traineeDisposition: 'PLUG_OR_REJECT',
+  });
+  assert.equal(passResult.passed, true);
+  assert.equal(passResult.stepsPassedCount, 6);
+  assert.ok(passResult.overallScorePct >= 95);
+
+  // Render full UI exam workspace inside EddyCurrentDeviceConsole
+  const ui = render(<EddyCurrentDeviceConsole language="ar" />);
+  fireEvent.click(ui.getByTestId('et-workspace-ar-exam-btn'));
+  assert.ok(ui.getByTestId('et-ar-4d-7d-exam-panel'));
+  assert.ok(ui.getByTestId('et-spatial-3d-svg'));
+  assert.ok(ui.getByTestId('et-prac-checklist'));
+
+  // Select Eddyfi Reddy Sharck TECA weld crack scenario & switch AR/4D/7D viewport modes
+  fireEvent.click(ui.getByTestId('et-prac-scenario-et_prac_reddy_weld_teca'));
+  fireEvent.click(ui.getByTestId('et-spatial-mode-4d'));
+  fireEvent.click(ui.getByTestId('et-spatial-mode-7d'));
+  fireEvent.click(ui.getByTestId('et-spatial-mode-ar'));
+
+  // Apply optimal exam calibration & sweep, set final code verdict, and grade
+  fireEvent.click(ui.getByTestId('et-prac-auto-cal-btn'));
+  fireEvent.click(ui.getByTestId('et-prac-verdict-PLUG_OR_REJECT'));
+
+  assert.equal(ui.getByTestId('et-prac-cov-pct').textContent, '100%');
+  assert.ok(Number(ui.getByTestId('et-prac-overall-score').textContent?.replace('%', '')) >= 95);
+
+  fireEvent.click(ui.getByTestId('et-prac-submit-grade-btn'));
+  const banner = ui.getByTestId('et-prac-scorecard-banner');
+  assert.ok(banner.textContent?.includes('XP'));
+  assert.equal(ui.container.querySelectorAll('.whitespace-nowrap').length, 0);
+});
+
+
 

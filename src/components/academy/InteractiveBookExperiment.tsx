@@ -27,6 +27,8 @@ import {
   EddyCurrentLessonSimulators,
   isEddyCurrentSubExperimentId,
 } from './EddyCurrentLessonSimulators';
+import type { BookSpatialLiveContext } from '../../data/bookSimulatorsSpatialEngine';
+import { BookSimulatorSpatialAr4d7dPanel } from './BookSimulatorSpatialAr4d7dPanel';
 
 interface InteractiveBookExperimentProps {
   experimentId: string;
@@ -640,6 +642,164 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
       standardCodeCitation
     };
   }, [irtComponentTempC, irtReferenceTempC, irtComponentType]);
+
+  const spatialLiveContext: BookSpatialLiveContext = useMemo(() => {
+    switch (experimentId) {
+      case 'exp-ut-snell-beam':
+        return {
+          primaryMetric: `θs=${utCalculations.shearAngleDeg.toFixed(1)}° · Skip ${utCalculations.skipDistance.toFixed(1)} mm`,
+          secondaryMetric: utCalculations.hasShearWave ? 'Pure Shear Mode' : 'Rayleigh/Surface',
+          status: utCalculations.hasShearWave ? 'pass' : 'warn',
+          angleDeg: utCalculations.shearAngleDeg || utIncidentAngle,
+          thicknessMm: utPlateThickness,
+          intensity01: 0.85,
+        };
+      case 'exp-pt-capillary-lab':
+        return {
+          primaryMetric: `ΔP=${ptCalculations.pressureKPa.toFixed(0)} kPa · Dwell ${ptDwellMin}m`,
+          secondaryMetric: ptCalculations.isCompliant ? 'ASME V Art 6 Pass' : 'Compliance Alert',
+          status: ptCalculations.isCompliant && !ptOverWashSim ? 'pass' : 'warn',
+          intensity01: Math.min(1, ptCyclePct / 100),
+        };
+      case 'exp-mt-flux-leakage':
+        return {
+          primaryMetric: `Leak=${mtCalculations.leakageEfficiency.toFixed(0)}% (${mtCurrentMode})`,
+          secondaryMetric: `δ=${mtCalculations.skinDepthMm} mm`,
+          status: mtCalculations.leakageEfficiency >= 65 ? 'pass' : mtCalculations.leakageEfficiency >= 30 ? 'warn' : 'fail',
+          angleDeg: mtCrackAngle,
+          intensity01: mtCalculations.leakageEfficiency / 100,
+        };
+      case 'exp-rt-shielding-lab':
+        return {
+          primaryMetric: `${rtCalculations.doseRateMrHr.toFixed(2)} mR/hr (${rtActivityCi} Ci)`,
+          secondaryMetric: `Safe ≥ ${rtCalculations.safeDistanceMeters.toFixed(1)} m`,
+          status: rtCalculations.isHazardous ? 'fail' : 'pass',
+          thicknessMm: rtShieldThicknessMm,
+          intensity01: Math.min(1, rtActivityCi / 100),
+        };
+      case 'exp-vt-optics-lab':
+        return {
+          primaryMetric: `${vtDistanceInches}" / ${vtAngleDegrees}° / ${vtIlluminationLux} lx`,
+          secondaryMetric: vtCompliance.isAllPass ? 'Sec V Compliant' : 'Optics Breach',
+          status: vtCompliance.isAllPass ? 'pass' : 'fail',
+          angleDeg: vtAngleDegrees,
+          intensity01: Math.min(1, vtIlluminationLux / 1500),
+        };
+      case 'exp-materials-phase-lab':
+        return {
+          primaryMetric: `${matTempC}°C · ${matCarbonPct.toFixed(2)}% C`,
+          secondaryMetric: matPhaseInfo.lattice,
+          status: matPhaseInfo.isPwhtZone ? 'pass' : 'warn',
+          intensity01: Math.min(1, matTempC / 1100),
+        };
+      case 'exp-paut-beam-steering':
+        return {
+          primaryMetric: `Steer ${pautSteerAngle}° · Delay ${pautCalculations.maxDelayNs} ns`,
+          secondaryMetric: `${pautElementCount} El · F=${pautFocalDepthMm} mm`,
+          status: 'pass',
+          angleDeg: Math.abs(pautSteerAngle) + 30,
+          thicknessMm: pautFocalDepthMm,
+          intensity01: 0.9,
+        };
+      case 'exp-tofd-diffraction-lab':
+        return {
+          primaryMetric: `PCS ${tofdPcsMm} mm · Δt_tip=${(tofdCalculations.tLowerTipUs - tofdCalculations.tUpperTipUs).toFixed(2)} µs`,
+          secondaryMetric: `Depth ${tofdCalculations.calculatedDepthMm.toFixed(1)} mm`,
+          status: 'pass',
+          thicknessMm: tofdPlateThicknessMm,
+          intensity01: 0.85,
+        };
+      case 'exp-welding-flaw-evaluator':
+        return {
+          primaryMetric: `${weldFlawType} (${weldFlawLengthMm.toFixed(1)} mm)`,
+          secondaryMetric: weldEvaluation.standardClause,
+          status: weldEvaluation.isAccepted ? 'pass' : 'fail',
+          thicknessMm: weldThicknessMm,
+          intensity01: weldEvaluation.isAccepted ? 0.55 : 0.95,
+        };
+      case 'exp-ae-kaiser-felicity':
+        return {
+          primaryMetric: `FR=${aeCalculations.felicityRatio.toFixed(2)} · Hits=${aeCalculations.cumulativeHits}`,
+          secondaryMetric: aeCalculations.felicityRatio >= 1 ? 'Kaiser Sound' : 'Felicity Active',
+          status: aeCalculations.felicityRatio >= 1 ? 'pass' : 'fail',
+          intensity01: Math.min(1, aeCurrentLoadKn / Math.max(1, aePreviousMaxLoadKn)),
+        };
+      case 'exp-lt-vacuum-leak':
+        return {
+          primaryMetric: `Q=${ltCalculations.actualLeakRate.toExponential(2)} mbar·L/s`,
+          secondaryMetric: ltCalculations.isMolecularFlow ? 'Molecular Flow' : 'Viscous Flow',
+          status: ltCalculations.isAcceptable ? 'pass' : 'fail',
+          intensity01: ltCalculations.isAcceptable ? 0.5 : 0.92,
+        };
+      case 'exp-irt-blackbody-emissivity':
+        return {
+          primaryMetric: `λ=${irtCalculations.lambdaMaxUm.toFixed(2)} µm · ε=${irtEmissivity.toFixed(2)}`,
+          secondaryMetric: `ΔErr=±${irtCalculations.measurementErrorC.toFixed(1)}°C`,
+          status: irtCalculations.measurementErrorC > 15 ? 'warn' : 'pass',
+          intensity01: Math.min(1, irtObjectTempC / 200),
+        };
+      case 'exp-irt-electrical-hotspot':
+        return {
+          primaryMetric: `ΔT=+${irtHotspotSeverity.deltaTC.toFixed(1)}°C (${irtHotspotSeverity.severityLevel})`,
+          secondaryMetric: irtHotspotSeverity.standardCodeCitation,
+          status:
+            irtHotspotSeverity.severityLevel === 'normal' || irtHotspotSeverity.severityLevel === 'advisory'
+              ? 'pass'
+              : irtHotspotSeverity.severityLevel === 'intermediate'
+              ? 'warn'
+              : 'fail',
+          intensity01: Math.min(1, Math.max(0.2, irtHotspotSeverity.deltaTC / 60)),
+        };
+      default:
+        return {
+          primaryMetric: 'ET Vector / Skin Depth',
+          secondaryMetric: 'ASME Sec V Art 8',
+          status: 'pass',
+          intensity01: 0.8,
+        };
+    }
+  }, [
+    experimentId,
+    utCalculations,
+    utIncidentAngle,
+    utPlateThickness,
+    ptCalculations,
+    ptDwellMin,
+    ptOverWashSim,
+    ptCyclePct,
+    mtCalculations,
+    mtCurrentMode,
+    mtCrackAngle,
+    rtCalculations,
+    rtActivityCi,
+    rtShieldThicknessMm,
+    vtDistanceInches,
+    vtAngleDegrees,
+    vtIlluminationLux,
+    vtCompliance,
+    matTempC,
+    matCarbonPct,
+    matPhaseInfo,
+    pautSteerAngle,
+    pautCalculations,
+    pautElementCount,
+    pautFocalDepthMm,
+    tofdPcsMm,
+    tofdCalculations,
+    tofdPlateThicknessMm,
+    weldFlawType,
+    weldFlawLengthMm,
+    weldEvaluation,
+    weldThicknessMm,
+    aeCalculations,
+    aeCurrentLoadKn,
+    aePreviousMaxLoadKn,
+    ltCalculations,
+    irtCalculations,
+    irtEmissivity,
+    irtObjectTempC,
+    irtHotspotSeverity,
+  ]);
 
   return (
     <div className="bg-[#080b1f] border-2 border-amber-500/40 rounded-3xl p-5 sm:p-7 shadow-2xl space-y-6 animate-fadeIn text-slate-100 my-6">
@@ -2662,6 +2822,12 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
           </div>
         </div>
       )}
+      {/* Unified 3D Spatial, 4D Timeline, 7D Digital Twin & Augmented Reality Lab */}
+      <BookSimulatorSpatialAr4d7dPanel
+        experimentId={experimentId}
+        language={language}
+        liveContext={spatialLiveContext}
+      />
     </div>
   );
 };

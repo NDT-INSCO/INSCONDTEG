@@ -45,7 +45,13 @@ import {
   FileSpreadsheet,
   ZoomIn,
   ZoomOut,
-  ImageDown
+  ImageDown,
+  Keyboard,
+  FolderPlus,
+  Tag,
+  ChevronDown,
+  ChevronUp,
+  ArrowUpDown
 } from 'lucide-react';
 import {
   DEFAULT_UNIT_SYSTEM_CHANGE_EVENT,
@@ -207,32 +213,371 @@ export const GE_INDUSTRY_PRESETS: GeIndustryPresetMeta[] = [
   }
 ];
 
+export const GE_PRESET_SEARCH_STORAGE_KEY = 'ge_app_preset_search_query_v1';
 export const GE_CUSTOM_PRESETS_STORAGE_KEY = 'ge_app_custom_user_presets_v1';
+export const GE_CUSTOM_PRESET_CATEGORIES_STORAGE_KEY = 'ge_app_custom_preset_categories_v1';
 
-export type GeCustomPresetCategory = 'pipe' | 'plate' | 'vessel' | 'xray' | 'other';
+export function readPresetSearchQueryFromStorage(): string {
+  try {
+    if (typeof localStorage === 'undefined') return '';
+    const raw = localStorage.getItem(GE_PRESET_SEARCH_STORAGE_KEY);
+    return typeof raw === 'string' ? raw : '';
+  } catch {
+    return '';
+  }
+}
+
+export function writePresetSearchQueryToStorage(query: string): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      if (query) {
+        localStorage.setItem(GE_PRESET_SEARCH_STORAGE_KEY, query);
+      } else {
+        localStorage.removeItem(GE_PRESET_SEARCH_STORAGE_KEY);
+      }
+    }
+  } catch {
+    // ignore storage restrictions
+  }
+}
+
+export type GeDefaultPresetCategory = 'pipe' | 'plate' | 'vessel' | 'xray' | 'other';
+export type GeCustomPresetCategory = GeDefaultPresetCategory | (string & {});
+export type GeCustomCategoryColor = 'amber' | 'sky' | 'emerald' | 'violet' | 'rose';
+
+export const GE_CUSTOM_CATEGORY_COLOR_OPTIONS: ReadonlyArray<{
+  id: GeCustomCategoryColor;
+  dotClass: string;
+  badgeClass: string;
+  labelEn: string;
+  labelAr: string;
+}> = [
+  {
+    id: 'amber',
+    dotClass: 'bg-amber-500',
+    badgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35',
+    labelEn: 'Amber',
+    labelAr: 'كهرماني'
+  },
+  {
+    id: 'sky',
+    dotClass: 'bg-sky-500',
+    badgeClass: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/35',
+    labelEn: 'Sky',
+    labelAr: 'أزرق سماوي'
+  },
+  {
+    id: 'emerald',
+    dotClass: 'bg-emerald-500',
+    badgeClass: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35',
+    labelEn: 'Emerald',
+    labelAr: 'زمردي'
+  },
+  {
+    id: 'violet',
+    dotClass: 'bg-violet-500',
+    badgeClass: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/35',
+    labelEn: 'Violet',
+    labelAr: 'بنفسجي'
+  },
+  {
+    id: 'rose',
+    dotClass: 'bg-rose-500',
+    badgeClass: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35',
+    labelEn: 'Rose',
+    labelAr: 'وردي'
+  },
+];
 
 export interface GeCustomPresetCategoryMeta {
   id: GeCustomPresetCategory;
   labelEn: string;
   labelAr: string;
+  isCustom?: boolean;
+  color?: GeCustomCategoryColor;
+  complexity?: GePresetComplexity;
+  createdAt?: string;
 }
 
 export const GE_CUSTOM_PRESET_CATEGORIES: GeCustomPresetCategoryMeta[] = [
-  { id: 'pipe', labelEn: 'Pipe', labelAr: 'أنابيب' },
-  { id: 'plate', labelEn: 'Plate', labelAr: 'ألواح' },
-  { id: 'vessel', labelEn: 'Vessel', labelAr: 'أوعية ضغط' },
-  { id: 'xray', labelEn: 'X-Ray Tube', labelAr: 'أشعة سينية' },
-  { id: 'other', labelEn: 'Other / General', labelAr: 'أخرى / عام' },
+  { id: 'pipe', labelEn: 'Pipe', labelAr: 'أنابيب', isCustom: false },
+  { id: 'plate', labelEn: 'Plate', labelAr: 'ألواح', isCustom: false, complexity: 'basic' },
+  { id: 'vessel', labelEn: 'Vessel', labelAr: 'أوعية ضغط', isCustom: false, complexity: 'advanced' },
+  { id: 'xray', labelEn: 'X-Ray Tube', labelAr: 'أشعة سينية', isCustom: false, complexity: 'basic' },
+  { id: 'other', labelEn: 'Other / General', labelAr: 'أخرى / عام', isCustom: false },
 ];
 
-export const isGeCustomPresetCategory = (value: unknown): value is GeCustomPresetCategory =>
-  value === 'pipe' || value === 'plate' || value === 'vessel' || value === 'xray' || value === 'other';
+const DEFAULT_CUSTOM_CATEGORY_ID_SET = new Set<string>(
+  GE_CUSTOM_PRESET_CATEGORIES.map((c) => c.id)
+);
+
+export type GeCategorySortOrder =
+  | 'date_asc'
+  | 'date_desc'
+  | 'name_asc'
+  | 'name_desc'
+  | 'complexity_asc';
+export const GE_CATEGORY_SORT_STORAGE_KEY = 'ge_app_custom_category_sort_v1';
+
+export function readCategorySortOrderFromStorage(): GeCategorySortOrder {
+  try {
+    if (typeof localStorage === 'undefined') return 'date_asc';
+    const raw = localStorage.getItem(GE_CATEGORY_SORT_STORAGE_KEY);
+    if (
+      raw === 'date_asc' ||
+      raw === 'date_desc' ||
+      raw === 'name_asc' ||
+      raw === 'name_desc' ||
+      raw === 'complexity_asc'
+    ) {
+      return raw;
+    }
+    return 'date_asc';
+  } catch {
+    return 'date_asc';
+  }
+}
+
+export function writeCategorySortOrderToStorage(order: GeCategorySortOrder): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(GE_CATEGORY_SORT_STORAGE_KEY, order);
+    }
+  } catch {
+    // ignore storage restrictions
+  }
+}
+
+export function getCustomPresetComplexity(preset: GeCustomUserPreset): GePresetComplexity {
+  if (
+    preset.inputs.sourceType === 'co60' ||
+    preset.inputs.technique === 'dwsi_contact' ||
+    preset.inputs.materialThicknessMm >= 30
+  ) {
+    return 'advanced';
+  }
+  return 'basic';
+}
+
+export function getCategoryComplexityRank(
+  cat: GeCustomPresetCategoryMeta,
+  presets: GeCustomUserPreset[] = []
+): number {
+  if (cat.complexity === 'basic') return 0;
+  if (cat.complexity === 'advanced') return 2;
+
+  if (presets.length > 0) {
+    const inCategory = presets.filter((p) => p.category === cat.id);
+    if (inCategory.length > 0) {
+      let hasBasic = false;
+      let hasAdvanced = false;
+      for (const preset of inCategory) {
+        if (getCustomPresetComplexity(preset) === 'advanced') {
+          hasAdvanced = true;
+        } else {
+          hasBasic = true;
+        }
+      }
+      if (hasBasic && !hasAdvanced) return 0;
+      if (hasAdvanced && !hasBasic) return 2;
+      return 1;
+    }
+  }
+
+  if (cat.id === 'plate' || cat.id === 'xray') return 0;
+  if (cat.id === 'vessel') return 2;
+  return 1;
+}
+
+export function sortPresetCategories(
+  categories: GeCustomPresetCategoryMeta[],
+  sortOrder: GeCategorySortOrder,
+  isAr: boolean,
+  presets: GeCustomUserPreset[] = []
+): GeCustomPresetCategoryMeta[] {
+  const indexed = categories.map((cat, idx) => ({ cat, idx }));
+  const locale = isAr ? 'ar' : 'en';
+
+  indexed.sort((a, b) => {
+    if (sortOrder === 'complexity_asc') {
+      const rankDiff =
+        getCategoryComplexityRank(a.cat, presets) - getCategoryComplexityRank(b.cat, presets);
+      if (rankDiff !== 0) return rankDiff;
+      const labelA = (isAr ? a.cat.labelAr : a.cat.labelEn).trim();
+      const labelB = (isAr ? b.cat.labelAr : b.cat.labelEn).trim();
+      const cmp = labelA.localeCompare(labelB, locale, { sensitivity: 'base', numeric: true });
+      if (cmp !== 0) return cmp;
+      return a.idx - b.idx;
+    }
+
+    if (sortOrder === 'name_asc' || sortOrder === 'name_desc') {
+      const labelA = (isAr ? a.cat.labelAr : a.cat.labelEn).trim();
+      const labelB = (isAr ? b.cat.labelAr : b.cat.labelEn).trim();
+      const cmp = labelA.localeCompare(labelB, locale, { sensitivity: 'base', numeric: true });
+      if (cmp !== 0) {
+        return sortOrder === 'name_asc' ? cmp : -cmp;
+      }
+      return a.idx - b.idx;
+    }
+
+    const isCustomA = Boolean(a.cat.isCustom);
+    const isCustomB = Boolean(b.cat.isCustom);
+
+    if (sortOrder === 'date_desc') {
+      if (isCustomA !== isCustomB) {
+        return isCustomA ? -1 : 1;
+      }
+      if (isCustomA && isCustomB) {
+        const tsA = a.cat.createdAt ? Date.parse(a.cat.createdAt) : 0;
+        const tsB = b.cat.createdAt ? Date.parse(b.cat.createdAt) : 0;
+        if (Number.isFinite(tsA) && Number.isFinite(tsB) && tsA !== tsB) {
+          return tsB - tsA;
+        }
+        return b.idx - a.idx;
+      }
+      return a.idx - b.idx;
+    }
+
+    // 'date_asc' (default): built-ins first, then custom oldest-to-newest
+    if (isCustomA !== isCustomB) {
+      return isCustomA ? 1 : -1;
+    }
+    if (isCustomA && isCustomB) {
+      const tsA = a.cat.createdAt ? Date.parse(a.cat.createdAt) : 0;
+      const tsB = b.cat.createdAt ? Date.parse(b.cat.createdAt) : 0;
+      if (Number.isFinite(tsA) && Number.isFinite(tsB) && tsA !== tsB) {
+        return tsA - tsB;
+      }
+      return a.idx - b.idx;
+    }
+    return a.idx - b.idx;
+  });
+
+  return indexed.map((entry) => entry.cat);
+}
+
+export function sortCustomUserPresets(
+  presets: GeCustomUserPreset[],
+  sortOrder: GeCategorySortOrder,
+  isAr: boolean
+): GeCustomUserPreset[] {
+  const indexed = presets.map((preset, idx) => ({ preset, idx }));
+  const locale = isAr ? 'ar' : 'en';
+
+  indexed.sort((a, b) => {
+    if (sortOrder === 'complexity_asc') {
+      const rankA = getCustomPresetComplexity(a.preset) === 'advanced' ? 1 : 0;
+      const rankB = getCustomPresetComplexity(b.preset) === 'advanced' ? 1 : 0;
+      if (rankA !== rankB) return rankA - rankB;
+      const nameCmp = a.preset.name.localeCompare(b.preset.name, locale, {
+        sensitivity: 'base',
+        numeric: true,
+      });
+      if (nameCmp !== 0) return nameCmp;
+      return a.idx - b.idx;
+    }
+
+    if (sortOrder === 'name_asc' || sortOrder === 'name_desc') {
+      const cmp = a.preset.name.localeCompare(b.preset.name, locale, {
+        sensitivity: 'base',
+        numeric: true,
+      });
+      if (cmp !== 0) {
+        return sortOrder === 'name_asc' ? cmp : -cmp;
+      }
+      return a.idx - b.idx;
+    }
+
+    const tsA = a.preset.createdAt ? Date.parse(a.preset.createdAt) : 0;
+    const tsB = b.preset.createdAt ? Date.parse(b.preset.createdAt) : 0;
+    if (sortOrder === 'date_desc') {
+      if (Number.isFinite(tsA) && Number.isFinite(tsB) && tsA !== tsB) {
+        return tsB - tsA;
+      }
+      return a.idx - b.idx;
+    }
+
+    // 'date_asc': oldest first
+    if (Number.isFinite(tsA) && Number.isFinite(tsB) && tsA !== tsB) {
+      return tsA - tsB;
+    }
+    return b.idx - a.idx;
+  });
+
+  return indexed.map((entry) => entry.preset);
+}
+
+const isGeCustomCategoryColor = (value: unknown): value is GeCustomCategoryColor =>
+  value === 'amber' || value === 'sky' || value === 'emerald' || value === 'violet' || value === 'rose';
+
+export function readCustomPresetCategoriesFromStorage(): GeCustomPresetCategoryMeta[] {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(GE_CUSTOM_PRESET_CATEGORIES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set<string>();
+    const result: GeCustomPresetCategoryMeta[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== 'object') continue;
+      const candidate = item as Partial<GeCustomPresetCategoryMeta>;
+      if (typeof candidate.id !== 'string' || !candidate.id.trim()) continue;
+      const id = candidate.id.trim();
+      if (DEFAULT_CUSTOM_CATEGORY_ID_SET.has(id) || seen.has(id)) continue;
+      const labelEn = typeof candidate.labelEn === 'string' ? candidate.labelEn.trim() : '';
+      const labelAr = typeof candidate.labelAr === 'string' ? candidate.labelAr.trim() : labelEn;
+      if (!labelEn && !labelAr) continue;
+      seen.add(id);
+      result.push({
+        id,
+        labelEn: labelEn || labelAr,
+        labelAr: labelAr || labelEn,
+        isCustom: true,
+        color: isGeCustomCategoryColor(candidate.color) ? candidate.color : 'sky',
+        createdAt: typeof candidate.createdAt === 'string' ? candidate.createdAt : undefined,
+      });
+      if (result.length >= 20) break;
+    }
+    return result;
+  } catch {
+    return [];
+  }
+}
+
+export function writeCustomPresetCategoriesToStorage(
+  categories: GeCustomPresetCategoryMeta[]
+): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const sanitized = categories
+        .filter((c) => c.isCustom && !DEFAULT_CUSTOM_CATEGORY_ID_SET.has(c.id))
+        .slice(0, 20);
+      localStorage.setItem(GE_CUSTOM_PRESET_CATEGORIES_STORAGE_KEY, JSON.stringify(sanitized));
+    }
+  } catch {
+    // ignore storage quota/privacy restrictions
+  }
+}
+
+export const isGeCustomPresetCategory = (
+  value: unknown,
+  extraCategories: GeCustomPresetCategoryMeta[] = []
+): value is GeCustomPresetCategory => {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (DEFAULT_CUSTOM_CATEGORY_ID_SET.has(trimmed)) return true;
+  if (extraCategories.some((c) => c.id === trimmed)) return true;
+  return /^cat-[a-z0-9_-]{1,64}$/i.test(trimmed);
+};
 
 export const normalizeCustomPresetCategory = (
   value: unknown,
-  _inputs?: Partial<GeCustomPresetInputs>
+  _inputs?: Partial<GeCustomPresetInputs>,
+  extraCategories: GeCustomPresetCategoryMeta[] = []
 ): GeCustomPresetCategory => {
-  if (isGeCustomPresetCategory(value)) return value;
+  if (isGeCustomPresetCategory(value, extraCategories)) return value;
   return 'other';
 };
 
@@ -276,6 +621,7 @@ export function readCustomUserPresetsFromStorage(): GeCustomUserPreset[] {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
+    const savedCategories = readCustomPresetCategoriesFromStorage();
     return parsed
       .filter((item): item is Omit<GeCustomUserPreset, 'category'> & { category?: unknown } => {
         if (!item || typeof item !== 'object') return false;
@@ -300,7 +646,7 @@ export function readCustomUserPresetsFromStorage(): GeCustomUserPreset[] {
       })
       .map((item) => ({
         ...item,
-        category: normalizeCustomPresetCategory(item.category, item.inputs),
+        category: normalizeCustomPresetCategory(item.category, item.inputs, savedCategories),
       }))
       .slice(0, 25);
   } catch {
@@ -324,22 +670,29 @@ export interface GeCustomPresetsJsonExport {
   exportedAt: string;
   storageKey: string;
   presetCount: number;
+  customCategories?: GeCustomPresetCategoryMeta[];
   presets: GeCustomUserPreset[];
 }
 
 export const buildCustomPresetsJson = (
   presets: GeCustomUserPreset[],
-  exportedAt?: string
+  exportedAt?: string,
+  customCategories: GeCustomPresetCategoryMeta[] = []
 ): string => {
+  const effectiveCustomCategories =
+    customCategories.length > 0 ? customCategories : readCustomPresetCategoriesFromStorage();
   const doc: GeCustomPresetsJsonExport = {
     schemaVersion: '1.0',
     exportFormat: 'insco-ge-custom-presets-json',
     exportedAt: exportedAt ?? new Date().toISOString(),
     storageKey: GE_CUSTOM_PRESETS_STORAGE_KEY,
     presetCount: presets.length,
+    ...(effectiveCustomCategories.length > 0
+      ? { customCategories: effectiveCustomCategories }
+      : {}),
     presets: presets.map((p) => ({
       ...p,
-      category: normalizeCustomPresetCategory(p.category, p.inputs),
+      category: normalizeCustomPresetCategory(p.category, p.inputs, effectiveCustomCategories),
     })),
   };
   return JSON.stringify(doc, null, 2);
@@ -4094,6 +4447,21 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   const [isExportingPdf, setIsExportingPdf] = useState<boolean>(false);
   const [pdfSuccessMessage, setPdfSuccessMessage] = useState<string | null>(null);
 
+  // Keyboard Shortcuts UI & Scoped Dispatch State
+  const [showKeyboardShortcuts, setShowKeyboardShortcuts] = useState<boolean>(false);
+  const [lastShortcutFeedback, setLastShortcutFeedback] = useState<string | null>(null);
+  const appContainerRef = useRef<HTMLDivElement | null>(null);
+  const presetSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const handledShortcutEventsRef = useRef<WeakSet<Event>>(new WeakSet());
+  const shortcutFeedbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (shortcutFeedbackTimeoutRef.current) {
+        clearTimeout(shortcutFeedbackTimeoutRef.current);
+      }
+    };
+  }, []);
+
   // Interactive Scrub Probe along Live Beam Intensity Decay Overlay
   const [beamHoverNormX, setBeamHoverNormX] = useState<number | null>(null);
 
@@ -4160,12 +4528,52 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   const [presetCategoryTab, setPresetCategoryTab] = useState<GePresetCategoryId>('pipe');
   const [presetComplexityFilter, setPresetComplexityFilter] = useState<GePresetComplexityFilter>('all');
   const [activePresetId, setActivePresetId] = useState<GePresetId | null>(null);
-  const [presetSearchQuery, setPresetSearchQuery] = useState<string>('');
+  const [presetSearchQuery, setPresetSearchQuery] = useState<string>(() =>
+    readPresetSearchQueryFromStorage()
+  );
+  useEffect(() => {
+    writePresetSearchQueryToStorage(presetSearchQuery);
+  }, [presetSearchQuery]);
 
-  // Custom User Saved Presets State (persisted in localStorage)
+  // Custom User Saved Presets & User-Defined Categories State (persisted in localStorage)
   const [customPresets, setCustomPresets] = useState<GeCustomUserPreset[]>(() =>
     readCustomUserPresetsFromStorage()
   );
+  const [userPresetCategories, setUserPresetCategories] = useState<GeCustomPresetCategoryMeta[]>(
+    () => readCustomPresetCategoriesFromStorage()
+  );
+  const [categorySortOrder, setCategorySortOrder] = useState<GeCategorySortOrder>(() =>
+    readCategorySortOrderFromStorage()
+  );
+  useEffect(() => {
+    writeCategorySortOrderToStorage(categorySortOrder);
+  }, [categorySortOrder]);
+  const allPresetCategories = useMemo<GeCustomPresetCategoryMeta[]>(
+    () => [...GE_CUSTOM_PRESET_CATEGORIES, ...userPresetCategories],
+    [userPresetCategories]
+  );
+  const sortedPresetCategories = useMemo<GeCustomPresetCategoryMeta[]>(
+    () => sortPresetCategories(allPresetCategories, categorySortOrder, isAr, customPresets),
+    [allPresetCategories, categorySortOrder, isAr, customPresets]
+  );
+  const [showCategoryManager, setShowCategoryManager] = useState<boolean>(true);
+  const [newCategoryNameInput, setNewCategoryNameInput] = useState<string>('');
+  const [newCategoryColor, setNewCategoryColor] = useState<GeCustomCategoryColor>('sky');
+  const [renamingCategoryId, setRenamingCategoryId] = useState<string | null>(null);
+  const [renamingCategoryName, setRenamingCategoryName] = useState<string>('');
+  const [categoryFeedback, setCategoryFeedback] = useState<{
+    type: 'saved' | 'deleted' | 'error';
+    message: string;
+  } | null>(null);
+  const categoryFeedbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const newCategoryNameInputRef = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    return () => {
+      if (categoryFeedbackTimeoutRef.current) {
+        clearTimeout(categoryFeedbackTimeoutRef.current);
+      }
+    };
+  }, []);
   const [activeCustomPresetId, setActiveCustomPresetId] = useState<string | null>(null);
   const [customPresetNameInput, setCustomPresetNameInput] = useState<string>('');
   const [customPresetCategoryInput, setCustomPresetCategoryInput] =
@@ -4180,11 +4588,16 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     type: 'saved' | 'applied' | 'deleted' | 'error';
     message: string;
   } | null>(null);
+  const [batchPresetsExportConfirmed, setBatchPresetsExportConfirmed] = useState<boolean>(false);
   const customPresetFeedbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const batchPresetsExportTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     return () => {
       if (customPresetFeedbackTimeoutRef.current) {
         clearTimeout(customPresetFeedbackTimeoutRef.current);
+      }
+      if (batchPresetsExportTimeoutRef.current) {
+        clearTimeout(batchPresetsExportTimeoutRef.current);
       }
     };
   }, []);
@@ -5341,13 +5754,158 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     }
   };
 
-  const handleExportCustomPresetsJson = () => {
-    if (customPresets.length === 0) return;
-    const nowIso = new Date().toISOString();
-    const jsonContent = buildCustomPresetsJson(customPresets, nowIso);
-    const timestampSlug = nowIso.replace(/[:.]/g, '-');
-    const filename = `ge-custom-presets-${timestampSlug}.json`;
+  const showCategoryNotice = (type: 'saved' | 'deleted' | 'error', message: string) => {
+    setCategoryFeedback({ type, message });
+    if (categoryFeedbackTimeoutRef.current) {
+      clearTimeout(categoryFeedbackTimeoutRef.current);
+    }
+    categoryFeedbackTimeoutRef.current = setTimeout(() => {
+      setCategoryFeedback(null);
+    }, 2600);
+  };
 
+  const handleCreateCustomCategory = () => {
+    const trimmed = newCategoryNameInput.trim();
+    if (!trimmed) {
+      showCategoryNotice(
+        'error',
+        isAr ? 'أدخل اسماً للفئة الجديدة قبل الإضافة.' : 'Enter a category name before creating.'
+      );
+      return;
+    }
+    if (userPresetCategories.length >= 20) {
+      showCategoryNotice(
+        'error',
+        isAr ? 'تم بلوغ الحد الأقصى (20 فئة مخصصة).' : 'Maximum of 20 custom categories reached.'
+      );
+      return;
+    }
+
+    const lower = trimmed.toLowerCase();
+    const duplicate = allPresetCategories.find(
+      (c) =>
+        c.labelEn.trim().toLowerCase() === lower || c.labelAr.trim().toLowerCase() === lower
+    );
+    if (duplicate) {
+      showCategoryNotice(
+        'error',
+        isAr
+          ? `الفئة "${trimmed}" موجودة بالفعل.`
+          : `Category "${trimmed}" already exists.`
+      );
+      return;
+    }
+
+    const slug = trimmed
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 32);
+    const id = `cat-${slug || 'custom'}-${Date.now().toString(36).slice(-4)}`;
+    const nextCategory: GeCustomPresetCategoryMeta = {
+      id,
+      labelEn: trimmed,
+      labelAr: trimmed,
+      isCustom: true,
+      color: newCategoryColor,
+      createdAt: new Date().toISOString(),
+    };
+
+    const nextCategories = [...userPresetCategories, nextCategory];
+    setUserPresetCategories(nextCategories);
+    writeCustomPresetCategoriesToStorage(nextCategories);
+    setNewCategoryNameInput('');
+    setCustomPresetCategoryInput(id);
+    showCategoryNotice(
+      'saved',
+      isAr
+        ? `تم إنشاء الفئة "${trimmed}" وتحديدها للحفظ.`
+        : `Created category "${trimmed}" and selected it for saving.`
+    );
+  };
+
+  const handleStartRenameCategory = (cat: GeCustomPresetCategoryMeta) => {
+    setRenamingCategoryId(cat.id);
+    setRenamingCategoryName(isAr ? cat.labelAr : cat.labelEn);
+  };
+
+  const handleConfirmRenameCategory = (catId: string) => {
+    const trimmed = renamingCategoryName.trim();
+    if (!trimmed) {
+      showCategoryNotice(
+        'error',
+        isAr ? 'أدخل اسماً صالحاً للفئة.' : 'Enter a valid category name.'
+      );
+      return;
+    }
+    const lower = trimmed.toLowerCase();
+    const duplicate = allPresetCategories.find(
+      (c) =>
+        c.id !== catId &&
+        (c.labelEn.trim().toLowerCase() === lower || c.labelAr.trim().toLowerCase() === lower)
+    );
+    if (duplicate) {
+      showCategoryNotice(
+        'error',
+        isAr ? `توجد فئة أخرى بالاسم "${trimmed}".` : `Another category named "${trimmed}" already exists.`
+      );
+      return;
+    }
+
+    const nextCategories = userPresetCategories.map((c) =>
+      c.id === catId ? { ...c, labelEn: trimmed, labelAr: trimmed } : c
+    );
+    setUserPresetCategories(nextCategories);
+    writeCustomPresetCategoriesToStorage(nextCategories);
+    setRenamingCategoryId(null);
+    setRenamingCategoryName('');
+    showCategoryNotice(
+      'saved',
+      isAr ? `تمت إعادة تسمية الفئة إلى "${trimmed}".` : `Renamed category to "${trimmed}".`
+    );
+  };
+
+  const handleDeleteCustomCategory = (catId: string) => {
+    const target = userPresetCategories.find((c) => c.id === catId);
+    const nextCategories = userPresetCategories.filter((c) => c.id !== catId);
+    setUserPresetCategories(nextCategories);
+    writeCustomPresetCategoriesToStorage(nextCategories);
+
+    // Reassign presets belonging to deleted category back to 'other' so none are orphaned
+    let reassignedCount = 0;
+    const nextPresets = customPresets.map((p) => {
+      if (p.category === catId) {
+        reassignedCount += 1;
+        return { ...p, category: 'other' as GeCustomPresetCategory };
+      }
+      return p;
+    });
+    if (reassignedCount > 0) {
+      setCustomPresets(nextPresets);
+      writeCustomUserPresetsToStorage(nextPresets);
+    }
+
+    if (customPresetCategoryInput === catId) {
+      setCustomPresetCategoryInput('pipe');
+    }
+    if (customPresetCategoryFilter === catId) {
+      setCustomPresetCategoryFilter('all');
+    }
+    if (renamingCategoryId === catId) {
+      setRenamingCategoryId(null);
+      setRenamingCategoryName('');
+    }
+    if (target) {
+      showCategoryNotice(
+        'deleted',
+        isAr
+          ? `تم حذف الفئة "${target.labelAr}"${reassignedCount > 0 ? ` ونقل ${reassignedCount} نموذجاً إلى أخرى/عام` : ''}.`
+          : `Deleted category "${target.labelEn}"${reassignedCount > 0 ? ` (${reassignedCount} preset${reassignedCount === 1 ? '' : 's'} moved to Other)` : ''}.`
+      );
+    }
+  };
+
+  const triggerJsonFileDownload = (jsonContent: string, filename: string) => {
     try {
       const blob = new Blob([jsonContent], { type: 'application/json;charset=utf-8;' });
       const url =
@@ -5369,6 +5927,16 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     } catch {
       // ignore in restricted environments
     }
+  };
+
+  const handleExportCustomPresetsJson = () => {
+    if (customPresets.length === 0) return;
+    const nowIso = new Date().toISOString();
+    const jsonContent = buildCustomPresetsJson(customPresets, nowIso, userPresetCategories);
+    const timestampSlug = nowIso.replace(/[:.]/g, '-');
+    const filename = `ge-custom-presets-${timestampSlug}.json`;
+
+    triggerJsonFileDownload(jsonContent, filename);
 
     showCustomPresetNotice(
       'saved',
@@ -5378,20 +5946,48 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     );
   };
 
+  const handleBatchExportAllPresets = () => {
+    if (customPresets.length === 0) return;
+    const nowIso = new Date().toISOString();
+    const jsonContent = buildCustomPresetsJson(customPresets, nowIso, userPresetCategories);
+    const timestampSlug = nowIso.replace(/[:.]/g, '-');
+    const filename = `ge-all-presets-batch-${timestampSlug}.json`;
+
+    triggerJsonFileDownload(jsonContent, filename);
+
+    setBatchPresetsExportConfirmed(true);
+    if (batchPresetsExportTimeoutRef.current) {
+      clearTimeout(batchPresetsExportTimeoutRef.current);
+    }
+    batchPresetsExportTimeoutRef.current = setTimeout(() => {
+      setBatchPresetsExportConfirmed(false);
+    }, 2000);
+
+    showCustomPresetNotice(
+      'saved',
+      isAr
+        ? `تم تصدير جميع النماذج المحفوظة (${customPresets.length}) دفعة واحدة إلى ملف JSON.`
+        : `Batch exported all ${customPresets.length} saved preset${customPresets.length === 1 ? '' : 's'} into a single JSON file.`
+    );
+  };
+
   const normalizedPresetSearch = presetSearchQuery.trim().toLowerCase();
   const visiblePresets = useMemo(() => {
     const complexityMatches = (preset: GeIndustryPresetMeta) =>
       presetComplexityFilter === 'all' || preset.complexity === presetComplexityFilter;
 
     if (normalizedPresetSearch) {
+      const searchTokens = normalizedPresetSearch.split(/\s+/).filter(Boolean);
       return GE_INDUSTRY_PRESETS.filter((preset) => {
         if (!complexityMatches(preset)) return false;
         const catMeta = GE_PRESET_CATEGORIES.find((c) => c.id === preset.category);
         const compMeta = GE_PRESET_COMPLEXITIES.find((c) => c.id === preset.complexity);
         const haystack = [
+          preset.id,
           preset.labelEn,
           preset.labelAr,
           preset.sourceLabel,
+          preset.category,
           preset.complexity,
           compMeta?.labelEn ?? '',
           compMeta?.labelAr ?? '',
@@ -5401,7 +5997,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
         ]
           .join(' ')
           .toLowerCase();
-        return haystack.includes(normalizedPresetSearch);
+        return searchTokens.every((token) => haystack.includes(token));
       });
     }
     return GE_INDUSTRY_PRESETS.filter(
@@ -5583,12 +6179,232 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     }
   };
 
+  const announceShortcutAction = (msgEn: string, msgAr: string) => {
+    setLastShortcutFeedback(isAr ? msgAr : msgEn);
+    if (shortcutFeedbackTimeoutRef.current) {
+      clearTimeout(shortcutFeedbackTimeoutRef.current);
+    }
+    shortcutFeedbackTimeoutRef.current = setTimeout(() => {
+      setLastShortcutFeedback(null);
+    }, 2400);
+  };
+
+  const stepMaterialThicknessByDirection = (direction: 1 | -1, coarse: boolean = false) => {
+    if (unitSystem === 'metric') {
+      const stepMm = coarse ? 2.0 : 0.5;
+      const nextMm = Number(
+        Math.max(2.0, Math.min(120.0, materialThicknessMm + direction * stepMm)).toFixed(2)
+      );
+      setMaterialThicknessMm(nextMm);
+      announceShortcutAction(
+        `Thickness: ${nextMm} mm`,
+        `سُمك المعدن: ${nextMm} مم`
+      );
+      return nextMm;
+    }
+    const stepIn = coarse ? 0.1 : 0.025;
+    const nextIn = Number(
+      Math.max(0.08, Math.min(3.5, materialThicknessMm / 25.4 + direction * stepIn)).toFixed(3)
+    );
+    handleThicknessChangeInches(nextIn);
+    announceShortcutAction(
+      `Thickness: ${nextIn} in`,
+      `سُمك المعدن: ${nextIn} بوصة`
+    );
+    return nextIn;
+  };
+
+  const shortcutRuntimeRef = useRef<{
+    handleExposureKeyDown: (event: KeyboardEvent, preventDefault: () => void) => void;
+  }>({
+    handleExposureKeyDown: () => {},
+  });
+
+  shortcutRuntimeRef.current.handleExposureKeyDown = (
+    event: KeyboardEvent,
+    preventDefault: () => void
+  ) => {
+    if (handledShortcutEventsRef.current.has(event)) return;
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (renamingCustomPresetId !== null || renamingCategoryId !== null) return;
+
+    const target = event.target as HTMLElement | null;
+    const targetTag = target?.tagName?.toUpperCase() ?? '';
+    const isDocumentRoot =
+      !target ||
+      target === (window as unknown as HTMLElement) ||
+      target === (document as unknown as HTMLElement) ||
+      target === (document.body as unknown as HTMLElement) ||
+      target === (document.documentElement as unknown as HTMLElement);
+    const isInsideApp = Boolean(
+      appContainerRef.current &&
+        target &&
+        typeof Node !== 'undefined' &&
+        target instanceof Node &&
+        appContainerRef.current.contains(target)
+    );
+    if (!isInsideApp && !isDocumentRoot) return;
+
+    if (event.key === 'Escape') {
+      if (pendingDeleteCustomPreset) {
+        handledShortcutEventsRef.current.add(event);
+        preventDefault();
+        setPendingDeleteCustomPreset(null);
+        return;
+      }
+      if (showTechniqueSheetModal) {
+        handledShortcutEventsRef.current.add(event);
+        preventDefault();
+        setShowTechniqueSheetModal(false);
+        return;
+      }
+      if (showKeyboardShortcuts) {
+        handledShortcutEventsRef.current.add(event);
+        preventDefault();
+        setShowKeyboardShortcuts(false);
+        return;
+      }
+    }
+
+    if (pendingDeleteCustomPreset || showTechniqueSheetModal) return;
+
+    const inputType =
+      targetTag === 'INPUT' ? ((target as HTMLInputElement).type || 'text').toLowerCase() : '';
+    const targetTestId = target?.getAttribute?.('data-testid') ?? '';
+    const isThicknessNumberInput =
+      targetTestId === 'ge-thickness-number-input' ||
+      targetTestId === 'ge-thickness-imperial-input';
+    const isThicknessSlider = targetTestId === 'ge-thickness-slider';
+    const isTextLikeInput =
+      (targetTag === 'INPUT' &&
+        inputType !== 'range' &&
+        inputType !== 'checkbox' &&
+        inputType !== 'radio' &&
+        inputType !== 'button') ||
+      targetTag === 'TEXTAREA' ||
+      targetTag === 'SELECT' ||
+      Boolean(target?.isContentEditable);
+    const isInteractiveElement =
+      targetTag === 'BUTTON' ||
+      targetTag === 'A' ||
+      targetTag === 'INPUT' ||
+      targetTag === 'SELECT' ||
+      targetTag === 'TEXTAREA' ||
+      target?.getAttribute?.('role') === 'button' ||
+      target?.getAttribute?.('role') === 'switch' ||
+      target?.getAttribute?.('role') === 'slider';
+
+    // Arrow keys: increment / decrement material thickness
+    if (
+      event.key === 'ArrowUp' ||
+      event.key === 'ArrowDown' ||
+      event.key === 'ArrowRight' ||
+      event.key === 'ArrowLeft'
+    ) {
+      const isVerticalArrow = event.key === 'ArrowUp' || event.key === 'ArrowDown';
+      const canHandleArrowsOnTarget = isThicknessNumberInput
+        ? isVerticalArrow
+        : isThicknessSlider || (!isTextLikeInput && targetTag !== 'INPUT' && targetTag !== 'SELECT' && targetTag !== 'TEXTAREA');
+
+      if (canHandleArrowsOnTarget) {
+        handledShortcutEventsRef.current.add(event);
+        preventDefault();
+        const direction: 1 | -1 =
+          event.key === 'ArrowUp' || event.key === 'ArrowRight' ? 1 : -1;
+        stepMaterialThicknessByDirection(direction, event.shiftKey);
+        return;
+      }
+      return;
+    }
+
+    // Space: start / pause exposure timer (skip native clickable controls & text fields)
+    if (event.key === ' ' || event.code === 'Space') {
+      if (isTextLikeInput || isInteractiveElement) return;
+      handledShortcutEventsRef.current.add(event);
+      preventDefault();
+      if (isTimerRunning) {
+        handlePauseTimer();
+        announceShortcutAction('Space: Timer Paused', 'مسافة: إيقاف العداد مؤقتاً');
+      } else {
+        handleStartTimer();
+        announceShortcutAction('Space: Exposure Started', 'مسافة: بدء عداد التعريض');
+      }
+      return;
+    }
+
+    if (isTextLikeInput || targetTag === 'INPUT' || targetTag === 'SELECT' || targetTag === 'TEXTAREA') {
+      return;
+    }
+
+    const lowerKey = event.key.toLowerCase();
+    if (lowerKey === 'r') {
+      handledShortcutEventsRef.current.add(event);
+      preventDefault();
+      handleResetTimer();
+      announceShortcutAction('R: Timer Reset', 'R: إعادة ضبط العداد');
+    } else if (lowerKey === 'm') {
+      handledShortcutEventsRef.current.add(event);
+      preventDefault();
+      setSoundEnabled((prev) => {
+        const next = !prev;
+        announceShortcutAction(
+          next ? 'M: Beep Sound On' : 'M: Beep Sound Muted',
+          next ? 'M: تشغيل صوت المنبه' : 'M: كتم الصوت'
+        );
+        return next;
+      });
+    } else if (lowerKey === 'u') {
+      handledShortcutEventsRef.current.add(event);
+      preventDefault();
+      const nextUnit = unitSystem === 'metric' ? 'imperial' : 'metric';
+      toggleUnitSystem(nextUnit);
+      announceShortcutAction(
+        nextUnit === 'metric' ? 'U: Metric Units (mm/cm)' : 'U: Imperial Units (in/ft)',
+        nextUnit === 'metric' ? 'U: الوحدات المترية (mm/cm)' : 'U: الوحدات الإمبراطورية (in/ft)'
+      );
+    } else if (lowerKey === 'c') {
+      handledShortcutEventsRef.current.add(event);
+      preventDefault();
+      setIsColorBlindMode((prev) => {
+        const next = !prev;
+        announceShortcutAction(
+          next ? 'C: Color-Blind Curve Mode On' : 'C: Color-Blind Curve Mode Off',
+          next ? 'C: تفعيل وضع عمى الألوان' : 'C: إيقاف وضع عمى الألوان'
+        );
+        return next;
+      });
+    } else if (event.key === '/') {
+      handledShortcutEventsRef.current.add(event);
+      preventDefault();
+      presetSearchInputRef.current?.focus();
+      presetSearchInputRef.current?.select?.();
+      announceShortcutAction('/: Preset Search Focused', '/: التركيز على بحث النماذج');
+    } else if (event.key === '?') {
+      handledShortcutEventsRef.current.add(event);
+      preventDefault();
+      setShowKeyboardShortcuts((prev) => !prev);
+    }
+  };
+
+  useEffect(() => {
+    const onWindowKeyDown = (event: KeyboardEvent) => {
+      shortcutRuntimeRef.current.handleExposureKeyDown(event, () => event.preventDefault());
+    };
+    window.addEventListener('keydown', onWindowKeyDown);
+    return () => window.removeEventListener('keydown', onWindowKeyDown);
+  }, []);
+
   return (
     <div
       id="ge-exposure-calculator-app"
+      ref={appContainerRef}
+      tabIndex={0}
+      onKeyDown={(e) => {
+        shortcutRuntimeRef.current.handleExposureKeyDown(e.nativeEvent, () => e.preventDefault());
+      }}
       dir={isAr ? 'rtl' : 'ltr'}
       data-testid="ge-exposure-calculator-app"
-      className={`rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xl p-6 sm:p-8 space-y-6 ${className}`}
+      className={`rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xl p-6 sm:p-8 space-y-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 ${className}`}
     >
       {/* -------------------------------------------------------------------
           TOP HEADER STRIP
@@ -5986,6 +6802,22 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
             )}
           </button>
 
+          <button
+            type="button"
+            data-testid="ge-keyboard-shortcuts-toggle"
+            onClick={() => setShowKeyboardShortcuts((prev) => !prev)}
+            aria-expanded={showKeyboardShortcuts}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 cursor-pointer shadow-sm ${
+              showKeyboardShortcuts
+                ? 'border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                : 'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
+            }`}
+            title={isAr ? 'عرض اختصارات لوحة المفاتيح (?)' : 'Toggle keyboard shortcuts (?)'}
+          >
+            <Keyboard className="w-3.5 h-3.5 shrink-0 text-amber-500" aria-hidden="true" />
+            <span>{isAr ? 'اختصارات (?)' : 'Shortcuts (?)'}</span>
+          </button>
+
           {onApplyTimeToLab && (
             <button
               type="button"
@@ -6010,6 +6842,99 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
           )}
         </div>
       </div>
+
+      {/* -------------------------------------------------------------------
+          KEYBOARD SHORTCUTS LEGEND & LIVE FEEDBACK
+      ------------------------------------------------------------------- */}
+      {(showKeyboardShortcuts || lastShortcutFeedback) && (
+        <div className="space-y-2">
+          {lastShortcutFeedback && (
+            <div
+              role="status"
+              aria-live="polite"
+              data-testid="ge-shortcut-feedback"
+              className="px-3.5 py-2 rounded-xl border border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300 text-xs font-mono font-bold flex items-center gap-2"
+            >
+              <Keyboard className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{lastShortcutFeedback}</span>
+            </div>
+          )}
+
+          {showKeyboardShortcuts && (
+            <div
+              data-testid="ge-keyboard-shortcuts-panel"
+              className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/80 p-4 text-xs font-mono space-y-3 shadow-sm"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+                <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+                  <Keyboard className="w-4 h-4 shrink-0 text-amber-500" aria-hidden="true" />
+                  <span>{isAr ? 'اختصارات لوحة المفاتيح لمحاكي التعريض' : 'Exposure Simulator Keyboard Shortcuts'}</span>
+                </div>
+                <button
+                  type="button"
+                  data-testid="ge-keyboard-shortcuts-close"
+                  onClick={() => setShowKeyboardShortcuts(false)}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                  aria-label={isAr ? 'إغلاق قائمة الاختصارات' : 'Close keyboard shortcuts'}
+                >
+                  <X className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {[
+                  {
+                    keys: 'Space',
+                    descEn: 'Start / Pause exposure timer',
+                    descAr: 'بدء / إيقاف مؤقت لعداد التعريض'
+                  },
+                  {
+                    keys: '↑ / ↓ / ← / →',
+                    descEn: 'Increment / Decrement material thickness (Shift = 4×)',
+                    descAr: 'زيادة / تقليل سُمك المعدن (Shift = خطوة 4×)'
+                  },
+                  {
+                    keys: 'R',
+                    descEn: 'Reset exposure timer',
+                    descAr: 'إعادة ضبط عداد التعريض'
+                  },
+                  {
+                    keys: 'U',
+                    descEn: 'Toggle Metric / Imperial units',
+                    descAr: 'التبديل بين المتري والإمبراطوري'
+                  },
+                  {
+                    keys: 'M',
+                    descEn: 'Mute / Unmute audio beep',
+                    descAr: 'كتم / تشغيل صوت المنبه'
+                  },
+                  {
+                    keys: '/',
+                    descEn: 'Focus preset search input',
+                    descAr: 'التركيز على حقل البحث في النماذج'
+                  },
+                  {
+                    keys: 'C / ?',
+                    descEn: 'Color-blind mode / Toggle this legend',
+                    descAr: 'وضع عمى الألوان / إظهار الاختصارات'
+                  }
+                ].map((item) => (
+                  <div
+                    key={item.keys}
+                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+                  >
+                    <span className="text-[11px] text-slate-600 dark:text-slate-300">
+                      {isAr ? item.descAr : item.descEn}
+                    </span>
+                    <kbd className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[10px] font-black text-amber-600 dark:text-amber-400 shrink-0">
+                      {item.keys}
+                    </kbd>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* -------------------------------------------------------------------
           PDF EXPORT SUCCESS NOTIFICATION TOAST
@@ -6235,34 +7160,61 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
           ))}
         </select>
 
-        {/* Search Input Filter by Name or Source Type */}
-        <div className="relative flex items-center min-w-[190px] flex-1 sm:flex-initial">
-          <Search className="w-3.5 h-3.5 text-slate-400 shrink-0 absolute start-2.5 pointer-events-none" />
-          <input
-            type="text"
-            value={presetSearchQuery}
-            onChange={(e) => setPresetSearchQuery(e.target.value)}
-            data-testid="ge-preset-search-input"
-            aria-label={
-              isAr
-                ? 'ابحث في النماذج بالاسم أو نوع المصدر'
-                : 'Search quick presets by name or source type'
-            }
-            placeholder={
-              isAr ? 'بحث بالاسم أو المصدر (Ir-192, Co-60)...' : 'Filter by name or source (Ir-192, Se-75)...'
-            }
-            className="w-full ps-8 pe-7 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-amber-500"
-          />
-          {presetSearchQuery && (
-            <button
-              type="button"
-              data-testid="ge-preset-search-clear"
-              aria-label={isAr ? 'مسح البحث' : 'Clear preset search'}
-              onClick={() => setPresetSearchQuery('')}
-              className="absolute end-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+        {/* Persistent Search Input Filter by Name, Source Type, or Category Keywords */}
+        <div className="relative flex items-center gap-1.5 min-w-[210px] flex-1 sm:flex-initial">
+          <div className="relative flex items-center flex-1">
+            <Search
+              className="w-3.5 h-3.5 text-slate-400 shrink-0 absolute start-2.5 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              ref={presetSearchInputRef}
+              type="text"
+              value={presetSearchQuery}
+              onChange={(e) => setPresetSearchQuery(e.target.value)}
+              data-testid="ge-preset-search-input"
+              aria-label={
+                isAr
+                  ? 'ابحث في النماذج الصناعية بالاسم أو نوع المصدر أو الفئة'
+                  : 'Search industry presets by name, source type, or category keywords'
+              }
+              placeholder={
+                isAr
+                  ? 'بحث بالاسم، المصدر، أو الفئة (Ir-192, ألواح)...'
+                  : 'Filter by name, source (Ir-192), or category...'
+              }
+              className="w-full ps-8 pe-7 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-amber-500"
+            />
+            {presetSearchQuery ? (
+              <button
+                type="button"
+                data-testid="ge-preset-search-clear"
+                aria-label={isAr ? 'مسح البحث' : 'Clear preset search'}
+                onClick={() => setPresetSearchQuery('')}
+                className="absolute end-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </button>
+            ) : (
+              <kbd
+                aria-hidden="true"
+                data-testid="ge-preset-search-shortcut-badge"
+                className="absolute end-2 px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400 pointer-events-none"
+              >
+                /
+              </kbd>
+            )}
+          </div>
+          {normalizedPresetSearch && (
+            <span
+              data-testid="ge-preset-search-match-count"
+              role="status"
+              className="px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-700 dark:text-amber-300 text-[10.5px] font-mono font-bold"
             >
-              <X className="w-3.5 h-3.5 shrink-0" />
-            </button>
+              {isAr
+                ? `${visiblePresets.length}/${GE_INDUSTRY_PRESETS.length} مطابق`
+                : `${visiblePresets.length}/${GE_INDUSTRY_PRESETS.length} match${visiblePresets.length === 1 ? '' : 'es'}`}
+            </span>
           )}
         </div>
 
@@ -6432,12 +7384,32 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                   title={isAr ? 'فئة النموذج المخصص' : 'Preset Category'}
                   className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-100 text-[11px] font-semibold focus:outline-none focus:border-amber-500 cursor-pointer"
                 >
-                  {GE_CUSTOM_PRESET_CATEGORIES.map((cat) => (
+                  {sortedPresetCategories.map((cat) => (
                     <option key={cat.id} value={cat.id}>
                       {isAr ? cat.labelAr : cat.labelEn}
                     </option>
                   ))}
                 </select>
+                <button
+                  type="button"
+                  data-testid="ge-open-new-category-btn"
+                  onClick={() => {
+                    setShowCategoryManager(true);
+                    setTimeout(() => {
+                      newCategoryNameInputRef.current?.focus();
+                    }, 0);
+                  }}
+                  title={
+                    isAr
+                      ? 'فتح منشئ الفئات المخصصة مع اختيار لون الشارة'
+                      : 'Jump to custom category creator with color tag selector'
+                  }
+                  aria-label={isAr ? 'فتح منشئ الفئة الجديدة' : 'Open New Category Creator'}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 text-[11px] font-bold transition cursor-pointer"
+                >
+                  <FolderPlus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{isAr ? '+ فئة' : '+ New'}</span>
+                </button>
                 <button
                   type="submit"
                   data-testid="ge-custom-preset-save-btn"
@@ -6459,7 +7431,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                 className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 text-[11px] font-semibold focus:outline-none focus:border-amber-500 cursor-pointer"
               >
                 <option value="all">{isAr ? 'كل الفئات' : 'All Categories'}</option>
-                {GE_CUSTOM_PRESET_CATEGORIES.map((cat) => {
+                {sortedPresetCategories.map((cat) => {
                   const catCount = customPresets.filter((p) => p.category === cat.id).length;
                   return (
                     <option key={cat.id} value={cat.id}>
@@ -6489,6 +7461,43 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                 <FileJson className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
                 <span>{isAr ? 'تصدير JSON' : 'Export JSON'}</span>
               </button>
+
+              <button
+                type="button"
+                data-testid="ge-custom-presets-batch-export-btn"
+                disabled={customPresets.length === 0}
+                onClick={handleBatchExportAllPresets}
+                title={
+                  isAr
+                    ? 'تصدير جميع النماذج المحفوظة دفعة واحدة في ملف JSON واحد بغض النظر عن التصفية'
+                    : 'Serialize and download all saved user presets into a single JSON file regardless of active filter'
+                }
+                aria-label={
+                  isAr
+                    ? 'تصدير كل النماذج دفعة واحدة'
+                    : 'Batch Export All Presets'
+                }
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border font-bold transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                  batchPresetsExportConfirmed
+                    ? 'border-emerald-500 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                    : 'border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                }`}
+              >
+                {batchPresetsExportConfirmed ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Download className="w-3.5 h-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
+                )}
+                <span>{isAr ? 'تصدير كل النماذج دفعة واحدة' : 'Batch Export All Presets'}</span>
+                {customPresets.length > 0 && (
+                  <span
+                    data-testid="ge-custom-presets-batch-export-count"
+                    className="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 text-[10px] font-bold"
+                  >
+                    {customPresets.length}
+                  </span>
+                )}
+              </button>
             </div>
           </div>
 
@@ -6512,8 +7521,13 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                 customPresetCategoryFilter === 'all'
                   ? customPresets
                   : customPresets.filter((p) => p.category === customPresetCategoryFilter);
+              const displayedCustomPresets = sortCustomUserPresets(
+                filteredCustomPresets,
+                categorySortOrder,
+                isAr
+              );
 
-              if (filteredCustomPresets.length === 0) {
+              if (displayedCustomPresets.length === 0) {
                 return (
                   <div
                     data-testid="ge-custom-presets-filter-empty"
@@ -6536,23 +7550,37 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
               }
 
               return (
-                <div
+                <motion.div
+                  layout
                   data-testid="ge-custom-presets-list"
                   className="flex flex-wrap items-center gap-2"
                 >
-                  {filteredCustomPresets.map((preset) => {
+                  {displayedCustomPresets.map((preset) => {
                     const isActive = activeCustomPresetId === preset.id;
                     const isRenaming = renamingCustomPresetId === preset.id;
                     const isoMeta = GE_ISOTOPES[preset.inputs.sourceType];
                     const filmMeta = GE_STRUCTURIX_FILMS[preset.inputs.filmId];
                     const catMeta =
-                      GE_CUSTOM_PRESET_CATEGORIES.find((c) => c.id === preset.category) ??
+                      allPresetCategories.find((c) => c.id === preset.category) ??
                       GE_CUSTOM_PRESET_CATEGORIES[4];
+                    const catColorSpec = catMeta.isCustom
+                      ? GE_CUSTOM_CATEGORY_COLOR_OPTIONS.find((col) => col.id === catMeta.color) ??
+                        GE_CUSTOM_CATEGORY_COLOR_OPTIONS[1]
+                      : null;
                     return (
-                      <div
+                      <motion.div
                         key={preset.id}
+                        layout
+                        initial={{ opacity: 0, scale: 0.97 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{
+                          layout: { type: 'spring', stiffness: 420, damping: 32, mass: 0.8 },
+                          opacity: { duration: 0.16, ease: 'easeOut' },
+                          scale: { duration: 0.16, ease: 'easeOut' },
+                        }}
                         data-testid={`ge-custom-preset-item-${preset.id}`}
-                        className={`inline-flex items-center rounded-xl border transition ${
+                        data-layout-animated="true"
+                        className={`ge-custom-preset-item-${preset.id} inline-flex items-center rounded-xl border transition-colors ${
                           isActive
                             ? 'border-amber-500 bg-amber-500/15 text-amber-800 dark:text-amber-200'
                             : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-amber-500/60'
@@ -6615,9 +7643,20 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                             >
                               <span
                                 data-testid={`ge-custom-preset-category-badge-${preset.id}`}
-                                className="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300"
+                                data-category-color={catColorSpec ? catColorSpec.id : 'default'}
+                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${
+                                  catColorSpec
+                                    ? catColorSpec.badgeClass
+                                    : 'bg-slate-100 dark:bg-slate-800 border-transparent text-slate-600 dark:text-slate-300'
+                                }`}
                               >
-                                {isAr ? catMeta.labelAr : catMeta.labelEn}
+                                {catColorSpec && (
+                                  <span
+                                    aria-hidden="true"
+                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${catColorSpec.dotClass}`}
+                                  />
+                                )}
+                                <span>{isAr ? catMeta.labelAr : catMeta.labelEn}</span>
                               </span>
                               <span className="font-bold">{preset.name}</span>
                               <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
@@ -6649,10 +7688,10 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                             </button>
                           </>
                         )}
-                      </div>
+                      </motion.div>
                     );
                   })}
-                </div>
+                </motion.div>
               );
             })()
           ) : (
@@ -6665,6 +7704,347 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                 : 'No saved custom presets yet — enter a name above to save and quickly re-apply your current exposure settings.'}
             </p>
           )}
+
+          {/* Custom Preset Categories Management Section */}
+          <div
+            data-testid="ge-custom-categories-manager"
+            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white/85 dark:bg-slate-950/75 p-3 space-y-2.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200">
+                <Tag className="w-3.5 h-3.5 text-sky-500 shrink-0" aria-hidden="true" />
+                <span>{isAr ? 'إدارة فئات النماذج المخصصة:' : 'Manage Exposure Preset Categories:'}</span>
+                <span
+                  data-testid="ge-custom-categories-count"
+                  className="px-1.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 dark:text-sky-300 text-[10px] font-mono tabular-nums"
+                >
+                  {userPresetCategories.length}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <label className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-slate-600 dark:text-slate-300">
+                  <ArrowUpDown className="w-3.5 h-3.5 text-sky-500 shrink-0" aria-hidden="true" />
+                  <span>{isAr ? 'ترتيب:' : 'Sort:'}</span>
+                  <select
+                    value={categorySortOrder}
+                    onChange={(e) => setCategorySortOrder(e.target.value as GeCategorySortOrder)}
+                    data-testid="ge-categories-sort-select"
+                    aria-label={
+                      isAr
+                        ? 'ترتيب الفئات والنماذج حسب تاريخ الإنشاء أو الاسم أو مستوى التعقيد'
+                        : 'Sort categories and presets by Date Created, Name, or Complexity'
+                    }
+                    title={
+                      isAr
+                        ? 'ترتيب الفئات والنماذج حسب تاريخ الإنشاء أو الاسم أو مستوى التعقيد'
+                        : 'Sort categories and presets by Date Created, Name, or Complexity'
+                    }
+                    className="px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 text-[10.5px] font-semibold focus:outline-none focus:border-sky-500 cursor-pointer"
+                  >
+                    <option value="date_asc">
+                      {isAr ? 'تاريخ الإنشاء (الأقدم أولاً)' : 'Date Created (Oldest First)'}
+                    </option>
+                    <option value="date_desc">
+                      {isAr ? 'تاريخ الإنشاء (الأحدث أولاً)' : 'Date Created (Newest First)'}
+                    </option>
+                    <option value="name_asc">
+                      {isAr ? 'الاسم (أ → ي / A–Z)' : 'Name (A–Z)'}
+                    </option>
+                    <option value="name_desc">
+                      {isAr ? 'الاسم (ي → أ / Z–A)' : 'Name (Z–A)'}
+                    </option>
+                    <option value="complexity_asc">
+                      {isAr ? 'مستوى التعقيد (أساسي ← متقدم)' : 'Complexity (Basic → Advanced)'}
+                    </option>
+                  </select>
+                </label>
+
+                <button
+                  type="button"
+                  data-testid="ge-manage-categories-toggle"
+                  onClick={() => setShowCategoryManager((prev) => !prev)}
+                  aria-expanded={showCategoryManager}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-800 text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 hover:border-sky-500 cursor-pointer transition"
+                >
+                  {showCategoryManager ? (
+                    <ChevronUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{showCategoryManager ? (isAr ? 'إخفاء' : 'Collapse') : isAr ? 'إدارة الفئات' : 'Manage'}</span>
+                </button>
+              </div>
+            </div>
+
+            {showCategoryManager && (
+              <div className="space-y-2.5 pt-1 border-t border-slate-200/70 dark:border-slate-800/70">
+                <form
+                  data-testid="ge-create-category-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleCreateCustomCategory();
+                  }}
+                  className="space-y-2"
+                >
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <input
+                      ref={newCategoryNameInputRef}
+                      type="text"
+                      maxLength={32}
+                      value={newCategoryNameInput}
+                      onChange={(e) => setNewCategoryNameInput(e.target.value)}
+                      data-testid="ge-new-category-name-input"
+                      aria-label={isAr ? 'اسم الفئة الجديدة' : 'New category name'}
+                      placeholder={
+                        isAr
+                          ? 'فئة جديدة (مثال: خطوط بحرية، لحامات مواسير)...'
+                          : 'New category name (e.g. Offshore Risers, Tank Floors)...'
+                      }
+                      className="min-w-[190px] flex-1 sm:max-w-xs px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-sky-500"
+                    />
+
+                    {(() => {
+                      const activeColorSpec =
+                        GE_CUSTOM_CATEGORY_COLOR_OPTIONS.find((c) => c.id === newCategoryColor) ??
+                        GE_CUSTOM_CATEGORY_COLOR_OPTIONS[1];
+                      return (
+                        <span
+                          data-testid="ge-new-category-badge-preview"
+                          data-category-color={activeColorSpec.id}
+                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10.5px] font-bold border ${activeColorSpec.badgeClass}`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`w-2 h-2 rounded-full shrink-0 ${activeColorSpec.dotClass}`}
+                          />
+                          <span>
+                            {newCategoryNameInput.trim() ||
+                              (isAr ? 'معاينة شارة الفئة' : 'Badge Preview')}
+                          </span>
+                        </span>
+                      );
+                    })()}
+
+                    <button
+                      type="submit"
+                      data-testid="ge-create-category-btn"
+                      aria-label={isAr ? 'إضافة فئة جديدة' : 'Add New Category'}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-bold transition cursor-pointer"
+                    >
+                      <FolderPlus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{isAr ? 'إضافة فئة جديدة' : 'Add New Category'}</span>
+                    </button>
+                  </div>
+
+                  <div
+                    role="group"
+                    aria-label={isAr ? 'لون شارة الفئة' : 'Category color tag'}
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900/90 p-2 space-y-1.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-semibold text-slate-600 dark:text-slate-300">
+                      <span>{isAr ? 'لون الشارة:' : 'Color Tag:'}</span>
+                      <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
+                        {isAr
+                          ? 'يُطبَّق اللون المختار على شارات جميع النماذج المنشأة ضمن هذه الفئة'
+                          : 'Selected color badge applies to all presets created in this category'}
+                      </span>
+                    </div>
+
+                    <div
+                      data-testid="ge-new-category-color-grid"
+                      className="grid grid-cols-2 sm:grid-cols-5 gap-1.5"
+                    >
+                      {GE_CUSTOM_CATEGORY_COLOR_OPTIONS.map((colorOpt) => {
+                        const isSelected = newCategoryColor === colorOpt.id;
+                        return (
+                          <button
+                            key={colorOpt.id}
+                            type="button"
+                            data-testid={`ge-new-category-color-${colorOpt.id}`}
+                            aria-pressed={isSelected}
+                            aria-label={isAr ? colorOpt.labelAr : colorOpt.labelEn}
+                            title={isAr ? colorOpt.labelAr : colorOpt.labelEn}
+                            onClick={() => setNewCategoryColor(colorOpt.id)}
+                            className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition cursor-pointer ${
+                              isSelected
+                                ? `${colorOpt.badgeClass} ring-1 ring-inset ring-current shadow-xs`
+                                : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-1.5">
+                              <span
+                                aria-hidden="true"
+                                className={`w-3 h-3 rounded-full shrink-0 ${colorOpt.dotClass}`}
+                              />
+                              <span>{isAr ? colorOpt.labelAr : colorOpt.labelEn}</span>
+                            </span>
+                            {isSelected && (
+                              <Check className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </form>
+
+                {categoryFeedback && (
+                  <div
+                    role={categoryFeedback.type === 'error' ? 'alert' : 'status'}
+                    data-testid="ge-category-feedback"
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold ${
+                      categoryFeedback.type === 'error'
+                        ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30'
+                        : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+                    }`}
+                  >
+                    <span>{categoryFeedback.message}</span>
+                  </div>
+                )}
+
+                <div
+                  data-testid="ge-categories-manager-list"
+                  className="flex flex-wrap items-center gap-1.5"
+                >
+                  {sortedPresetCategories.map((cat) => {
+                    const count = customPresets.filter((p) => p.category === cat.id).length;
+                    const isSelectedFilter = customPresetCategoryFilter === cat.id;
+                    const isRenamingThis = renamingCategoryId === cat.id;
+                    const colorSpec = cat.isCustom
+                      ? GE_CUSTOM_CATEGORY_COLOR_OPTIONS.find((c) => c.id === cat.color) ??
+                        GE_CUSTOM_CATEGORY_COLOR_OPTIONS[1]
+                      : null;
+
+                    if (isRenamingThis) {
+                      return (
+                        <form
+                          key={cat.id}
+                          data-testid={`ge-custom-category-rename-form-${cat.id}`}
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            handleConfirmRenameCategory(cat.id);
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xl border border-sky-500 bg-white dark:bg-slate-900"
+                        >
+                          <input
+                            type="text"
+                            maxLength={32}
+                            autoFocus
+                            value={renamingCategoryName}
+                            onChange={(e) => setRenamingCategoryName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') {
+                                e.preventDefault();
+                                setRenamingCategoryId(null);
+                                setRenamingCategoryName('');
+                              }
+                            }}
+                            data-testid={`ge-custom-category-rename-input-${cat.id}`}
+                            aria-label={isAr ? 'الاسم الجديد للفئة' : 'New category name'}
+                            className="w-28 px-1.5 py-0.5 rounded bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-[11px] text-slate-900 dark:text-white focus:outline-none"
+                          />
+                          <button
+                            type="submit"
+                            data-testid={`ge-custom-category-rename-confirm-${cat.id}`}
+                            aria-label={isAr ? 'حفظ اسم الفئة' : 'Confirm rename category'}
+                            className="p-0.5 rounded text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/15 cursor-pointer"
+                          >
+                            <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            data-testid={`ge-custom-category-rename-cancel-${cat.id}`}
+                            onClick={() => {
+                              setRenamingCategoryId(null);
+                              setRenamingCategoryName('');
+                            }}
+                            aria-label={isAr ? 'إلغاء' : 'Cancel'}
+                            className="p-0.5 rounded text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          </button>
+                        </form>
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={cat.id}
+                        data-testid={`ge-custom-category-item-${cat.id}`}
+                        className={`inline-flex items-center rounded-xl border text-[11px] transition ${
+                          isSelectedFilter
+                            ? 'border-sky-500 bg-sky-500/15 text-sky-800 dark:text-sky-200 font-bold'
+                            : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          data-testid={`ge-custom-category-filter-btn-${cat.id}`}
+                          onClick={() =>
+                            setCustomPresetCategoryFilter((prev) =>
+                              prev === cat.id ? 'all' : cat.id
+                            )
+                          }
+                          className="px-2 py-1 inline-flex items-center gap-1.5 cursor-pointer"
+                          title={
+                            isAr
+                              ? `تصفية النماذج المحفوظة حسب ${cat.labelAr}`
+                              : `Filter saved presets by ${cat.labelEn}`
+                          }
+                        >
+                          {colorSpec && (
+                            <span
+                              aria-hidden="true"
+                              className={`w-2 h-2 rounded-full shrink-0 ${colorSpec.dotClass}`}
+                            />
+                          )}
+                          <span>{isAr ? cat.labelAr : cat.labelEn}</span>
+                          <span
+                            data-testid={`ge-custom-category-count-${cat.id}`}
+                            className="px-1 py-0.2 rounded bg-slate-200/80 dark:bg-slate-800 text-[9.5px] font-mono tabular-nums"
+                          >
+                            {count}
+                          </span>
+                        </button>
+
+                        {cat.isCustom && (
+                          <>
+                            <button
+                              type="button"
+                              data-testid={`ge-custom-category-rename-${cat.id}`}
+                              onClick={() => handleStartRenameCategory(cat)}
+                              aria-label={
+                                isAr
+                                  ? `إعادة تسمية الفئة ${cat.labelAr}`
+                                  : `Rename category ${cat.labelEn}`
+                              }
+                              className="px-1.5 py-1 border-s border-slate-200 dark:border-slate-800 text-slate-400 hover:text-amber-500 cursor-pointer"
+                            >
+                              <Pencil className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              data-testid={`ge-custom-category-delete-${cat.id}`}
+                              onClick={() => handleDeleteCustomCategory(cat.id)}
+                              aria-label={
+                                isAr
+                                  ? `حذف الفئة ${cat.labelAr}`
+                                  : `Delete category ${cat.labelEn}`
+                              }
+                              className="px-1.5 py-1 border-s border-slate-200 dark:border-slate-800 text-slate-400 hover:text-rose-500 cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -6922,6 +8302,20 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                 <span>{isAr ? 'تم اكتمال التعريض وسحب المصدر' : 'Exposure Complete — Source Safely Stowed'}</span>
               </div>
             )}
+            <div
+              data-testid="ge-timer-shortcut-hint"
+              className="text-[10px] font-mono text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5 pt-0.5"
+            >
+              <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[9px] font-bold text-amber-600 dark:text-amber-400">
+                Space
+              </kbd>
+              <span>{isAr ? 'بدء/إيقاف' : 'Start/Pause'}</span>
+              <span aria-hidden="true">·</span>
+              <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[9px] font-bold text-slate-600 dark:text-slate-300">
+                R
+              </kbd>
+              <span>{isAr ? 'إعادة ضبط' : 'Reset'}</span>
+            </div>
           </div>
         </div>
 
@@ -8084,6 +9478,19 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                     {unitSystem === 'metric' ? 'mm' : 'in'}
                   </span>
                 </div>
+              </div>
+              <div
+                data-testid="ge-thickness-shortcut-hint"
+                className="text-[10px] font-mono text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5"
+              >
+                <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[9px] font-bold text-sky-600 dark:text-sky-400">
+                  ↑ / ↓
+                </kbd>
+                <span>
+                  {isAr
+                    ? `تعديل السُمك (${unitSystem === 'metric' ? '±0.5 مم' : '±0.025 بوصة'} · Shift = 4×)`
+                    : `Adjust thickness (${unitSystem === 'metric' ? '±0.5 mm' : '±0.025 in'} · Shift = 4×)`}
+                </span>
               </div>
               {unitSystem === 'imperial' && (
                 <div className="flex flex-wrap items-center gap-1 pt-0.5 text-[10px] font-mono text-slate-500">

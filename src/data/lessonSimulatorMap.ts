@@ -1,7 +1,4 @@
-import {
-  REMAINING_EXPERIMENT_TITLES,
-  RemainingExperimentId,
-} from '../components/academy/RemainingLessonSimulators';
+import type { RemainingExperimentId } from '../components/academy/RemainingLessonSimulators';
 
 export const CORE_BOOK_EXPERIMENT_IDS = [
   'exp-ut-snell-beam',
@@ -24,12 +21,25 @@ export const CORE_BOOK_EXPERIMENT_IDS = [
   'exp-irt-electrical-hotspot',
 ] as const;
 
+export const REMAINING_BOOK_EXPERIMENT_IDS = [
+  'exp-measurement-uncertainty',
+  'exp-vt-weld-geometry',
+  'exp-acoustic-impedance',
+  'exp-welding-heat-wps',
+  'exp-pwht-thermal-lab',
+  'exp-corrosion-remaining-life',
+  'exp-coating-dewpoint-lab',
+  'exp-rbi-ffs-lab',
+  'exp-qaqc-itp-lab',
+  'exp-safety-qualification-lab',
+] as const;
+
 export type CoreBookExperimentId = (typeof CORE_BOOK_EXPERIMENT_IDS)[number];
 export type BookExperimentId = CoreBookExperimentId | RemainingExperimentId;
 
 export const ALL_LESSON_EXPERIMENT_IDS: BookExperimentId[] = [
   ...CORE_BOOK_EXPERIMENT_IDS,
-  ...(Object.keys(REMAINING_EXPERIMENT_TITLES) as RemainingExperimentId[]),
+  ...REMAINING_BOOK_EXPERIMENT_IDS,
 ];
 
 export const KNOWLEDGE_LESSON_SIMULATOR_MAP: Record<string, BookExperimentId> = {

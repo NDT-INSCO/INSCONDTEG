@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { Language } from '../../types';
 import { PwhtInsideWeldInspectorPanel } from './PwhtInsideWeldLab';
+import type { BookSpatialLiveContext } from '../../data/bookSimulatorsSpatialEngine';
+import { BookSimulatorSpatialAr4d7dPanel } from './BookSimulatorSpatialAr4d7dPanel';
 
 export type RemainingExperimentId =
   | 'exp-measurement-uncertainty'
@@ -387,6 +389,117 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
       canApproveProcedure,
     };
   }, [alaraDistM, alaraMinutes, alaraHvls, qualScheme, qualLevel, changedEmployer]);
+
+  const spatialLiveContext: BookSpatialLiveContext = useMemo(() => {
+    switch (experimentId) {
+      case 'exp-measurement-uncertainty':
+        return {
+          primaryMetric: `Mean ${measurementMetrics.mean.toFixed(2)} mm · U(k=2)=±${measurementMetrics.expandedU.toFixed(2)} mm`,
+          secondaryMetric: decisionRule === 'guard_band' ? 'Guard Band Active' : 'Simple Rule',
+          status: measurementMetrics.falseAcceptRisk ? 'fail' : measurementMetrics.inUncertaintyZone ? 'warn' : 'pass',
+          thicknessMm: trueThicknessMm,
+          intensity01: 0.78,
+        };
+      case 'exp-vt-weld-geometry':
+        return {
+          primaryMetric: `Hi-Lo ${vtHiLoMm.toFixed(1)} · Cap ${vtCapMm.toFixed(1)} · Toe ${vtToeDeg}°`,
+          secondaryMetric: vtCode.toUpperCase(),
+          status: vtGeoMetrics.allPass ? 'pass' : 'fail',
+          thicknessMm: vtPlateMm,
+          angleDeg: vtToeDeg,
+          intensity01: 0.8,
+        };
+      case 'exp-acoustic-impedance':
+        return {
+          primaryMetric: `R=${(acousticMetrics.rCoeff * 100).toFixed(1)}% · T=${(acousticMetrics.tCoeff * 100).toFixed(1)}%`,
+          secondaryMetric: `N=${acousticMetrics.nearFieldMm.toFixed(1)} mm`,
+          status: acousticMetrics.tCoeff > 0.2 ? 'pass' : 'warn',
+          angleDeg: acousticMetrics.halfSpreadDeg,
+          intensity01: 0.85,
+        };
+      case 'exp-welding-heat-wps':
+        return {
+          primaryMetric: `HI=${weldHeatMetrics.heatInputKjMm.toFixed(2)} kJ/mm`,
+          secondaryMetric: `PQR Range ≤ ${weldHeatMetrics.maxQualifiedT} mm`,
+          status: weldHeatMetrics.allPass ? 'pass' : 'fail',
+          thicknessMm: prodThickMm,
+          intensity01: Math.min(1, weldHeatMetrics.heatInputKjMm / 2.5),
+        };
+      case 'exp-pwht-thermal-lab':
+        return {
+          primaryMetric: `${pwhtMetrics.liveTempC}°C (Soak ${pwhtSoakTemp}°C)`,
+          secondaryMetric: `Spread ${pwhtTcSpread}°C`,
+          status: pwhtMetrics.allPass ? 'pass' : 'warn',
+          thicknessMm: pwhtWallMm,
+          intensity01: Math.min(1, pwhtMetrics.liveTempC / 780),
+        };
+      case 'exp-corrosion-remaining-life':
+        return {
+          primaryMetric: `CR=${corrMetrics.crMmYr.toFixed(2)} mm/yr · RL=${corrMetrics.remainingLifeYr.toFixed(1)} yr`,
+          secondaryMetric: `Next API=${corrMetrics.nextIntervalYr.toFixed(1)} yr`,
+          status: corrMetrics.needsImmediateAction ? 'fail' : 'pass',
+          thicknessMm: corrCurrMm,
+          intensity01: corrMetrics.needsImmediateAction ? 0.95 : 0.65,
+        };
+      case 'exp-coating-dewpoint-lab':
+        return {
+          primaryMetric: `ΔT=${coatMetrics.marginC.toFixed(1)}°C · WFT=${coatMetrics.requiredWftUm.toFixed(0)} µm`,
+          secondaryMetric: `${coatMetrics.sparkVoltage} V`,
+          status: coatMetrics.passDew ? 'pass' : 'fail',
+          thicknessMm: coatDftUm / 1000,
+          intensity01: 0.75,
+        };
+      case 'exp-rbi-ffs-lab':
+        return {
+          primaryMetric: `Risk=${rbiMetrics.tier.toUpperCase()} · RSF=${ffsRsf.toFixed(2)}`,
+          secondaryMetric: rbiMetrics.ffsPass ? 'Full MAWP' : `Rerate ≤${rbiMetrics.mawwpReductionPct}%`,
+          status: rbiMetrics.tier === 'high' || !rbiMetrics.ffsPass ? 'fail' : rbiMetrics.tier === 'med_high' ? 'warn' : 'pass',
+          intensity01: Math.min(1, rbiMetrics.score / 25),
+        };
+      case 'exp-qaqc-itp-lab':
+        return {
+          primaryMetric: `${itpMetrics.pct}% (${itpMetrics.passedCount}/${itpMetrics.total})`,
+          secondaryMetric: itpMetrics.canRelease ? 'MDR Release' : 'HOLD Gate Locked',
+          status: itpMetrics.canRelease ? 'pass' : itpMetrics.blockedByHold ? 'fail' : 'warn',
+          intensity01: itpMetrics.pct / 100,
+        };
+      case 'exp-safety-qualification-lab':
+      default:
+        return {
+          primaryMetric: `${safetyQualMetrics.shiftDoseUSv.toFixed(1)} µSv (${qualScheme.toUpperCase()})`,
+          secondaryMetric: safetyQualMetrics.isAlaraSafe ? 'ALARA Safe' : 'Dose Alert',
+          status: safetyQualMetrics.isAlaraSafe && safetyQualMetrics.validWithCurrentEmployer ? 'pass' : 'fail',
+          intensity01: Math.min(1, safetyQualMetrics.shiftDoseUSv / 80),
+        };
+    }
+  }, [
+    experimentId,
+    measurementMetrics,
+    decisionRule,
+    trueThicknessMm,
+    vtHiLoMm,
+    vtCapMm,
+    vtToeDeg,
+    vtCode,
+    vtGeoMetrics,
+    vtPlateMm,
+    acousticMetrics,
+    weldHeatMetrics,
+    prodThickMm,
+    pwhtMetrics,
+    pwhtSoakTemp,
+    pwhtTcSpread,
+    pwhtWallMm,
+    corrMetrics,
+    corrCurrMm,
+    coatMetrics,
+    coatDftUm,
+    rbiMetrics,
+    ffsRsf,
+    itpMetrics,
+    safetyQualMetrics,
+    qualScheme,
+  ]);
 
   return (
     <div
@@ -1100,6 +1213,12 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
           )}
         </div>
       )}
+      {/* Unified 3D Spatial, 4D Timeline, 7D Digital Twin & Augmented Reality Lab */}
+      <BookSimulatorSpatialAr4d7dPanel
+        experimentId={experimentId}
+        language={language}
+        liveContext={spatialLiveContext}
+      />
     </div>
   );
 };

@@ -39,6 +39,37 @@ const ndeEdLessonIds = new Set(NDE_ED_LESSONS.map(lesson => lesson.id));
 const validLessonIds = new Set(ALL_CATALOG_LESSONS.map(lesson => lesson.id));
 const validCourseIds = new Set(ALL_CATALOG_COURSES.map(course => course.id));
 
+export interface NdeEdPrerequisiteStatus {
+  available: boolean;
+  required: string[];
+  missing: string[];
+  unresolved: string[];
+}
+
+/**
+ * Resolve explicit lesson prerequisites against the complete NDE-Ed + advanced
+ * catalogue. Unknown prerequisite IDs fail closed so a broken curriculum link
+ * can never silently unlock a lesson.
+ */
+export function getLessonPrerequisiteStatus(
+  lessonId: string,
+  state: NdeEdProgressState = readNdeEdProgress(),
+): NdeEdPrerequisiteStatus {
+  const lesson = ALL_CATALOG_LESSONS.find(item => item.id === lessonId);
+  if (!lesson) return { available: false, required: [], missing: [], unresolved: [lessonId] };
+
+  const required = [...new Set(lesson.prerequisiteLessonIds || [])];
+  const unresolved = required.filter(id => !validLessonIds.has(id));
+  const missing = required.filter(id => validLessonIds.has(id) && !state.completedLessons.includes(id));
+
+  return {
+    available: unresolved.length === 0 && missing.length === 0,
+    required,
+    missing,
+    unresolved,
+  };
+}
+
 export function readNdeEdProgress(): NdeEdProgressState {
   try {
     const raw = academyActivityStorage.getItem(NDE_ED_PROGRESS_KEY);

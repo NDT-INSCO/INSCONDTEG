@@ -1652,7 +1652,32 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
         {/* Sub-Tab 7: Veo Video Generator */}
         {/* Sub-Tab 7: جامعة إنسكو الروبوتية — The Robotic University */}
         {activeSubTab === 'university' && (
-          <InscoUniversity language={language} />
+          <InscoUniversity
+            language={language}
+            onOpenCurriculum={(disciplineId, levelId, moduleId) => {
+              const discipline = ENGINEERING_DISCIPLINES.find(item => item.id === disciplineId);
+              const found = discipline?.levels.findIndex(level => level.levelId === levelId) ?? -1;
+              handleNavigateToCurriculumModule(disciplineId, found >= 0 ? found : 0, moduleId);
+            }}
+            onOpenTextbook={(bookId, pageNumber) => {
+              setTextbookTarget({ bookId, pageNumber });
+              setActiveSubTab('encyclopedia');
+              window.scrollTo({ top: 320, behavior: 'smooth' });
+            }}
+            onOpenLab={() => {
+              setActiveSubTab('workshops');
+              window.scrollTo({ top: 380, behavior: 'smooth' });
+            }}
+            onOpenEdb={courseId => {
+              setEdbTarget(`edb-course-${courseId}`);
+              setActiveSubTab('edb');
+              window.scrollTo({ top: 380, behavior: 'smooth' });
+            }}
+            onOpenLeaderboard={() => {
+              setActiveSubTab('leaderboard');
+              window.scrollTo({ top: 380, behavior: 'smooth' });
+            }}
+          />
         )}
 
         {activeSubTab === 'video_gen' && (

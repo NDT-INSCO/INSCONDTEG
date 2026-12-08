@@ -2,7 +2,7 @@ import { NdeEdCourse } from './types.js';
 import { quiz, t } from './helpers.js';
 
 const GOV = {
-  status: 'approved' as const,
+  status: 'under_technical_review' as const,
   technicalReviewerRole: 'VT Level III',
   lastUpdatedAt: '2026-11-24',
   lastReviewedAt: '2026-11-24',

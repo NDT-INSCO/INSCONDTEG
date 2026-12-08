@@ -239,9 +239,11 @@ test('the university halls render in Arabic and switch tabs', async () => {
   // Seven university halls render, including the integrated academic catalogue.
   const tablist = ui.getByRole('tablist', { name: 'أجنحة الجامعة' });
   assert.equal(within(tablist).getAllByRole('tab').length, 7);
-  // Academic pathways are part of the university and reuse the live book/lab navigation.
+  // Academic pathways expose both the NDE-Ed core and INSCO advanced tracks.
   fireEvent.click(within(tablist).getByRole('tab', { name: /المسارات الأكاديمية/ }));
   assert.ok(ui.getByText(/منظومة المقررات الهندسية الكاملة/));
+  assert.ok(ui.getByText(/علوم NDE-Ed الأساسية/));
+  assert.ok(ui.getByText(/المقررات الهندسية المتقدمة/));
 
   // jump to the archive hall
   fireEvent.click(within(tablist).getByRole('tab', { name: /الأرشيف العلمي/ }));

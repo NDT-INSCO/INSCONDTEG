@@ -83,7 +83,7 @@ test('the interactive classroom board sends topic and live control values to the
   const ui = render(
     <VirtualEngineerClassroomBoard
       isAr={false}
-      answer={'Step one\\nStep two'}
+      answer={'Step one\nStep two'}
       lesson="ascan"
       onAsk={(question, focus) => asks.push({ question, focus })}
     />

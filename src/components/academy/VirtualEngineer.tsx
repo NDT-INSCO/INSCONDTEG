@@ -25,7 +25,7 @@ const simulatorForQuestion = (question: string): string => {
   // A-Scan and sound-path lessons belong with the UT weld simulator, not
   // the default RT panorama lab. Include common Arabic singular/plural forms.
   if (
-    /a[\\s-]?scan|ascan|weld|لحام|(^|[^a-z])ut([^a-z]|$)|ultrasonic|ultrasound|(?:موجة|موجات|الموجة)\\s+فوق|مسار\\s+الموجة/.test(q)
+    /a[\s-]?scan|ascan|weld|لحام|(^|[^a-z])ut([^a-z]|$)|ultrasonic|ultrasound|(?:موجة|موجات|الموجة)\s+فوق|مسار\s+الموجة/.test(q)
   ) return 'weld_simulator';
   return 'sim_labs_rt';
 };

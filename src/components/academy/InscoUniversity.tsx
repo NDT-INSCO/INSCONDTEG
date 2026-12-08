@@ -1,9 +1,7 @@
 /**
  * جامعة إنسكو الروبوتية للإنشاءات الصناعية — the Robotic University tab.
- * One screen, six halls: العمادة (the Council), التخصصات (Departments),
- * روبوتات الجمع (Collectors), الخلايا العصبية (Neural cells),
- * الأرشيف العلمي (the Organising robot) and المعمل (The Lab for teaching the
- * platform's AI agents).
+ * One screen, seven halls: the Council, Departments, Academic Pathways,
+ * Collectors, Neural Cells, the Scientific Archive and the AI Teaching Lab.
  *
  * Everything shown is either bundled (the reviewed seed, always available —
  * including the static Pages build) or fetched from the hosting AI gateway,
@@ -22,6 +20,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import type { Language } from '../../types';
+import { NdeEdCourseCatalog } from './NdeEdCourseCatalog';
 import {
   PLATFORM_AGENT_TARGETS,
   UNIVERSITY_COLLECTORS,
@@ -65,7 +64,7 @@ import {
   NeuralTab,
 } from './InscoUniversityTabs';
 
-type UnivTab = 'council' | 'departments' | 'collect' | 'neural' | 'archive' | 'lab';
+type UnivTab = 'council' | 'departments' | 'curriculum' | 'collect' | 'neural' | 'archive' | 'lab';
 
 const RETRIEVAL_ROLE_LABELS: Record<string, { ar: string; en: string }> = {
   tutor: { ar: 'المستشار الأكاديمي', en: 'Academic tutor' },
@@ -78,13 +77,30 @@ const RETRIEVAL_ROLE_LABELS: Record<string, { ar: string; en: string }> = {
 const TABS: { id: UnivTab; ar: string; en: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'council', ar: 'العمادة والمجلس', en: 'The Council', icon: Landmark },
   { id: 'departments', ar: 'التخصصات الاثنا عشر', en: 'Departments', icon: LayoutGrid },
+  { id: 'curriculum', ar: 'المسارات الأكاديمية', en: 'Academic Pathways', icon: GraduationCap },
   { id: 'collect', ar: 'روبوتات الجمع', en: 'Collectors', icon: Radar },
   { id: 'neural', ar: 'الخلايا العصبية', en: 'Neural Cells', icon: BrainCircuit },
   { id: 'archive', ar: 'الأرشيف العلمي', en: 'The Organising Robot', icon: Archive },
   { id: 'lab', ar: 'المعمل', en: 'The Lab', icon: Microscope },
 ];
 
-export const InscoUniversity: React.FC<{ language: Language }> = ({ language }) => {
+interface InscoUniversityProps {
+  language: Language;
+  onOpenCurriculum?: (disciplineId: string, levelId?: string, moduleId?: string) => void;
+  onOpenTextbook?: (bookId: string, pageNumber: number) => void;
+  onOpenLab?: (labId: string) => void;
+  onOpenEdb?: (courseId: string) => void;
+  onOpenLeaderboard?: () => void;
+}
+
+export const InscoUniversity: React.FC<InscoUniversityProps> = ({
+  language,
+  onOpenCurriculum,
+  onOpenTextbook,
+  onOpenLab,
+  onOpenEdb,
+  onOpenLeaderboard,
+}) => {
   const isAr = language === 'ar';
 
   const [tab, setTab] = useState<UnivTab>('council');
@@ -617,6 +633,16 @@ export const InscoUniversity: React.FC<{ language: Language }> = ({ language }) 
           onCopy={copyPack}
           copied={copied}
           onDownload={downloadPack}
+        />
+      )}
+      {tab === 'curriculum' && (
+        <NdeEdCourseCatalog
+          language={language}
+          onOpenCurriculum={onOpenCurriculum}
+          onOpenTextbook={onOpenTextbook}
+          onOpenLab={onOpenLab}
+          onOpenEdb={onOpenEdb}
+          onOpenLeaderboard={onOpenLeaderboard}
         />
       )}
 

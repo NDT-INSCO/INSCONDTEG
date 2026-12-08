@@ -34,10 +34,38 @@ test('static build: every agent calls the hosted gateway instead of returning lo
     return new Response('{}', { status: 200 });
   }) as typeof fetch;
   try {
-    const copilot = await askUserCopilot({ message: 'ما الفرق بين PAUT و TOFD؟', history: [], language: 'ar', mode: 'assistant' });
-    assert.equal(copilot.reply, undefined);
+    await assert.rejects(
+      askUserCopilot({ message: 'ما الفرق بين PAUT و TOFD؟', history: [], language: 'ar', mode: 'assistant' }),
+      error => error instanceof Error && 'code' in error && error.code === 'invalid_agent_response'
+    );
+    await assert.rejects(
+      runSiteManagerAgent({
+        instruction: 'audit', language: 'ar', mode: 'executive_audit',
+        telemetry: {
+          totalRequests: 0, newRequests: 0, urgentRequests: 0, totalCompanies: 0,
+          activeTestingCompanies: 0, pendingAccounts: 0, geofenceAlertCount: 0,
+          recentGeofenceAlerts: [], communityPostsCount: 0, communityMembersCount: 0,
+          opportunitiesCount: 0, recentPosts: [],
+        },
+      }),
+      error => error instanceof Error && 'code' in error && error.code === 'invalid_agent_response'
+    );
+    await assert.rejects(
+      runCommunityAssist({ action: 'enhance_post', language: 'ar', ndtMethod: 'RT', body: 'فحص' }),
+      error => error instanceof Error && 'code' in error && error.code === 'invalid_agent_response'
+    );
 
-    const manager = await runSiteManagerAgent({
+    const validResponses = [
+      { reply: 'إجابة', suggestedActions: [] },
+      { summary: 'ملخص', healthStatus: 'OPTIMAL', priorityActions: [], flaggedPostIds: [] },
+      { reply: 'تم تحسين المنشور' },
+    ];
+    globalThis.fetch = (async input => {
+      fetchCalls.push(String(input));
+      return new Response(JSON.stringify(validResponses.shift()), { status: 200 });
+    }) as typeof fetch;
+    assert.equal((await askUserCopilot({ message: 'سؤال فني', history: [], language: 'ar', mode: 'assistant' })).reply, 'إجابة');
+    assert.equal((await runSiteManagerAgent({
       instruction: 'audit', language: 'ar', mode: 'executive_audit',
       telemetry: {
         totalRequests: 0, newRequests: 0, urgentRequests: 0, totalCompanies: 0,
@@ -45,15 +73,12 @@ test('static build: every agent calls the hosted gateway instead of returning lo
         recentGeofenceAlerts: [], communityPostsCount: 0, communityMembersCount: 0,
         opportunitiesCount: 0, recentPosts: [],
       },
-    });
-    assert.equal(manager.summary, undefined);
-
-    const community = await runCommunityAssist({ action: 'enhance_post', language: 'ar', ndtMethod: 'RT', body: 'فحص' });
-    assert.equal(community.reply, undefined);
+    })).summary, 'ملخص');
+    assert.equal((await runCommunityAssist({ action: 'enhance_post', language: 'ar', ndtMethod: 'RT', body: 'فحص' })).reply, 'تم تحسين المنشور');
   } finally {
     globalThis.fetch = before;
   }
-  assert.equal(fetchCalls.length, 3, 'all advertised agents must send requests to the gateway');
+  assert.equal(fetchCalls.length, 6, 'all agents must reject malformed payloads and accept valid responses');
   assert.ok(fetchCalls.every(url => url.startsWith('https://inscondteg.vercel.app/api/')));
   assert.equal(agentUrl('/api/ai/agent/user-copilot'), 'https://inscondteg.vercel.app/api/ai/agent/user-copilot');
 });

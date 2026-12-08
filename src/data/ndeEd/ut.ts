@@ -5,7 +5,6 @@ const UT_GOV = {
   status: 'under_technical_review' as const,
   technicalReviewerRole: 'UT Level III / SME',
   lastUpdatedAt: '2026-11-24',
-  lastReviewedAt: '2026-11-24',
   changeLog: [
     '2026-11-24: Pilot educational audit - added prerequisites, assumptions/limits, reference trace, and expanded quiz bank. Requires SME/Level III technical review before authoritative publication.',
   ],

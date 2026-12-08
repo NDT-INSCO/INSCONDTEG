@@ -1,6 +1,13 @@
 import { NDE_ED_COURSES } from './index.js';
 
 /**
+ * Governance rule (2026-12-09): lesson metadata must not claim technical approval
+ * unless the independent review register carries a valid Level III signature and
+ * the published EDB checksum matches that signed edition. Educational editing or
+ * source verification alone is not a technical approval.
+ */
+
+/**
  * Technical review register.
  *
  * The academy ships courses whose subject structure follows nde-ed.org, but the

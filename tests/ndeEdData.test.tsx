@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { ENGINEERING_DISCIPLINES } from '../src/data/academyCurriculum';
+import { NDE_ED_REVIEW_REGISTER } from '../src/data/ndeEd/review';
 import {
   NDE_ED_COURSES,
   NDE_ED_LESSONS,
@@ -93,5 +94,22 @@ test('sources are unique, and all but the ASNT VT primer point at nde-ed.org', (
 test('the non-accreditation notice is present on every course', () => {
   for (const course of NDE_ED_COURSES) {
     assert.match(`${course.limits.ar} ${course.limits.en}`, /certif|accredit|exam|qualif|اعتماد|شهادة|يؤهل/i, `${course.id} limits text`);
+  }
+});
+
+
+test('course lesson governance never claims technical approval without a signed Level III review', () => {
+  for (const course of NDE_ED_COURSES) {
+    const review = NDE_ED_REVIEW_REGISTER.find(entry => entry.courseId === course.id);
+    assert.ok(review, `${course.id} needs a technical review register entry`);
+    for (const lesson of course.lessons) {
+      if (lesson.governance) {
+        assert.notEqual(
+          lesson.governance.status,
+          'approved',
+          `${lesson.id} must not claim approval while ${review!.stage} in the signed review register`
+        );
+      }
+    }
   }
 });

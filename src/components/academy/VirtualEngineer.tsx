@@ -22,7 +22,11 @@ const simulatorForQuestion = (question: string): string => {
   if (/dac|دك|منحنى/.test(q)) return 'dac_builder';
   if (/v1|v2|معاير/.test(q)) return 'v1_v2_calibration';
   if (/(^|[^a-z])rt([^a-z]|$)|radiograph|تصوير|أشعة/.test(q)) return 'rt_lab';
-  if (/weld|لحام|(^|[^a-z])ut([^a-z]|$)|ultrasonic|موجات فوق/.test(q)) return 'weld_simulator';
+  // A-Scan and sound-path lessons belong with the UT weld simulator, not
+  // the default RT panorama lab. Include common Arabic singular/plural forms.
+  if (
+    /a[\s-]?scan|ascan|weld|لحام|(^|[^a-z])ut([^a-z]|$)|ultrasonic|ultrasound|(?:موجة|موجات|الموجة)\s+فوق|مسار\s+الموجة/.test(q)
+  ) return 'weld_simulator';
   return 'sim_labs_rt';
 };
 

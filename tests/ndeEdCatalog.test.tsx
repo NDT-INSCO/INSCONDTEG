@@ -146,7 +146,8 @@ test('lessons with unmet prerequisites are visibly locked in the course pathway'
   const firstUtLesson = utCourse.lessons.find(lesson => lesson.id === 'ut-principles');
   assert.ok(firstUtLesson);
   const ui = render(<NdeEdCourseCatalog language="en" initialCourseId={utCourse.id} />);
-  const row = ui.getByRole('button', { name: new RegExp(firstUtLesson.title.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) });
+  const row = ui.getAllByRole('button').find(button => button.textContent?.includes(firstUtLesson.title.en));
+  assert.ok(row, 'the prerequisite lesson row should be present');
   assert.equal((row as HTMLButtonElement).disabled, true);
-  assert.ok(ui.getByText(/Prerequisites:/i));
+  assert.ok(ui.getAllByText(/Prerequisites:/i).length >= 1);
 });

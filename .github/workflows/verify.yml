@@ -60,6 +60,14 @@ jobs:
       # folder *is* the site. Building here and diffing catches a source change
       # that forgot to ship the rebuilt folder — a stale `docs/` is how the live
       # site once went blank.
+      - name: Upload generated docs artifact for clean publishing
+        uses: actions/upload-artifact@v4
+        with:
+          name: virtual-engineer-docs
+          path: docs
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Committed docs/ matches this build
         run: |
           npm run site:check

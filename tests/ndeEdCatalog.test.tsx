@@ -138,3 +138,15 @@ test('the EDB library renders the committed index and opens a flipbook', async (
 test('cleanup: restore the real fetch implementation', () => {
   assert.equal(typeof originalFetch, 'function');
 });
+
+
+test('lessons with unmet prerequisites are visibly locked in the course pathway', () => {
+  const utCourse = NDE_ED_COURSES.find(course => course.id === 'nde-ut');
+  assert.ok(utCourse);
+  const firstUtLesson = utCourse.lessons.find(lesson => lesson.id === 'ut-principles');
+  assert.ok(firstUtLesson);
+  const ui = render(<NdeEdCourseCatalog language="en" initialCourseId={utCourse.id} />);
+  const row = ui.getByRole('button', { name: new RegExp(firstUtLesson.title.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) });
+  assert.equal((row as HTMLButtonElement).disabled, true);
+  assert.ok(ui.getByText(/Prerequisites:/i));
+});

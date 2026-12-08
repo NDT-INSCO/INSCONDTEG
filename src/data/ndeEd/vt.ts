@@ -5,7 +5,6 @@ const GOV = {
   status: 'under_technical_review' as const,
   technicalReviewerRole: 'VT Level III',
   lastUpdatedAt: '2026-11-24',
-  lastReviewedAt: '2026-11-24',
   changeLog: [
     '2026-11-24: Baseline governance metadata and prerequisiteLessonIds added by educational audit pilot. SME/Level III review required.',
   ],

@@ -8,6 +8,12 @@ import { NDE_ED_COURSES } from './index.js';
  */
 
 /**
+ * Course-pathway policy: explicit prerequisite IDs are checked against the full
+ * NDE-Ed and advanced catalogue. Unresolved IDs fail closed and cannot silently
+ * unlock a lesson or be mistaken for completed prior learning.
+ */
+
+/**
  * Technical review register.
  *
  * The academy ships courses whose subject structure follows nde-ed.org, but the

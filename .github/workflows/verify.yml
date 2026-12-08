@@ -67,36 +67,3 @@ jobs:
           # assigned in a different order on another machine for the same
           # output, which used to fail a perfectly fresh docs/.
           npx tsx scripts/compare-docs-build.ts
-
-  # Temporary branch-scoped build helper; removed before this PR is merged.
-  refresh-classroom-pr-docs:
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'feat/virtual-engineer-classroom-mainline-e5285b2' }}
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.ref }}
-          fetch-depth: 0
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: npm
-      - run: npm ci
-      - name: Build the current PR source
-        run: npm run build
-      - name: Commit the rebuilt Pages folder to the PR branch
-        env:
-          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs
-          if git diff --cached --quiet; then
-            echo "docs/ already matches the current source."
-            exit 0
-          fi
-          git commit -m "build: refresh Pages output for virtual engineer classroom"
-          git push origin "HEAD:refs/heads/$PR_BRANCH"

@@ -27,6 +27,7 @@ const FAILING_FETCH = globalThis.fetch;
 
 const { EducationalAcademy } = await import('../src/components/EducationalAcademy');
 const { VirtualEngineer } = await import('../src/components/academy/VirtualEngineer');
+const { VirtualEngineerClassroomBoard } = await import('../src/components/academy/VirtualEngineerClassroomBoard');
 const { SemanticSearchBar } = await import('../src/components/academy/SemanticSearchBar');
 const { render, cleanup, fireEvent, waitFor } = await import('@testing-library/react');
 
@@ -76,6 +77,107 @@ const sseAnswer = (text: string) => [
 
 const buttonWith = (root: HTMLElement, label: RegExp) =>
   [...root.querySelectorAll('button')].find(button => label.test(button.textContent || ''));
+
+test('the interactive classroom board sends topic and live control values to the tutor', () => {
+  const asks: Array<{ question: string; focus: string }> = [];
+  const ui = render(
+    <VirtualEngineerClassroomBoard
+      isAr={false}
+      answer={'Step one\\nStep two'}
+      lesson="ascan"
+      onAsk={(question, focus) => asks.push({ question, focus })}
+    />
+  );
+  try {
+    const dac = buttonWith(ui.container, /DAC curve/);
+    assert.ok(dac, 'the DAC lesson tab must be available');
+    fireEvent.click(dac!);
+    assert.equal(dac!.getAttribute('aria-pressed'), 'true');
+    assert.equal(asks[0]?.focus, 'dac');
+    assert.match(asks[0]?.question ?? '', /Teach DAC construction/);
+
+    const gain = ui.container.querySelector('input[aria-label="Gain control"]') as HTMLInputElement;
+    const depth = ui.container.querySelector('input[aria-label="Echo position control"]') as HTMLInputElement;
+    assert.ok(gain && depth, 'gain and echo-position controls must be available');
+    fireEvent.change(gain, { target: { value: '82' } });
+    fireEvent.change(depth, { target: { value: '74' } });
+    fireEvent.click(buttonWith(ui.container, /Explain these settings/)!);
+    assert.equal(asks[1]?.focus, 'dac');
+    assert.match(asks[1]?.question ?? '', /gain 82% and echo position 74%/);
+
+    const grid = buttonWith(ui.container, /^Grid/);
+    assert.ok(grid);
+    fireEvent.click(grid!);
+    assert.equal(grid!.getAttribute('aria-pressed'), 'false');
+
+    const previous = buttonWith(ui.container, /^Previous step$/);
+    const next = buttonWith(ui.container, /^Next step$/);
+    assert.ok(previous && next, 'multi-step explanations need working step controls');
+    assert.match(ui.container.textContent || '', /Step 2 of 2/);
+    fireEvent.click(previous!);
+    assert.match(ui.container.textContent || '', /Step 1 of 2/);
+    assert.match(ui.container.textContent || '', /Step one/);
+    fireEvent.click(next!);
+    assert.match(ui.container.textContent || '', /Step 2 of 2/);
+  } finally {
+    cleanup();
+  }
+});
+
+test('virtual engineer simulator handoff maps A-Scan and Arabic UT sound paths to the UT lab', async () => {
+  const scenarios = [
+    { language: 'en' as const, question: 'How do I read an A-Scan?', expected: '#weld_simulator' },
+    { language: 'ar' as const, question: 'اشرح مسار الموجة فوق الصوتية', expected: '#weld_simulator' },
+    { language: 'en' as const, question: 'Explain DAC calibration', expected: '#dac_builder' },
+    { language: 'en' as const, question: 'Explain radiographic film reading', expected: '#rt_lab' },
+    { language: 'en' as const, question: 'Explain phased array PAUT inspection', expected: '#paut_controller' },
+    { language: 'en' as const, question: 'Explain V1 and V2 calibration', expected: '#v1_v2_calibration' },
+  ];
+
+  for (const scenario of scenarios) {
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes('/api/ai/status')) {
+        return new Response(JSON.stringify(TUTOR_ONLINE), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (url.includes('/api/ai/tutor')) {
+        return new Response(sseAnswer('Training response'), { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      }
+      return new Response('{}', { status: 404 });
+    }) as typeof fetch;
+
+    const opened: string[] = [];
+    const ui = render(
+      <VirtualEngineer
+        language={scenario.language}
+        route="learn"
+        onOpenHash={hash => opened.push(hash)}
+      />
+    );
+    try {
+      const launcher = buttonWith(
+        ui.container,
+        scenario.language === 'ar' ? /المهندس الافتراضي/ : /Virtual Engineer/
+      );
+      assert.ok(launcher, 'the virtual engineer launcher must be visible');
+      fireEvent.click(launcher!);
+
+      const input = ui.container.querySelector('.ve-input input') as HTMLInputElement;
+      assert.ok(input, 'the tutor question input must be available');
+      fireEvent.change(input, { target: { value: scenario.question } });
+      fireEvent.click(ui.container.querySelector('.ve-input button[type="submit"]') as HTMLButtonElement);
+
+      await waitFor(() => assert.match(ui.container.textContent || '', /Training response/));
+      const handoff = buttonWith(ui.container, /Show me the simulator|ورّيني المحاكي/);
+      assert.ok(handoff, 'the learner must be offered a simulator handoff');
+      fireEvent.click(handoff!);
+      assert.deepEqual(opened, [scenario.expected], `wrong simulator for: ${scenario.question}`);
+    } finally {
+      cleanup();
+      globalThis.fetch = FAILING_FETCH;
+    }
+  }
+});
 
 test('the simulator handoff follows the original lesson after a continuation', async () => {
   const requests: { messages: { role: string; content: string }[] }[] = [];

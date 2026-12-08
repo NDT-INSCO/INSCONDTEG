@@ -39,6 +39,7 @@ export interface OmniScanX4CalibrationLabProps {
   initialGeometry?: 'flat' | 'curved';
   initialPipeOdMm?: number;
   initialThicknessMm?: number;
+  activeWedgeId?: string;
   onTransferToDevice?: (payload: OmniScanX4CalibrationTransferPayload) => void;
 }
 
@@ -47,6 +48,7 @@ export const OmniScanX4CalibrationLab: React.FC<OmniScanX4CalibrationLabProps> =
   initialGeometry = 'flat',
   initialPipeOdMm = 219,
   initialThicknessMm = 20,
+  activeWedgeId = 'SA12-N55S',
   onTransferToDevice,
 }) => {
   const isAr = language === 'ar';
@@ -158,12 +160,12 @@ export const OmniScanX4CalibrationLab: React.FC<OmniScanX4CalibrationLabProps> =
       {/* Header + Mode Switcher */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-800 pb-3.5">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold text-cyan-300">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-bold text-cyan-300">
             <Ruler className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
               {isAr
-                ? 'معمل معايرة Evident OmniScan X4 التفاعلي — الفلات والكيرف'
-                : 'Evident OmniScan X4 Calibration Wizard — Flat Plate & Curved Pipe'}
+                ? `معمل معايرة Evident OmniScan X4 التفاعلي — الفلات والكيرف (${activeWedgeId})`
+                : `Evident OmniScan X4 Calibration Wizard — Flat & Curved (${activeWedgeId})`}
             </span>
           </div>
           <h4 className="text-base sm:text-lg font-black text-white">
@@ -366,7 +368,7 @@ export const OmniScanX4CalibrationLab: React.FC<OmniScanX4CalibrationLabProps> =
                           : 'bg-slate-950 text-slate-300 border-slate-800'
                       }`}
                     >
-                      {isAr ? 'محيطي Circ' : 'Circumf.'}
+                      {isAr ? 'محيطي AOD' : 'Circ (AOD)'}
                     </button>
                     <button
                       type="button"
@@ -377,7 +379,7 @@ export const OmniScanX4CalibrationLab: React.FC<OmniScanX4CalibrationLabProps> =
                           : 'bg-slate-950 text-slate-300 border-slate-800'
                       }`}
                     >
-                      {isAr ? 'محوري Axial' : 'Axial'}
+                      {isAr ? 'طولي COD' : 'Axial (COD)'}
                     </button>
                   </div>
                 </div>

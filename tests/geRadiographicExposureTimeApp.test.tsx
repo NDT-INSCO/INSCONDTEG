@@ -57,6 +57,7 @@ const { render, fireEvent, cleanup, screen, waitFor } = await import('@testing-l
 const {
   GeRadiographicExposureTimeApp,
   GE_PB_PHOTOELECTRON_PATHS_STORAGE_KEY,
+  GE_PB_GHOST_TRAIL_VISIBLE_STORAGE_KEY,
   GE_PB_GHOST_TRAIL_LENGTH_STORAGE_KEY,
   getPbGhostTrailAnimationConfig,
   computePbGhostTrailEndpoint,
@@ -2304,6 +2305,65 @@ test('GeRadiographicExposureTimeApp toggles photoelectron ghost trail length dyn
   const propSession = render(<GeRadiographicExposureTimeApp language="en" initialPbGhostTrailLength="short" />);
   assert.equal(propSession.getByTestId('ge-pb-ghost-trail-length-short').getAttribute('aria-pressed'), 'true');
   assert.equal(propSession.getByTestId('ge-pb-photoelectron-paths').getAttribute('data-ghost-trail-length'), 'short');
+});
+
+test('GeRadiographicExposureTimeApp toggles Ghost Trail visibility ON/OFF while preserving Pb photoelectron vectors and supporting Short/Medium/Long durations', async () => {
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const visBtn = ui.getByTestId('ge-pb-ghost-trail-visibility-toggle') as HTMLButtonElement;
+  const toggleGroup = ui.getByTestId('ge-pb-ghost-trail-length-toggle');
+  const pathsGroup = ui.getByTestId('ge-pb-photoelectron-paths');
+
+  assert.equal(visBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(toggleGroup.getAttribute('data-ghost-trail-visible'), 'true');
+  assert.equal(pathsGroup.getAttribute('data-ghost-trail-enabled'), 'true');
+  assert.equal(pathsGroup.querySelectorAll('line[data-ghost-trail]').length, 20);
+
+  // Toggle Ghost Trail visibility OFF -> collapses ghost trail lines while keeping primary Pb photoelectron vectors
+  fireEvent.click(visBtn);
+  assert.equal(visBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(toggleGroup.getAttribute('data-ghost-trail-visible'), 'false');
+  assert.equal(pathsGroup.getAttribute('data-ghost-trail-enabled'), 'false');
+  assert.equal(localStorage.getItem(GE_PB_GHOST_TRAIL_VISIBLE_STORAGE_KEY), 'false');
+  assert.equal(ui.getByTestId('ge-pb-ghost-trail-reach-badge').textContent?.trim(), 'OFF');
+
+  await new Promise((resolve) => setTimeout(resolve, 350));
+  assert.equal(pathsGroup.querySelectorAll('line[data-ghost-trail]').length, 0);
+  assert.equal(pathsGroup.querySelectorAll('line[data-vector-origin]').length, 10);
+
+  // Selecting 'Long' persistence duration automatically re-enables Ghost Trail visibility with 'long' config
+  fireEvent.click(ui.getByTestId('ge-pb-ghost-trail-length-long'));
+  assert.equal(visBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(pathsGroup.getAttribute('data-ghost-trail-enabled'), 'true');
+  assert.equal(pathsGroup.getAttribute('data-ghost-trail-length'), 'long');
+  assert.equal(localStorage.getItem(GE_PB_GHOST_TRAIL_VISIBLE_STORAGE_KEY), 'true');
+  assert.equal(pathsGroup.querySelectorAll('line[data-ghost-trail]').length, 20);
+
+  // Reset restores Ghost Trail visibility ON and medium duration
+  fireEvent.click(visBtn);
+  assert.equal(visBtn.getAttribute('aria-pressed'), 'false');
+  fireEvent.click(ui.getByTestId('ge-reset-all-inputs-btn'));
+  assert.equal(visBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(pathsGroup.getAttribute('data-ghost-trail-enabled'), 'true');
+  assert.equal(pathsGroup.getAttribute('data-ghost-trail-length'), 'medium');
+  ui.unmount();
+
+  // Explicit initialPbGhostTrailVisible=false overrides stored preference on mount
+  const hiddenPropSession = render(
+    <GeRadiographicExposureTimeApp language="ar" initialPbGhostTrailVisible={false} />
+  );
+  assert.equal(
+    hiddenPropSession.getByTestId('ge-pb-ghost-trail-visibility-toggle').getAttribute('aria-pressed'),
+    'false'
+  );
+  assert.equal(
+    hiddenPropSession.getByTestId('ge-pb-photoelectron-paths').getAttribute('data-ghost-trail-enabled'),
+    'false'
+  );
+  assert.equal(
+    hiddenPropSession.getByTestId('ge-pb-photoelectron-paths').querySelectorAll('line[data-ghost-trail]').length,
+    0
+  );
 });
 
 test('GeRadiographicExposureTimeApp real-time 4D isotope decay playback slider visualizes activity decay and updates calculated exposure times automatically', async () => {

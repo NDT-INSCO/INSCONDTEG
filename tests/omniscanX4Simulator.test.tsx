@@ -327,3 +327,47 @@ test('PautOmniScanDevice Guided AR/3D/4D/7D Practical Exam grades calibration, s
   // Layout guardrail: zero .whitespace-nowrap
   assert.equal(ui.container.querySelectorAll('.whitespace-nowrap').length, 0);
 });
+
+test('Evident OmniScan X4 10.6" Electronic Touchscreen OS supports capacitive Touch Numpad, in-screen TFM/PCI, Calib Wizard, .OPD Archive & Touch Lock', () => {
+  const ui = render(<PautOmniScanDevice language="ar" />);
+
+  // 1. Rugged Evident OmniScan X4 hardware nameplate & electronic touch glass screen
+  assert.ok(ui.getByTestId('x4-electronic-touchscreen'));
+  assert.ok(ui.getByTestId('paut-omniscan-real-chassis').textContent?.includes('EVIDENT OmniScan® X4'));
+  assert.ok(ui.getByTestId('x4-touch-app-rail'));
+
+  // 2. Tap GAIN telemetry tile inside touchscreen -> Touch Numpad opens -> type 52.5 + Apply
+  fireEvent.click(ui.getByTestId('x4-touch-tile-gainDb'));
+  assert.ok(ui.getByTestId('x4-touch-numpad'));
+  fireEvent.click(ui.getByTestId('x4-numpad-key-5'));
+  fireEvent.click(ui.getByTestId('x4-numpad-key-2'));
+  fireEvent.click(ui.getByTestId('x4-numpad-key-dot'));
+  fireEvent.click(ui.getByTestId('x4-numpad-key-5'));
+  fireEvent.click(ui.getByTestId('x4-numpad-apply'));
+  assert.ok(ui.getByTestId('paut-active-param-readout').textContent?.includes('52.5 dB'));
+
+  // 3. Switch to In-Screen TFM / PCI View inside the glass screen
+  fireEvent.click(ui.getByTestId('x4-app-tfm_pci'));
+  assert.ok(ui.getByTestId('x4-screen-tfm-pci-panel'));
+  fireEvent.click(ui.getByTestId('x4-screen-tech-pci'));
+
+  // 4. Switch to In-Screen Touch Calibration Wizard and run Auto-Calibrate All
+  fireEvent.click(ui.getByTestId('x4-app-calib_touch'));
+  assert.ok(ui.getByTestId('x4-screen-cal-wizard'));
+  fireEvent.click(ui.getByTestId('x4-screen-cal-auto-btn'));
+  assert.ok(ui.getByTestId('x4-screen-cal-wizard').textContent?.includes('100%'));
+
+  // 5. Switch to .OPD Files & Connectors view inside the glass screen and archive a scan capture
+  fireEvent.click(ui.getByTestId('x4-app-files_opd'));
+  assert.ok(ui.getByTestId('x4-screen-opd-files-panel'));
+  fireEvent.click(ui.getByTestId('x4-screen-capture-opd-btn'));
+  assert.ok(ui.getByTestId('x4-screen-opd-files-panel').textContent?.includes('.OPD'));
+
+  // 6. Switching any F1-F7 hardware tab cleanly returns screen back to synchronized Live A/S/B/C + Setup drawer
+  fireEvent.click(ui.getByTestId('paut-hw-page-btn-ut_settings'));
+  assert.ok(ui.getByTestId('paut-lcd-waveforms-pane'));
+
+  // 7. Layout guardrail: zero .whitespace-nowrap
+  assert.equal(ui.container.querySelectorAll('.whitespace-nowrap').length, 0);
+});
+

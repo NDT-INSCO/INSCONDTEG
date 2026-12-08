@@ -54,6 +54,7 @@ import { universityKnowledgeHits, formatUniversityHits, isUniversityArchiveAvail
 import { searchPrivateKnowledge } from './privateKnowledge.js';
 import { searchPublicWeb, WebSearchError } from './webResearch.js';
 import { createChatGptStreamRouter } from './chatgptStream.js';
+import { createRtFilmAnalyzeRouter } from './rtFilmAnalyzeRouter.js';
 import { buildGoogleGroundingPrompt, extractGoogleGroundingCitations, shouldUseGoogleGrounding } from './googleGrounding.js';
 import { answerCopilot, answerCommunity, copilotSearchQuery } from '../../src/ai/agentBrain.js';
 import { createAiSelfAwareness, selfAwarenessInstruction, type AiSelfAwareness } from '../../src/ai/selfAwareness.js';
@@ -2055,6 +2056,10 @@ router.use(createChatGptStreamRouter({
   requestTimeoutMs: REQUEST_TIMEOUT_MS,
 }));
 
+router.use(createRtFilmAnalyzeRouter({
+  ai,
+  requestTimeoutMs: REQUEST_TIMEOUT_MS,
+}));
 
   return router;
 }

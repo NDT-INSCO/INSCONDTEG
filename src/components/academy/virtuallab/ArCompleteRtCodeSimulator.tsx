@@ -21,11 +21,24 @@ import {
   Eye,
   Clock,
   X,
+  Search,
+  Sparkles,
+  Tag,
+  Activity,
 } from 'lucide-react';
 import { Language } from '../../../types';
 import { useTheme } from '../../../utils/themeStore';
 import { recordSimulationAttempt } from '../../../utils/simulationHistoryStore';
 import { GeRadiographicExposureTimeApp } from './GeRadiographicExposureTimeApp';
+import {
+  analyzeRtFilmOverlay,
+  COMMON_WELD_DEFECT_LABELS,
+  CommonWeldDefectKey,
+  RtFilmAnalyzeSuggestion,
+  RtFilmAnnotationItem,
+} from '../../../ai/rtFilmAnalyzeClient';
+import { RtFilmAnnotationOverlayPanel } from './RtFilmAnnotationOverlayPanel';
+import { RtInteractiveFilmExplainer } from './RtInteractiveFilmExplainer';
 import {
   AR_RT_ACCEPTANCE_CODES,
   AR_RT_CODE_TECHNIQUES,
@@ -41,6 +54,44 @@ import {
   computeFilmDensityProfile,
   evaluateDefectAcrossAllCodes,
 } from '../../../data/arRadiographyCompleteEngine';
+
+function mapCommonDefectToArDefectId(key: CommonWeldDefectKey): ArRtFilmDefectId | null {
+  switch (key) {
+    case 'crack':
+      return 'crack_longitudinal';
+    case 'incomplete_penetration':
+      return 'incomplete_penetration';
+    case 'lack_of_fusion':
+      return 'lack_of_fusion';
+    case 'slag_inclusion':
+      return 'slag_elongated_wagon';
+    case 'porosity':
+      return 'porosity_scattered';
+    case 'tungsten_inclusion':
+      return 'tungsten_inclusion';
+    case 'undercut':
+      return 'undercut_cap';
+    case 'root_concavity':
+      return 'root_concavity';
+    case 'burn_through':
+      return 'burn_through';
+    default:
+      return null;
+  }
+}
+
+function mapArDefectToCommonKey(id: ArRtFilmDefectId): CommonWeldDefectKey {
+  if (id.startsWith('crack')) return 'crack';
+  if (id === 'incomplete_penetration') return 'incomplete_penetration';
+  if (id === 'lack_of_fusion' || id === 'linear_misalignment_hilo') return 'lack_of_fusion';
+  if (id.startsWith('slag') || id === 'oxide_inclusion') return 'slag_inclusion';
+  if (id.startsWith('porosity')) return 'porosity';
+  if (id === 'tungsten_inclusion') return 'tungsten_inclusion';
+  if (id.startsWith('undercut')) return 'undercut';
+  if (id === 'root_concavity') return 'root_concavity';
+  if (id === 'burn_through') return 'burn_through';
+  return 'porosity';
+}
 
 type ArSimulatorStreamState = 'idle' | 'requesting' | 'active' | 'error' | 'calibration_backdrop';
 type WorkbenchPillarTab = 'techniques_ar' | 'film_defects' | 'acceptance_codes';
@@ -73,6 +124,11 @@ function paintRadiographicFilmCanvas(
     invertXrayPolarity: boolean;
     showCaliperTicks: boolean;
     iqiLabel: string;
+    contrastBoost?: boolean;
+    annotations?: RtFilmAnnotationItem[];
+    showAnnotationsOverlay?: boolean;
+    selectedAnnotationId?: string | null;
+    loupeCoords?: { xMm: number; yPxRatio: number; active: boolean; localHd: number };
   }
 ) {
   if (!canvas) return;
@@ -86,7 +142,10 @@ function paintRadiographicFilmCanvas(
   const brightFactor = opts.negatoscopeBrightnessPct / 100;
   // Convert optical density D (1.0 .. 4.2 H&D) into greyscale luminance (0..255)
   const densityToLum = (dHd: number): number => {
-    const normalized = Math.max(0.04, Math.min(0.96, 1 - (dHd - 0.8) / 3.6));
+    const effectiveHd = opts.contrastBoost
+      ? opts.baseWeldDensityHd + (dHd - opts.baseWeldDensityHd) * 1.48
+      : dHd;
+    const normalized = Math.max(0.04, Math.min(0.96, 1 - (effectiveHd - 0.8) / 3.6));
     const lum = Math.round(normalized * 235 * brightFactor);
     const clamped = Math.max(8, Math.min(248, lum));
     return opts.invertXrayPolarity ? 255 - clamped : clamped;
@@ -375,6 +434,91 @@ function paintRadiographicFilmCanvas(
   ctx.lineWidth = 1.8;
   ctx.arc(probePxX, weldCenterY, 5, 0, Math.PI * 2);
   ctx.stroke();
+
+  // 6. Placed Defect Annotations on Film Strip
+  if (opts.showAnnotationsOverlay && opts.annotations && opts.annotations.length > 0) {
+    opts.annotations.forEach((ann, idx) => {
+      const ax = 40 + Math.max(0, Math.min(200, ann.xMm)) * pxPerMm;
+      const ay = weldCenterY + (ann.yOffsetMm / 16) * (h * 0.34);
+      const isSel = ann.id === opts.selectedAnnotationId;
+      const badge = COMMON_WELD_DEFECT_LABELS[ann.defectType];
+      ctx.save();
+      ctx.strokeStyle = isSel ? '#22d3ee' : ann.source === 'ai' ? '#818cf8' : '#f59e0b';
+      ctx.lineWidth = isSel ? 2.2 : 1.5;
+      ctx.setLineDash([3, 2]);
+      ctx.beginPath();
+      ctx.arc(ax, ay, 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(ax - 28, Math.max(2, ay - 22), 56, 13);
+      ctx.strokeRect(ax - 28, Math.max(2, ay - 22), 56, 13);
+      ctx.fillStyle = isSel ? '#67e8f9' : '#fde68a';
+      ctx.font = 'bold 9px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`A${idx + 1} ${badge.code}`, ax, Math.max(12, ay - 12));
+      ctx.restore();
+    });
+  }
+
+  // 7. Interactive 2.6x Optical Magnifying Loupe Lens
+  if (opts.loupeCoords?.active && typeof document !== 'undefined') {
+    try {
+      const off = document.createElement('canvas');
+      off.width = w;
+      off.height = h;
+      const offCtx = off.getContext('2d');
+      if (offCtx) {
+        offCtx.drawImage(canvas, 0, 0);
+        const lx = 40 + Math.max(0, Math.min(200, opts.loupeCoords.xMm)) * pxPerMm;
+        const ly = Math.max(24, Math.min(h - 24, opts.loupeCoords.yPxRatio * h));
+        const rad = 42;
+        const mag = 2.6;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(lx, ly, rad, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(lx - rad, ly - rad, rad * 2, rad * 2);
+        ctx.drawImage(
+          off,
+          lx - rad / mag,
+          ly - rad / mag,
+          (rad * 2) / mag,
+          (rad * 2) / mag,
+          lx - rad,
+          ly - rad,
+          rad * 2,
+          rad * 2
+        );
+        ctx.strokeStyle = 'rgba(34,211,238,0.75)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(lx - 9, ly);
+        ctx.lineTo(lx + 9, ly);
+        ctx.moveTo(lx, ly - 9);
+        ctx.lineTo(lx, ly + 9);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(lx, ly, rad, 0, Math.PI * 2);
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#082f49';
+        ctx.fillRect(lx - 32, Math.min(h - 15, ly + rad - 14), 64, 13);
+        ctx.fillStyle = '#67e8f9';
+        ctx.font = 'bold 8.5px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`2.6x ${opts.loupeCoords.localHd.toFixed(2)}D`, lx, Math.min(h - 5, ly + rad - 4));
+        ctx.restore();
+      }
+    } catch {
+      // Safe fallback when offscreen canvas unsupported
+    }
+  }
 }
 
 export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps> = ({
@@ -429,6 +573,23 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
   const [negatoscopeBrightnessPct, setNegatoscopeBrightnessPct] = useState<number>(100);
   const [invertXrayPolarity, setInvertXrayPolarity] = useState<boolean>(false);
   const [showCaliperTicks, setShowCaliperTicks] = useState<boolean>(true);
+  const [contrastBoost, setContrastBoost] = useState<boolean>(false);
+  const [loupeActive, setLoupeActive] = useState<boolean>(false);
+  const [autoSweepScanline, setAutoSweepScanline] = useState<boolean>(false);
+  const [loupePos, setLoupePos] = useState<{ xMm: number; yPxRatio: number; yOffsetMm: number }>({
+    xMm: 100,
+    yPxRatio: 0.52,
+    yOffsetMm: 0,
+  });
+
+  // Interactive Weld Defect Annotation Overlay & AI Classification State
+  const [annotations, setAnnotations] = useState<RtFilmAnnotationItem[]>([]);
+  const [showAnnotationsOverlay, setShowAnnotationsOverlay] = useState<boolean>(true);
+  const [isAnnotateMode, setIsAnnotateMode] = useState<boolean>(false);
+  const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState<boolean>(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiSuggestion, setAiSuggestion] = useState<RtFilmAnalyzeSuggestion | null>(null);
 
   // Pillar 3: Multi-Code Acceptance Criteria & Inspector Sentencing Exam State
   const [targetExamCodeId, setTargetExamCodeId] = useState<ArRtAcceptanceCodeId>('ASME_VIII_UW51');
@@ -467,6 +628,8 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
     const spec = AR_RT_FILM_DEFECTS.find((d) => d.id === nextDefectId);
     setSelectedDefectId(nextDefectId);
     setInspectorFeedback(null);
+    setAiSuggestion(null);
+    setAiError(null);
     if (spec) {
       setDefectLengthMm(spec.defaultLengthMm);
       setDefectWidthMm(spec.defaultWidthMm);
@@ -547,9 +710,153 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
     [defectCategoryFilter]
   );
 
+  // Animated H&D Auto-Sweep Scanline across Darkroom Film (respects prefers-reduced-motion)
+  useEffect(() => {
+    if (
+      !autoSweepScanline ||
+      typeof requestAnimationFrame !== 'function' ||
+      typeof cancelAnimationFrame !== 'function'
+    ) {
+      return;
+    }
+    const reduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+
+    let rafId = 0;
+    let lastTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.06, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      setDensitometerXMm((prev) => {
+        const next = prev + dt * 36;
+        return next > 190 ? 10 : Math.round(next);
+      });
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [autoSweepScanline]);
+
+  const addAnnotationOnDarkroomFilm = useCallback(
+    (
+      xMm: number,
+      yOffsetMm: number,
+      defectType: CommonWeldDefectKey = mapArDefectToCommonKey(selectedDefectId),
+      label = '',
+      source: 'user' | 'ai' = 'user'
+    ) => {
+      const clampedX = Math.max(0, Math.min(200, Number(xMm.toFixed(1))));
+      const clampedY = Math.max(-16, Math.min(16, Number(yOffsetMm.toFixed(1))));
+      const stationReading = computeFilmDensityProfile({
+        baseDensityHd: techniquePhysics.weldOpticalDensityHd,
+        defect: activeDefect,
+        defectLengthMm,
+        defectWidthMm,
+        stationXMm: clampedX,
+      });
+      const id = `ar-ann-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      setAnnotations((prev) => [
+        ...prev,
+        {
+          id,
+          xMm: clampedX,
+          yOffsetMm: clampedY,
+          defectType,
+          label,
+          localDensityHd: Number(stationReading.stationOpticalDensityHd.toFixed(2)),
+          source,
+        },
+      ]);
+      setShowAnnotationsOverlay(true);
+      setSelectedAnnotationId(id);
+    },
+    [
+      activeDefect,
+      defectLengthMm,
+      defectWidthMm,
+      selectedDefectId,
+      techniquePhysics.weldOpticalDensityHd,
+    ]
+  );
+
+  const handleRequestAiFilmSuggestion = useCallback(async () => {
+    setAiLoading(true);
+    setAiError(null);
+    let filmImageBase64 = '';
+    try {
+      filmImageBase64 = darkroomFilmCanvasRef.current?.toDataURL('image/png') || '';
+    } catch {
+      filmImageBase64 = '';
+    }
+
+    try {
+      const result = await analyzeRtFilmOverlay({
+        language,
+        filmImageBase64,
+        techniqueCode: techniquePhysics.technique.shortCode,
+        wallThicknessMm,
+        baseDensityHd: techniquePhysics.weldOpticalDensityHd,
+        probeXMm: densitometerXMm,
+        probeYMm: loupePos.yOffsetMm,
+        probeDensityHd: Number(densitometerReading.stationOpticalDensityHd.toFixed(2)),
+        existingAnnotations: annotations.map((a) => ({
+          xMm: a.xMm,
+          yOffsetMm: a.yOffsetMm,
+          defectType: a.defectType,
+          label: a.label,
+        })),
+      });
+      setAiSuggestion(result);
+    } catch (err: unknown) {
+      setAiError(
+        err instanceof Error
+          ? err.message
+          : isAr
+          ? 'تعذر الحصول على اقتراح من الذكاء الاصطناعي.'
+          : 'Failed to retrieve AI defect classification.'
+      );
+    } finally {
+      setAiLoading(false);
+    }
+  }, [
+    annotations,
+    densitometerReading.stationOpticalDensityHd,
+    densitometerXMm,
+    isAr,
+    language,
+    loupePos.yOffsetMm,
+    techniquePhysics.technique.shortCode,
+    techniquePhysics.weldOpticalDensityHd,
+    wallThicknessMm,
+  ]);
+
+  const handleDarkroomCanvasPointer = (
+    e: React.MouseEvent<HTMLCanvasElement>,
+    isClick: boolean
+  ) => {
+    const canvas = darkroomFilmCanvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const normX = (e.clientX - rect.left) / Math.max(1, rect.width);
+    const normY = (e.clientY - rect.top) / Math.max(1, rect.height);
+    const canvasX = normX * canvas.width;
+    const pxPerMm = (canvas.width - 80) / 200;
+    const xMm = Math.max(0, Math.min(200, Number(((canvasX - 40) / pxPerMm).toFixed(1))));
+    const yOffsetMm = Number((((normY - 0.52) / 0.34) * 16).toFixed(1));
+    setLoupePos({ xMm, yPxRatio: normY, yOffsetMm });
+    if (isClick && isAnnotateMode) {
+      addAnnotationOnDarkroomFilm(xMm, yOffsetMm);
+    }
+  };
+
   // Repaint both the AR On-Weld Film Canvas and the Zoomed Darkroom Negatoscope Canvas immediately
   useEffect(() => {
-    const paintOpts = {
+    const baseOpts = {
       defect: activeDefect,
       defectLengthMm,
       defectWidthMm,
@@ -560,9 +867,29 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
       invertXrayPolarity,
       showCaliperTicks,
       iqiLabel: techniquePhysics.iqiWireDesignation,
+      contrastBoost,
+      annotations,
+      showAnnotationsOverlay,
+      selectedAnnotationId,
     };
-    paintRadiographicFilmCanvas(arFilmCanvasRef.current, paintOpts);
-    paintRadiographicFilmCanvas(darkroomFilmCanvasRef.current, paintOpts);
+    paintRadiographicFilmCanvas(arFilmCanvasRef.current, baseOpts);
+
+    const loupeStation = computeFilmDensityProfile({
+      baseDensityHd: techniquePhysics.weldOpticalDensityHd,
+      defect: activeDefect,
+      defectLengthMm,
+      defectWidthMm,
+      stationXMm: loupePos.xMm,
+    });
+    paintRadiographicFilmCanvas(darkroomFilmCanvasRef.current, {
+      ...baseOpts,
+      loupeCoords: {
+        xMm: loupePos.xMm,
+        yPxRatio: loupePos.yPxRatio,
+        active: loupeActive,
+        localHd: loupeStation.stationOpticalDensityHd,
+      },
+    });
   }, [
     activeDefect,
     defectLengthMm,
@@ -574,6 +901,12 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
     negatoscopeBrightnessPct,
     invertXrayPolarity,
     showCaliperTicks,
+    contrastBoost,
+    annotations,
+    showAnnotationsOverlay,
+    selectedAnnotationId,
+    loupeActive,
+    loupePos,
     showArFilmOnWeld,
     activePillar,
   ]);
@@ -879,7 +1212,7 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
               className="px-3.5 py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 text-xs font-bold flex items-center gap-2 transition cursor-pointer shadow-sm"
               title={isAr ? 'حاسبة زمن التعريض الإشعاعي المعتمدة GE' : 'GE Radiographic Exposure Time App'}
             >
-              <Clock className="w-4 h-4 text-amber-500" />
+              <Clock className="w-4 h-4 text-amber-500 shrink-0" aria-hidden="true" />
               <span>{isAr ? 'حاسبة وقت التعريض GE App' : 'GE Exposure Time App'}</span>
             </button>
 
@@ -893,7 +1226,7 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
                 }}
                 className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black flex items-center gap-2 transition cursor-pointer"
               >
-                <CameraOff className="w-4 h-4" />
+                <CameraOff className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{isAr ? 'إيقاف الكاميرا' : 'Stop Live Camera'}</span>
               </button>
             ) : (
@@ -903,7 +1236,7 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
                 onClick={() => startArCamera()}
                 className="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black flex items-center gap-2 shadow-lg shadow-cyan-500/20 transition cursor-pointer"
               >
-                <Camera className="w-4 h-4" />
+                <Camera className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>
                   {isAr ? 'تشغيل الكاميرا الحية (AR Camera)' : 'Launch Live AR Camera'}
                 </span>
@@ -916,7 +1249,7 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
               onClick={handleCaptureCompositeReport}
               className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black flex items-center gap-2 transition cursor-pointer"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{isAr ? 'التقاط تقرير AR الموثق' : 'Capture AR Report'}</span>
             </button>
           </div>
@@ -929,13 +1262,13 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
             className="mt-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
           >
             <div className="flex items-center gap-2 text-amber-300 font-medium">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
+              <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" aria-hidden="true" />
               <span>{cameraErrorMsg}</span>
             </div>
             <button
               type="button"
               onClick={() => setStreamState('calibration_backdrop')}
-              className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black whitespace-nowrap cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black cursor-pointer"
             >
               {isAr ? 'تفعيل مشهد الأنبوب المعزز التجريبي' : 'Use Pipe AR Backdrop'}
             </button>
@@ -1019,7 +1352,7 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
             {/* Viewport Camera Toolbar */}
             <div className="px-4 py-2.5 bg-[#090d1f] border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
               <div className="flex items-center gap-2 font-mono">
-                <Crosshair className="w-4 h-4 text-cyan-400" />
+                <Crosshair className="w-4 h-4 text-cyan-400 shrink-0" aria-hidden="true" />
                 <span className="font-bold text-white">
                   {streamState === 'active'
                     ? activeCameraLabel || (isAr ? 'بث الكاميرا الحية نشط' : 'Live AR Stream Active')
@@ -1041,7 +1374,7 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
                       }}
                       className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:border-cyan-400 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                     >
-                      <RefreshCw className="w-3 h-3 text-cyan-400" />
+                      <RefreshCw className="w-3 h-3 text-cyan-400 shrink-0" aria-hidden="true" />
                       <span>{isAr ? 'تبديل العدسة' : 'Switch Cam'}</span>
                     </button>
 
@@ -1050,7 +1383,7 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
                       onClick={handleToggleFreeze}
                       className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:border-amber-400 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                     >
-                      {isFrozen ? <Play className="w-3 h-3 text-emerald-400" /> : <Pause className="w-3 h-3 text-amber-400" />}
+                      {isFrozen ? <Play className="w-3 h-3 text-emerald-400 shrink-0" aria-hidden="true" /> : <Pause className="w-3 h-3 text-amber-400 shrink-0" aria-hidden="true" />}
                       <span>{isFrozen ? (isAr ? 'استئناف' : 'Resume') : (isAr ? 'تجميد' : 'Freeze')}</span>
                     </button>
 
@@ -1059,7 +1392,7 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
                       onClick={() => setIsMirrored((m) => !m)}
                       className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:border-cyan-400 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                     >
-                      <FlipHorizontal className="w-3 h-3 text-sky-400" />
+                      <FlipHorizontal className="w-3 h-3 text-sky-400 shrink-0" aria-hidden="true" />
                       <span>{isAr ? 'مرآة' : 'Mirror'}</span>
                     </button>
                   </>
@@ -1093,7 +1426,7 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
                       : 'bg-slate-900 border-slate-700 text-slate-400'
                   }`}
                 >
-                  <Eye className="w-3 h-3" />
+                  <Eye className="w-3 h-3 shrink-0" aria-hidden="true" />
                   <span>{isAr ? 'إسقاط الفيلم على اللحام' : 'AR Film Overlay'}</span>
                 </button>
               </div>
@@ -1403,7 +1736,7 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
             {/* Bottom Spatial AR Alignment Bar & Shot Stepper */}
             <div className="px-4 py-3 bg-[#090d1f] border-t border-slate-800 grid sm:grid-cols-3 gap-3 items-center text-xs text-slate-300">
               <div className="flex items-center gap-2">
-                <span className="text-slate-400 whitespace-nowrap">
+                <span className="text-slate-400 shrink-0">
                   {isAr ? 'حجم التراكب:' : 'AR Scale:'}
                 </span>
                 <input
@@ -1418,7 +1751,7 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-slate-400 whitespace-nowrap">
+                <span className="text-slate-400 shrink-0">
                   {isAr ? 'دوران المحور:' : 'AR Rotate:'}
                 </span>
                 <input
@@ -1459,27 +1792,83 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
                   className="p-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 hover:text-white cursor-pointer"
                   title={isAr ? 'إعادة ضبط المحاذاة' : 'Reset AR Alignment'}
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Zoomed Darkroom Negatoscope & Live Optical Densitometer Strip */}
-          <div className={`rounded-3xl border p-5 space-y-3 shadow-lg ${cardSurface}`}>
+          {/* Zoomed Darkroom Negatoscope, Optical Tools & Annotation Overlay */}
+          <div className={`rounded-3xl border p-5 space-y-4 shadow-lg ${cardSurface}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="text-xs font-mono font-bold text-amber-500">
                   {isAr
-                    ? 'منظار قراءة الأفلام المكبّر + مقياس الكثافة الضوئية (Densitometer)'
-                    : 'High-Contrast Negatoscope Viewer & Live Optical Densitometer'}
+                    ? 'منظار قراءة الأفلام المكبّر + أدوات الفحص والتعليق التفاعلي (Densitometer & Overlay)'
+                    : 'High-Contrast Negatoscope Viewer, Inspection Tools & Annotation Overlay'}
                 </div>
                 <h3 className="text-sm sm:text-base font-black">
                   {activeDefect.name[language]} ({activeDefect.codeSymbol})
                 </h3>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
+                <button
+                  type="button"
+                  data-testid="ar-film-annotate-toggle"
+                  onClick={() => setIsAnnotateMode((v) => !v)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border font-bold cursor-pointer ${
+                    isAnnotateMode
+                      ? 'bg-indigo-600 text-white border-indigo-400'
+                      : `${subSurface}`
+                  }`}
+                >
+                  <Tag className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{isAr ? 'تعليق' : 'Annotate'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="ar-film-loupe-toggle"
+                  onClick={() => setLoupeActive((v) => !v)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border font-bold cursor-pointer ${
+                    loupeActive
+                      ? 'bg-cyan-500 text-slate-950 border-cyan-400'
+                      : `${subSurface}`
+                  }`}
+                >
+                  <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{isAr ? 'عدسة 2.6×' : '2.6× Loupe'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="ar-film-sweep-toggle"
+                  onClick={() => setAutoSweepScanline((v) => !v)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border font-bold cursor-pointer ${
+                    autoSweepScanline
+                      ? 'bg-sky-500 text-slate-950 border-sky-400'
+                      : `${subSurface}`
+                  }`}
+                >
+                  <Activity className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{isAr ? 'مسح آلي' : 'H&D Sweep'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="ar-film-contrast-toggle"
+                  onClick={() => setContrastBoost((v) => !v)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border font-bold cursor-pointer ${
+                    contrastBoost
+                      ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                      : `${subSurface}`
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{isAr ? 'تعزيز التباين' : 'Contrast+'}</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => setInvertXrayPolarity((v) => !v)}
@@ -1491,6 +1880,7 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
                 >
                   {isAr ? 'عكس التباين (Pos/Neg)' : 'Invert Polarity'}
                 </button>
+
                 <button
                   type="button"
                   onClick={() => setShowCaliperTicks((v) => !v)}
@@ -1505,12 +1895,55 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
               </div>
             </div>
 
-            <canvas
-              ref={darkroomFilmCanvasRef}
-              width={760}
-              height={136}
-              className="w-full h-[118px] sm:h-[136px] rounded-2xl border border-slate-800 bg-slate-950 block"
-            />
+            {/* Film Canvas + Accessible Interactive Pin Badges Overlay */}
+            <div className="relative w-full">
+              <canvas
+                ref={darkroomFilmCanvasRef}
+                data-testid="ar-darkroom-film-canvas"
+                width={760}
+                height={136}
+                onMouseMove={(e) => handleDarkroomCanvasPointer(e, false)}
+                onClick={(e) => handleDarkroomCanvasPointer(e, true)}
+                className="w-full h-[118px] sm:h-[136px] rounded-2xl border border-slate-800 bg-slate-950 block cursor-crosshair"
+              />
+
+              {showAnnotationsOverlay && annotations.length > 0 && (
+                <div
+                  data-testid="ar-film-canvas-overlay-layer"
+                  className="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl"
+                >
+                  {annotations.map((ann, idx) => {
+                    const leftPct = ((40 + ((ann.xMm / 200) * (760 - 80))) / 760) * 100;
+                    const topPct = (0.52 + (ann.yOffsetMm / 16) * 0.34) * 100;
+                    const meta = COMMON_WELD_DEFECT_LABELS[ann.defectType];
+                    const isSelected = selectedAnnotationId === ann.id;
+                    return (
+                      <button
+                        key={ann.id}
+                        type="button"
+                        data-testid={`ar-film-overlay-pin-${idx}`}
+                        aria-label={
+                          isAr
+                            ? `تعليق A${idx + 1}: ${meta.ar} عند ${ann.xMm} مم`
+                            : `Annotation A${idx + 1}: ${meta.en} at ${ann.xMm} mm`
+                        }
+                        onClick={() =>
+                          setSelectedAnnotationId(isSelected ? null : ann.id)
+                        }
+                        style={{ left: `${leftPct}%`, top: `${topPct}%` }}
+                        className={`pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md border text-[10px] font-mono font-black shadow-md cursor-pointer transition ${
+                          isSelected
+                            ? 'bg-cyan-500 text-slate-950 border-white scale-110'
+                            : `${meta.colorClass} bg-slate-950/90`
+                        }`}
+                      >
+                        A{idx + 1} · {meta.code}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
 
             {/* Live Densitometer Probe Slider */}
             <div className="space-y-1.5 pt-1">
@@ -1537,19 +1970,75 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
                 max={200}
                 step={1}
                 value={densitometerXMm}
-                onChange={(e) => setDensitometerXMm(Number(e.target.value))}
+                onChange={(e) => {
+                  setAutoSweepScanline(false);
+                  setDensitometerXMm(Number(e.target.value));
+                }}
                 className="w-full accent-amber-500 cursor-pointer"
               />
             </div>
 
-            <div className={`rounded-2xl border p-3 text-xs leading-relaxed ${subSurface}`}>
-              <div className="font-bold text-cyan-400 mb-0.5">
-                {isAr ? 'البصمة الإشعاعية على الفيلم والسبب الميتالورجي:' : 'Radiographic Signature & Metallurgical Cause:'}
-              </div>
-              <p>{activeDefect.filmAppearance[language]}</p>
-              <p className={`mt-1 ${mutedText}`}>{activeDefect.weldingCause[language]}</p>
-            </div>
+            {/* Defect Annotation Overlay & AI Classification Suggestion Panel */}
+            <RtFilmAnnotationOverlayPanel
+              language={language}
+              annotations={annotations}
+              showOverlay={showAnnotationsOverlay}
+              isAnnotateModeActive={isAnnotateMode}
+              selectedAnnotationId={selectedAnnotationId}
+              aiLoading={aiLoading}
+              aiError={aiError}
+              aiSuggestion={aiSuggestion}
+              onToggleShowOverlay={() => setShowAnnotationsOverlay((v) => !v)}
+              onToggleAnnotateMode={() => setIsAnnotateMode((v) => !v)}
+              onAddAnnotationAtProbe={() =>
+                addAnnotationOnDarkroomFilm(densitometerXMm, loupePos.yOffsetMm)
+              }
+              onSelectAnnotation={setSelectedAnnotationId}
+              onUpdateAnnotation={(id, patch) =>
+                setAnnotations((prev) =>
+                  prev.map((a) => (a.id === id ? { ...a, ...patch } : a))
+                )
+              }
+              onDeleteAnnotation={(id) => {
+                setAnnotations((prev) => prev.filter((a) => a.id !== id));
+                setSelectedAnnotationId((prev) => (prev === id ? null : prev));
+              }}
+              onClearAnnotations={() => {
+                setAnnotations([]);
+                setSelectedAnnotationId(null);
+              }}
+              onRequestAiSuggestion={handleRequestAiFilmSuggestion}
+              onPinAiSuggestion={(sugg) => {
+                const shortNote = `[AI ${sugg.confidencePct}%] ${sugg.visualEvidence.slice(0, 72)}`;
+                addAnnotationOnDarkroomFilm(
+                  sugg.suggestedCoordinates.xMm,
+                  sugg.suggestedCoordinates.yOffsetMm,
+                  sugg.suggestedDefectId,
+                  shortNote,
+                  'ai'
+                );
+              }}
+              onAdoptDefectClassification={(key) => {
+                const mapped = mapCommonDefectToArDefectId(key);
+                if (mapped) {
+                  handleSelectDefect(mapped);
+                }
+              }}
+            />
           </div>
+
+          {/* Animated Radiographic Cross-Section Physics, Root Causes & Prevention Explainer */}
+          <RtInteractiveFilmExplainer
+            language={language}
+            defectId={activeDefect.id}
+            defectTitle={activeDefect.name[language]}
+            codeSymbol={activeDefect.codeSymbol}
+            baseWeldDensityHd={techniquePhysics.weldOpticalDensityHd}
+            wallThicknessMm={wallThicknessMm}
+            defectLengthMm={defectLengthMm}
+            defectWidthMm={defectWidthMm}
+            defectDepthMm={defectDepthMm}
+          />
 
           {/* Captured Annotated Field Report Preview */}
           {capturedReportUrl && (
@@ -1568,7 +2057,7 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
                   download={`insco-ar-rt-${techniqueId}-${selectedDefectId}.png`}
                   className="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black flex items-center gap-1.5"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{isAr ? 'تنزيل PNG' : 'Download PNG'}</span>
                 </a>
               </div>
@@ -1979,7 +2468,7 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
                     onClick={() => handleSubmitInspectorVerdict('ACCEPT')}
                     className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
-                    <CheckCircle2 className="w-4 h-4" />
+                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>{isAr ? 'قرار: مقبول (ACCEPT)' : 'Sentence: ACCEPT'}</span>
                   </button>
 
@@ -1989,7 +2478,7 @@ export const ArCompleteRtCodeSimulator: React.FC<ArCompleteRtCodeSimulatorProps>
                     onClick={() => handleSubmitInspectorVerdict('REJECT')}
                     className="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
-                    <XCircle className="w-4 h-4" />
+                    <XCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                     <span>{isAr ? 'قرار: مرفوض (REJECT)' : 'Sentence: REJECT'}</span>
                   </button>
                 </div>

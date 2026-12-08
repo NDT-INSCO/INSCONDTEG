@@ -2028,4 +2028,682 @@ export function evaluatePautX4PracticalExam(
   };
 }
 
+// =============================================================================
+// COMPREHENSIVE PHASED ARRAY WEDGE CATALOG (TYPES, PHYSICS & FIELD USES)
+// =============================================================================
+
+export type PautWedgeCategoryId =
+  | 'all'
+  | 'angle_shear'
+  | 'straight_zero'
+  | 'curved_aod_cod'
+  | 'special_ht_ihc_dma';
+
+export type PautWedgeId =
+  | 'SA1-N60S'
+  | 'SA2-N55S'
+  | 'SA10-N45S'
+  | 'SA12-N55S'
+  | 'SA15-N60S'
+  | 'SA12-0L'
+  | 'SA12-N55S-AOD'
+  | 'SA12-N55S-COD'
+  | 'SA32-N55S-ULTEM'
+  | 'SA12-N55S-IHC'
+  | 'DMA-DLA-TRL';
+
+export interface PautWedgeSpec {
+  id: PautWedgeId;
+  seriesCode: string;
+  category: Exclude<PautWedgeCategoryId, 'all'>;
+  nameAr: string;
+  nameEn: string;
+  waveMode: 'shear' | 'longitudinal';
+  nominalAngleDeg: number;
+  sweepRangeDeg: [number, number];
+  incidentAngleDeg: number;
+  wedgeMaterial: string;
+  wedgeVelocityMs: number;
+  wedgeDelayUs: number;
+  maxTempC: number;
+  contourType: PautWedgeContourType;
+  targetGeometry: 'flat' | 'curved';
+  scanLawMode: 'sectorial' | 'linear';
+  compatibleProbeKit: '5L64_A12' | '10L32_A15' | '225L16_A10';
+  featuresBadgeAr: string;
+  featuresBadgeEn: string;
+  descriptionAr: string;
+  descriptionEn: string;
+  applicationsAr: readonly string[];
+  applicationsEn: readonly string[];
+  calibrationTipAr: string;
+  calibrationTipEn: string;
+}
+
+export const PAUT_WEDGE_CATALOG: readonly PautWedgeSpec[] = [
+  {
+    id: 'SA12-N55S',
+    seriesCode: 'SA12 · REXOLITE 55° S',
+    category: 'angle_shear',
+    nameAr: 'ويدج قياسي مائل SA12-N55S (الأكثر انتشاراً للحامات)',
+    nameEn: 'Standard Angle Shear Wedge SA12-N55S (Workhorse Weld Wedge)',
+    waveMode: 'shear',
+    nominalAngleDeg: 55,
+    sweepRangeDeg: [40, 70],
+    incidentAngleDeg: 36.2,
+    wedgeMaterial: 'Rexolite® 1422',
+    wedgeVelocityMs: 2330,
+    wedgeDelayUs: 2.4,
+    maxTempC: 60,
+    contourType: 'flat_standard',
+    targetGeometry: 'flat',
+    scanLawMode: 'sectorial',
+    compatibleProbeKit: '5L64_A12',
+    featuresBadgeAr: 'الأكثر استخداماً · V1/SDH',
+    featuresBadgeEn: 'ASME/AWS Standard',
+    descriptionAr:
+      'العمود الفقري لفحص اللحامات بالمصفوفات الطورية مع حساس 5L64-A12؛ يحول الموجة من الريكسوليت إلى موجة قصية بزاوية مركزية 55° ومسح مروحي 40°–70°.',
+    descriptionEn:
+      'Industry-standard Rexolite wedge paired with 5L64-A12 probes; generates a crisp 55° central shear wave sweeping 40°–70° across weld bevels.',
+    applicationsAr: [
+      'فحص لحامات الألواح والغلايات الكربونية بسمك 12–40 مم طبقاً لـ ASME VIII و AWS D1.1',
+      'كشف شروخ الجذر، عدم الانصهار الجانبي LOF، والشوائب الخبثية عبر المسار المباشر والمنعكس 1T/2T',
+    ],
+    applicationsEn: [
+      'Carbon steel butt-weld inspection (12–40 mm) under ASME Sec VIII & AWS D1.1',
+      'Detecting root cracks, sidewall lack of fusion, and slag via Leg 1 & Leg 2 skips',
+    ],
+    calibrationTipAr: 'عاير تأخير الويدج على قوس R100 ببلوك IIW V1 ثم ساوي 3 نقاط TCG عند 80% FSH.',
+    calibrationTipEn: 'Calibrate wedge delay on IIW V1 R100 arc, then equalize 3-pt SDH TCG at 80% FSH.',
+  },
+  {
+    id: 'SA15-N60S',
+    seriesCode: 'SA15 · MINI-ANGLE 60° S',
+    category: 'angle_shear',
+    nameAr: 'ويدج مدمج عالي الدقة SA15-N60S (للسماكات الرقيقة)',
+    nameEn: 'Compact High-Res Shear Wedge SA15-N60S (Thin-Wall Precision)',
+    waveMode: 'shear',
+    nominalAngleDeg: 60,
+    sweepRangeDeg: [45, 72],
+    incidentAngleDeg: 38.7,
+    wedgeMaterial: 'Rexolite® 1422',
+    wedgeVelocityMs: 2330,
+    wedgeDelayUs: 1.9,
+    maxTempC: 60,
+    contourType: 'flat_standard',
+    targetGeometry: 'flat',
+    scanLawMode: 'sectorial',
+    compatibleProbeKit: '10L32_A15',
+    featuresBadgeAr: 'مساحة ملامسة صغيرة · 10MHz',
+    featuresBadgeEn: 'Small Footprint · 10 MHz',
+    descriptionAr:
+      'ويدج قصير القاعدة مخصص لحساس 10L32-A15 لتقليل المسافة العمياء (Dead Zone) والوصول للأكتاف القريبة من تاج اللحام أو الجدران الرقيقة.',
+    descriptionEn:
+      'Low-profile short-footprint wedge paired with 10L32-A15 probes, ideal when weld crowns or tight pipe fittings restrict probe approach distance.',
+    applicationsAr: [
+      'المواسير رقيقة الجدار (5–14 مم) والوصلات ذات الأكتاف الضيقة',
+      'تحجيم أطراف الشروخ الدقيقة بطريقة حيود الأطراف Tip Diffraction Δh',
+    ],
+    applicationsEn: [
+      'Thin-wall piping (5–14 mm) and narrow access weld crowns',
+      'High-resolution crack tip diffraction sizing (Δh calipers)',
+    ],
+    calibrationTipAr: 'انتبه لقصر مسار الريكسوليت (1.9 µs)؛ عاير السرعة أولاً على سمك قريب من الشغل.',
+    calibrationTipEn: 'Low internal delay (1.9 µs); verify material velocity on a matching thin reference block.',
+  },
+  {
+    id: 'SA10-N45S',
+    seriesCode: 'SA10 · DEEP PENETRATION 45° S',
+    category: 'angle_shear',
+    nameAr: 'ويدج السماكات الثقيلة SA10-N45S (اختراق عميق 2.25MHz)',
+    nameEn: 'Heavy-Wall Penetration Wedge SA10-N45S (2.25 MHz)',
+    waveMode: 'shear',
+    nominalAngleDeg: 45,
+    sweepRangeDeg: [35, 65],
+    incidentAngleDeg: 30.8,
+    wedgeMaterial: 'Rexolite® 1422',
+    wedgeVelocityMs: 2330,
+    wedgeDelayUs: 3.1,
+    maxTempC: 60,
+    contourType: 'flat_standard',
+    targetGeometry: 'flat',
+    scanLawMode: 'sectorial',
+    compatibleProbeKit: '225L16_A10',
+    featuresBadgeAr: 'اختراق ثقيل > 40 مم',
+    featuresBadgeEn: 'Thick Section > 40 mm',
+    descriptionAr:
+      'مخصص لحساسات 2.25MHz الكبيرة لاختراق الجدران السميكة وتخفيض التوهين في المعادن المشتتة للصوت.',
+    descriptionEn:
+      'Large aperture low-frequency 2.25 MHz Rexolite wedge delivering strong deep-section energy for heavy pressure vessels.',
+    applicationsAr: [
+      'أوعية الضغط الثقيلة واللحامات بسمك 35–100 مم',
+      'فحص الفولاذ منخفض السبائك والحديد المصبوب عالي التوهين',
+    ],
+    applicationsEn: [
+      'Thick pressure vessel and nozzle welds (35–100 mm)',
+      'Attenuative alloy steels requiring maximum acoustic throughput',
+    ],
+    calibrationTipAr: 'استخدم 64 أو 32 عنصر لتقوية المجال القريب N مع بؤرة عميقة > 25 مم.',
+    calibrationTipEn: 'Pair with maximum active aperture to extend Near Field N when focusing past 25 mm depth.',
+  },
+  {
+    id: 'SA1-N60S',
+    seriesCode: 'SA1 · SUB-MINIATURE 60° S',
+    category: 'angle_shear',
+    nameAr: 'ويدج مصغر جداً SA1-N60S (الأماكن المحصورة والتوربينات)',
+    nameEn: 'Sub-Miniature Wedge SA1-N60S (Tight Clearances / Boiler Tubes)',
+    waveMode: 'shear',
+    nominalAngleDeg: 60,
+    sweepRangeDeg: [45, 70],
+    incidentAngleDeg: 38.7,
+    wedgeMaterial: 'Rexolite® 1422',
+    wedgeVelocityMs: 2330,
+    wedgeDelayUs: 1.6,
+    maxTempC: 60,
+    contourType: 'flat_standard',
+    targetGeometry: 'flat',
+    scanLawMode: 'sectorial',
+    compatibleProbeKit: '10L32_A15',
+    featuresBadgeAr: 'أصغر عرض للمسح اليدوي',
+    featuresBadgeEn: 'Ultra-Compact Clearance',
+    descriptionAr:
+      'أصغر ويدج مائل من سلسلة SA صُمم للدخول بين أنابيب الغلايات المتقاربة واللحامات المجاورة للفلانشات.',
+    descriptionEn:
+      'Smallest footprint SA angle-beam wedge engineered for boiler waterwall tubes and flange-to-pipe clearance bottlenecks.',
+    applicationsAr: [
+      'أنابيب الغلايات (Boiler Tubes) ذات المسافات الضيقة',
+      'اللحامات القريبة من الكيعان والفلانشات حيث لا تتسع الماسحات',
+    ],
+    applicationsEn: [
+      'Tight-pitch boiler tubes and condenser headers',
+      'Socket/flange welds with minimal probe standoff room',
+    ],
+    calibrationTipAr: 'استخدم كابلنت جيل كثيف وثبت اليد جيداً لعدم تأرجح الويدج الصغير.',
+    calibrationTipEn: 'Use viscous gel couplant and maintain steady perpendicular hand pressure.',
+  },
+  {
+    id: 'SA2-N55S',
+    seriesCode: 'SA2 · COMPACT WELD 55° S',
+    category: 'angle_shear',
+    nameAr: 'ويدج اللحام المدمج SA2-N55S (توازن بين الحجم والقوة)',
+    nameEn: 'Compact Weld Wedge SA2-N55S (Versatile Field Pipe Wedge)',
+    waveMode: 'shear',
+    nominalAngleDeg: 55,
+    sweepRangeDeg: [40, 70],
+    incidentAngleDeg: 36.2,
+    wedgeMaterial: 'Rexolite® 1422',
+    wedgeVelocityMs: 2330,
+    wedgeDelayUs: 2.0,
+    maxTempC: 60,
+    contourType: 'flat_standard',
+    targetGeometry: 'flat',
+    scanLawMode: 'sectorial',
+    compatibleProbeKit: '5L64_A12',
+    featuresBadgeAr: 'متوازن للمواسير الصغيرة',
+    featuresBadgeEn: 'Small-Bore Versatile',
+    descriptionAr:
+      'يجمع بين زاوية 55° القياسية وطول قاعدة مضغوط ليُلائم مواسير 2 إلى 6 بوصة دون فقدان عرض الحزمة.',
+    descriptionEn:
+      'Bridges compact clearance and full 55° shear coverage for 2-inch to 6-inch process pipe welds.',
+    applicationsAr: [
+      'لحامات خطوط العمليات 2"–6" عند عدم توافر مسافة X0 كبيرة',
+      'فحوصات التآكل الموضعي تحت العزل والتصليحات السريعة',
+    ],
+    applicationsEn: [
+      'Small-to-medium process piping welds (2"–6" NPS)',
+      'Limited index-offset pipe-to-elbow welds',
+    ],
+    calibrationTipAr: 'تأكد من ضبط إزاحة X0 بدقة في صفحة Probe & Part لتطابق قاعدة SA2 القصيرة.',
+    calibrationTipEn: 'Enter the exact SA2 short front-face X0 offset in Probe & Part before scanning.',
+  },
+  {
+    id: 'SA12-0L',
+    seriesCode: 'SA12-0L · STRAIGHT BEAM 0° L',
+    category: 'straight_zero',
+    nameAr: 'ويدج مستقيم صفر درجة SA12-0L (فحص التآكل والتورق E-Scan)',
+    nameEn: 'Zero-Degree Straight-Beam Wedge SA12-0L (Corrosion & Lamination E-Scan)',
+    waveMode: 'longitudinal',
+    nominalAngleDeg: 0,
+    sweepRangeDeg: [0, 15],
+    incidentAngleDeg: 0,
+    wedgeMaterial: 'Rexolite® 1422 (Flat Delay)',
+    wedgeVelocityMs: 2330,
+    wedgeDelayUs: 2.8,
+    maxTempC: 60,
+    contourType: 'flat_standard',
+    targetGeometry: 'flat',
+    scanLawMode: 'linear',
+    compatibleProbeKit: '5L64_A12',
+    featuresBadgeAr: 'موجة طولية 0° · خريطة C-Scan',
+    featuresBadgeEn: '0° Linear E-Scan · 5920 m/s',
+    descriptionAr:
+      'ويدج مستقيم 0° يُدخل الموجات الطولية عمودياً على السطح لتشغيل المسح الخطي E-Scan ورسم خرائط التآكل وتحديد التورق (Lamination).',
+    descriptionEn:
+      'Flat zero-degree Rexolite delay line launching vertical longitudinal beams for rapid electronic Linear E-Scan thickness & lamination C-Scan mapping.',
+    applicationsAr: [
+      'تحديد التآكل الداخلي وتآكل الجدار (Corrosion Mapping C-Scan) قبل فحص اللحام',
+      'اكتشاف شروخ التورق (Base Metal Lamination) في منطقة HAZ',
+    ],
+    applicationsEn: [
+      'High-speed E-Scan wall-thickness corrosion C-Scan mapping',
+      'Pre-weld HAZ delamination & inclusion screening before angle scanning',
+    ],
+    calibrationTipAr: 'بدّل وضع الموجة إلى Longitudinal (5920 m/s) ووضع المسح إلى Linear E-Scan.',
+    calibrationTipEn: 'Switch Wave Mode to Longitudinal (5920 m/s) and Scan Law to Linear E-Scan.',
+  },
+  {
+    id: 'SA12-N55S-AOD',
+    seriesCode: 'AOD · AXIAL OD CONTOURED',
+    category: 'curved_aod_cod',
+    nameAr: 'ويدج مقوّس محوري AOD (للحامات الدائرية Girth Welds)',
+    nameEn: 'AOD Contoured Wedge (Axial Curvature for Circumferential Pipe Welds)',
+    waveMode: 'shear',
+    nominalAngleDeg: 55,
+    sweepRangeDeg: [40, 70],
+    incidentAngleDeg: 36.2,
+    wedgeMaterial: 'Machined Contoured Rexolite',
+    wedgeVelocityMs: 2330,
+    wedgeDelayUs: 2.65,
+    maxTempC: 60,
+    contourType: 'curved_aod_matched',
+    targetGeometry: 'curved',
+    scanLawMode: 'sectorial',
+    compatibleProbeKit: '5L64_A12',
+    featuresBadgeAr: 'يطابق قطر الأنبوب OD · يمنع الفجوة',
+    featuresBadgeEn: 'Zero Air-Gap Pipe Fit',
+    descriptionAr:
+      'قاعدة مقعّرة مخرطة بدقة لتطابق انحناء السطح الخارجي للأنبوب عند المسح حول اللحام الدائري (Girth Weld) وإزالة فجوة الهواء Sagitta.',
+    descriptionEn:
+      'Precision-machined saddle curvature matching the pipe Outer Diameter (OD) along the axial probe length for zero-gap acoustic coupling on girth welds.',
+    applicationsAr: [
+      'فحص اللحامات الدائرية لخطوط الأنابيب Ø114 إلى Ø324 مم بدون فقد إشارة dB',
+      'العمل مع ماسحات AxSEAM و COBRA الآلية حول المحيط',
+    ],
+    applicationsEn: [
+      'Pipeline girth welds Ø114–Ø324 mm without sagitta couplant loss',
+      'Mandatory match with AxSEAM™ / COBRA™ circumferential pipe scanners',
+    ],
+    calibrationTipAr: 'فعّل تعويض انحناء OD/ID داخل OmniScan X4 واستخدم بلوك SDH مقوّس مطابق للقطر.',
+    calibrationTipEn: 'Activate Curved OD/ID ray-tracing in OmniScan X4 and calibrate on matching Curved SDH block.',
+  },
+  {
+    id: 'SA12-N55S-COD',
+    seriesCode: 'COD · CIRCUMFERENTIAL CONTOURED',
+    category: 'curved_aod_cod',
+    nameAr: 'ويدج مقوّس محيطي COD (للحامات الطولية Long-Seam Pipe Welds)',
+    nameEn: 'COD Contoured Wedge (Circumferential Curvature for Long-Seam Welds)',
+    waveMode: 'shear',
+    nominalAngleDeg: 55,
+    sweepRangeDeg: [40, 70],
+    incidentAngleDeg: 36.2,
+    wedgeMaterial: 'Machined Contoured Rexolite',
+    wedgeVelocityMs: 2330,
+    wedgeDelayUs: 2.75,
+    maxTempC: 60,
+    contourType: 'curved_aod_matched',
+    targetGeometry: 'curved',
+    scanLawMode: 'sectorial',
+    compatibleProbeKit: '5L64_A12',
+    featuresBadgeAr: 'لحامات ERW / SAW الطولية',
+    featuresBadgeEn: 'Long-Seam & Nozzle OD',
+    descriptionAr:
+      'تقوس جانبي عرضي يجعل مقدمة الويدج تعانق محيط الأنبوب أثناء المسح الموازي للحام الطولي (Long-Seam / ERW Hook Cracks).',
+    descriptionEn:
+      'Laterally contoured curved wedge shaped so beams shoot circumferentially into longitudinal pipe seam welds and ERW fusion zones.',
+    applicationsAr: [
+      'فحص اللحامات الطولية ERW / SAW واكتشاف شروخ الخطاف Hook Cracks',
+      'تطبيقات مسح التآكل المحيطي على الأسطوانات والأوعية المضغوطة',
+    ],
+    applicationsEn: [
+      'ERW / SAW longitudinal seam inspection and Hook Crack detection',
+      'Circumferential ray-tracing across cylindrical boiler drums',
+    ],
+    calibrationTipAr: 'اضبط محور المسح على Circumferential (محيطي) وتحقق من تعديل مسافة 1T/2T Skip.',
+    calibrationTipEn: 'Set Scan Axis to Circumferential in Calibration Wizard to compensate inner wall arc skip.',
+  },
+  {
+    id: 'SA32-N55S-ULTEM',
+    seriesCode: 'SA32 · HIGH-TEMP ULTEM™ 150°C',
+    category: 'special_ht_ihc_dma',
+    nameAr: 'ويدج حراري ULTEM™ عالي الحرارة (حتى 150°C)',
+    nameEn: 'High-Temperature ULTEM™ Wedge SA32-N55S (Up to 150°C In-Service)',
+    waveMode: 'shear',
+    nominalAngleDeg: 55,
+    sweepRangeDeg: [40, 68],
+    incidentAngleDeg: 38.0,
+    wedgeMaterial: 'ULTEM™ PEI Polymer',
+    wedgeVelocityMs: 2480,
+    wedgeDelayUs: 2.9,
+    maxTempC: 150,
+    contourType: 'flat_standard',
+    targetGeometry: 'flat',
+    scanLawMode: 'sectorial',
+    compatibleProbeKit: '5L64_A12',
+    featuresBadgeAr: 'مقاوم للحرارة 150°C · خطوط شغالة',
+    featuresBadgeEn: '150°C Continuous Thermal',
+    descriptionAr:
+      'مصنوع من بوليمر ULTEM المقاوم للانصهار بدل الريكسوليت القياسي، ما يتيح الفحص أثناء التشغيل (In-Service) حتى 150°C.',
+    descriptionEn:
+      'Constructed from thermally stable ULTEM™ PEI resin instead of Rexolite, permitting continuous weld inspection on hot in-service lines up to 150°C.',
+    applicationsAr: [
+      'فحص خطوط البخار والمصافي الساخنة بدون إيقاف الوحدة (On-Stream NDT)',
+      'رصد نمو شروخ HTHA والإجهاد الحراري أثناء التشغيل',
+    ],
+    applicationsEn: [
+      'On-stream steam pipe & refinery unit inspection without shutdown',
+      'High-temperature HTHA and thermal fatigue crack monitoring',
+    ],
+    calibrationTipAr: 'لاحظ تغير سرعة الويدج (2480 m/s) وتغير زاوية الانكسار عند ارتفاع الحرارة؛ أعد المعايرة على بلوك ساخن إن أمكن.',
+    calibrationTipEn: 'Account for ULTEM acoustic velocity (2480 m/s) and thermal velocity shift at elevated part temps.',
+  },
+  {
+    id: 'SA12-N55S-IHC',
+    seriesCode: 'SA12-IHC · IRRIGATION & CARBIDE',
+    category: 'special_ht_ihc_dma',
+    nameAr: 'ويدج الماسحات الآلية IHC (فتحات مياه + مسامير تثبيت + كربيد)',
+    nameEn: 'Scanner-Ready IHC Wedge (Irrigation + Mounting Holes + Carbide Wear Pins)',
+    waveMode: 'shear',
+    nominalAngleDeg: 55,
+    sweepRangeDeg: [40, 70],
+    incidentAngleDeg: 36.2,
+    wedgeMaterial: 'Rexolite® + Tungsten Carbide Pins',
+    wedgeVelocityMs: 2330,
+    wedgeDelayUs: 2.4,
+    maxTempC: 60,
+    contourType: 'curved_aod_matched',
+    targetGeometry: 'curved',
+    scanLawMode: 'sectorial',
+    compatibleProbeKit: '5L64_A12',
+    featuresBadgeAr: 'IHC: ري مستمر + مقاومة تآكل',
+    featuresBadgeEn: 'IHC: Irrigation + Carbide',
+    descriptionAr:
+      'مزود بقنوات حقن ماء مستمرة (Irrigation)، ثقوب تثبيت للماسح (Holes)، ودبابيس كربيد التنجستن (Carbide) لمنع تآكل الويدج أثناء المسح الآلي الطويل.',
+    descriptionEn:
+      'Engineered for automated crawlers with built-in water Irrigation ports, scanner mounting Holes, and tungsten-Carbide wear pins preventing Rexolite abrasion.',
+    applicationsAr: [
+      'المسح الآلي لمسافات طويلة عبر ماسحات AxSEAM و ChainSCAN و MapSCANNER',
+      'الأسطح الخشنة أو المرمّلة حيث يتآكل الويدج العادي بسرعة',
+    ],
+    applicationsEn: [
+      'Long-run automated scans on AxSEAM™, ChainSCAN™, or PipeWIZARD™ rigs',
+      'Abrasive mill-scale pipe surfaces requiring carbide wear protection',
+    ],
+    calibrationTipAr: 'افتح مضخة الكابلنت المائي وتأكد من معايرة الإنكودر 20 tick/mm للـ AxSEAM.',
+    calibrationTipEn: 'Verify steady irrigation water flow and set AxSEAM™ encoder resolution to 20.0 ticks/mm.',
+  },
+  {
+    id: 'DMA-DLA-TRL',
+    seriesCode: 'DMA / DLA · DUAL MATRIX TRL',
+    category: 'special_ht_ihc_dma',
+    nameAr: 'ويدج المصفوفة المزدوجة DMA/DLA (للستانلس ستيل الأوستنيتي)',
+    nameEn: 'Dual Matrix Array TRL Wedge DMA (Austenitic Stainless & Inconel)',
+    waveMode: 'longitudinal',
+    nominalAngleDeg: 55,
+    sweepRangeDeg: [38, 70],
+    incidentAngleDeg: 25.4,
+    wedgeMaterial: 'Dual Roof-Angle Rexolite® (TRL)',
+    wedgeVelocityMs: 2330,
+    wedgeDelayUs: 3.3,
+    maxTempC: 80,
+    contourType: 'flat_standard',
+    targetGeometry: 'flat',
+    scanLawMode: 'sectorial',
+    compatibleProbeKit: '225L16_A10',
+    featuresBadgeAr: 'إرسال/استقبال منفصل · بدون Roof Noise',
+    featuresBadgeEn: 'Pitch-Catch L-Wave TRL',
+    descriptionAr:
+      'ويدج إرسال واستقبال منفصلين (Pitch-Catch TRL) بزاوية سقف مزدوجة لتوليد موجات طولية نقية تخترق لحامات الستانلس ستيل الأوستنيتي والـ Inconel دون تشتت.',
+    descriptionEn:
+      'Pitch-catch Transmitter-Receiver Longitudinal (TRL) roof-angled wedge built to penetrate coarse-grain austenitic stainless, Inconel, and CRA clad welds.',
+    applicationsAr: [
+      'فحص لحامات الستانلس ستيل 304/316L وسبائك النيكل (Inconel / Dissimilar Welds)',
+      'القضاء على صدى الضجيج الداخلي للويدج ورفع نسبة الإشارة إلى الضوضاء SNR',
+    ],
+    applicationsEn: [
+      'Austenitic stainless steel, Inconel, and Dissimilar Metal Welds (DMW)',
+      'Maximizing SNR in coarse-grain dendritic weld structures with L-waves',
+    ],
+    calibrationTipAr: 'اختر الموجة الطولية (5920 m/s) ومسار LL-L عند التبديل لوضع TFM على X4.',
+    calibrationTipEn: 'Set Velocity to 5920 m/s (L-Wave) and choose LL-L wave set in OmniScan X4 TFM.',
+  },
+];
+
+// =============================================================================
+// YOUTUBE OMNISCAN X3/X4 VIDEO TRAINING SYNTHESIS & HARDWARE ANATOMY
+// =============================================================================
+
+export interface OmniScanHardwareHotspot {
+  id: string;
+  labelAr: string;
+  labelEn: string;
+  tag: string;
+  xPct: number;
+  yPct: number;
+  titleAr: string;
+  titleEn: string;
+  detailAr: string;
+  detailEn: string;
+  youtubeCueAr: string;
+  youtubeCueEn: string;
+}
+
+export const OMNISCAN_YOUTUBE_CHASSIS_HOTSPOTS: readonly OmniScanHardwareHotspot[] = [
+  {
+    id: 'hs_paut_port',
+    labelAr: 'منفذ PAUT 128-CH',
+    labelEn: '128-CH PAUT Connector',
+    tag: 'PORT 01',
+    xPct: 26,
+    yPct: 8,
+    titleAr: 'منفذ المجس الطوري IPEX/OmniScan (أعلى الجهاز)',
+    titleEn: 'Top-Mounted 128-CH IPEX PAUT Probe Connector',
+    detailAr:
+      'يُركّب في أعلى الهيكل مع ذراع تثبيت ميكانيكي (Locking Latch)؛ يغذّي حتى 64 أو 128 عنصر كهرضغطي مع قراءة أوتوماتيكية لهوية المجس والويدج (Probe ID).',
+    detailEn:
+      'Top ruggedized IPEX connector with locking lever; drives up to 64/128 array elements with automatic Probe Recognition EEPROM detection.',
+    youtubeCueAr: 'في شروحات اليوتيوب: تأكد دائماً من لف قفل الموصل حتى صوت التكة قبل تشغيل الجهاز لتفادي فقد العناصر.',
+    youtubeCueEn: 'YouTube Field Tip: Seat the IPEX connector squarely and rotate the locking latch before firing focal laws.',
+  },
+  {
+    id: 'hs_ut_enc_ports',
+    labelAr: 'منافذ UT1/UT2 & Encoder',
+    labelEn: 'UT1/UT2 LEMO & DIN Encoder',
+    tag: 'PORT 02',
+    xPct: 68,
+    yPct: 8,
+    titleAr: 'قناتا UT التقليدية (TOFD) + منفذ الإنكودر DIN-17',
+    titleEn: 'Dual LEMO-00 UT (TOFD) Ports & 17-Pin Encoder Port',
+    detailAr:
+      'منفذا LEMO لتشغيل مجسّي TOFD بالتزامن مع الـ PAUT في نفس المسحة، وبجانبهما منفذ DIN-17 لقراءة عجلات الترميز Encoders (12 أو 20 نبضة/مم) ورسم خريطة C-Scan.',
+    detailEn:
+      'Dual LEMO-00 conventional UT channels allow simultaneous TOFD alongside PAUT, paired with a 17-pin DIN encoder port for B/C-Scan registration.',
+    youtubeCueAr: 'شروحات المعايرة على اليوتيوب توضح استخدام LEMO لتزامن TOFD مع الـ PAUT في فحوصات ASME Sec V.',
+    youtubeCueEn: 'Tutorial walkthroughs pair PAUT S-Scan with LEMO TOFD D-Scan for single-pass ASME Sec V code compliance.',
+  },
+  {
+    id: 'hs_bumpers_bezel',
+    labelAr: 'حواف الحماية والإطار الغائر',
+    labelEn: 'Rubber Bumpers & Recessed Bezel',
+    tag: 'CHASSIS',
+    xPct: 10,
+    yPct: 24,
+    titleAr: 'واقيات الصدمات المطاطية وإطار الشاشة الغائر IP65',
+    titleEn: 'Shock-Absorbing Rubber Corner Bumpers & Recessed Screen Bezel',
+    detailAr:
+      'هيكل صناعي داكن مزوّد بزوايا مطاطية سميكة تمنع انكسار الشاشة الزجاجية عند السقوط في المواقع (Drop Tested) وتمنع انزلاق الجهاز على المواسير والـ Scaffolding.',
+    detailEn:
+      'Heavy-duty IP65 rubberized corner bumpers and a deep recessed protective bezel shield the 10.6" glass panel against drops, rain, and couplant splash.',
+    youtubeCueAr: 'في المراجعات الميدانية: الحواف الغائرة تسمح بوضع الجهاز على وجهه دون خدش الشاشة.',
+    youtubeCueEn: 'Field reviews highlight how the recessed bezel protects the touch glass even when laid face-down on scaffolding.',
+  },
+  {
+    id: 'hs_touch_redcircle',
+    labelAr: 'شاشة اللمس + الدائرة الحمراء',
+    labelEn: 'MXU Touch Screen & Red-Circle Cue',
+    tag: 'TOUCH UI',
+    xPct: 43,
+    yPct: 50,
+    titleAr: 'شاشة 10.6 بوصة باللمس المتعدد ومؤشر الدائرة الحمراء التفاعلي',
+    titleEn: '10.6" Capacitive Touchscreen + Signature Red-Circle Touch Feedback',
+    detailAr:
+      'أبرز ميزة في شروحات اليوتيوب: عند لمس الشاشة سحب البوابات أو عمل Box Zoom من الزاوية للزاوية، تظهر حلقة حمراء نابضة تؤكد موضع الإصبع حتى مع ارتداء قفازات الفحص.',
+    detailEn:
+      'Signature MXU interaction seen in YouTube walkthroughs: pressing gates, cursors, or corner-to-corner box zoom renders a glowing red touch ring for clear gloved feedback.',
+    youtubeCueAr: 'اختصار اليوتيوب الشهير: اسحب من أعلى اليسار لأسفل اليمين لعمل Zoom-In، واسحب بالعكس للعودة (Zoom-Out).',
+    youtubeCueEn: 'Pro Tip: Drag top-left to bottom-right for Box Zoom In, and reverse diagonal drag to reset full view.',
+  },
+  {
+    id: 'hs_right_keypad',
+    labelAr: 'لوحة المفاتيح + Zoom + البكرة',
+    labelEn: 'Physical Keypad, Zoom & Scroll Wheel',
+    tag: 'KEYS',
+    xPct: 86,
+    yPct: 52,
+    titleAr: 'الأزرار الصلبة (Zoom, File, Gate, Help, D-Pad & Rotary Wheel)',
+    titleEn: 'Glove-Friendly Physical Keypad, Double-Press Zoom & Rotary Wheel',
+    detailAr:
+      'تشمل مفاتيح التقليب السريع والأسهم الدائرية + البكرة للتحكم الدقيق بـ Gain (0.5 dB) والضغط المزدوج على مفتاح ZOOM لتكبير نافذة S-Scan بملء الشاشة فوراً.',
+    detailEn:
+      'Dedicated tactile side deck for gloved field work: rotary scroll wheel for 0.5 dB gain precision, 5-way D-Pad, and double-press ZOOM to maximize the active view.',
+    youtubeCueAr: 'في فيديوهات الفحص العملي: ضغطة واحدة على Zoom تفتح القائمة، وضغطتان متتاليتان تكبّران الفحص بالكامل.',
+    youtubeCueEn: 'Video Walkthroughs: Double-tapping the physical Zoom key toggles single-pane full-screen S-Scan/TFM instantly.',
+  },
+  {
+    id: 'hs_mxu_tabs',
+    labelAr: 'شريط MXU السفلي والجانبي',
+    labelEn: 'MXU Workflow Tabs & Softkeys',
+    tag: 'MXU OS',
+    xPct: 43,
+    yPct: 86,
+    titleAr: 'تسلسل MXU المنهجي من اليسار لليمين (التحضير ← المعايرة ← الفحص)',
+    titleEn: 'MXU Tabbed Setup Rail (Part → Probe/Wedge → ScanPlan → Calib → Scan)',
+    detailAr:
+      'يتبع تسلسل تشغيل ثابتاً يمنع أخطاء المفتش: تحديد هندسة العينة ← اختيار المجس والويدج ← ضبط القوانين البؤرية ← المعايرة الكاملة ← المسح والحفظ بصيغة .OPD.',
+    detailEn:
+      'Logical left-to-right MXU wizard sequence ensures zero missed parameters before recording .OPD inspection files.',
+    youtubeCueAr: 'قاعدة الشروحات: لا تنتقل لخطوة Scan أبداً قبل رؤية علامات ✓ الخضراء على خطوات المعايرة الأربع.',
+    youtubeCueEn: 'Instructor Rule: Never start live acquisition until all 4 Calibration wizard gates turn green ✓.',
+  },
+];
+
+export interface OmniScanYouTubeModule {
+  id: string;
+  stepNum: string;
+  sourceRef: string;
+  titleAr: string;
+  titleEn: string;
+  durationTag: string;
+  summaryAr: string;
+  summaryEn: string;
+  checklistAr: readonly string[];
+  checklistEn: readonly string[];
+  quickActionLabelAr: string;
+  quickActionLabelEn: string;
+  actionTarget: 'flat_cal' | 'curved_cal' | 'x4_pci' | 'touch_zoom';
+}
+
+export const OMNISCAN_YOUTUBE_REVIEW_MODULES: readonly OmniScanYouTubeModule[] = [
+  {
+    id: 'yt_chassis_ergonomics',
+    stepNum: '01',
+    sourceRef: 'OmniScan X3/X4 Hardware Tour · Field Ergonomics',
+    titleAr: 'مراجعة شكل الجهاز الحقيقي: الشاشة الزجاجية + المفاتيح الصلبة + المنافذ',
+    titleEn: 'Real Hardware Review: Recessed 10.6" Touch Bezel, Bumpers & Side Keypad',
+    durationTag: 'CHASSIS & I/O',
+    summaryAr:
+      'تم تصميم OmniScan X3/X4 للعمل في المواقع الصعبة تحت المطر والغبار؛ يجمع بين شاشة لمس سعوية سريعة (تظهر دائرة حمراء عند الضغط) ولوحة أزرار صلبة بالجهة اليمنى وبكرة دوّارة لضبط الـ Gain والقفازات مبللة بالسائل.',
+    summaryEn:
+      'Built IP65 tough for scaffold & pipeline rigs: thick corner rubber bumpers protect a 10.6" glare-resistant glass display with red-circle touch feedback, backed by a side tactile keypad and rotary dial for gloved control.',
+    checklistAr: [
+      'منافذ علوية معزولة: 128-CH IPEX PAUT + قناتا UT1/UT2 LEMO (لـ TOFD) + منفذ DIN-17 Encoder.',
+      'بطاريتا Li-Ion قابلتان للتبديل السريع (Hot-Swappable) دون إطفاء الجهاز أثناء الفحص.',
+      'مفتاح ZOOM الفيزيائي: ضغطة مزدوجة تكبّر الـ S-Scan أو TFM لملء الشاشة بالكامل.',
+    ],
+    checklistEn: [
+      'Top protected ports: 128-CH IPEX PAUT + dual LEMO UT/TOFD + 17-pin DIN encoder.',
+      'Dual Hot-Swappable Li-Ion batteries keep the instrument running across full shifts.',
+      'Physical ZOOM button double-press expands the active scan pane to full screen.',
+    ],
+    quickActionLabelAr: 'افتح الجهاز واضغط ZOOM الآن',
+    quickActionLabelEn: 'Launch Hardware & Test ZOOM',
+    actionTarget: 'touch_zoom',
+  },
+  {
+    id: 'yt_flat_calibration',
+    stepNum: '02',
+    sourceRef: 'YouTube Calibration Series · IIW V1 & SDH TCG',
+    titleAr: 'كيفية إجراء معايرة الفلات (Flat IIW V1) خطوة بخطوة كما في الشروحات',
+    titleEn: 'Complete Flat Plate Calibration Workflow (Wedge Delay → Velocity → ACG → TCG → Encoder)',
+    durationTag: 'CALIBRATION FLAT',
+    summaryAr:
+      'الترتيب القياسي المعتمد في فيديوهات التدريب يمنع تداخل القياسات: ضبط تأخير الويدج على قوس R100، ثم التحقق من سرعة القص (3240 m/s) بين R100/R200، ثم موازنة حساسية الزوايا ACG، وبعدها بناء منحنى TCG على 3 ثقوب SDH عند 80% FSH.',
+    summaryEn:
+      'Follow the strict instructional calibration order shown on YouTube: Wedge Delay on IIW R100 arc -> Shear Velocity (3240 m/s) -> Angular ACG across 40°–70° -> 3-Pt SDH TCG to 80% FSH -> 100mm Encoder stroke.',
+    checklistAr: [
+      '1) ضع المجس والويدج SA12-N55S مع الكابلنت على بلوك IIW V1 أمام قوس R100.',
+      '2) اضغط Wedge Delay Cal لتوحيد خط الصدى أفقياً عبر الزوايا 40°–70° عند عمق 100 مم.',
+      '3) التقط ثقوب 1/4T و 1/2T و 3/4T لبناء منحنى 3-Pt Auto-TCG وتثبيت الحساسية عند 80% FSH.',
+    ],
+    checklistEn: [
+      '1) Couple SA12-N55S onto IIW V1 aimed at the R100 radius arc.',
+      '2) Run Wedge Delay calibration to flatten the 100 mm radius line across 40°–70°.',
+      '3) Record 1/4T, 1/2T, 3/4T SDH echoes to equalize sensitivity at 80% FSH (TCG).',
+    ],
+    quickActionLabelAr: 'جرّب معايرة الفلات بالمعمل',
+    quickActionLabelEn: 'Run Flat IIW Calibration Lab',
+    actionTarget: 'flat_cal',
+  },
+  {
+    id: 'yt_curved_calibration',
+    stepNum: '03',
+    sourceRef: 'Holloway / Evident Pipe Cal · AOD vs COD Curvature',
+    titleAr: 'معايرة المواسير المنحنية (Curved Pipe) والفرق بين AOD و COD',
+    titleEn: 'Curved Pipe Calibration (AOD vs COD Contoured Wedges & OD/ID Ray-Tracing)',
+    durationTag: 'CALIBRATION CURVED',
+    summaryAr:
+      'عند فحص أنبوب بقطر OD ≤ 324mm باستخدام ويدج مسطح، تتكون فجوة هوائية Sagitta تحت الويدج تُفقد الإشارة حتى -8 dB وتشوّه زاوية الانعكاس بالمسار الثاني 2T. توضح الشروحات ضرورة تركيب ويدج AOD/COD مقوّس وتفعيل تعويض الكيرف.',
+    summaryEn:
+      'A flat wedge on a Ø219mm pipe leaves a sagitta air gap causing up to -8 dB coupling loss and skewed Leg-2 skip distances. Tutorials stress fitting an AOD/COD contoured wedge and enabling OmniScan OD/ID curved compensation.',
+    checklistAr: [
+      'AOD (Axial OD): للمسح حول اللحام الدائري (Girth Weld) للأنبوب.',
+      'COD (Circumferential OD): للمسح موازياً للحام الطولي (Long-Seam / ERW).',
+      'فعّل Curved OD/ID Ray-Tracing في X4 لإصلاح خطأ العمق Z (من ±2.5mm إلى ±0.15mm).',
+    ],
+    checklistEn: [
+      'AOD (Axial Contoured): fits circumferential girth weld inspections.',
+      'COD (Circumferential Contoured): fits longitudinal pipe seam welds.',
+      'Turn ON OD/ID Ray-Tracing in X4 to eliminate ±2.5 mm curved depth error.',
+    ],
+    quickActionLabelAr: 'افتح معمل معايرة الكيرف OD',
+    quickActionLabelEn: 'Launch Curved OD Calibration',
+    actionTarget: 'curved_cal',
+  },
+  {
+    id: 'yt_x4_tfm_pci',
+    stepNum: '04',
+    sourceRef: 'Evident OmniScan X4 Launch Review · PCI & Sparse Firing',
+    titleAr: 'الجديد في OmniScan X4: التصوير بالطور PCI وميزة Sparse Firing',
+    titleEn: 'OmniScan X4 Upgrades: Saturation-Free PCI & 3x Faster Sparse Firing TFM',
+    durationTag: 'X4 SOFTWARE',
+    summaryAr:
+      'تشرح مراجعات إصدار X4 كيفية تفوق تقنية PCI (Phase Coherence Imaging) على PAUT التقليدي عند شروخ الجذر الضيقة والـ HTHA لأنها لا تتشبع (No Saturation)، مع Sparse Firing لمضاعفة سرعة التحديث 3×.',
+    summaryEn:
+      'X4 launch reviews highlight how PCI removes amplitude saturation to pinpoint tight root & HTHA crack tips cleanly, while Sparse Firing triples real-time TFM/PCI frame rates.',
+    checklistAr: [
+      'استخدم مسار TT-T لشروخ الجذر ونقص الانصهار، ومسار LL-L للستانلس الأوستنيتي.',
+      'حدد صندوق ROI بدقة حول شطف اللحام لتسريع عرض TFM المباشر.',
+      'احفظ المسح كاملاً بصيغة .OPD مع قياس Calipers Δh و ΔL.',
+    ],
+    checklistEn: [
+      'Use TT-T for root/sidewall planar cracks; switch to LL-L for coarse-grain stainless steel.',
+      'Tighten the ROI box to weld bevel edges to maximize real-time TFM frame rate.',
+      'Archive full inspection volume to .OPD with Δh and ΔL sizing calipers.',
+    ],
+    quickActionLabelAr: 'اختبر وضع PCI على X4',
+    quickActionLabelEn: 'Test X4 PCI & TFM Mode',
+    actionTarget: 'x4_pci',
+  },
+];
+
+
 

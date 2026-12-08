@@ -47,6 +47,7 @@ import { buildTutorLibrary, type TutorLibrary } from './server/tutor/library.js'
 import { createOperations } from './server/admin/operations.js';
 import { createUniversityRouter } from './server/university/gateway.js';
 import { createChatGptStreamRouter } from './server/ai/chatgptStream.js';
+import { createRtFilmAnalyzeRouter } from './server/ai/rtFilmAnalyzeRouter.js';
 import { createAiCorsMiddleware } from './server/ai/cors.js';
 import {
   buildArchitectureBlueprint,
@@ -708,6 +709,13 @@ app.post(AGENT_ENDPOINTS.siteManager, (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
   res.json(answerSiteManager(parsed.value));
 });
+
+app.use(
+  createRtFilmAnalyzeRouter({
+    ai,
+    requestTimeoutMs: REQUEST_TIMEOUT_MS,
+  })
+);
 
 app.post(AGENT_ENDPOINTS.communityAssist, async (req: Request, res: Response) => {
   const parsed = normaliseCommunityAssistRequest(req.body);

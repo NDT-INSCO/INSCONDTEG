@@ -51,7 +51,8 @@ import {
   Tag,
   ChevronDown,
   ChevronUp,
-  ArrowUpDown
+  ArrowUpDown,
+  Palette
 } from 'lucide-react';
 import {
   DEFAULT_UNIT_SYSTEM_CHANGE_EVENT,
@@ -216,6 +217,7 @@ export const GE_INDUSTRY_PRESETS: GeIndustryPresetMeta[] = [
 export const GE_PRESET_SEARCH_STORAGE_KEY = 'ge_app_preset_search_query_v1';
 export const GE_CUSTOM_PRESETS_STORAGE_KEY = 'ge_app_custom_user_presets_v1';
 export const GE_CUSTOM_PRESET_CATEGORIES_STORAGE_KEY = 'ge_app_custom_preset_categories_v1';
+export const GE_BUILTIN_CATEGORY_COLORS_STORAGE_KEY = 'ge_app_builtin_category_colors_v1';
 
 export function readPresetSearchQueryFromStorage(): string {
   try {
@@ -243,7 +245,15 @@ export function writePresetSearchQueryToStorage(query: string): void {
 
 export type GeDefaultPresetCategory = 'pipe' | 'plate' | 'vessel' | 'xray' | 'other';
 export type GeCustomPresetCategory = GeDefaultPresetCategory | (string & {});
-export type GeCustomCategoryColor = 'amber' | 'sky' | 'emerald' | 'violet' | 'rose';
+export type GeCustomCategoryColor =
+  | 'amber'
+  | 'sky'
+  | 'emerald'
+  | 'violet'
+  | 'rose'
+  | 'cyan'
+  | 'indigo'
+  | 'orange';
 
 export const GE_CUSTOM_CATEGORY_COLOR_OPTIONS: ReadonlyArray<{
   id: GeCustomCategoryColor;
@@ -287,6 +297,27 @@ export const GE_CUSTOM_CATEGORY_COLOR_OPTIONS: ReadonlyArray<{
     labelEn: 'Rose',
     labelAr: 'وردي'
   },
+  {
+    id: 'cyan',
+    dotClass: 'bg-cyan-500',
+    badgeClass: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/35',
+    labelEn: 'Cyan',
+    labelAr: 'تركوازي'
+  },
+  {
+    id: 'indigo',
+    dotClass: 'bg-indigo-500',
+    badgeClass: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/35',
+    labelEn: 'Indigo',
+    labelAr: 'نيلي'
+  },
+  {
+    id: 'orange',
+    dotClass: 'bg-orange-500',
+    badgeClass: 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/35',
+    labelEn: 'Orange',
+    labelAr: 'برتقالي'
+  },
 ];
 
 export interface GeCustomPresetCategoryMeta {
@@ -295,8 +326,22 @@ export interface GeCustomPresetCategoryMeta {
   labelAr: string;
   isCustom?: boolean;
   color?: GeCustomCategoryColor;
+  customHex?: string;
   complexity?: GePresetComplexity;
   createdAt?: string;
+}
+
+export function normalizeCategoryCustomHex(raw?: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (/^#[0-9a-f]{6}$/i.test(trimmed)) return trimmed.toLowerCase();
+  if (/^#[0-9a-f]{3}$/i.test(trimmed)) {
+    const r = trimmed[1];
+    const g = trimmed[2];
+    const b = trimmed[3];
+    return `#${r}${r}${g}${g}${b}${b}`.toLowerCase();
+  }
+  return undefined;
 }
 
 export const GE_CUSTOM_PRESET_CATEGORIES: GeCustomPresetCategoryMeta[] = [
@@ -508,7 +553,65 @@ export function sortCustomUserPresets(
 }
 
 const isGeCustomCategoryColor = (value: unknown): value is GeCustomCategoryColor =>
-  value === 'amber' || value === 'sky' || value === 'emerald' || value === 'violet' || value === 'rose';
+  value === 'amber' ||
+  value === 'sky' ||
+  value === 'emerald' ||
+  value === 'violet' ||
+  value === 'rose' ||
+  value === 'cyan' ||
+  value === 'indigo' ||
+  value === 'orange';
+
+export type GeBuiltinCategoryColorMap = Record<
+  string,
+  { color?: GeCustomCategoryColor; customHex?: string }
+>;
+
+export function readBuiltinCategoryColorsFromStorage(): GeBuiltinCategoryColorMap {
+  try {
+    if (typeof localStorage === 'undefined') return {};
+    const raw = localStorage.getItem(GE_BUILTIN_CATEGORY_COLORS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const result: GeBuiltinCategoryColorMap = {};
+    for (const [key, val] of Object.entries(parsed)) {
+      if (!DEFAULT_CUSTOM_CATEGORY_ID_SET.has(key) || !val || typeof val !== 'object') continue;
+      const entry = val as { color?: unknown; customHex?: unknown };
+      const hex = normalizeCategoryCustomHex(entry.customHex);
+      const col = isGeCustomCategoryColor(entry.color) ? entry.color : undefined;
+      if (hex || col) {
+        result[key] = { ...(col ? { color: col } : {}), ...(hex ? { customHex: hex } : {}) };
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+export function writeBuiltinCategoryColorsToStorage(map: GeBuiltinCategoryColorMap): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const cleaned: GeBuiltinCategoryColorMap = {};
+      for (const [key, val] of Object.entries(map)) {
+        if (!DEFAULT_CUSTOM_CATEGORY_ID_SET.has(key) || !val) continue;
+        const hex = normalizeCategoryCustomHex(val.customHex);
+        const col = isGeCustomCategoryColor(val.color) ? val.color : undefined;
+        if (hex || col) {
+          cleaned[key] = { ...(col ? { color: col } : {}), ...(hex ? { customHex: hex } : {}) };
+        }
+      }
+      if (Object.keys(cleaned).length === 0) {
+        localStorage.removeItem(GE_BUILTIN_CATEGORY_COLORS_STORAGE_KEY);
+      } else {
+        localStorage.setItem(GE_BUILTIN_CATEGORY_COLORS_STORAGE_KEY, JSON.stringify(cleaned));
+      }
+    }
+  } catch {
+    // ignore storage restrictions
+  }
+}
 
 export function readCustomPresetCategoriesFromStorage(): GeCustomPresetCategoryMeta[] {
   try {
@@ -529,12 +632,14 @@ export function readCustomPresetCategoriesFromStorage(): GeCustomPresetCategoryM
       const labelAr = typeof candidate.labelAr === 'string' ? candidate.labelAr.trim() : labelEn;
       if (!labelEn && !labelAr) continue;
       seen.add(id);
+      const customHex = normalizeCategoryCustomHex(candidate.customHex);
       result.push({
         id,
         labelEn: labelEn || labelAr,
         labelAr: labelAr || labelEn,
         isCustom: true,
         color: isGeCustomCategoryColor(candidate.color) ? candidate.color : 'sky',
+        ...(customHex ? { customHex } : {}),
         createdAt: typeof candidate.createdAt === 'string' ? candidate.createdAt : undefined,
       });
       if (result.length >= 20) break;
@@ -552,7 +657,14 @@ export function writeCustomPresetCategoriesToStorage(
     if (typeof localStorage !== 'undefined') {
       const sanitized = categories
         .filter((c) => c.isCustom && !DEFAULT_CUSTOM_CATEGORY_ID_SET.has(c.id))
-        .slice(0, 20);
+        .slice(0, 20)
+        .map((c) => {
+          const customHex = normalizeCategoryCustomHex(c.customHex);
+          return {
+            ...c,
+            ...(customHex ? { customHex } : { customHex: undefined }),
+          };
+        });
       localStorage.setItem(GE_CUSTOM_PRESET_CATEGORIES_STORAGE_KEY, JSON.stringify(sanitized));
     }
   } catch {
@@ -664,6 +776,32 @@ export function writeCustomUserPresetsToStorage(presets: GeCustomUserPreset[]): 
   }
 }
 
+const GE_AUTO_PRESET_ISOTOPE_LABELS: Record<GeSourceType, string> = {
+  ir192: 'Ir-192',
+  se75: 'Se-75',
+  co60: 'Co-60',
+  yb169: 'Yb-169',
+  xray_dir: 'X-Ray',
+  xray_pano: 'X-Pano',
+};
+
+export function buildAutoCustomPresetName(
+  sourceType: GeSourceType,
+  thicknessMm: number,
+  unitSystem: GeUnitSystem = 'metric'
+): string {
+  const isoLabel = GE_AUTO_PRESET_ISOTOPE_LABELS[sourceType] ?? String(sourceType).toUpperCase();
+  const safeMm = Number.isFinite(thicknessMm) ? Math.max(0.5, thicknessMm) : 12;
+  if (unitSystem === 'imperial') {
+    const inches = (safeMm / 25.4).toFixed(2).replace(/\.?0+$/, '');
+    return `${isoLabel} · ${inches}in`;
+  }
+  const mmFormatted = Number.isInteger(safeMm)
+    ? String(safeMm)
+    : safeMm.toFixed(1).replace(/\.0$/, '');
+  return `${isoLabel} · ${mmFormatted}mm`;
+}
+
 export interface GeCustomPresetsJsonExport {
   schemaVersion: string;
   exportFormat: string;
@@ -699,6 +837,7 @@ export const buildCustomPresetsJson = (
 };
 
 export const GE_PB_PHOTOELECTRON_PATHS_STORAGE_KEY = 'ge_app_pb_photoelectron_paths_visible';
+export const GE_PB_GHOST_TRAIL_VISIBLE_STORAGE_KEY = 'ge_app_pb_ghost_trail_visible';
 export type GePbGhostTrailLength = 'short' | 'medium' | 'long';
 export const GE_PB_GHOST_TRAIL_LENGTH_STORAGE_KEY = 'ge_app_pb_ghost_trail_length';
 
@@ -972,6 +1111,19 @@ const readInitialPbGhostTrailLength = (): GePbGhostTrailLength => {
     // ignore storage access issues
   }
   return 'medium';
+};
+
+const readInitialPbGhostTrailVisible = (): boolean => {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const stored = localStorage.getItem(GE_PB_GHOST_TRAIL_VISIBLE_STORAGE_KEY);
+      if (stored === 'true') return true;
+      if (stored === 'false') return false;
+    }
+  } catch {
+    // ignore storage access issues
+  }
+  return true;
 };
 
 export interface GeConversionLogEntry {
@@ -4241,6 +4393,7 @@ interface GeRadiographicExposureTimeAppProps {
   initialThicknessMm?: number;
   initialSfdCm?: number;
   initialPbGhostTrailLength?: GePbGhostTrailLength;
+  initialPbGhostTrailVisible?: boolean;
 }
 
 export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeAppProps> = ({
@@ -4252,6 +4405,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   initialThicknessMm = 12.0,
   initialSfdCm = 70,
   initialPbGhostTrailLength,
+  initialPbGhostTrailVisible,
 }) => {
   const isAr = language === 'ar';
 
@@ -4492,6 +4646,19 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
       // ignore storage write issues
     }
   }, [pbGhostTrailLength]);
+  const [showPbGhostTrails, setShowPbGhostTrails] = useState<boolean>(
+    () => initialPbGhostTrailVisible ?? readInitialPbGhostTrailVisible()
+  );
+  useEffect(() => {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(GE_PB_GHOST_TRAIL_VISIBLE_STORAGE_KEY, String(showPbGhostTrails));
+      }
+    } catch {
+      // ignore storage write issues
+    }
+  }, [showPbGhostTrails]);
+  const [hasInteractedWithGhostTrails, setHasInteractedWithGhostTrails] = useState<boolean>(false);
   const pbGhostTrailConfig = useMemo(
     () => getPbGhostTrailAnimationConfig(pbGhostTrailLength),
     [pbGhostTrailLength]
@@ -4525,7 +4692,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   const [realtime4dHorizonHalfLives, setRealtime4dHorizonHalfLives] = useState<2 | 3 | 5>(3);
 
   // Quick Industry Presets Categorized Tabs, Complexity Filter, Dropdown & Search Filter State
-  const [presetCategoryTab, setPresetCategoryTab] = useState<GePresetCategoryId>('pipe');
+  const [presetCategoryTab, setPresetCategoryTab] = useState<GeCustomPresetCategory>('pipe');
   const [presetComplexityFilter, setPresetComplexityFilter] = useState<GePresetComplexityFilter>('all');
   const [activePresetId, setActivePresetId] = useState<GePresetId | null>(null);
   const [presetSearchQuery, setPresetSearchQuery] = useState<string>(() =>
@@ -4542,6 +4709,9 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   const [userPresetCategories, setUserPresetCategories] = useState<GeCustomPresetCategoryMeta[]>(
     () => readCustomPresetCategoriesFromStorage()
   );
+  const [builtinCategoryColors, setBuiltinCategoryColors] = useState<GeBuiltinCategoryColorMap>(
+    () => readBuiltinCategoryColorsFromStorage()
+  );
   const [categorySortOrder, setCategorySortOrder] = useState<GeCategorySortOrder>(() =>
     readCategorySortOrderFromStorage()
   );
@@ -4549,8 +4719,16 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     writeCategorySortOrderToStorage(categorySortOrder);
   }, [categorySortOrder]);
   const allPresetCategories = useMemo<GeCustomPresetCategoryMeta[]>(
-    () => [...GE_CUSTOM_PRESET_CATEGORIES, ...userPresetCategories],
-    [userPresetCategories]
+    () => [
+      ...GE_CUSTOM_PRESET_CATEGORIES.map((cat) => {
+        const override = builtinCategoryColors[cat.id];
+        return override
+          ? { ...cat, color: override.color, customHex: override.customHex }
+          : cat;
+      }),
+      ...userPresetCategories,
+    ],
+    [userPresetCategories, builtinCategoryColors]
   );
   const sortedPresetCategories = useMemo<GeCustomPresetCategoryMeta[]>(
     () => sortPresetCategories(allPresetCategories, categorySortOrder, isAr, customPresets),
@@ -4559,6 +4737,8 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   const [showCategoryManager, setShowCategoryManager] = useState<boolean>(true);
   const [newCategoryNameInput, setNewCategoryNameInput] = useState<string>('');
   const [newCategoryColor, setNewCategoryColor] = useState<GeCustomCategoryColor>('sky');
+  const [newCategoryCustomHex, setNewCategoryCustomHex] = useState<string>('');
+  const [editingColorCategoryId, setEditingColorCategoryId] = useState<string | null>(null);
   const [renamingCategoryId, setRenamingCategoryId] = useState<string | null>(null);
   const [renamingCategoryName, setRenamingCategoryName] = useState<string>('');
   const [categoryFeedback, setCategoryFeedback] = useState<{
@@ -4567,6 +4747,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   } | null>(null);
   const categoryFeedbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const newCategoryNameInputRef = useRef<HTMLInputElement | null>(null);
+  const customPresetNameInputRef = useRef<HTMLInputElement | null>(null);
   useEffect(() => {
     return () => {
       if (categoryFeedbackTimeoutRef.current) {
@@ -5346,6 +5527,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     setShowBeamOverlay(true);
     setShowLeadScreenOverlay(true);
     setShowPbPhotoelectronPaths(true);
+    setShowPbGhostTrails(true);
     setPbGhostTrailLength('medium');
     setShowWeldProfileOverlay(true);
     setIs4dPlaying(false);
@@ -5561,8 +5743,8 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     }, 2600);
   };
 
-  const handleSaveCustomPreset = () => {
-    const trimmedName = customPresetNameInput.trim();
+  const handleSaveCustomPreset = (overrideName?: string) => {
+    const trimmedName = (overrideName ?? customPresetNameInput).trim();
     if (!trimmedName) {
       showCustomPresetNotice(
         'error',
@@ -5619,7 +5801,9 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     writeCustomUserPresetsToStorage(nextPresets);
     setActivePresetId(null);
     setActiveCustomPresetId(savedId);
-    setCustomPresetNameInput('');
+    if (!overrideName) {
+      setCustomPresetNameInput('');
+    }
     if (customPresetCategoryFilter !== 'all' && customPresetCategoryFilter !== customPresetCategoryInput) {
       setCustomPresetCategoryFilter('all');
     }
@@ -5764,6 +5948,56 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     }, 2600);
   };
 
+  const resolveCategoryBadgeVisual = (catMeta: GeCustomPresetCategoryMeta) => {
+    const cleanHex = normalizeCategoryCustomHex(catMeta.customHex);
+    if (cleanHex) {
+      return {
+        hasBadgeColor: true,
+        colorAttr: 'custom',
+        hexAttr: cleanHex,
+        badgeClass: 'border font-bold',
+        badgeStyle: {
+          backgroundColor: `${cleanHex}24`,
+          borderColor: `${cleanHex}66`,
+          color: cleanHex,
+        } as React.CSSProperties,
+        dotClass: '',
+        dotStyle: {
+          backgroundColor: cleanHex,
+        } as React.CSSProperties,
+      };
+    }
+
+    const colorSpec =
+      catMeta.color || catMeta.isCustom
+        ? GE_CUSTOM_CATEGORY_COLOR_OPTIONS.find((col) => col.id === catMeta.color) ??
+          (catMeta.isCustom ? GE_CUSTOM_CATEGORY_COLOR_OPTIONS[1] : undefined)
+        : undefined;
+
+    if (colorSpec) {
+      return {
+        hasBadgeColor: true,
+        colorAttr: colorSpec.id,
+        hexAttr: undefined as string | undefined,
+        badgeClass: colorSpec.badgeClass,
+        badgeStyle: undefined as React.CSSProperties | undefined,
+        dotClass: colorSpec.dotClass,
+        dotStyle: undefined as React.CSSProperties | undefined,
+      };
+    }
+
+    return {
+      hasBadgeColor: false,
+      colorAttr: 'default',
+      hexAttr: undefined as string | undefined,
+      badgeClass:
+        'bg-slate-100 dark:bg-slate-800 border-transparent text-slate-600 dark:text-slate-300',
+      badgeStyle: undefined as React.CSSProperties | undefined,
+      dotClass: '',
+      dotStyle: undefined as React.CSSProperties | undefined,
+    };
+  };
+
   const handleCreateCustomCategory = () => {
     const trimmed = newCategoryNameInput.trim();
     if (!trimmed) {
@@ -5802,12 +6036,14 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
       .replace(/^-+|-+$/g, '')
       .slice(0, 32);
     const id = `cat-${slug || 'custom'}-${Date.now().toString(36).slice(-4)}`;
+    const cleanHex = normalizeCategoryCustomHex(newCategoryCustomHex);
     const nextCategory: GeCustomPresetCategoryMeta = {
       id,
       labelEn: trimmed,
       labelAr: trimmed,
       isCustom: true,
       color: newCategoryColor,
+      ...(cleanHex ? { customHex: cleanHex } : {}),
       createdAt: new Date().toISOString(),
     };
 
@@ -5815,6 +6051,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     setUserPresetCategories(nextCategories);
     writeCustomPresetCategoriesToStorage(nextCategories);
     setNewCategoryNameInput('');
+    setNewCategoryCustomHex('');
     setCustomPresetCategoryInput(id);
     showCategoryNotice(
       'saved',
@@ -5824,7 +6061,51 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
     );
   };
 
+  const handleUpdateCategoryColor = (
+    catId: string,
+    nextColor?: GeCustomCategoryColor,
+    nextCustomHex?: string
+  ) => {
+    const cleanHex = normalizeCategoryCustomHex(nextCustomHex);
+    const targetCat = allPresetCategories.find((c) => c.id === catId);
+    if (!targetCat) return;
+
+    if (DEFAULT_CUSTOM_CATEGORY_ID_SET.has(catId)) {
+      const nextMap: GeBuiltinCategoryColorMap = { ...builtinCategoryColors };
+      if (!nextColor && !cleanHex) {
+        delete nextMap[catId];
+      } else {
+        nextMap[catId] = {
+          ...(cleanHex ? {} : nextColor ? { color: nextColor } : {}),
+          ...(cleanHex ? { customHex: cleanHex } : {}),
+        };
+      }
+      setBuiltinCategoryColors(nextMap);
+      writeBuiltinCategoryColorsToStorage(nextMap);
+    } else {
+      const nextCategories = userPresetCategories.map((c) => {
+        if (c.id !== catId) return c;
+        return {
+          ...c,
+          color: nextColor ?? c.color ?? 'sky',
+          customHex: cleanHex,
+        };
+      });
+      setUserPresetCategories(nextCategories);
+      writeCustomPresetCategoriesToStorage(nextCategories);
+    }
+
+    const catLabel = isAr ? targetCat.labelAr : targetCat.labelEn;
+    showCategoryNotice(
+      'saved',
+      isAr
+        ? `تم تحديث لون شارة الفئة "${catLabel}".`
+        : `Updated badge color for "${catLabel}".`
+    );
+  };
+
   const handleStartRenameCategory = (cat: GeCustomPresetCategoryMeta) => {
+    setEditingColorCategoryId(null);
     setRenamingCategoryId(cat.id);
     setRenamingCategoryName(isAr ? cat.labelAr : cat.labelEn);
   };
@@ -5885,11 +6166,17 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
       writeCustomUserPresetsToStorage(nextPresets);
     }
 
+    if (presetCategoryTab === catId) {
+      setPresetCategoryTab('pipe');
+    }
     if (customPresetCategoryInput === catId) {
       setCustomPresetCategoryInput('pipe');
     }
     if (customPresetCategoryFilter === catId) {
       setCustomPresetCategoryFilter('all');
+    }
+    if (editingColorCategoryId === catId) {
+      setEditingColorCategoryId(null);
     }
     if (renamingCategoryId === catId) {
       setRenamingCategoryId(null);
@@ -5972,6 +6259,11 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
   };
 
   const normalizedPresetSearch = presetSearchQuery.trim().toLowerCase();
+  const isCustomCategoryTabActive = useMemo(
+    () => userPresetCategories.some((c) => c.id === presetCategoryTab),
+    [userPresetCategories, presetCategoryTab]
+  );
+
   const visiblePresets = useMemo(() => {
     const complexityMatches = (preset: GeIndustryPresetMeta) =>
       presetComplexityFilter === 'all' || preset.complexity === presetComplexityFilter;
@@ -6004,6 +6296,54 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
       (preset) => preset.category === presetCategoryTab && complexityMatches(preset)
     );
   }, [normalizedPresetSearch, presetCategoryTab, presetComplexityFilter]);
+
+  const visibleCustomBarPresets = useMemo(() => {
+    const matchesComplexity = (preset: GeCustomUserPreset) =>
+      presetComplexityFilter === 'all' ||
+      getCustomPresetComplexity(preset) === presetComplexityFilter;
+
+    if (normalizedPresetSearch) {
+      const searchTokens = normalizedPresetSearch.split(/\s+/).filter(Boolean);
+      return customPresets.filter((preset) => {
+        if (!matchesComplexity(preset)) return false;
+        const catMeta = allPresetCategories.find((c) => c.id === preset.category);
+        const isoMeta = GE_ISOTOPES[preset.inputs.sourceType];
+        const filmMeta = GE_STRUCTURIX_FILMS[preset.inputs.filmId];
+        const haystack = [
+          preset.name,
+          preset.category,
+          catMeta?.labelEn ?? '',
+          catMeta?.labelAr ?? '',
+          isoMeta.chemicalSymbol,
+          filmMeta.code,
+        ]
+          .join(' ')
+          .toLowerCase();
+        return searchTokens.every((token) => haystack.includes(token));
+      });
+    }
+
+    if (isCustomCategoryTabActive) {
+      return sortCustomUserPresets(
+        customPresets.filter(
+          (preset) => preset.category === presetCategoryTab && matchesComplexity(preset)
+        ),
+        categorySortOrder,
+        isAr
+      );
+    }
+
+    return [];
+  }, [
+    customPresets,
+    normalizedPresetSearch,
+    isCustomCategoryTabActive,
+    presetCategoryTab,
+    presetComplexityFilter,
+    allPresetCategories,
+    categorySortOrder,
+    isAr,
+  ]);
 
   const formatMinSec = (totalSecs: number) => {
     const m = Math.floor(totalSecs / 60);
@@ -7051,7 +7391,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
           <span>{isAr ? 'نماذج الاختبار السريعة الجاهزة:' : 'Quick Industry Presets:'}</span>
         </span>
 
-        {/* Categorized Tabs */}
+        {/* Categorized Tabs (Built-in + User Custom Categories with Color Badges) */}
         <div
           role="tablist"
           aria-label={isAr ? 'تصنيفات نماذج الاختبار' : 'Preset Categories'}
@@ -7065,6 +7405,10 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                 (presetComplexityFilter === 'all' || p.complexity === presetComplexityFilter)
             ).length;
             const isSelected = !normalizedPresetSearch && presetCategoryTab === category.id;
+            const fullCatMeta =
+              allPresetCategories.find((c) => c.id === category.id) ??
+              GE_CUSTOM_PRESET_CATEGORIES[0];
+            const catBadgeVis = resolveCategoryBadgeVisual(fullCatMeta);
             return (
               <button
                 key={category.id}
@@ -7072,6 +7416,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                 role="tab"
                 aria-selected={isSelected}
                 data-testid={`ge-preset-tab-${category.id}`}
+                data-category-color={catBadgeVis.colorAttr}
                 onClick={() => {
                   setPresetCategoryTab(category.id);
                   if (presetSearchQuery) {
@@ -7084,6 +7429,13 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
+                {catBadgeVis.hasBadgeColor && (
+                  <span
+                    aria-hidden="true"
+                    className={`w-2 h-2 rounded-full shrink-0 ${catBadgeVis.dotClass}`}
+                    style={catBadgeVis.dotStyle}
+                  />
+                )}
                 <span>{isAr ? category.labelAr : category.labelEn}</span>
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
@@ -7097,6 +7449,78 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
               </button>
             );
           })}
+
+          {userPresetCategories.map((customCat) => {
+            const count = customPresets.filter(
+              (p) =>
+                p.category === customCat.id &&
+                (presetComplexityFilter === 'all' ||
+                  getCustomPresetComplexity(p) === presetComplexityFilter)
+            ).length;
+            const isSelected = !normalizedPresetSearch && presetCategoryTab === customCat.id;
+            const badgeVis = resolveCategoryBadgeVisual(customCat);
+            return (
+              <button
+                key={customCat.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                data-testid={`ge-preset-tab-${customCat.id}`}
+                data-category-color={badgeVis.colorAttr}
+                data-category-hex={badgeVis.hexAttr}
+                onClick={() => {
+                  setPresetCategoryTab(customCat.id);
+                  setCustomPresetCategoryInput(customCat.id);
+                  if (presetSearchQuery) {
+                    setPresetSearchQuery('');
+                  }
+                }}
+                style={isSelected && badgeVis.badgeStyle ? badgeVis.badgeStyle : undefined}
+                className={`px-2.5 py-1 rounded-lg font-semibold transition flex items-center gap-1.5 cursor-pointer border ${
+                  isSelected
+                    ? badgeVis.badgeStyle
+                      ? 'shadow-sm'
+                      : `${badgeVis.badgeClass} shadow-sm`
+                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                {badgeVis.hasBadgeColor && (
+                  <span
+                    aria-hidden="true"
+                    className={`w-2 h-2 rounded-full shrink-0 ${badgeVis.dotClass}`}
+                    style={badgeVis.dotStyle}
+                  />
+                )}
+                <span>{isAr ? customCat.labelAr : customCat.labelEn}</span>
+                <span
+                  className="px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums bg-slate-950/10 dark:bg-slate-800 text-current"
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            data-testid="ge-preset-bar-new-category-btn"
+            onClick={() => {
+              setShowCategoryManager(true);
+              setTimeout(() => {
+                newCategoryNameInputRef.current?.focus();
+              }, 0);
+            }}
+            title={
+              isAr
+                ? 'إنشاء أو إدارة فئات النماذج المخصصة وألوان شاراتها'
+                : 'Create or manage custom preset categories and color badges'
+            }
+            aria-label={isAr ? 'إضافة فئة مخصصة في شريط النماذج' : 'Add custom category'}
+            className="px-2 py-1 rounded-lg font-semibold transition inline-flex items-center gap-1 text-sky-700 dark:text-sky-300 hover:bg-sky-500/10 cursor-pointer"
+          >
+            <FolderPlus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{isAr ? '+ فئة' : '+ Category'}</span>
+          </button>
         </div>
 
         {/* Complexity Level Filter Toggle */}
@@ -7135,11 +7559,23 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
         <select
           aria-label={isAr ? 'اختر نموذجاً سريعاً حسب الفئة' : 'Quick select preset by category'}
           data-testid="ge-preset-category-select"
-          value={activePresetId ?? ''}
+          value={
+            activeCustomPresetId
+              ? `custom:${activeCustomPresetId}`
+              : (activePresetId ?? '')
+          }
           onChange={(e) => {
-            const val = e.target.value as GePresetId | '';
-            if (val) {
-              loadPreset(val);
+            const val = e.target.value;
+            if (!val) return;
+            if (val.startsWith('custom:')) {
+              const targetId = val.slice('custom:'.length);
+              const found = customPresets.find((p) => p.id === targetId);
+              if (found) {
+                applyCustomPreset(found);
+                setPresetCategoryTab(found.category);
+              }
+            } else {
+              loadPreset(val as GePresetId);
             }
           }}
           className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 font-medium focus:outline-none focus:border-amber-500 cursor-pointer"
@@ -7158,6 +7594,27 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
               ))}
             </optgroup>
           ))}
+          {userPresetCategories.map((customCat) => {
+            const matchingPresets = customPresets.filter(
+              (p) =>
+                p.category === customCat.id &&
+                (presetComplexityFilter === 'all' ||
+                  getCustomPresetComplexity(p) === presetComplexityFilter)
+            );
+            if (matchingPresets.length === 0) return null;
+            return (
+              <optgroup
+                key={customCat.id}
+                label={isAr ? customCat.labelAr : customCat.labelEn}
+              >
+                {matchingPresets.map((preset) => (
+                  <option key={preset.id} value={`custom:${preset.id}`}>
+                    {preset.name}
+                  </option>
+                ))}
+              </optgroup>
+            );
+          })}
         </select>
 
         {/* Persistent Search Input Filter by Name, Source Type, or Category Keywords */}
@@ -7223,37 +7680,144 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
           data-testid="ge-preset-buttons-list"
           className="flex flex-wrap items-center gap-2 basis-full sm:basis-auto"
         >
-          {visiblePresets.length > 0 ? (
-            visiblePresets.map((preset) => {
-              const isActive = activePresetId === preset.id;
-              const complexityMeta = GE_PRESET_COMPLEXITIES.find((c) => c.id === preset.complexity);
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  data-testid={preset.testId}
-                  data-complexity={preset.complexity}
-                  onClick={() => loadPreset(preset.id)}
-                  className={`px-3 py-1.5 rounded-xl border font-mono transition cursor-pointer inline-flex items-center gap-1.5 ${
-                    isActive
-                      ? 'border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold'
-                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-amber-500'
-                  }`}
-                >
-                  <span>{isAr ? preset.labelAr : preset.labelEn}</span>
-                  <span
-                    data-testid={`${preset.testId}-complexity`}
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold ${
-                      preset.complexity === 'advanced'
-                        ? 'bg-violet-500/15 text-violet-600 dark:text-violet-300'
-                        : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+          {isCustomCategoryTabActive && !normalizedPresetSearch ? (
+            visibleCustomBarPresets.length > 0 ? (
+              visibleCustomBarPresets.map((preset) => {
+                const isActive = activeCustomPresetId === preset.id;
+                const catMeta =
+                  allPresetCategories.find((c) => c.id === preset.category) ??
+                  GE_CUSTOM_PRESET_CATEGORIES[4];
+                const badgeVis = resolveCategoryBadgeVisual(catMeta);
+                const isoMeta = GE_ISOTOPES[preset.inputs.sourceType];
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    data-testid={`ge-preset-bar-custom-preset-${preset.id}`}
+                    onClick={() => applyCustomPreset(preset)}
+                    className={`px-3 py-1.5 rounded-xl border font-mono transition cursor-pointer inline-flex items-center gap-1.5 ${
+                      isActive
+                        ? 'border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold'
+                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-amber-500'
                     }`}
                   >
-                    {isAr ? complexityMeta?.labelAr : complexityMeta?.labelEn}
-                  </span>
+                    <span
+                      data-category-color={badgeVis.colorAttr}
+                      data-category-hex={badgeVis.hexAttr}
+                      style={badgeVis.badgeStyle}
+                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-sans font-bold border ${badgeVis.badgeClass}`}
+                    >
+                      {badgeVis.hasBadgeColor && (
+                        <span
+                          aria-hidden="true"
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${badgeVis.dotClass}`}
+                          style={badgeVis.dotStyle}
+                        />
+                      )}
+                      <span>{isAr ? catMeta.labelAr : catMeta.labelEn}</span>
+                    </span>
+                    <span>{preset.name}</span>
+                    <span className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      {isoMeta.chemicalSymbol} · {preset.inputs.materialThicknessMm.toFixed(1)}mm
+                    </span>
+                  </button>
+                );
+              })
+            ) : (
+              <div
+                data-testid="ge-preset-custom-tab-empty"
+                className="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400"
+              >
+                <span>
+                  {isAr
+                    ? 'لا توجد نماذج محفوظة في هذه الفئة المخصصة بعد.'
+                    : 'No saved presets in this custom category yet.'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="ge-preset-custom-tab-save-cta"
+                  onClick={() => {
+                    setCustomPresetCategoryInput(presetCategoryTab);
+                    customPresetNameInputRef.current?.focus();
+                  }}
+                  className="text-amber-600 dark:text-amber-400 font-bold underline cursor-pointer"
+                >
+                  {isAr ? 'حفظ الإعداد الحالي هنا' : 'Save current setup here'}
                 </button>
-              );
-            })
+              </div>
+            )
+          ) : visiblePresets.length > 0 || (normalizedPresetSearch && visibleCustomBarPresets.length > 0) ? (
+            <>
+              {visiblePresets.map((preset) => {
+                const isActive = activePresetId === preset.id;
+                const complexityMeta = GE_PRESET_COMPLEXITIES.find((c) => c.id === preset.complexity);
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    data-testid={preset.testId}
+                    data-complexity={preset.complexity}
+                    onClick={() => loadPreset(preset.id)}
+                    className={`px-3 py-1.5 rounded-xl border font-mono transition cursor-pointer inline-flex items-center gap-1.5 ${
+                      isActive
+                        ? 'border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold'
+                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-amber-500'
+                    }`}
+                  >
+                    <span>{isAr ? preset.labelAr : preset.labelEn}</span>
+                    <span
+                      data-testid={`${preset.testId}-complexity`}
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-sans font-semibold ${
+                        preset.complexity === 'advanced'
+                          ? 'bg-violet-500/15 text-violet-600 dark:text-violet-300'
+                          : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                      }`}
+                    >
+                      {isAr ? complexityMeta?.labelAr : complexityMeta?.labelEn}
+                    </span>
+                  </button>
+                );
+              })}
+
+              {normalizedPresetSearch &&
+                visibleCustomBarPresets.map((preset) => {
+                  const isActive = activeCustomPresetId === preset.id;
+                  const catMeta =
+                    allPresetCategories.find((c) => c.id === preset.category) ??
+                    GE_CUSTOM_PRESET_CATEGORIES[4];
+                  const badgeVis = resolveCategoryBadgeVisual(catMeta);
+                  return (
+                    <button
+                      key={`search-custom-${preset.id}`}
+                      type="button"
+                      data-testid={`ge-preset-bar-custom-preset-${preset.id}`}
+                      onClick={() => applyCustomPreset(preset)}
+                      className={`px-3 py-1.5 rounded-xl border font-mono transition cursor-pointer inline-flex items-center gap-1.5 ${
+                        isActive
+                          ? 'border-amber-500 bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold'
+                          : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:border-amber-500'
+                      }`}
+                    >
+                      <span
+                        data-category-color={badgeVis.colorAttr}
+                        data-category-hex={badgeVis.hexAttr}
+                        style={badgeVis.badgeStyle}
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-sans font-bold border ${badgeVis.badgeClass}`}
+                      >
+                        {badgeVis.hasBadgeColor && (
+                          <span
+                            aria-hidden="true"
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${badgeVis.dotClass}`}
+                            style={badgeVis.dotStyle}
+                          />
+                        )}
+                        <span>{isAr ? catMeta.labelAr : catMeta.labelEn}</span>
+                      </span>
+                      <span>{preset.name}</span>
+                    </button>
+                  );
+                })}
+            </>
           ) : (
             <div
               data-testid="ge-preset-search-empty"
@@ -7339,6 +7903,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
 
         {/* Custom User Presets (Save Current Exposure Setup to localStorage) */}
         <div
+          id="ge-custom-presets-section"
           data-testid="ge-custom-presets-section"
           className="basis-full pt-2.5 mt-0.5 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2"
         >
@@ -7363,6 +7928,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                 className="flex flex-wrap items-center gap-1.5 flex-1 sm:flex-initial"
               >
                 <input
+                  ref={customPresetNameInputRef}
                   type="text"
                   maxLength={60}
                   value={customPresetNameInput}
@@ -7418,6 +7984,36 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                   <Save className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>{isAr ? 'حفظ الإعدادات' : 'Save Preset'}</span>
                 </button>
+                {(() => {
+                  const autoPresetName = buildAutoCustomPresetName(
+                    sourceType,
+                    materialThicknessMm,
+                    unitSystem
+                  );
+                  return (
+                    <button
+                      type="button"
+                      data-testid="ge-custom-preset-auto-save-btn"
+                      onClick={() => handleSaveCustomPreset(autoPresetName)}
+                      title={
+                        isAr
+                          ? `حفظ سريع لإعدادات التعرض الحالية باسم تلقائي: ${autoPresetName}`
+                          : `Auto-save current exposure setup as "${autoPresetName}"`
+                      }
+                      aria-label={
+                        isAr
+                          ? `حفظ تلقائي للإعدادات باسم ${autoPresetName}`
+                          : `Auto-save current setup as ${autoPresetName}`
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl border border-amber-500/45 bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-200 font-bold transition cursor-pointer"
+                    >
+                      <Zap className="w-3.5 h-3.5 text-amber-500 shrink-0" aria-hidden="true" />
+                      <span>
+                        {isAr ? `حفظ سريع: ${autoPresetName}` : `Quick Save: ${autoPresetName}`}
+                      </span>
+                    </button>
+                  );
+                })()}
               </form>
 
               <select
@@ -7563,10 +8159,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                     const catMeta =
                       allPresetCategories.find((c) => c.id === preset.category) ??
                       GE_CUSTOM_PRESET_CATEGORIES[4];
-                    const catColorSpec = catMeta.isCustom
-                      ? GE_CUSTOM_CATEGORY_COLOR_OPTIONS.find((col) => col.id === catMeta.color) ??
-                        GE_CUSTOM_CATEGORY_COLOR_OPTIONS[1]
-                      : null;
+                    const catBadgeVis = resolveCategoryBadgeVisual(catMeta);
                     return (
                       <motion.div
                         key={preset.id}
@@ -7643,17 +8236,16 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                             >
                               <span
                                 data-testid={`ge-custom-preset-category-badge-${preset.id}`}
-                                data-category-color={catColorSpec ? catColorSpec.id : 'default'}
-                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${
-                                  catColorSpec
-                                    ? catColorSpec.badgeClass
-                                    : 'bg-slate-100 dark:bg-slate-800 border-transparent text-slate-600 dark:text-slate-300'
-                                }`}
+                                data-category-color={catBadgeVis.colorAttr}
+                                data-category-hex={catBadgeVis.hexAttr}
+                                style={catBadgeVis.badgeStyle}
+                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${catBadgeVis.badgeClass}`}
                               >
-                                {catColorSpec && (
+                                {catBadgeVis.hasBadgeColor && (
                                   <span
                                     aria-hidden="true"
-                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${catColorSpec.dotClass}`}
+                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${catBadgeVis.dotClass}`}
+                                    style={catBadgeVis.dotStyle}
                                   />
                                 )}
                                 <span>{isAr ? catMeta.labelAr : catMeta.labelEn}</span>
@@ -7805,18 +8397,26 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                     />
 
                     {(() => {
-                      const activeColorSpec =
-                        GE_CUSTOM_CATEGORY_COLOR_OPTIONS.find((c) => c.id === newCategoryColor) ??
-                        GE_CUSTOM_CATEGORY_COLOR_OPTIONS[1];
+                      const previewVis = resolveCategoryBadgeVisual({
+                        id: 'preview',
+                        labelEn: 'Preview',
+                        labelAr: 'معاينة',
+                        isCustom: true,
+                        color: newCategoryColor,
+                        customHex: newCategoryCustomHex,
+                      });
                       return (
                         <span
                           data-testid="ge-new-category-badge-preview"
-                          data-category-color={activeColorSpec.id}
-                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10.5px] font-bold border ${activeColorSpec.badgeClass}`}
+                          data-category-color={previewVis.colorAttr}
+                          data-category-hex={previewVis.hexAttr}
+                          style={previewVis.badgeStyle}
+                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10.5px] font-bold border ${previewVis.badgeClass}`}
                         >
                           <span
                             aria-hidden="true"
-                            className={`w-2 h-2 rounded-full shrink-0 ${activeColorSpec.dotClass}`}
+                            className={`w-2 h-2 rounded-full shrink-0 ${previewVis.dotClass}`}
+                            style={previewVis.dotStyle}
                           />
                           <span>
                             {newCategoryNameInput.trim() ||
@@ -7844,19 +8444,56 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-semibold text-slate-600 dark:text-slate-300">
                       <span>{isAr ? 'لون الشارة:' : 'Color Tag:'}</span>
-                      <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
-                        {isAr
-                          ? 'يُطبَّق اللون المختار على شارات جميع النماذج المنشأة ضمن هذه الفئة'
-                          : 'Selected color badge applies to all presets created in this category'}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400">
+                          {isAr
+                            ? 'يُطبَّق اللون المختار على شارات جميع النماذج المنشأة ضمن هذه الفئة'
+                            : 'Selected color badge applies to all presets created in this category'}
+                        </span>
+                        <label
+                          data-testid="ge-new-category-custom-hex-picker"
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-600 dark:text-slate-300"
+                        >
+                          <span>{isAr ? 'لون مخصص:' : 'Custom Hex:'}</span>
+                          <input
+                            type="color"
+                            value={normalizeCategoryCustomHex(newCategoryCustomHex) ?? '#0ea5e9'}
+                            onChange={(e) => setNewCategoryCustomHex(e.target.value)}
+                            data-testid="ge-new-category-custom-hex-color-input"
+                            aria-label={isAr ? 'اختر لون شارة مخصصاً' : 'Pick custom badge hex color'}
+                            className="w-5 h-5 rounded border border-slate-300 dark:border-slate-700 bg-transparent cursor-pointer p-0"
+                          />
+                          <input
+                            type="text"
+                            maxLength={7}
+                            value={newCategoryCustomHex}
+                            onChange={(e) => setNewCategoryCustomHex(e.target.value)}
+                            data-testid="ge-new-category-custom-hex-input"
+                            placeholder="#0ea5e9"
+                            aria-label={isAr ? 'رمز اللون السداسي' : 'Badge hex color code'}
+                            className="w-20 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 font-mono text-[10px] text-slate-800 dark:text-slate-100 focus:outline-none focus:border-sky-500"
+                          />
+                          {newCategoryCustomHex && (
+                            <button
+                              type="button"
+                              data-testid="ge-new-category-custom-hex-clear"
+                              onClick={() => setNewCategoryCustomHex('')}
+                              aria-label={isAr ? 'مسح اللون المخصص' : 'Clear custom hex color'}
+                              className="text-slate-400 hover:text-rose-500 cursor-pointer"
+                            >
+                              <X className="w-3 h-3 shrink-0" aria-hidden="true" />
+                            </button>
+                          )}
+                        </label>
+                      </div>
                     </div>
 
                     <div
                       data-testid="ge-new-category-color-grid"
-                      className="grid grid-cols-2 sm:grid-cols-5 gap-1.5"
+                      className="grid grid-cols-2 sm:grid-cols-4 gap-1.5"
                     >
                       {GE_CUSTOM_CATEGORY_COLOR_OPTIONS.map((colorOpt) => {
-                        const isSelected = newCategoryColor === colorOpt.id;
+                        const isSelected = !newCategoryCustomHex && newCategoryColor === colorOpt.id;
                         return (
                           <button
                             key={colorOpt.id}
@@ -7865,7 +8502,10 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                             aria-pressed={isSelected}
                             aria-label={isAr ? colorOpt.labelAr : colorOpt.labelEn}
                             title={isAr ? colorOpt.labelAr : colorOpt.labelEn}
-                            onClick={() => setNewCategoryColor(colorOpt.id)}
+                            onClick={() => {
+                              setNewCategoryColor(colorOpt.id);
+                              setNewCategoryCustomHex('');
+                            }}
                             className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition cursor-pointer ${
                               isSelected
                                 ? `${colorOpt.badgeClass} ring-1 ring-inset ring-current shadow-xs`
@@ -7911,10 +8551,8 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                     const count = customPresets.filter((p) => p.category === cat.id).length;
                     const isSelectedFilter = customPresetCategoryFilter === cat.id;
                     const isRenamingThis = renamingCategoryId === cat.id;
-                    const colorSpec = cat.isCustom
-                      ? GE_CUSTOM_CATEGORY_COLOR_OPTIONS.find((c) => c.id === cat.color) ??
-                        GE_CUSTOM_CATEGORY_COLOR_OPTIONS[1]
-                      : null;
+                    const isEditingColor = editingColorCategoryId === cat.id;
+                    const badgeVis = resolveCategoryBadgeVisual(cat);
 
                     if (isRenamingThis) {
                       return (
@@ -7993,10 +8631,11 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                               : `Filter saved presets by ${cat.labelEn}`
                           }
                         >
-                          {colorSpec && (
+                          {badgeVis.hasBadgeColor && (
                             <span
                               aria-hidden="true"
-                              className={`w-2 h-2 rounded-full shrink-0 ${colorSpec.dotClass}`}
+                              className={`w-2 h-2 rounded-full shrink-0 ${badgeVis.dotClass}`}
+                              style={badgeVis.dotStyle}
                             />
                           )}
                           <span>{isAr ? cat.labelAr : cat.labelEn}</span>
@@ -8006,6 +8645,34 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                           >
                             {count}
                           </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          data-testid={`ge-custom-category-color-btn-${cat.id}`}
+                          aria-expanded={isEditingColor}
+                          onClick={() =>
+                            setEditingColorCategoryId((prev) =>
+                              prev === cat.id ? null : cat.id
+                            )
+                          }
+                          aria-label={
+                            isAr
+                              ? `تغيير لون شارة الفئة ${cat.labelAr}`
+                              : `Change badge color for ${cat.labelEn}`
+                          }
+                          title={
+                            isAr
+                              ? `تعيين لون شارة مخصص لفئة ${cat.labelAr}`
+                              : `Assign custom badge color to ${cat.labelEn}`
+                          }
+                          className={`px-1.5 py-1 border-s border-slate-200 dark:border-slate-800 transition cursor-pointer ${
+                            isEditingColor
+                              ? 'text-sky-500 bg-sky-500/10'
+                              : 'text-slate-400 hover:text-sky-500'
+                          }`}
+                        >
+                          <Palette className="w-3 h-3 shrink-0" aria-hidden="true" />
                         </button>
 
                         {cat.isCustom && (
@@ -8042,6 +8709,131 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                     );
                   })}
                 </div>
+
+                {editingColorCategoryId && (() => {
+                  const targetCat = sortedPresetCategories.find(
+                    (c) => c.id === editingColorCategoryId
+                  );
+                  if (!targetCat) return null;
+                  const targetVis = resolveCategoryBadgeVisual(targetCat);
+                  return (
+                    <div
+                      data-testid={`ge-custom-category-color-picker-${targetCat.id}`}
+                      role="region"
+                      aria-label={
+                        isAr
+                          ? `اختيار لون الشارة للفئة ${targetCat.labelAr}`
+                          : `Assign color badge for ${targetCat.labelEn}`
+                      }
+                      className="rounded-xl border border-sky-500/35 bg-sky-500/5 p-2.5 space-y-2"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
+                        <div className="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-200">
+                          <Palette className="w-3.5 h-3.5 text-sky-500 shrink-0" aria-hidden="true" />
+                          <span>
+                            {isAr
+                              ? `تخصيص لون شارة "${targetCat.labelAr}":`
+                              : `Badge color for "${targetCat.labelEn}":`}
+                          </span>
+                          <span
+                            data-testid={`ge-custom-category-color-preview-${targetCat.id}`}
+                            data-category-color={targetVis.colorAttr}
+                            data-category-hex={targetVis.hexAttr}
+                            style={targetVis.badgeStyle}
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${targetVis.badgeClass}`}
+                          >
+                            {targetVis.hasBadgeColor && (
+                              <span
+                                aria-hidden="true"
+                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${targetVis.dotClass}`}
+                                style={targetVis.dotStyle}
+                              />
+                            )}
+                            <span>{isAr ? targetCat.labelAr : targetCat.labelEn}</span>
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          {!targetCat.isCustom && targetVis.hasBadgeColor && (
+                            <button
+                              type="button"
+                              data-testid={`ge-custom-category-color-reset-${targetCat.id}`}
+                              onClick={() => handleUpdateCategoryColor(targetCat.id)}
+                              className="px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-700 text-[10px] font-semibold text-slate-600 dark:text-slate-300 hover:border-amber-500 cursor-pointer"
+                            >
+                              {isAr ? 'الافتراضي' : 'Reset'}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            data-testid={`ge-custom-category-color-close-${targetCat.id}`}
+                            onClick={() => setEditingColorCategoryId(null)}
+                            aria-label={isAr ? 'إغلاق منتقي الألوان' : 'Close color picker'}
+                            className="p-0.5 rounded text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer"
+                          >
+                            <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {GE_CUSTOM_CATEGORY_COLOR_OPTIONS.map((colorOpt) => {
+                          const isSelected =
+                            !targetCat.customHex && targetCat.color === colorOpt.id;
+                          return (
+                            <button
+                              key={colorOpt.id}
+                              type="button"
+                              data-testid={`ge-custom-category-color-option-${targetCat.id}-${colorOpt.id}`}
+                              aria-pressed={isSelected}
+                              onClick={() => handleUpdateCategoryColor(targetCat.id, colorOpt.id)}
+                              className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10.5px] font-bold transition cursor-pointer ${
+                                isSelected
+                                  ? `${colorOpt.badgeClass} ring-1 ring-inset ring-current`
+                                  : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
+                              }`}
+                            >
+                              <span
+                                aria-hidden="true"
+                                className={`w-2.5 h-2.5 rounded-full shrink-0 ${colorOpt.dotClass}`}
+                              />
+                              <span>{isAr ? colorOpt.labelAr : colorOpt.labelEn}</span>
+                            </button>
+                          );
+                        })}
+
+                        <label className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-[10.5px] font-semibold text-slate-600 dark:text-slate-300">
+                          <span>{isAr ? 'لون مخصص:' : 'Hex:'}</span>
+                          <input
+                            type="color"
+                            value={normalizeCategoryCustomHex(targetCat.customHex) ?? '#0ea5e9'}
+                            onChange={(e) =>
+                              handleUpdateCategoryColor(targetCat.id, undefined, e.target.value)
+                            }
+                            data-testid={`ge-custom-category-hex-color-${targetCat.id}`}
+                            aria-label={isAr ? 'تحديد لون سداسي مخصص' : 'Choose custom hex badge color'}
+                            className="w-4 h-4 rounded border-0 bg-transparent cursor-pointer p-0"
+                          />
+                          <input
+                            type="text"
+                            maxLength={7}
+                            value={targetCat.customHex ?? ''}
+                            placeholder="#0ea5e9"
+                            onChange={(e) => {
+                              const cleaned = normalizeCategoryCustomHex(e.target.value);
+                              if (cleaned) {
+                                handleUpdateCategoryColor(targetCat.id, undefined, cleaned);
+                              }
+                            }}
+                            data-testid={`ge-custom-category-hex-input-${targetCat.id}`}
+                            aria-label={isAr ? 'كود اللون السداسي للفئة' : 'Category hex color input'}
+                            className="w-16 bg-transparent font-mono text-[10px] text-slate-800 dark:text-slate-100 focus:outline-none"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             )}
           </div>
@@ -10416,14 +11208,54 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                       role="group"
                       data-testid="ge-pb-ghost-trail-length-toggle"
                       data-trail-length={pbGhostTrailLength}
-                      aria-label={isAr ? 'طول أثر الشبح للإلكترونات' : 'Photoelectron ghost trail length'}
+                      data-ghost-trail-visible={showPbGhostTrails ? 'true' : 'false'}
+                      aria-label={isAr ? 'إظهار وطول أثر الشبح للإلكترونات' : 'Photoelectron ghost trail visibility and persistence duration'}
                       className={`inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5 transition-opacity ${
                         showPbPhotoelectronPaths && hasLeadScreens ? 'opacity-100' : 'opacity-80'
                       }`}
                     >
-                      <span className="px-1.5 text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300 select-none">
-                        {isAr ? 'أثر الشبح:' : 'Ghost Trail:'}
-                      </span>
+                      <button
+                        id="ge-pb-ghost-trail-visibility-toggle"
+                        type="button"
+                        data-testid="ge-pb-ghost-trail-visibility-toggle"
+                        data-state={showPbGhostTrails ? 'active' : 'inactive'}
+                        aria-pressed={showPbGhostTrails}
+                        onClick={() => {
+                          setHasInteractedWithGhostTrails(true);
+                          setShowPbGhostTrails((prev) => {
+                            const next = !prev;
+                            if (next) {
+                              if (!showLeadScreenOverlay) {
+                                setShowLeadScreenOverlay(true);
+                              }
+                              if (!showPbPhotoelectronPaths) {
+                                setShowPbPhotoelectronPaths(true);
+                              }
+                            }
+                            return next;
+                          });
+                        }}
+                        title={
+                          isAr
+                            ? 'إظهار أو إخفاء الأثر الضوئي المتبقي (Ghost Trail) خلف مسارات الفوتوإلكترونات'
+                            : 'Toggle Ghost Trail visibility behind secondary Pb photoelectron vectors'
+                        }
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold border transition-all cursor-pointer ${
+                          showPbGhostTrails
+                            ? 'bg-teal-500/15 border-teal-500/50 text-teal-700 dark:text-teal-200'
+                            : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400'
+                        }`}
+                      >
+                        {showPbGhostTrails ? (
+                          <Eye className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <EyeOff className="w-3 h-3 shrink-0" aria-hidden="true" />
+                        )}
+                        <span>{isAr ? 'أثر الشبح' : 'Ghost Trail'}</span>
+                        <span className="px-1 rounded bg-slate-900/10 dark:bg-white/10 text-[9px] uppercase">
+                          {showPbGhostTrails ? (isAr ? 'ظاهر' : 'ON') : isAr ? 'مخفي' : 'OFF'}
+                        </span>
+                      </button>
                       {(['short', 'medium', 'long'] as const).map((lenOpt) => {
                         const cfg = GE_PB_GHOST_TRAIL_CONFIGS[lenOpt];
                         const isSelected = pbGhostTrailLength === lenOpt;
@@ -10438,6 +11270,10 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                             aria-pressed={isSelected}
                             onClick={() => {
                               setPbGhostTrailLength(lenOpt);
+                              if (!showPbGhostTrails) {
+                                setHasInteractedWithGhostTrails(true);
+                                setShowPbGhostTrails(true);
+                              }
                               if (!showLeadScreenOverlay) {
                                 setShowLeadScreenOverlay(true);
                               }
@@ -10447,14 +11283,16 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                             }}
                             title={
                               isAr
-                                ? `طول الأثر الضوئي المتبقي: ${cfg.labelAr} (${cfg.residual.reachFactor}×)`
-                                : `Ghost trail wake length: ${cfg.labelEn} (${cfg.residual.reachFactor}× residual reach)`
+                                ? `مدة بقاء الأثر الضوئي: ${cfg.labelAr} (${cfg.residual.wakeDurationSec}s / ${cfg.residual.reachFactor}×)`
+                                : `Ghost trail persistence duration: ${cfg.labelEn} (${cfg.residual.wakeDurationSec}s / ${cfg.residual.reachFactor}× reach)`
                             }
                             className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold transition-all cursor-pointer ${
-                              isSelected
+                              isSelected && showPbGhostTrails
                                 ? 'bg-teal-500/20 text-teal-700 dark:text-teal-200 border border-teal-500/50 shadow-xs'
+                                : isSelected
+                                ? 'bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-400/50'
                                 : 'text-slate-500 dark:text-slate-400 border border-transparent hover:text-slate-900 dark:hover:text-slate-200'
-                            }`}
+                            } ${!showPbGhostTrails ? 'opacity-65' : ''}`}
                           >
                             {isAr ? cfg.labelAr : cfg.labelEn}
                           </button>
@@ -10464,7 +11302,11 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                         data-testid="ge-pb-ghost-trail-reach-badge"
                         className="px-1 text-[9px] font-mono font-bold text-teal-600 dark:text-teal-300 tabular-nums"
                       >
-                        {GE_PB_GHOST_TRAIL_CONFIGS[pbGhostTrailLength].residual.reachFactor}×
+                        {showPbGhostTrails
+                          ? `${GE_PB_GHOST_TRAIL_CONFIGS[pbGhostTrailLength].residual.reachFactor}×`
+                          : isAr
+                          ? 'مخفي'
+                          : 'OFF'}
                       </span>
                     </div>
 
@@ -11825,7 +12667,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                               data-testid="ge-pb-photoelectron-paths"
                               data-animated-transition="stagger-collapse"
                               data-entrance-effect="fade-outward-scale"
-                              data-ghost-trail-enabled="true"
+                              data-ghost-trail-enabled={showPbGhostTrails ? 'true' : 'false'}
                               data-ghost-trail-length={pbGhostTrailLength}
                               data-front-pb={hasLeadScreens ? 'true' : 'false'}
                               data-back-pb={hasLeadScreens ? 'true' : 'false'}
@@ -11882,20 +12724,25 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                                           }}
                                         />
                                         {/* Blurred residual energy ghost trails lagging behind Front Pb photoelectron */}
-                                        <PbGhostTrailLines
-                                          origin="front_pb"
-                                          originX={originX}
-                                          originY={originY}
-                                          targetX={film1TargetX}
-                                          targetY={targetY}
-                                          enterDelay={enterDelay}
-                                          gradientId="gePbElectronDissipationFront"
-                                          baseResidualWidth={2.9}
-                                          basePrimaryWidth={2.15}
-                                          originAnchorX={0}
-                                          opacityScale={1}
-                                          config={pbGhostTrailConfig}
-                                        />
+                                        <AnimatePresence initial={hasInteractedWithPbPaths || hasInteractedWithGhostTrails}>
+                                          {showPbGhostTrails && (
+                                            <PbGhostTrailLines
+                                              key={`front-pb-ghost-${idx}`}
+                                              origin="front_pb"
+                                              originX={originX}
+                                              originY={originY}
+                                              targetX={film1TargetX}
+                                              targetY={targetY}
+                                              enterDelay={enterDelay}
+                                              gradientId="gePbElectronDissipationFront"
+                                              baseResidualWidth={2.9}
+                                              basePrimaryWidth={2.15}
+                                              originAnchorX={0}
+                                              opacityScale={1}
+                                              config={pbGhostTrailConfig}
+                                            />
+                                          )}
+                                        </AnimatePresence>
                                         <motion.line
                                           data-vector-origin="front_pb"
                                           data-entrance-effect="fade-outward-scale"
@@ -11969,20 +12816,25 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                                           }}
                                         />
                                         {/* Blurred residual energy ghost trails lagging behind Back Pb photoelectron */}
-                                        <PbGhostTrailLines
-                                          origin="back_pb"
-                                          originX={originX}
-                                          originY={originY}
-                                          targetX={rearFilmTargetX}
-                                          targetY={targetY}
-                                          enterDelay={enterDelay}
-                                          gradientId="gePbElectronDissipationBack"
-                                          baseResidualWidth={2.9}
-                                          basePrimaryWidth={2.15}
-                                          originAnchorX={1}
-                                          opacityScale={0.94}
-                                          config={pbGhostTrailConfig}
-                                        />
+                                        <AnimatePresence initial={hasInteractedWithPbPaths || hasInteractedWithGhostTrails}>
+                                          {showPbGhostTrails && (
+                                            <PbGhostTrailLines
+                                              key={`back-pb-ghost-${idx}`}
+                                              origin="back_pb"
+                                              originX={originX}
+                                              originY={originY}
+                                              targetX={rearFilmTargetX}
+                                              targetY={targetY}
+                                              enterDelay={enterDelay}
+                                              gradientId="gePbElectronDissipationBack"
+                                              baseResidualWidth={2.9}
+                                              basePrimaryWidth={2.15}
+                                              originAnchorX={1}
+                                              opacityScale={0.94}
+                                              config={pbGhostTrailConfig}
+                                            />
+                                          )}
+                                        </AnimatePresence>
                                         <motion.line
                                           data-vector-origin="back_pb"
                                           data-entrance-effect="fade-outward-scale"
@@ -12058,34 +12910,44 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                                           }}
                                         />
                                         {/* Blurred residual energy ghost trails lagging behind bidirectional Interleaf Pb vectors */}
-                                        <PbGhostTrailLines
-                                          origin="interleaf_pb"
-                                          originX={interleafX}
-                                          originY={originY}
-                                          targetX={film1X + 5.5}
-                                          targetY={originY}
-                                          enterDelay={enterDelay}
-                                          gradientId="gePbElectronDissipationInterleafLeft"
-                                          baseResidualWidth={2.5}
-                                          basePrimaryWidth={1.9}
-                                          originAnchorX={1}
-                                          opacityScale={0.9}
-                                          config={pbGhostTrailConfig}
-                                        />
-                                        <PbGhostTrailLines
-                                          origin="interleaf_pb"
-                                          originX={interleafX + 3.5}
-                                          originY={originY}
-                                          targetX={film2X + 3.5}
-                                          targetY={originY}
-                                          enterDelay={enterDelay}
-                                          gradientId="gePbElectronDissipationInterleafRight"
-                                          baseResidualWidth={2.5}
-                                          basePrimaryWidth={1.9}
-                                          originAnchorX={0}
-                                          opacityScale={0.9}
-                                          config={pbGhostTrailConfig}
-                                        />
+                                        <AnimatePresence initial={hasInteractedWithPbPaths || hasInteractedWithGhostTrails}>
+                                          {showPbGhostTrails && (
+                                            <PbGhostTrailLines
+                                              key={`interleaf-left-ghost-${idx}`}
+                                              origin="interleaf_pb"
+                                              originX={interleafX}
+                                              originY={originY}
+                                              targetX={film1X + 5.5}
+                                              targetY={originY}
+                                              enterDelay={enterDelay}
+                                              gradientId="gePbElectronDissipationInterleafLeft"
+                                              baseResidualWidth={2.5}
+                                              basePrimaryWidth={1.9}
+                                              originAnchorX={1}
+                                              opacityScale={0.9}
+                                              config={pbGhostTrailConfig}
+                                            />
+                                          )}
+                                        </AnimatePresence>
+                                        <AnimatePresence initial={hasInteractedWithPbPaths || hasInteractedWithGhostTrails}>
+                                          {showPbGhostTrails && (
+                                            <PbGhostTrailLines
+                                              key={`interleaf-right-ghost-${idx}`}
+                                              origin="interleaf_pb"
+                                              originX={interleafX + 3.5}
+                                              originY={originY}
+                                              targetX={film2X + 3.5}
+                                              targetY={originY}
+                                              enterDelay={enterDelay}
+                                              gradientId="gePbElectronDissipationInterleafRight"
+                                              baseResidualWidth={2.5}
+                                              basePrimaryWidth={1.9}
+                                              originAnchorX={0}
+                                              opacityScale={0.9}
+                                              config={pbGhostTrailConfig}
+                                            />
+                                          )}
+                                        </AnimatePresence>
                                         <motion.line
                                           data-vector-origin="interleaf_pb"
                                           data-entrance-effect="fade-outward-scale"

@@ -38,6 +38,7 @@ import {
   Eye,
   Info,
   Layers,
+  MonitorPlay,
   Pause,
   Play,
   Ruler,
@@ -51,6 +52,7 @@ import {
   OMNISCAN_X4_TECHNOLOGIES,
   OmniScanX4TechId,
   OmniScanX4TfmWaveSet,
+  OmniScanYouTubeModule,
   PAUT_METAL_SCENARIOS,
   PautAdvisorFixId,
   PautColorPaletteId,
@@ -60,6 +62,9 @@ import {
   PautMetalScenarioSpec,
   PautParamSlotIndex,
   PautRectificationMode,
+  PautWedgeContourType,
+  PautWedgeId,
+  PautWedgeSpec,
   evaluatePautCalibrationAdvisor,
 } from '../../../data/pautDeviceEngine';
 import { PautDevicePagesConsole } from './PautDevicePagesConsole';
@@ -70,7 +75,7 @@ import {
   OmniScanX4CalibrationTransferPayload,
 } from './OmniScanX4CalibrationLab';
 import { OmniScanX4PracticalExamPanel } from './OmniScanX4PracticalExamPanel';
-import type { PautWedgeContourType } from '../../../data/pautDeviceEngine';
+import { PautWedgeAndReviewPanel } from './PautWedgeAndReviewPanel';
 
 interface PautOmniScanDeviceProps {
   language: Language;
@@ -247,8 +252,9 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
 
   // --- Evident OmniScan X4 Software, ScanPlan, & Flat/Curved Calibration Suite ---
   const [x4WorkspaceMode, setX4WorkspaceMode] = useState<
-    'instrument' | 'x4_software' | 'cal_flat_curved' | 'practical_ar_exam'
+    'instrument' | 'x4_software' | 'cal_flat_curved' | 'practical_ar_exam' | 'youtube_wedges_guide'
   >('instrument');
+  const [activeWedgeId, setActiveWedgeId] = useState<PautWedgeId>('SA12-N55S');
   const [x4TechId, setX4TechId] = useState<OmniScanX4TechId>('paut_sscan');
   const [x4WaveSet, setX4WaveSet] = useState<OmniScanX4TfmWaveSet>('TT-T');
   const [sparseFiringEnabled, setSparseFiringEnabled] = useState<boolean>(true);
@@ -1449,12 +1455,61 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
     }
   };
 
+  const handleEquipWedgeFromCatalog = (
+    wedge: PautWedgeSpec,
+    launchMode: 'instrument' | 'cal_flat_curved'
+  ) => {
+    setActiveWedgeId(wedge.id);
+    const kit = PAUT_PROBE_KITS.find((k) => k.id === wedge.compatibleProbeKit) ?? PAUT_PROBE_KITS[0];
+    setProbeKitId(kit.id);
+    setApertureElements(kit.aperture);
+    setWedgeDelayUs(wedge.wedgeDelayUs);
+    setWaveMode(wedge.waveMode);
+    setMaterialVelocityMs(wedge.waveMode === 'longitudinal' ? 5920 : 3240);
+    setScanLawMode(wedge.scanLawMode);
+    setAngleStartDeg(wedge.sweepRangeDeg[0]);
+    setAngleEndDeg(wedge.sweepRangeDeg[1]);
+    setSelectedAngleDeg(wedge.nominalAngleDeg === 0 ? 45 : wedge.nominalAngleDeg);
+    setSpecimenGeometry(wedge.targetGeometry);
+    setWedgeContour(wedge.contourType);
+    setCurvedCompensationOn(wedge.targetGeometry === 'curved');
+    if (wedge.waveMode === 'longitudinal') {
+      setX4WaveSet('LL-L');
+    } else {
+      setX4WaveSet('TT-T');
+    }
+    if (wedge.scanLawMode === 'linear') {
+      setX4TechId('paut_escan');
+    }
+    setX4WorkspaceMode(launchMode);
+  };
+
+  const handleYouTubeReviewAction = (action: OmniScanYouTubeModule['actionTarget']) => {
+    if (action === 'flat_cal') {
+      setSpecimenGeometry('flat');
+      setWedgeContour('flat_standard');
+      setCurvedCompensationOn(false);
+      setX4WorkspaceMode('cal_flat_curved');
+    } else if (action === 'curved_cal') {
+      setSpecimenGeometry('curved');
+      setWedgeContour('curved_aod_matched');
+      setCurvedCompensationOn(true);
+      setX4WorkspaceMode('cal_flat_curved');
+    } else if (action === 'x4_pci') {
+      setX4TechId('pci');
+      setX4WaveSet('TT-T');
+      setX4WorkspaceMode('x4_software');
+    } else {
+      setX4WorkspaceMode('instrument');
+    }
+  };
+
   return (
     <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4 sm:p-6 space-y-5">
       {/* Top Evident OmniScan X4 Studio Suite Switcher */}
       <div
         data-testid="paut-x4-workspace-switcher"
-        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2 p-1.5 rounded-xl border border-cyan-500/30 bg-slate-900/90"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2 p-1.5 rounded-xl border border-cyan-500/30 bg-slate-900/90"
       >
         <button
           type="button"
@@ -1527,7 +1582,34 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
               : '4. Guided AR / 3D / 4D / 7D Practical Exam'}
           </span>
         </button>
+
+        <button
+          type="button"
+          data-testid="paut-ws-tab-youtube_wedges_guide"
+          onClick={() => setX4WorkspaceMode('youtube_wedges_guide')}
+          className={`px-3 py-2.5 rounded-lg border text-start cursor-pointer transition flex items-center gap-2 text-xs font-bold ${
+            x4WorkspaceMode === 'youtube_wedges_guide'
+              ? 'bg-rose-500 text-white border-rose-300 shadow font-black'
+              : 'bg-slate-950/70 border-slate-800 text-slate-200 hover:border-rose-400/50'
+          }`}
+        >
+          <MonitorPlay className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>
+            {isAr
+              ? '5. مراجعة يوتيوب للجهاز + أنواع الويدجات واستخداماتها'
+              : '5. YouTube Review, Chassis & Wedges Atlas'}
+          </span>
+        </button>
       </div>
+
+      {x4WorkspaceMode === 'youtube_wedges_guide' && (
+        <PautWedgeAndReviewPanel
+          language={language}
+          activeWedgeId={activeWedgeId}
+          onEquipWedge={handleEquipWedgeFromCatalog}
+          onTriggerReviewAction={handleYouTubeReviewAction}
+        />
+      )}
 
       {x4WorkspaceMode === 'x4_software' && (
         <OmniScanX4SoftwareView
@@ -1581,6 +1663,7 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
           initialGeometry={specimenGeometry}
           initialPipeOdMm={pipeOdMm}
           initialThicknessMm={plateThicknessMm}
+          activeWedgeId={activeWedgeId}
           onTransferToDevice={handleTransferX4Calibration}
         />
       )}
@@ -2362,11 +2445,37 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
               </div>
             )}
 
-            {/* Primary Sectorial S-Scan with Multi-Leg Weld Bevel Overlay */}
+            {/* Primary Sectorial S-Scan with Multi-Leg Weld Bevel Overlay (Touch-to-Cursor Enabled) */}
             <canvas
               ref={sScanCanvasRef}
               width={600}
               height={280}
+              data-testid="x4-sscan-touch-canvas"
+              role="slider"
+              tabIndex={0}
+              aria-label={isAr ? 'شاشة S-Scan التفاعلية باللمس لضبط زاوية الشعاع وبوابة القياس' : 'Interactive S-Scan Touch Display to set Beam Angle and Gate A'}
+              aria-valuemin={angleStartDeg}
+              aria-valuemax={angleEndDeg}
+              aria-valuenow={selectedAngleDeg}
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                if (rect.width <= 0 || rect.height <= 0) return;
+                const nx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+                const ny = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+                const nextAng = Math.round(angleStartDeg + nx * Math.max(5, angleEndDeg - angleStartDeg));
+                setSelectedAngleDeg(Math.min(angleEndDeg, Math.max(angleStartDeg, nextAng)));
+                const nextGateStart = Math.round(4 + ny * Math.max(12, plateThicknessMm * 1.4));
+                setGateAStartMm(Math.min(55, Math.max(2, nextGateStart)));
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowRight') {
+                  e.preventDefault();
+                  setSelectedAngleDeg((v) => Math.min(angleEndDeg, v + 1));
+                } else if (e.key === 'ArrowLeft') {
+                  e.preventDefault();
+                  setSelectedAngleDeg((v) => Math.max(angleStartDeg, v - 1));
+                }
+              }}
               className={`w-full ${layoutMode === 'sscan_large' ? 'h-72' : 'h-56'} rounded-lg bg-slate-950 border border-slate-800 select-none cursor-crosshair`}
             />
 
@@ -2537,6 +2646,29 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
         onTriggerEnterAction={handleTriggerEnterAction}
         onSaveSnapshot={handleLogPautInspection}
         onResetHardware={handleResetHardware}
+        x4TechId={x4TechId}
+        onChangeX4TechId={setX4TechId}
+        x4WaveSet={x4WaveSet}
+        onChangeX4WaveSet={setX4WaveSet}
+        sparseFiringEnabled={sparseFiringEnabled}
+        onToggleSparseFiring={() => setSparseFiringEnabled((v) => !v)}
+        wedgeContour={wedgeContour}
+        onChangeWedgeContour={setWedgeContour}
+        curvedCompensationOn={curvedCompensationOn}
+        onSetCurvedCompensation={setCurvedCompensationOn}
+        calAcgDone={calAcgDone}
+        onRunAcgCal={() => setCalAcgDone(true)}
+        activeFlawTarget={activeFlawTarget}
+        activeFlawLabel={isAr ? currentFlaw.name.ar : currentFlaw.name.en}
+        couplantApplied={couplantApplied}
+        onToggleCouplant={() => setCouplantApplied((v) => !v)}
+        selectedCode={selectedCode}
+        onSelectCode={setSelectedCode}
+        traineeVerdict={traineeVerdictChoice}
+        onChangeTraineeVerdict={setTraineeVerdictChoice}
+        probeKitLabel={activeProbeKit.label}
+        activeWedgeId={activeWedgeId}
+        onOpenWedgesHub={() => setX4WorkspaceMode('youtube_wedges_guide')}
       />
 
       {/* =====================================================================

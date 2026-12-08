@@ -220,7 +220,7 @@ test('Facebook-style personal page renders owner wall composer, site tools, and 
   fireEvent.change(view.getByPlaceholderText(/عنوان المنشور/), {
     target: { value: 'دراسة فحص جديدة' },
   });
-  fireEvent.change(view.getByPlaceholderText(/شارك ملاحظة فحص/), {
+  fireEvent.change(view.getByPlaceholderText(/شارك خلاصة/), {
     target: { value: 'نتائج الفحص الصوتي على لحام الغلاية ممتازة.' },
   });
   fireEvent.click(view.getByText('نشر على الحائط'));

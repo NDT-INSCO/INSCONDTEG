@@ -47,7 +47,7 @@ export function reportWebVitals(onReport?: (metric: { name: string; value: numbe
       for (const entry of list.getEntries()) {
         const val = (entry as PerformanceEntry & { startTime: number }).startTime;
         onReport?.({ name: 'LCP', value: Math.round(val) });
-        try { if ((import.meta as unknown as { env?: { DEV?: boolean } })?.env?.DEV) console.log('[perf] LCP', Math.round(val)); } catch { /* ignore */ }
+        try { if ((import.meta as unknown as { env?: { DEV?: boolean } })?.env?.DEV) console.log('[perf] LCP', Math.round(val)); } catch { /* ignore */ } // samer:allow
       }
     }).observe({ type: 'largest-contentful-paint', buffered: true });
 

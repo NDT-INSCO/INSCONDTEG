@@ -123,7 +123,7 @@ export const INSCO_COMPANY_DATA: CompanyProfile = {
   commercialRegistrationNo: '209632',
   egacCabNo: '#120007',
   ndtOrgId: '54161',
-  pdfBrochureUrl: publicUrl('assets/aistudio/__________________d082de13.pdf'),
+  pdfBrochureUrl: publicUrl('assets/brochure/insco-corporate-brochure.pdf'),
 
   metrics: [
     {

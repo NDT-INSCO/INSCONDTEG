@@ -57,6 +57,19 @@ const DUP_MIN_SIZE = 1024;              // الحد الأدنى لحجم الم
 const issues = [];
 let idCounter = 0;
 
+// قائمة استثناءات موثّقة (أخطاء معروفة مقصودة — تُراجع يدويًا وتُوثّق بسببها)
+let allowlist = { imports: [], files: [] };
+try {
+  allowlist = JSON.parse(fs.readFileSync(path.join(ROOT, 'samer', 'allowlist.json'), 'utf8'));
+} catch { /* لا قائمة بعد */ }
+
+function isImportAllowed(file, spec) {
+  return (allowlist.imports || []).some((a) => a.file === file && a.spec === spec);
+}
+function isFileAllowed(file) {
+  return (allowlist.files || []).some((a) => a.file === file);
+}
+
 function addIssue({ category, severity, file, detail, action, autoFixable = false, evidence = '' }) {
   idCounter += 1;
   issues.push({
@@ -184,6 +197,7 @@ for (const f of codeFiles) {
     if (target) {
       resolved.push(target);
     } else if (spec.startsWith('.') || spec.startsWith('/')) {
+      if (isImportAllowed(rel(f), spec)) continue; // استثناء موثّق في allowlist
       // الاستيراد الديناميكي/require قد يكون داخل نص قالب اختبار — شدة أقل للمراجعة
       const dynamic = kind === 'dynamic' || kind === 'require';
       addIssue({
@@ -276,6 +290,7 @@ for (const f of repoFiles) {
   if (!CODE_EXTS.has(ext) && ext !== '.css') continue; // الكود والأنماط فقط
   if (!inCodeScope && !isRootConfig) continue;
   if (reachable.has(f)) continue;
+  if (isFileAllowed(r)) continue; // استثناء موثّق في allowlist
   // حماية من الإيجابيات الكاذبة: أسماء ملفات تُذكر كسلاسل (تحميل ديناميكي)
   const base = path.basename(f);
   const weaklyReferenced = allTextJoined.includes(base) && allTextJoined.includes(base.replace(path.extname(f), ''));
@@ -335,14 +350,25 @@ for (const f of allFiles) {
   const r = rel(f);
   const sz = sizeOf(f);
   const ext = path.extname(f).toLowerCase();
-  const isMedia = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.mp4', '.pdf', '.woff2', ''].includes(ext)
-    || r.includes('aistudio');
 
-  if (r.startsWith('public/') && sz > HEAVY_PUB_WARN && isMedia) {
+  // أصول تُحمَّل تلقائيًا مع الصفحة (صور/خطوط/فيديو) — تؤثر مباشرة في سرعة التصفح
+  const autoLoaded = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.mp4', '.woff2'].includes(ext);
+  // مستندات تُحمَّل عند الطلب فقط (رابط تحميل) — لا تؤثر في تحميل الصفحة ما لم يضغطها المستخدم
+  const onDemand = ['.pdf', '.zip', '.epub', '.docx', '.xlsx'].includes(ext);
+
+  if (r.startsWith('public/') && autoLoaded && sz > HEAVY_PUB_WARN) {
     addIssue({
       category: 'perf', severity: sz > HEAVY_PUB_CRIT ? 'critical' : 'high', file: r,
-      detail: `أصل ثقيل يصل للمتصفح (${human(sz)}) — يُبطئ تحميل الموقع`,
+      detail: `أصل ثقيل يصل للمتصفح تلقائيًا (${human(sz)}) — يُبطئ تحميل الموقع`,
       action: 'ضغطه (webp/avif/أبعاد أقل) أو نقله خارج المسارات الأساسية أو حذفه',
+      autoFixable: false,
+    });
+  }
+  if (r.startsWith('public/') && onDemand && sz > HEAVY_PUB_WARN) {
+    addIssue({
+      category: 'perf', severity: sz > 5 * 1024 * 1024 ? 'high' : 'medium', file: r,
+      detail: `مستند تحميل عند الطلب بحجم ${human(sz)} — يُبطئ التنزيل عند الضغط (لا يمنع تحميل الصفحة)`,
+      action: 'ضغطه (جودة صور أقل/أبعاد أصغر) أو تقسيمه أو حذفه إن كان مخلفًا',
       autoFixable: false,
     });
   }
@@ -354,7 +380,7 @@ for (const f of allFiles) {
       autoFixable: false,
     });
   }
-  if (r.startsWith('src/') && isMedia && sz > HEAVY_SRC_WARN) {
+  if (r.startsWith('src/') && (autoLoaded || onDemand) && sz > HEAVY_SRC_WARN) {
     addIssue({
       category: 'perf', severity: 'medium', file: r,
       detail: `أصل ثقيل داخل src/ (${human(sz)}) يدخل في البناء`,
@@ -468,7 +494,7 @@ for (const f of codeFiles) {
         });
       }
     }
-    if (/\b(TODO|FIXME|HACK|XXX)\b/.test(line)) {
+    if (/(?:\/\/|\/\*|#)\s*[^\n]*\b(TODO|FIXME|HACK|XXX)\b/.test(line)) {
       todoCount += 1;
       if (todoCount <= 15) {
         addIssue({

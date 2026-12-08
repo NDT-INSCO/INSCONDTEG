@@ -421,7 +421,7 @@ test('InscoDualAiDock supports reasoning architecture selection, custom training
     ]);
   }) as typeof fetch;
 
-  const { getByTestId, getByText, getAllByText, queryByTestId, queryByText } = render(
+  const { getByTestId, getByText, getAllByText, queryByTestId, queryByText, queryAllByText } = render(
     <InscoDualAiDock
       language="en"
       portal="company"
@@ -479,12 +479,14 @@ test('InscoDualAiDock supports reasoning architecture selection, custom training
   });
   fireEvent.click(getByTestId('chatgpt-send-btn'));
 
+  // استعلامات queryBy* داخل الانتظار: فشلها رسالة صغيرة بدل تضخيم DOM كامل
+  // في رسالة خطأ getBy* التي كانت تستهلك الذاكرة حتى الانفجار في jsdom.
   await waitFor(() => {
-    assert.ok(getByText('Inspection Summary'));
-    assert.ok(getByTestId('chatgpt-canvas-panel'));
-    assert.ok(getAllByText('RT Technique Sheet W-101').length >= 1);
-    assert.ok(getByTestId('chatgpt-open-artifact-art-rt-1'));
-    assert.ok(getByText('3 INSCO refs'));
+    assert.ok(queryByText('Inspection Summary'), 'Inspection Summary rendered');
+    assert.ok(queryByTestId('chatgpt-canvas-panel'), 'canvas panel rendered');
+    assert.ok(queryAllByText('RT Technique Sheet W-101').length >= 1, 'technique sheet rendered');
+    assert.ok(queryByTestId('chatgpt-open-artifact-art-rt-1'), 'artifact button rendered');
+    assert.ok(queryByText('3 INSCO refs'), 'citation chip rendered');
   });
 
   // Verify posted payload carried reasoning architecture, training packs, custom few-shot, and memory
@@ -498,8 +500,12 @@ test('InscoDualAiDock supports reasoning architecture selection, custom training
   assert.equal(sentMemory['customInstructions'], 'Respond with ASME tables.');
   assert.equal((sentMemory['fewShotExamples'] as unknown[]).length, 1);
 
-  // Raw model reasoning is private and must not be rendered as user-facing output.
-  assert.equal(queryByText(/Reasoning Process|Checking ASME Sec V Art 2 Table T-276/), null);
+  // Raw model reasoning is private and must not be rendered as user-facing output:
+  // نص التفكير الخام يبقى مخفيًا داخل أكورديون "Reasoning Process" المطوي حتى يوسّعه المستخدم.
+  assert.ok(
+    queryByText(/Checking ASME Sec V Art 2 Table T-276/) === null,
+    'raw thought text must stay hidden inside the collapsed reasoning accordion'
+  );
 
   // Grounding citation rendered safely
   assert.ok(getByText('ASME BPVC Sec V'));
@@ -513,7 +519,7 @@ test('InscoDualAiDock supports reasoning architecture selection, custom training
   // Run 1-click Verify Logic (CoVe) on turn index 1
   fireEvent.click(getByTestId('chatgpt-verify-turn-btn-1'));
   await waitFor(() => {
-    assert.ok(getByText('CoVe Audit Passed'));
+    assert.ok(queryByText('CoVe Audit Passed'), 'CoVe audit rendered');
   });
   assert.ok(postedBodies[1]?.['verifyTargetTurn']);
 
@@ -558,7 +564,7 @@ test('InscoChatGptWorkspace supports Stop generation abort and surfaces real bac
     );
   }) as typeof fetch;
 
-  const { getByTestId, getByText } = render(
+  const { getByTestId, getByText, queryByTestId, queryByText } = render(
     <InscoDualAiDock
       language="en"
       portal="company"
@@ -578,8 +584,8 @@ test('InscoChatGptWorkspace supports Stop generation abort and surfaces real bac
   fireEvent.click(getByTestId('chatgpt-send-btn'));
 
   await waitFor(() => {
-    assert.ok(getByTestId('chatgpt-stop-btn'));
-    assert.ok(getByText(/Partial output/));
+    assert.ok(queryByTestId('chatgpt-stop-btn'), 'stop button rendered');
+    assert.ok(queryByText(/Partial output/), 'partial output rendered');
   });
 
   fireEvent.click(getByTestId('chatgpt-stop-btn'));
@@ -594,8 +600,8 @@ test('InscoChatGptWorkspace supports Stop generation abort and surfaces real bac
   fireEvent.click(getByTestId('chatgpt-send-btn'));
 
   await waitFor(() => {
-    assert.ok(getByTestId('chatgpt-stream-error'));
-    assert.ok(getByText(/Gemini API key is missing/));
+    assert.ok(queryByTestId('chatgpt-stream-error'), 'stream error rendered');
+    assert.ok(queryByText(/Gemini API key is missing/), 'real backend error surfaced');
   });
 });
 
@@ -633,7 +639,7 @@ test('InscoDualAiDock saves, persists across remount, loads, renames, and delete
   fireEvent.submit(input1.closest('form')!);
 
   await waitFor(() => {
-    assert.ok(ui1.getByText(/Thread One Reply: Use Ir-192/));
+    assert.ok(ui1.queryByText(/Thread One Reply: Use Ir-192/), 'first thread reply rendered');
   });
 
   // Explicit Save Thread notice + start New Chat
@@ -648,7 +654,7 @@ test('InscoDualAiDock saves, persists across remount, loads, renames, and delete
   fireEvent.submit(input2.closest('form')!);
 
   await waitFor(() => {
-    assert.ok(ui1.getByText(/Thread Two Reply: Use PAUT 64-element/));
+    assert.ok(ui1.queryByText(/Thread Two Reply: Use PAUT 64-element/), 'second thread reply rendered');
   });
 
   // Simulate full page reload by unmounting & remounting InscoDualAiDock

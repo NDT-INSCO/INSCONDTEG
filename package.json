@@ -33,7 +33,7 @@
     "test:ai": "node --import tsx --test --test-timeout=60000 --test-force-exit tests/jwksRsaEsmCompatibility.test.ts tests/webResearch.test.ts tests/webResearchGateway.test.ts tests/aiFineTuneDataset.test.ts tests/googleGrounding.test.ts tests/aiContract.test.tsx tests/aiTransport.test.ts tests/chatgptStreamTransport.test.ts tests/aiSearch.test.tsx tests/selfAnswer.test.ts tests/agentBrain.test.ts tests/capabilityRegistry.test.ts tests/capabilityTraining.test.ts tests/conversationMemory.test.ts tests/privateKnowledge.test.ts tests/aiUi.test.tsx tests/tutorReview.test.ts tests/aiLibraryOnly.test.tsx tests/aiGatewayFunction.test.ts tests/pagesGateway.test.ts tests/vercelEsmImports.test.ts tests/tutorLibraryFallback.test.ts tests/citationCopy.test.ts tests/upstreamSignals.test.ts tests/aiStaticGuard.test.tsx tests/manusGateway.test.ts tests/localBrain.test.ts && node --experimental-test-module-mocks --import tsx --test --test-timeout=60000 --test-force-exit tests/inscoCommunityAndAgents.test.tsx",
     "test:university": "node --import tsx --test --test-timeout=60000 --test-force-exit tests/university.test.tsx tests/universityStore.test.ts tests/universityRetriever.test.ts",
     "test:nde-ed": "node --import tsx --test --test-timeout=60000 --test-force-exit tests/ndeEdProgress.test.tsx tests/ndeEdData.test.tsx tests/ndeEdCatalog.test.tsx",
-    "test": "npm run test:company && npm run test:rfq && npm run test:admin && npm run test:fleet && npm run test:a11y && npm run test:ux && npm run test:portals && npm run test:ui && npm run test:academy && npm run test:book && npm run test:drive && npm run test:leaderboard && npm run test:roadmap && npm run test:cert && npm run test:edb && npm run test:epub && npm run test:ai && npm run test:university && npm run test:nde-ed && npm run test:practical && npm run test:review && npm run test:paths && npm run test:routing && npm run test:translator && npm run test:geo && npm run test:smoke && npm run test:simlabs",
+    "test": "npm run test:company && npm run test:rfq && npm run test:admin && npm run test:fleet && npm run test:a11y && npm run test:ux && npm run test:portals && npm run test:ui && npm run test:academy && npm run test:book && npm run test:drive && npm run test:leaderboard && npm run test:roadmap && npm run test:cert && npm run test:edb && npm run test:epub && npm run test:ai && npm run test:university && npm run test:nde-ed && npm run test:practical && npm run test:review && npm run test:paths && npm run test:routing && npm run test:translator && npm run test:geo && npm run test:smoke && npm run test:simlabs && npm run test:extended",
     "verify": "npm run lint && npm run test && npm run edb:check && npm run edb:verify:published && npm run epub:check && npm run links:check && npm run build && npm run site:check",
     "edb:build": "tsx scripts/build-edb.ts",
     "edb:check": "tsx scripts/build-edb.ts --check",
@@ -58,7 +58,17 @@
     "lint:rules": "eslint firestore.rules storage.rules",
     "test:account-rules": "node --import tsx --test --test-timeout=45000 --test-force-exit tests/accountPrivacy.emulator.test.ts tests/networkGroups.emulator.test.ts tests/networkReputation.emulator.test.ts",
     "rules:deploy": "npx --yes firebase-tools@15.37.0 deploy --only firestore:rules,storage --project ai-studio-applet-webapp-18922",
-    "test:account-rules:emulator": "npx --yes firebase-tools@15.37.0 emulators:exec --project demo-insco-account-privacy --only firestore --config firebase.emulator.json \"npm run test:account-rules\""
+    "test:account-rules:emulator": "npx --yes firebase-tools@15.37.0 emulators:exec --project demo-insco-account-privacy --only firestore --config firebase.emulator.json \"npm run test:account-rules\"",
+    "test:extended": "node --import tsx --test --test-timeout=60000 --test-force-exit tests/advancedCoursesAndBooks.test.tsx tests/ar4dVtMtPtPwht.test.tsx tests/arRadiographyCompleteCodes.test.tsx tests/bookSimulatorsAr3d4d7d.test.tsx tests/certificationExamSimulation.test.tsx tests/companyQr.test.tsx tests/curriculumQuizSystem.test.tsx tests/digitalLabSidePanel.test.tsx tests/eddyCurrentSimulator.test.tsx tests/inscoChatGptAgent.test.tsx tests/labAudioAnd3dDefects.test.tsx tests/learnedMemory.test.ts tests/lessonSimulators.test.tsx tests/missingNdtTestsSimulator.test.tsx tests/ndtCameraArOverlay.test.tsx tests/networkPlatformUpgrade.test.tsx tests/omniscanX4Simulator.test.tsx tests/pautController.test.tsx tests/quickKnowledgeCheck.test.tsx tests/regionalFleetMap.test.tsx tests/reportDossier.test.tsx tests/rtAllCodesAcceptance.test.tsx tests/rtSimulationLab.test.tsx tests/rtTechniquesSimulator.test.tsx tests/rtUtAdvancedSimulators.test.tsx tests/simulationHistory.test.tsx tests/themeSwitcher.test.tsx tests/unitSystemConfig.test.tsx tests/userCourseProgressTracking.test.tsx tests/weldUtSimulator.test.tsx tests/workforceCommunity.test.tsx tests/workshopAr4dAllBranches.test.tsx && node --import tsx --test --test-timeout=300000 --test-force-exit tests/geRadiographicExposureTimeApp.test.tsx && node --experimental-test-module-mocks --import tsx --test --test-timeout=60000 --test-force-exit --test-concurrency=1 tests/networkSocialMail.test.tsx",
+    "audit:content": "node scripts/audit-educational-content.mjs",
+    "ai:knowledge:access": "tsx scripts/set-private-knowledge-access.ts",
+    "drive:sync": "tsx scripts/sync-drive-library.ts",
+    "ux:smoke:setup": "npm --prefix scripts/ux-smoke install",
+    "ux:smoke": "node scripts/ux-smoke/journeys.mjs",
+    "ux:smoke:banner": "node scripts/ux-smoke/banner.mjs",
+    "ux:smoke:compare": "node scripts/ux-smoke/compare-home.mjs",
+    "ux:smoke:corporate": "node scripts/ux-smoke/corporate-smoke.mjs",
+    "ux:smoke:shots": "node scripts/ux-smoke/shot-workshops.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
@@ -86,8 +96,7 @@
     "react-dom": "^19.0.1",
     "serverless-http": "^4.0.0",
     "three": "^0.186.1",
-    "vite": "^8.3.0",
-    "ws": "^8.22.0"
+    "vite": "^8.3.0"
   },
   "devDependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",
@@ -100,8 +109,6 @@
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "@types/ws": "^8.18.2",
-    "autoprefixer": "^10.4.21",
     "eslint": "^10.15.0",
     "fast-xml-parser": "^5.11.2",
     "jsdom": "^30.1.3",

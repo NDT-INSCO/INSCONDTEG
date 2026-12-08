@@ -1,0 +1,21 @@
+{
+  "$comment": "استثناءات موثّقة لسامر — كل عنصر يجب أن يحمل سببًا واضحًا. راجعها دورياً واحذف ما لم يعد مبرَّرًا.",
+  "imports": [
+    {
+      "file": "tests/vercelAuthCompatibility.test.mjs",
+      "spec": "./utils",
+      "reason": "جزء من قالب كود يُكتب داخل ملفات مؤقتة وقت الاختبار (يحاكي وحدة jwks-rsa) — ليس استيرادًا حقيقيًا."
+    },
+    {
+      "file": "tests/vercelAuthCompatibility.test.mjs",
+      "spec": "./integrations/passport",
+      "reason": "جزء من قالب كود يُكتب داخل ملفات مؤقتة وقت الاختبار (يحاكي وحدة jwks-rsa) — ليس استيرادًا حقيقيًا."
+    }
+  ],
+  "files": [
+    {
+      "file": "src/types/index.ts",
+      "reason": "Shim تتوافق مع الإصدارات السابقة (موثّق داخل الملف): يعيد تصدير src/types.ts كي تعمل مسارات الاستيراد القديمة '<path>/types' دون نسخة ثانية من المخطط."
+    }
+  ]
+}

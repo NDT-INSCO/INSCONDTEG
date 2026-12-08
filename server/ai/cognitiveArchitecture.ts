@@ -22,13 +22,13 @@ const PACK_KNOWLEDGE: Record<ChatGptTrainingPack, { en: string; ar: string }> = 
   ndt_codes: {
     en: [
       '[PLAYBOOK: NDT Codes & Quantitative Equations]',
-      '- Radiography (ASME Sec. V Art. 2 / ISO 17636): Geometric unsharpness Ug = (F * d) / D, where F = focal spot / source size, d = source-side surface to film distance (specimen thickness), D = source-to-object distance (SFD - d). Standard ASME Sec. V Table T-274.2 limits: <= 0.51mm (t < 50mm), <= 0.76mm (50-75mm), <= 1.02mm (75-100mm). Film transmission density H&D: 2.0-4.0 (Gamma / X-ray single film) and wire IQI essential wire visible across weld & HAZ.',
+      '- Radiography (ASME Sec. V Art. 2 / ISO 17636): Geometric unsharpness Ug = (F * d) / D, where F = focal spot / source size, d = source-side surface to film distance (specimen thickness), D = source-to-object distance (SFD - d). Ug acceptance limits are thickness-scaled in the governing code tables (e.g. ASME Sec. V Art. 2) — quote the exact table number and edition from an approved source and never from memory. Film transmission density H&D: 2.0-4.0 (Gamma / X-ray single film) and wire IQI essential wire visible across weld & HAZ.',
       '- Ultrasonic & PAUT/TOFD (ASME Sec. V Art. 4 / Sec. VIII Div. 1 App. 12 / ISO 17640): Snell Law sin(theta1)/v1 = sin(theta2)/v2 (Carbon steel shear Vs ~ 3230 m/s, longitudinal Vl ~ 5900 m/s). Half-skip surface distance SD = t * tan(theta); Full V-path surface distance = 2 * t * tan(theta). Transfer correction required whenever test surface roughness differs from calibration block.',
       '- Magnetic & Penetrant (ASME Sec. V Art. 6 & 7 / ASTM E709 & E165): Visible light >= 1000 lx; UV-A (365 nm) >= 1000 uW/cm^2 at 380 mm with ambient white light <= 20 lx; dwell time typical 10-30 min (temperature 10-52 C unless qualified); AC yoke lift >= 4.5 kg, DC/PM >= 18.1 kg.',
     ].join('\n'),
     ar: [
       '[مجموعة تدريب: الأكواد الدولية والحسابات الهندسية NDT]',
-      '- التصوير الإشعاعي (ASME Sec. V Art. 2 / ISO 17636): عدم الحدة الهندسي Ug = (F × d) / D حيث F حجم البؤرة/المصدر، d سمك العينة حتى الفيلم، D المسافة من المصدر لسطح الجسم (SFD - d). الحدود القياسية: <= 0.51 مم (سمك < 50 مم)، <= 0.76 مم (50-75 مم). الكثافة البصرية للفيلم H&D بين 2.0 و 4.0 مع تحقق رؤية السلك المطلوب لمؤشر جودة الصورة IQI عبر اللحام والـ HAZ.',
+      '- التصوير الإشعاعي (ASME Sec. V Art. 2 / ISO 17636): عدم الحدة الهندسي Ug = (F × d) / D حيث F حجم البؤرة/المصدر، d سمك العينة حتى الفيلم، D المسافة من المصدر لسطح الجسم (SFD - d). حدود قبول Ug مقيّدة بجداول الكود الحاكم بحسب السمك — اذكر رقم الجدول والإصدار من مصدر معتمد ولا تنقل الأرقام من الذاكرة. الكثافة البصرية للفيلم H&D بين 2.0 و 4.0 مع تحقق رؤية السلك المطلوب لمؤشر جودة الصورة IQI عبر اللحام والـ HAZ.',
       '- الموجات فوق الصوتية وPAUT/TOFD (ASME Sec. V Art. 4 / App. 12): قانون سنيل sin(theta1)/v1 = sin(theta2)/v2 (سرعة الموجة العرضية في الكربون ستيل ~ 3230 م/ث، الطولية ~ 5900 م/ث). نصف المسار SD = t × tan(theta) والمسار الكامل V-path = 2 × t × tan(theta). يلزم تصحيح الانتقال Transfer Correction عند اختلاف خشونة السطح.',
       '- الجسيمات المغناطيسية والسوائل المتغلغلة (ASME Art. 6 & 7): الإضاءة المرئية >= 1000 لوكس، الأشعة فوق البنفسجية >= 1000 ميكرووات/سم² مع إضاءة محيطة <= 20 لوكس، وزن رفع اليوك AC >= 4.5 كجم و DC >= 18.1 كجم.',
     ].join('\n'),
@@ -55,13 +55,13 @@ const PACK_KNOWLEDGE: Record<ChatGptTrainingPack, { en: string; ar: string }> = 
     en: [
       '[PLAYBOOK: PWHT 65kW Induction / Resistance Heat Treatment Logic]',
       '- Heating & Cooling Rates (ASME Sec. VIII Div. 1 UW-40 / B31.3): Above 315 C (600 F), max heating/cooling rate is scaled by wall thickness: 222 C/hr divided by (thickness_mm / 25), capped strictly at 280 C/hr (and never exceeding code cap when wall is thin).',
-      '- Soak Window: Carbon Steel (P-No. 1): typical 595-650 C for 1 hr per 25mm (min 15 min). P-No. 5A / P91 (P-No. 15E): strict narrow band (e.g. P91 ~ 750-775 C) where overshooting AC1 destroys tempered martensite creep strength and triggers hardness/microstructure rejection.',
+      '- Soak Window: each P-Number group has its own qualified temperature band and hold time (e.g. 1 hr per 25mm with a code minimum) per the governing code and approved WPS — quote the exact band and edition from that source, never from memory. Narrow-band creep grades (e.g. P91 / P-No. 15E) are especially sensitive: overshooting AC1 destroys tempered martensite creep strength and triggers hardness/microstructure rejection.',
       '- Control Loop Verification: Verify thermocouple spacing across circumferential zones (top/bottom 12-6 o-clock convective delta), heated band width (>= 3x weld + thickness), and insulation overlap.',
     ].join('\n'),
     ar: [
       '[مجموعة تدريب: هندسة المعالجة الحرارية PWHT بقدرة 65kW]',
       '- معدلات التسخين والتبريد (ASME Sec. VIII UW-40 / B31.3): فوق 315 درجة مئوية يُحسب المعدل الأقصى بالعلاقة 222 درجة/ساعة مقسوماً على (السمك مم / 25) وبحد أقصى لا يتجاوز 280 درجة/ساعة.',
-      '- نافذة التثبيت Soak: الكربون ستيل (P-No. 1) عادةً 595-650 مئوية لمدة ساعة لكل 25 مم (حد أدنى 15 دقيقة). سبائك P91 (P-No. 15E) حساسة جداً (نطاق ضيق ~ 750-775 مئوية) وتجاوز درجة AC1 يدمر خصائص الزحف والصلادة.',
+      '- نافذة التثبيت Soak: لكل مجموعة P-Number نطاقها الحراري المعتمد ومدة التثبيت (مثال: ساعة لكل 25 مم بحد أدنى حسب الكود) وفق الكود الحاكم وWPS المعتمد — اذكر النطاق والإصدار من ذلك المصدر ولا تنقل الأرقام من الذاكرة. سبائك الزحف ضيقة النطاق (مثل P91 / P-No. 15E) شديدة الحساسية: تجاوز درجة AC1 يدمر خصائص الزحف والصلادة.',
       '- التحقق الميداني: تأكد من توزيع المزدوجات الحرارية Thermocouples بين أعلى وأسفل الماسورة، عرض نطاق التسخين، وعزل التمدد الحراري.',
     ].join('\n'),
   },
@@ -173,14 +173,14 @@ const REFERENCE_FEW_SHOT_AR = [
   'أمثلة مرجعية معايرة لمنطقية الإجابة وبنائها:',
   'مثال (حساب فحص هندسي):',
   '- المستخدم: "احسب عدم الحدة الهندسي Ug لمصدر 2 مم، سمك ماسورة 18 مم، مسافة مصدر-فيلم SFD = 450 مم حسب ASME Sec. V."',
-  '- البنية المثالية: [1] المعادلة القياسية أولاً: Ug = (F × d) / D حيث D = SFD - d | [2] استخلاص المعطيات والافتراضات (F=2, d=18, D=432) | [3] التعويض الرقمي والتحقق من الوحدات (Ug = 36 / 432 = 0.083 مم) | [4] مقارنة بحد الكود (< 0.51 مم ← مطابق هندسياً مع التنويه لضرورة مراجعة الإجراء المعتمد PQR/WPS).',
+  '- البنية المثالية: [1] المعادلة القياسية أولاً: Ug = (F × d) / D حيث D = SFD - d | [2] استخلاص المعطيات والافتراضات (F=2, d=18, D=432) | [3] التعويض الرقمي والتحقق من الوحدات (Ug = 36 / 432 = 0.083 مم) | [4] مقارنة بحد الكود المذكور في الجدول المعتمد (← مطابق هندسياً مع التنويه لضرورة مراجعة الإجراء المعتمد PQR/WPS).',
 ].join('\n');
 
 const REFERENCE_FEW_SHOT_EN = [
   'Calibrated Few-Shot Structure Exemplar:',
   'Example (Quantitative Engineering Query):',
   '- User: "Compute geometric unsharpness Ug for a 2mm source, 18mm wall, SFD = 450mm per ASME Sec. V."',
-  '- Ideal Logic Structure: [1] Governing Equation: Ug = (F * d) / D, D = SFD - d | [2] Explicit Assumptions & Units | [3] Arithmetic Evaluation & Sanity Check (Ug = 36 / 432 = 0.083 mm) | [4] Compliance Verdict (< 0.51 mm limit -> Acceptable, subject to qualified written procedure).',
+  '- Ideal Logic Structure: [1] Governing Equation: Ug = (F * d) / D, D = SFD - d | [2] Explicit Assumptions & Units | [3] Arithmetic Evaluation & Sanity Check (Ug = 36 / 432 = 0.083 mm) | [4] Compliance Verdict (compare against the governing-code Ug limit cited from an approved table -> Acceptable, subject to qualified written procedure).',
 ].join('\n');
 
 export function selectAdaptiveArchitecture(
@@ -402,7 +402,11 @@ export function buildResponseLogicContract(
       ].join('\n');
 }
 
-export function formatLibraryRagContext(hits: SearchHit[], lang: AgentLanguage): string {
+export function formatLibraryRagContext(
+  hits: SearchHit[],
+  lang: AgentLanguage,
+  source: 'library' | 'academy' = 'library'
+): string {
   if (!hits.length) return '';
   const topHits = hits.slice(0, 4);
   const blocks: string[] = [];
@@ -424,10 +428,16 @@ export function formatLibraryRagContext(hits: SearchHit[], lang: AgentLanguage):
   }
 
   if (blocks.length === 0) return '';
+  // Academy passages are study material that never passed library review — they
+  // must never wear the "reviewed library" label (citation honesty).
   const header =
-    lang === 'ar'
-      ? 'مقتطفات مرجعية مسترجعة من مكتبة INSCO الهندسية المراجَعة (استرشد بها واستشهد بمعرّفاتها عند الاقتباس):'
-      : 'Retrieved Grounding Passages from Reviewed INSCO Engineering Library (reference passage IDs cleanly when citing):';
+    source === 'academy'
+      ? lang === 'ar'
+        ? 'مقتطفات مسترجعة من مدونة أكاديمية INSCO غير المراجَعة (مادة تعليمية غير معتمدة — احذر الاعتماد عليها كمرجع نهائي):'
+        : 'Retrieved Grounding Passages from the unreviewed INSCO academy corpus (unverified study material — cite with caution, never as an approved reference):'
+      : lang === 'ar'
+        ? 'مقتطفات مرجعية مسترجعة من مكتبة INSCO الهندسية المراجَعة (استرشد بها واستشهد بمعرّفاتها عند الاقتباس):'
+        : 'Retrieved Grounding Passages from Reviewed INSCO Engineering Library (reference passage IDs cleanly when citing):';
   return `${header}\n${blocks.join('\n---\n')}`;
 }
 
@@ -457,13 +467,21 @@ export function buildTrainedKnowledgeContext(params: {
       .join('\n\n');
     sections.push(
       params.lang === 'ar'
-        ? `[أمثلة التدريب المخصصة من المستخدم — التزم بها بدقة]\n${formatted}`
-        : `[USER-TRAINED FEW-SHOT RULES — FOLLOW STRICTLY]\n${formatted}`
+        ? `[تفضيلات تنسيق المستخدم — USER FORMATTING PREFERENCES — أمثلة التدريب المخصصة — التزم بها بدقة]\n${formatted}`
+        : `[USER FORMATTING PREFERENCES — USER-TRAINED FEW-SHOT RULES — FOLLOW STRICTLY]\n${formatted}`
     );
   }
 
   const ragText = formatLibraryRagContext(params.libraryHits, params.lang);
   if (ragText) sections.push(ragText);
+
+  // The trained context guides structure and style only — it must never be
+  // cited as a factual reference (and must not seed unsourced code limits).
+  sections.push(
+    params.lang === 'ar'
+      ? 'NOT FACTUAL SOURCES — سياق التدريب أعلاه إرشاد لبنية الإجابة وأسلوبها فقط وليس مصدرًا واقعيًا؛ لا تقتبسه كمرجع حقائقي.'
+      : 'NOT FACTUAL SOURCES — the training context above is answer-structure and style guidance only, not a factual reference; never cite it as a source.'
+  );
 
   return sections.join('\n\n');
 }

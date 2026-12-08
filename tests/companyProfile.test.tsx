@@ -196,7 +196,7 @@ test('CompanyVendorVaultSection lists all 5 Annexes and keeps public PDF and rou
 
   // Check direct download link
   const dlLink = ui.getByRole('link', { name: /تحميل النسخة العامة \(PDF\)/i });
-  assert.equal(dlLink.getAttribute('href'), '/assets/aistudio/__________________d082de13.pdf');
+  assert.equal(dlLink.getAttribute('href'), '/assets/brochure/insco-corporate-brochure.pdf');
   assert.ok(ui.getAllByRole('link', { name: 'افتح النسخة التاريخية' }).some(link => link.getAttribute('href')?.endsWith('#page=15')));
   assert.ok(ui.getAllByRole('link', { name: 'اطلب المستند' }).every(link => link.getAttribute('href') === '#contact'));
 });

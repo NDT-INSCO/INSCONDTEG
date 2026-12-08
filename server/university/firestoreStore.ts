@@ -226,6 +226,6 @@ export async function createFirestoreUniversityStore(
     }
   };
 
-  console.log(`[university] runtime archive backend: FIRESTORE (project ${projectId}, database ${databaseId}, collection ${UNIVERSITY_ARCHIVE_COLLECTION})`);
+  console.log(`[university] runtime archive backend: FIRESTORE (project ${projectId}, database ${databaseId}, collection ${UNIVERSITY_ARCHIVE_COLLECTION})`); // samer:allow
   return { backend: 'firestore', load, append, replaceDepartment, isWritable };
 }

@@ -4,6 +4,7 @@ import test from 'node:test';
 import { mergeBilingualBlocks, parseLanguageBlocks } from '../src/edb/paragraphs';
 import { courseToEdb, textbookToEdb } from '../src/edb/convert';
 import { parseEdb, stableStringify, validateEdb } from '../src/edb/validate';
+import { EDB_MAX_BYTES } from '../src/edb/types';
 import { NDE_ED_COURSES, NDE_ED_SOURCE_MAP } from '../src/data/ndeEd';
 import { NDT_TEXTBOOKS } from '../src/data/ndeTextbooksData';
 
@@ -171,8 +172,6 @@ test('EDB validation supports 1,001-page books and rejects documents above the 5
 });
 
 test('EDB payload byte limit measures UTF-8 bytes, not JavaScript character count', () => {
-  const { EDB_MAX_BYTES } = await import('../src/edb/types');
-  const { parseEdb } = await import('../src/edb/validate');
   const multibytePayload = 'ع'.repeat(Math.ceil(EDB_MAX_BYTES / 2));
   const result = parseEdb(multibytePayload);
   assert.ok(result.result.errors.some(error => error.includes('EDB payload exceeds')));

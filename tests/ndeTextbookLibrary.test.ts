@@ -24,6 +24,17 @@ test('loading one volume validates sequential page indices and caches the book i
   assert.strictEqual(second, first);
 });
 
+test('every manifest entry resolves to a complete ordered book module', async () => {
+  const books = await Promise.all(NDT_TEXTBOOK_MANIFEST.map(entry => loadNdtTextbook(entry.id)));
+  assert.equal(books.length, NDT_TEXTBOOK_MANIFEST.length);
+  for (const entry of NDT_TEXTBOOK_MANIFEST) {
+    const book = books.find(candidate => candidate.id === entry.id);
+    assert.ok(book, `missing lazy module for ${entry.id}`);
+    assert.equal(book.pages.length, entry.totalPages, `${entry.id} page total`);
+    assert.ok(book.pages.every((page, index) => page.pageNumber === index + 1), `${entry.id} page order`);
+  }
+});
+
 test('unknown textbook ids fail instead of silently opening another volume', async () => {
   await assert.rejects(() => loadNdtTextbook('book-not-found'), /Unknown INSCO textbook/);
 });

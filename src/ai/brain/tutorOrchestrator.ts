@@ -103,7 +103,7 @@ const RESEARCH_CUES = /(?:\blatest\b|\bcurrent\b|\btoday\b|\brecent(?:ly)?\b|\bu
 
 function determineIntent(question: string, page: TutorPageContext | null, isFollowUp: boolean): TutorLearningIntent {
   if (/^(?:hi|hello|hey|السلام عليكم|مرحبا|أهلا|اهلا)/i.test(question.trim())) return 'greeting';
-  if (SELECTED_CUES.test(question)) return 'selected_text';
+  if (SELECTED_CUES.test(question) || (page?.selectedText && /(?:اشرح|فهمني|وضح|explain|teach)/i.test(question))) return 'selected_text';
   if (PAGE_CUES.test(question) || /^(?:explain this page|اشرح الصفحة الحالية|اشرح الصفحة كلها)/i.test(question)) return 'page_explanation';
   if (isFollowUp) return 'follow_up';
   if (RESEARCH_CUES.test(question)) return 'research';

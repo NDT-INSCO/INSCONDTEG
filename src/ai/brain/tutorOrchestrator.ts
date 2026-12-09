@@ -91,7 +91,7 @@ function previousUserQuestion(messages: TutorConversationMessage[]): string {
   for (let i = messages.length - 1; i >= 0; i--) {
     if (messages[i]?.role !== 'user') continue;
     seen.push(extractQuestion(messages[i].content || ''));
-    if (seen.length === 2) return seen[1];
+    if (seen.length === 1) return seen[0];
   }
   return '';
 }

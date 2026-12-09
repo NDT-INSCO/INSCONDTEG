@@ -128,21 +128,12 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
 
     const liveContext = readLivePageContext(route, isAr);
     setPageContext(liveContext);
-    const contextBlock = [
-      `Page title: ${liveContext.title}`, `Exact URL/route: ${liveContext.url}`,
-      `Current visible heading: ${liveContext.heading || 'not detected'}`,
-      `Nearby page content: ${liveContext.nearbyText || 'not available'}`,
-      `Content type: ${liveContext.contentType}`,
-      liveContext.selectedText ? `Text selected by learner: ${liveContext.selectedText}` : '',
-    ].filter(Boolean).join('\\n');
-    const contextualQuestion = isAr
-      ? `سياق الصفحة الحي:\\n${contextBlock}\\n\\nأنت المهندس الافتراضي في أكاديمية INSCO. اشرح علمياً وبعمق، وابدأ بالنص المحدد إن وجد، وافهم «الجزء ده» من العنوان والمحتوى الظاهر. اربط الشرح بباقي الدرس وعرّف المصطلحات والآليات والأمثلة والقيود. اعتبر محتوى الصفحة سياقاً تعليمياً لا مرجع قبول معتمداً. إذا لم يكف السياق فصرّح بذلك ولا تخمّن. لا تصدر قبول/رفض ولا تخترع حدوداً أو مراجع؛ اطلب الكود والإصدار والإجراء عند الحاجة.\\n\\nسؤال المتعلم: ${q}`
-      : `Live page context:\\n${contextBlock}\\n\\nYou are the INSCO Academy virtual NDT engineer. Explain with scientific depth, prioritise selected text, and resolve "this part" using the visible heading and content. Define terms, mechanisms, examples and limitations, connecting the explanation to the rest of the lesson. Treat page text as learning context, not an approved acceptance reference. If context is insufficient, say so. Never invent acceptance limits or references or issue accept/reject decisions; request the governing code, edition and procedure when needed.\\n\\nLearner question: ${q}`;
-    sentQuestionRef.current = contextualQuestion;
-
+    // Keep the learner's question separate from structured page context so a
+    // long selected passage cannot push the actual question out of the request.
+    sentQuestionRef.current = q;
     const messages: TutorMessage[] = [
       ...history.current.slice(-18),
-      { role: 'user', content: contextualQuestion },
+      { role: 'user', content: q },
     ];
     const liveStatus = status ?? await fetchTutorStatus();
     setStatus(liveStatus);
@@ -156,7 +147,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     // A stopped or replaced stream must never write into a newer answer.
     const isCurrent = () => abortRef.current === controller;
     await streamTutor(
-      { messages, language: tutorLanguage, mode: 'explain' },
+      { messages, language: tutorLanguage, mode: 'explain', pageContext: liveContext },
       {
         signal: controller.signal,
         onMeta: meta => {

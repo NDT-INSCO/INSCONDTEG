@@ -22,6 +22,7 @@ const {
   markExerciseRevealed,
   recordFinalScore,
   getCourseProgress,
+  getLessonPrerequisiteStatus,
   overallNdeEdProgress,
   resetNdeEdProgress,
 } = await import('../src/utils/ndeEdProgress');
@@ -143,4 +144,28 @@ test('a storage that throws does not crash the app', () => {
   } finally {
     (globalThis as any).localStorage = original;
   }
+});
+
+
+test('explicit lesson prerequisites remain locked until every prerequisite is complete', () => {
+  const lessonId = 'ut-principles';
+  const initial = getLessonPrerequisiteStatus(lessonId);
+  assert.deepEqual(initial.required, ['phy-waves', 'phy-impedance']);
+  assert.deepEqual(initial.missing, ['phy-waves', 'phy-impedance']);
+  assert.equal(initial.available, false);
+
+  toggleLessonComplete('phy-waves');
+  const partial = getLessonPrerequisiteStatus(lessonId);
+  assert.deepEqual(partial.missing, ['phy-impedance']);
+  assert.equal(partial.available, false);
+
+  toggleLessonComplete('phy-impedance');
+  const ready = getLessonPrerequisiteStatus(lessonId);
+  assert.deepEqual(ready.missing, []);
+  assert.equal(ready.available, true);
+});
+
+test('lessons without declared prerequisites are available and broken links fail closed', () => {
+  assert.equal(getLessonPrerequisiteStatus(lesson.id).available, true);
+  assert.equal(getLessonPrerequisiteStatus('unknown-lesson').available, false);
 });

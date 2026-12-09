@@ -15,6 +15,7 @@ export interface BookPage {
   };
   experimentId?: string; // Links to interactive lab simulator
   experimentFocus?: string; // Focuses embedded simulator strictly on this page's topic
+  relatedReferences?: { bookId: string; pageNumber: number; labelAr: string; labelEn: string }[];
   quizQuestion?: {
     questionAr: string;
     questionEn: string;
@@ -1968,22 +1969,8 @@ Adjust temperature and carbon content to observe microstructural transitions fro
         chapterTitleEn: 'Chapter 3: Casting, Forging & Rolling Discontinuities',
         pageTitleAr: 'تصنيف العيوب المتأصلة والتشكيلية: الانكماش، الصفائحية، والتطبق',
         pageTitleEn: 'Inherent & Wrought Flaws: Shrinkage Cavities, Seams, Laminations',
-        contentAr: `تصنف العيوب الهندسية حسب مرحلة نشأتها:
-1. العيوب المتأصلة في السباكة (Inherent Casting Discontinuities):
-   - فجوات الانكماش (Shrinkage Cavities): تحدث نتيجة تقلص حجم المصهور عند تجمده داخل القالب دون تعويض كافٍ من المغذيات.
-   - الخبث والشوائب غير المعدنية (Non-metallic Inclusions): أكسيد الحديد والرمل المحبوس في المصهور.
-   - الوصلات الباردة (Cold Shuts): التحام غير مكتمل بين تيارين من المعدن المنصهر تقابلا عند درجات حرارة منخفضة جداً.
-2. عيوب التشكيل والدرفلة والطرق (Wrought Discontinuities):
-   - الانفصال الصفائحي (Laminations): انضغاط فجوات الانكماش والخبث داخل السبائك أثناء درفلتها لتصبح شقوقاً مستوية موازية لسطح الصفيحة.
-   - الطيات السطحية والدروب (Laps & Seams): طيات ميكانيكية تحدث أثناء الدرفلة تضغط على السطح وتشكل شروخاً طولية موازية لاتجاه التشكيل.`,
-        contentEn: `Discontinuities classified by origin:
-1. Inherent Casting Discontinuities:
-   - Shrinkage Cavities: Voids formed by volumetric contraction during metal solidification.
-   - Non-Metallic Inclusions: Slag, oxide, or refractory sand entrapped in the melt.
-   - Cold Shuts: Discontinuity formed when two streams of liquid metal fail to fuse seamlessly.
-2. Wrought / Rolling Discontinuities:
-   - Laminations: Flat, planar separations parallel to plate surfaces formed by flattening internal casting voids during rolling.
-   - Laps & Seams: Surface longitudinal folds pressed into the metal during billet extrusion or rolling.`,
+        contentAr: `تنشأ الانقطاعات خلال السباكة أو الدرفلة أو التشكيل أو اللحام، ويجب وصف شكلها وموقعها واتجاهها قبل اختيار طريقة الفحص. هذا الملخص يقدم التصنيف المعدني العام فقط؛ أما مورفولوجيا عيوب اللحام المستوية والحجمية وكيفية ربطها بطرق الفحص فتُشرح في المرجع المتخصص للحام.`,        contentEn: `Discontinuities originate during casting, rolling, forming or welding. Describe morphology, location and orientation before selecting an examination method. This page provides the materials-science classification; weld-specific planar and volumetric flaw morphology and its NDT interpretation are covered in the dedicated welding reference.`,
+        relatedReferences: [{ bookId: 'book-welding-codes', pageNumber: 2, labelAr: 'التصنيف التفصيلي لعيوب اللحام', labelEn: 'Detailed weld discontinuity classification' }],
         keyPointsAr: [
           'الانفصال الصفائحي (Lamination) يُكتشف بالموجات فوق الصوتية بمحول مستقيم 0°، ولا يمكن كشفه بالتصوير الإشعاعي RT إذا كان موازياً للسطح.',
           'التمزق الصفائحي (Lamellar Tearing) يحدث أسفل وصلات اللحام التراكبية T-joints نتيجة إجهادات الانكماش في اتجاه السماكة Z-axis.'
@@ -1999,19 +1986,8 @@ Adjust temperature and carbon content to observe microstructural transitions fro
         chapterTitleEn: 'Chapter 4: Comprehensive Welding Flaws Catalog',
         pageTitleAr: 'شروخ الهيدروجين، نقص الانصهار، ونقص التغلغل',
         pageTitleEn: 'Hydrogen Induced Cracking, Lack of Fusion & Lack of Penetration',
-        contentAr: `عيوب اللحام هي الأكثر شيوعاً في الصناعات النفطية:
-1. الشقوق الهيدروجينية الباردة (Hydrogen-Induced Cold Cracking - HICC):
-   - أخطر عيوب اللحام؛ تحدث في المنطقة المتأثرة بالحرارة (HAZ) بعد ساعات أو أيام من انتهاء اللحام (Delayed Cracking).
-   - تتطلب ثلاثة شروط متزامنة: بنية مجهرية حساسة (مارتنسيت)، إجهادات شد متبقية عالية، وتواجد ذرات هيدروجين ذائبة (من رطوبة إلكترودات اللحام).
-   - الوقاية: تجفيف ألكترودات اللحام في أفران خاصة، واستخدام التسخين المسبق (Preheat)، وتطبيق المعالجة الحرارية بعد اللحام PWHT.
-2. نقص الانصهار (Lack of Fusion - LOF):
-   - فشل التحام معدن اللحام مع المعدن الأساسي (Sidewall LOF) أو بين تمريرات اللحام المتعاقبة (Inter-run LOF) بسبب تيار لحام منخفض جداً أو سرعة انتقال عالية أو زاوية قطب خاطئة.
-3. نقص التغلغل عند الجذر (Incomplete Penetration - LOP):
-   - عدم وصول معدن اللحام لكامل عمق أخدود الجذر بسبب فتحة جذر ضيقة أو شفة جذر عريضة جداً.`,
-        contentEn: `Welding defect mechanisms:
-1. Hydrogen-Induced Cold Cracking (HICC): Delayed underbead cracking in the HAZ. Requires susceptible microstructure (martensite), tensile stress, and diffusible hydrogen from moist consumables. Prevented via low-hydrogen electrodes, preheat, and PWHT.
-2. Lack of Fusion (LOF): Non-bonding between weld metal and parent groove sidewall due to insufficient heat input or improper electrode manipulation.
-3. Incomplete Penetration (LOP): Failure of weld puddle to fuse completely through the root face aperture.`,
+        contentAr: `قد تتكون في اللحام انقطاعات مستوية أو حجمية، مثل الشروخ الهيدروجينية ونقص الانصهار ونقص التغلغل. يجب وصف موقعها واتجاهها وشكلها، ثم اختيار طريقة فحص قادرة على إظهارها. هذا الملخص يعرّف أمثلة شائعة فقط؛ ويُراجع التصنيف التفصيلي ومورفولوجيا العيوب في مرجع فحص اللحام، بينما يشرح كل كتاب NDT مظهر العيب بالطريقة الخاصة به.`,        contentEn: `Welds may contain planar or volumetric discontinuities, including hydrogen cracking, lack of fusion and incomplete penetration. Describe their location, orientation and morphology before selecting an examination method capable of revealing them. This is an introductory overview; detailed weld-flaw classification belongs in the welding reference, while each NDT volume explains the method-specific appearance.`,
+        relatedReferences: [{ bookId: 'book-welding-codes', pageNumber: 2, labelAr: 'مرجع تصنيف عيوب اللحام', labelEn: 'Weld discontinuity classification reference' }],
         keyPointsAr: [
           'فحص الـ NDT للشروخ الباردة يجب أن يتم بعد مرور 24 إلى 48 ساعة على الأقل من اكتمال اللحام للصلب عالي المقاومة.',
           'الشقوق ونقص الانصهار هي عيوب خطية مستوية مرفوضة قطعياً في جميع الكودات الهندسية.'
@@ -2027,18 +2003,8 @@ Adjust temperature and carbon content to observe microstructural transitions fro
         chapterTitleEn: 'Chapter 5: In-Service Damage Mechanisms (API 571)',
         pageTitleAr: 'التآكل تحت العزل CUI، التآكل الإجهادي SCC، والهجوم الهيدروجيني HTHA',
         pageTitleEn: 'API 571 Mechanisms: CUI, Stress Corrosion Cracking, HTHA',
-        contentAr: `يحدد كود معهد البترول الأمريكي API 571 آليات التدهور والتلف التي تصيب المعدات والأنابيب في مصافي النفط:
-1. التآكل تحت العزل (Corrosion Under Insulation - CUI):
-   - تآكل خارجي حاد وشديد الخطورة يحدث عند تسرب مياه الأمطار أو الرطوبة تحت طبقات العزل الحراري للأنابيب الفولاذية في نطاق درجات الحرارة بين -4°م إلى 175°م (وذروته عند 100°م).
-   - الفحص: يتم كشفه بالتصوير الإشعاعي المفتوح (Profile RT) أو الموجات فوق الصوتية الموجهة (GWT) أو النبضية الكهرومغناطيسية (PEC).
-2. التآكل الإجهادي التشقيقي (Stress Corrosion Cracking - SCC):
-   - شروخ شجرية مجهرية سريعة ومفاجئة تنشأ بتضافر إجهادات شد ميكانيكية مع بيئة أكالة مخصصة (مثل الكلوريدات مع الفولاذ الأوستنيتي، أو كبريتيد الهيدروجين الحامضي H₂S).
-3. الهجوم الهيدروجيني عند درجات الحرارة العالية (High Temperature Hydrogen Attack - HTHA):
-   - تفاعل ذرات الهيدروجين عند درجات حرارة وضغوط عالية مع كربيدات الفولاذ مكونة غاز الميثان (CH₄) الذي يتجمع في فجوات مجهرية تفجر المعدن من الداخل.`,
-        contentEn: `Key API 571 damage mechanisms in oil & gas facilities:
-1. Corrosion Under Insulation (CUI): Severe external wall loss caused by trapped moisture under thermal insulation jackets between -4°C and 175°C (peaking at ~100°C). Detected via Profile Radiography, Guided Wave UT (GWUT), and Pulsed Eddy Current (PEC).
-2. Stress Corrosion Cracking (SCC): Rapid, highly branched brittle cracking driven by tensile stresses in specific corrosive environments (chlorides attacking stainless steel, wet H2S sulfide cracking).
-3. High Temperature Hydrogen Attack (HTHA): Diffused hydrogen reacts with metal carbides at high temperature/pressure to produce methane gas (CH4), inducing sub-surface micro-fissuring.`,
+        contentAr: `تتعرض المعدات الصناعية لآليات تلف متعددة تعتمد على المادة ودرجة الحرارة والوسط الكيميائي والإجهاد. من أمثلتها CUI وSCC وHTHA. الفكرة الأساسية هنا هي التعرف على عائلة آلية التلف وربطها ببيئة التشغيل؛ أما نطاقات درجات الحرارة وحدود الخطورة ووسائل الكشف فتُراجع في مرجع API 571 والإجراء المعتمد للمعدة. لا تستخدم هذا الملخص وحده لتحديد صلاحية التشغيل أو فترة الفحص.`,        contentEn: `Industrial equipment is exposed to damage mechanisms governed by material, temperature, environment and stress. Examples include CUI, SCC and HTHA. This page is a recognition-level overview; temperature ranges, susceptibility limits and examination strategies belong in the detailed API 571 reference and the governing equipment procedure. Do not use this summary alone to determine fitness for service or inspection intervals.`,
+        relatedReferences: [{ bookId: 'book-api-integrity', pageNumber: 3, labelAr: 'التفصيل المرجعي لآليات التلف API 571', labelEn: 'Detailed API 571 damage-mechanism reference' }],
         keyPointsAr: [
           'آلية CUI مسؤولة عن أكثر من 40% من حالات تسريب الأنابيب المفاجئة في مصافي النفط العالمية.',
           'منحنيات نيلسون (Nelson Curves) في مواصفة API 941 تحكم الحدود الآمنة للصلب لتفادي HTHA.'
@@ -2089,20 +2055,8 @@ Standard Cycle:
         chapterTitleEn: 'Chapter 7: Field Best Practices',
         pageTitleAr: 'إرشادات مفتشي إنسكو لفحص التآكل وتقدير العمر المتبقي',
         pageTitleEn: 'INSCO Best Practices: Corrosion Rate & Remaining Life',
-        contentAr: `إرشادات خبراء إنسكو في فحص وتقييم تدهور المواد:
-1. مراقبة معدل التآكل (Corrosion Rate - CR):
-   - قِس السماكة الفعلية عند نقاط قياس محددة وثابتة (Condition Monitoring Locations - CMLs) دورياً بالموجات فوق الصوتية.
-   - احسب معدل التآكل: CR = (السماكة السابقة - السماكة الحالية) / عدد السنوات.
-2. حساب العمر المتبقي (Remaining Life - RL):
-   - RL = (السماكة الحالية - أدنى سماكة مسموحة في الكود t_min) / معدل التآكل.
-   - إذا كان العمر المتبقي أقل من سنتين، يجب اتخاذ إجراءات إصلاح فورية أو تخفيض ضغط التشغيل المصرح به (Derating).`,
-        contentEn: `INSCO asset integrity engineering practices:
-1. Corrosion Rate (CR) Calculation:
-   - Perform periodic precision ultrasonic thickness gauging at fixed Condition Monitoring Locations (CMLs).
-   - CR = (t_previous - t_actual) / years elapsed.
-2. Remaining Life (RL) Calculation:
-   - RL = (t_actual - t_minimum_required) / Corrosion Rate.
-   - If RL < 2 years, immediate replacement, weld overlay repair, or pressure de-rating is legally required.`,
+        contentAr: `تربط دراسة المواد بين آلية التلف وموقعها وطريقة القياس المناسبة. عند الانتقال إلى فحص معدات الخدمة، يجب تثبيت نقاط قياس قابلة للتكرار، ومقارنة القراءات السابقة والحالية، وتوثيق عدم اليقين. الحسابات الفعلية لمعدل التآكل والسماكة الدنيا والعمر المتبقي وفترة الفحص تُدار في مرجع سلامة الأصول، وفق الكود والإصدار وظروف الخدمة.`,        contentEn: `Materials science helps connect a damage mechanism to its location and suitable measurement method. In-service inspection requires repeatable monitoring locations, comparison of historical and current readings, and documented uncertainty. Actual corrosion-rate, minimum-thickness, remaining-life and interval calculations belong in the asset-integrity reference under the applicable code edition and service conditions.`,
+        relatedReferences: [{ bookId: 'book-api-integrity', pageNumber: 1, labelAr: 'حساب السماكة الدنيا والعمر المتبقي', labelEn: 'Minimum thickness and remaining-life calculations' }, { bookId: 'book-api-integrity', pageNumber: 2, labelAr: 'اختيار نقاط مراقبة التآكل CML', labelEn: 'Selecting corrosion monitoring locations' }],
         keyPointsAr: [
           'يجب استخدام مجسات حرارية مخصصة (High-Temperature Probes) وسوائل تلامس سيليكونية عند قياس السماكة على خطوط ساخنة تتجاوز 100°م.',
           'حساب أدنى سماكة مسموحة t_min يتم وفق معادلة برنشتاين للأوعية المضغوطة في ASME Sec VIII.'
@@ -2322,24 +2276,8 @@ Three Certification Tiers:
         chapterTitleEn: 'Chapter 4: Fracture Mechanics & Fitness-For-Service',
         pageTitleAr: 'معادلات جريفيث، شدة الإجهاد K_I، ومواصفة API 579',
         pageTitleEn: 'Griffith Theory, Stress Intensity K_IC & API 579 Engineering',
-        contentAr: `ميكانيكا الكسر الخطية المرنة (Linear Elastic Fracture Mechanics - LEFM):
-العلم الذي يدرس سلوك المواد التي تحتوي على شروخ حقيقية تحت تأثير الأحمال الميكانيكية.
-1. معامل شدة الإجهاد (Stress Intensity Factor - K_I):
-   - مقياس لتركيز الإجهادات عند رأس أو طرف الشق: K_I = Y × σ × √(π × a)، حيث σ هو إجهاد الشد الاسمي، وa هو نصف طول الشق، وY هو معامل هندسي.
-2. متانة الكسر للمادة (Fracture Toughness - K_IC):
-   - خاصية ميكانيكية متأصلة في الخامة تمثل أقصى إجهاد يمكن لطرف الشق تحمله قبل حدوث الانهيار المفاجئ الكارثي (Unstable Brittle Fracture).
-3. معيار الأمان في التقييم الهندسي:
-   - طالما أن K_I < K_IC، فإن الشق مستقر ولا ينتشر فجأة.
-   - إذا ارتفع K_I ليصل إلى K_IC، ينتشر الشق بسرعة الصوت ويحدث انفجار المكون أو انهيار الجسر أو الخزان!
-تقييم الصلاحية للخدمة (API 579 / ASME FFS-1):
-منهجية معتمدة تمكن مهندسي إنسكو من إعادة تقييم المعدات التي تحتوي على عيوب لحام أو تآكل مرفوض معيارياً وإثبات إمكانية تشغيلها بأمان بتخفيض الضغط أو فترات فحص متقاربة دون تكبد تكاليف التوقف والإصلاح غير الضرورية.`,
-        contentEn: `Linear Elastic Fracture Mechanics (LEFM):
-1. Stress Intensity Factor (K_I): Measures stress concentration at crack tips:
-   K_I = Y * sigma * sqrt(pi * a), where sigma is nominal tensile stress, a is crack length, and Y is shape factor.
-2. Fracture Toughness (K_IC): Inherent material property representing critical stress intensity threshold for catastrophic fracture.
-3. Stability: Flaws remain stable as long as K_I < K_IC. When K_I reaches K_IC, rapid catastrophic brittle fracture occurs.
-API 579 / ASME FFS-1 Fitness-For-Service:
-Rigorous quantitative evaluation methodology determining whether in-service damaged components can continue safe operation under revised pressure/temperature ratings.`,
+        contentAr: `تشرح ميكانيكا الكسر كيف يؤثر وجود شق على تركيز الإجهاد واحتمال نموه. معامل شدة الإجهاد K_I ومتانة الكسر K_IC مفهومان أساسيان، لكن المقارنة بينهما لا تكفي وحدها لإصدار قرار تشغيل؛ إذ تتطلب شروط صلاحية النموذج وبيانات المادة والأحمال والهندسة والإجهادات المتبقية. التقييم الكمي للمعدة المتضررة يُنفذ ضمن منهج Fitness-for-Service المعتمد.`,        contentEn: `Fracture mechanics explains how a crack changes local stress and may grow. Stress intensity K_I and fracture toughness K_IC are foundational concepts, but comparing them alone is not an operating decision. Model validity, material data, loads, geometry and residual stresses must be addressed. Quantitative assessment of damaged equipment belongs in the governing Fitness-for-Service methodology.`,
+        relatedReferences: [{ bookId: 'book-api-integrity', pageNumber: 5, labelAr: 'التقييم التفصيلي للصلاحية للخدمة FFS', labelEn: 'Detailed Fitness-for-Service assessment' }],
         keyPointsAr: [
           'الشقوق الحادة العميقة ترفع قيمة K_I أسرع بكثير من العيوب الدائرية كالمسامية.',
           'المعالجة بعد اللحام PWHT تخفض إجهادات الشد σ، مما يقلل K_I ويمنع الكسر الهش.'
@@ -3097,28 +3035,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
         chapterTitleEn: 'Chapter 7: Non-Conformance Reports & Weld Repairs',
         pageTitleAr: 'إدارة تقارير عدم المطابقة (NCR)، هندسة الإصلاح، والتقييم للخدمة (FFS)',
         pageTitleEn: 'NCR Governance, Excavation Protocols, Re-Inspection, & API 579 FFS',
-        contentAr: `عند اكتشاف عيب لحام مرفوض هندسياً، يتبع مهندس الجودة مساراً إجرائياً دقيقاً وموثقاً:
-
-1. إصدار تقرير عدم المطابقة (Non-Conformance Report - NCR):
-   - عزل القطعة المعيبة ووضع علامات تحذيرية حمراء لمنع استمرار تصنيعها أو دهانها أو شحنها للموقع.
-2. إجراءات حفر وإزالة العيب (Defect Excavation):
-   - إزالة العيب باستخدام التجليخ الميكانيكي (Grinding) أو القوس الكربوني (Carbon Arc Gouging).
-   - فحص الحفرة الناتجة بفحص السوائل النافذة (PT) أو الجسيمات المغناطيسية (MT) للتحقق من إزالة كامل جذور الشرخ قبل الشروع في إعادة اللحام.
-3. إجراء اللحام التصحيحي (Weld Repair Procedure):
-   - استخدام إجراء لحام إصلاحي معتمد، مع تطبيق تسخين مبدئي (Preheat) لمنع تولد الشروخ الهيدروجينية في منطقة اللحام المحدودة.
-4. إعادة الفحص الكامل (Full Re-Inspection):
-   - تطبيق نفس طريقة الفحص غير الإتلافي الأصلية وبمعايير قبول متطابقة أو أشد، وإرفاق التقرير في سجل إغلاق الـ NCR.`,
-        contentEn: `Managing rejectable weld indications requires disciplined quality engineering:
-
-1. Non-Conformance Report (NCR) Issuance:
-   - Immediate tagging and containment of rejected component to prevent unauthorized movement or coating.
-2. Excavation Protocols:
-   - Controlled cavity excavation via grinding or air carbon arc gouging.
-   - Mandatory PT or MT magnetic verification of the excavated groove to confirm 100% elimination of crack tips prior to re-welding.
-3. Qualified Repair WPS:
-   - Execution under an approved repair procedure, with strict preheat compliance to prevent high-stress hydrogen cracking.
-4. Comprehensive Re-Inspection:
-   - 100% volumetric/surface re-examination using original NDT method and acceptance criteria for final NCR formal closeout.`,
+        contentAr: `تبدأ معالجة عدم المطابقة بتحديد الجزء المتأثر، وإيقاف انتقاله إلى المرحلة التالية، وتسجيل الدليل والمرجع التعاقدي. يحدد الإجراء المعتمد طريقة إزالة العيب، والتحقق من اكتمال الإزالة، ومتطلبات إعادة اللحام والفحص. أما قبول العيب المتبقي أو إعادة تقييمه للصلاحية للخدمة فهو قرار هندسي منفصل لا يُستنتج من نجاح الإصلاح وحده.`,        contentEn: `Nonconformance control starts by identifying the affected item, preventing unintended progression, and recording objective evidence against the governing requirement. The approved procedure defines excavation, verification of complete removal, repair welding and re-examination. Acceptance of a remaining flaw or a Fitness-for-Service disposition is a separate engineering decision; it is not implied by successful repair alone.`,
+        relatedReferences: [{ bookId: 'book-api-integrity', pageNumber: 5, labelAr: 'مرجع التقييم الكمي للصلاحية للخدمة', labelEn: 'Quantitative Fitness-for-Service reference' }],
         keyPointsAr: [
           'فحص الحفرة المتكونة بعد إزالة العيب بواسطة PT أو MT إلزامي للتأكد من إزالة جذور الشرخ بالكامل قبل بدء إعادة اللحام.',
           'لا يُغلق تقرير عدم المطابقة NCR إلا بعد اجتياز إعادة الفحص بنجاح واعتماد مفتش الجودة المستقل ورئيس قسم التفتيش.'

@@ -53,6 +53,7 @@ import { learnedMemory } from './learnedMemory.js';
 import { universityKnowledgeHits, formatUniversityHits, isUniversityArchiveAvailable } from '../university/agentsKnowledge.js';
 import { searchPrivateKnowledge } from './privateKnowledge.js';
 import { searchPublicWeb, WebSearchError, type WebSearchSource } from './webResearch.js';
+import { searchScholarlyResearch } from './scholarlyResearch.js';
 import { buildTutorLearningPlan, buildTutorBehaviorInstruction, type TutorLearningPlan } from '../../src/ai/brain/tutorOrchestrator.js';
 import { createChatGptStreamRouter } from './chatgptStream.js';
 import { createRtFilmAnalyzeRouter } from './rtFilmAnalyzeRouter.js';
@@ -1012,7 +1013,7 @@ function buildWebResearchBlock(
   if (!sources.length && !googleSummary) return '';
   const ar = language === 'ar';
   const blocks = sources.map((source, index) => [
-    String(index + 1) + '. ' + source.title,
+    String(index + 1) + '. ' + (source.provider ? '[' + source.provider.toUpperCase() + '] ' : '') + source.title,
     'URL: ' + source.url,
     source.published ? (ar ? 'التاريخ الذي أورده محرك البحث: ' : 'Date reported by search provider: ') + source.published : '',
     source.snippet ? (ar ? 'المقتطف: ' : 'Snippet: ') + source.snippet : '',
@@ -1118,10 +1119,13 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
       const braveConfigured = Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()) && !LOCAL_ONLY;
       const googleConfigured = Boolean(ai && !LOCAL_ONLY);
       const braveTask = braveConfigured
-        ? searchPublicWeb(learningPlan.researchQuery, { maxResults: 4, timeoutMs: 6500 })
+        ? searchPublicWeb(learningPlan.researchQuery, { maxResults: 3, timeoutMs: 6500 })
             .then(result => ({ sources: result.sources }))
             .catch(() => ({ sources: [] as WebSearchSource[] }))
         : Promise.resolve({ sources: [] as WebSearchSource[] });
+      const scholarlyTask = searchScholarlyResearch(learningPlan.researchQuery, { maxResults: 2, timeoutMs: 4500 })
+        .then(result => ({ sources: result.sources }))
+        .catch(() => ({ sources: [] as WebSearchSource[] }));
       const googleTask = googleConfigured
         ? (async () => {
             const controller = new AbortController();
@@ -1152,8 +1156,14 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
           })()
         : Promise.resolve({ summary: '', citations: [] as AgentCitation[] });
 
-      const [brave, google] = await Promise.all([braveTask, googleTask]);
-      webSources = brave.sources;
+      const [brave, scholarly, google] = await Promise.all([braveTask, scholarlyTask, googleTask]);
+      const seenResearchUrls = new Set<string>();
+      webSources = [...brave.sources, ...scholarly.sources].filter(source => {
+        const key = source.url.toLowerCase();
+        if (seenResearchUrls.has(key)) return false;
+        seenResearchUrls.add(key);
+        return true;
+      }).slice(0, 8);
       googleGroundingSummary = google.summary;
       googleGroundingCitations = google.citations;
       const hasResearchEvidence = webSources.length > 0 || googleGroundingCitations.length > 0;
@@ -1179,10 +1189,10 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
     };
   });
   const webCitations: TutorCitation[] = webSources.map((source, index) => ({
-    id: 'brave-search-' + (index + 1),
+    id: (source.provider || 'brave') + '-search-' + (index + 1),
     kind: 'web' as const,
     title: { ar: source.title, en: source.title },
-    bookId: 'web-search',
+    bookId: (source.provider || 'brave') + '-search',
     score: 0,
     reviewed: false,
     sourceType: 'web-search' as const,

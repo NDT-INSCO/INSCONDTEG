@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { Language } from '../types';
 import { NDT_TEXTBOOKS, NdtTextbook, BookPage } from '../data/ndeTextbooksData';
+import { getPageWindow } from '../utils/bookPagination';
 import { InteractiveBookExperiment } from './academy/InteractiveBookExperiment';
 import { FormulaDisplay } from './FormulaDisplay';
 import { 
@@ -228,6 +229,10 @@ export const BookViewer: React.FC<BookViewerProps> = ({
     }
   }, [currentPage.experimentId, activeLearningPanel]);
   const totalPages = activeBook.pages.length;
+  const tocPageWindow = useMemo(
+    () => getPageWindow(totalPages, currentPageIndex),
+    [totalPages, currentPageIndex],
+  );
   const facingPage = currentPageIndex > 0 ? activeBook.pages[currentPageIndex - 1] : null;
   const activePageColumn = isAr
     ? (currentPageIndex % 2 === 0 ? 'col-start-1' : 'col-start-2')
@@ -645,8 +650,14 @@ export const BookViewer: React.FC<BookViewerProps> = ({
             </button>
           </div>
 
+          <p className="mb-2 text-[11px] text-slate-400" aria-live="polite">
+            {isAr
+              ? `عرض الصفحات ${tocPageWindow.start + 1}–${tocPageWindow.end} من ${totalPages}؛ انتقل إلى أي صفحة من حقل رقم الصفحة.`
+              : `Showing pages ${tocPageWindow.start + 1}–${tocPageWindow.end} of ${totalPages}; use the page number field to jump anywhere.`}
+          </p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-80 overflow-y-auto pr-1">
-            {activeBook.pages.map((p, idx) => {
+            {activeBook.pages.slice(tocPageWindow.start, tocPageWindow.end).map((p, offset) => {
+              const idx = tocPageWindow.start + offset;
               const isCurrent = idx === currentPageIndex;
               const isBookmarked = (bookmarks[activeBook.id] || []).includes(p.pageNumber);
               const isMastered = masteredPages[p.pageNumber];

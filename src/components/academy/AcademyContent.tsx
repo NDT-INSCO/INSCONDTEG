@@ -56,6 +56,7 @@ const AcademyPage: React.FC<AcademyContentProps> = ({
       <AcademyDisciplinePage
         language={language}
         disciplineId={route.disciplineId}
+        area={route.area}
         onOpenHash={onOpenHash}
       />
     );

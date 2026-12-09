@@ -112,6 +112,51 @@ test('NdtTextbookReader supports curated shelf filtering, archival paper themes,
   assert.equal(savedNotes['book-api-integrity_1'], 'API 510 Half-Life rule check');
 });
 
+
+test('merged textbook overviews link to a single canonical page without duplicating the full explanation', () => {
+  const bookById = new Map(NDT_TEXTBOOKS.map(book => [book.id, book]));
+  const linkedPages = NDT_TEXTBOOKS.flatMap(book =>
+    book.pages.flatMap(page => (page.relatedReferences || []).map(reference => ({ source: book.id, reference })))
+  );
+  assert.ok(linkedPages.length >= 5, 'the reviewed duplicate topics should point to canonical references');
+  for (const { source, reference } of linkedPages) {
+    const target = bookById.get(reference.bookId);
+    assert.ok(target, `${source} points to missing book ${reference.bookId}`);
+    assert.ok(target!.pages.some(page => page.pageNumber === reference.pageNumber), `${source} points to missing page ${reference.bookId}:${reference.pageNumber}`);
+  }
+
+  const ui = render(
+    <NdtTextbookReader language="en" initialBookId="book-materials" initialPageNumber={5} />
+  );
+  const link = ui.getByTestId('book-cross-reference-book-api-integrity-3');
+  fireEvent.click(link);
+  assert.ok(ui.getByText('Corrosion Under Insulation (CUI), Chloride SCC & HTHA'));
+});
+
+
+test('technical acceptance guidance avoids universal thresholds and blanket code claims', () => {
+  const page = (bookId: string, pageNumber: number) =>
+    NDT_TEXTBOOKS.find(book => book.id === bookId)?.pages.find(item => item.pageNumber === pageNumber);
+  const et = page('book-et', 6)!;
+  const vt = page('book-vt', 6)!;
+  const pwht = page('book-materials', 6)!;
+  const ffs = page('book-api-integrity', 5)!;
+  const cui = page('book-api-integrity', 3)!;
+  assert.ok(et && vt && pwht && ffs && cui);
+  assert.doesNotMatch(et.contentEn, /Fully acceptable for continued service|Wall loss < 20%/i);
+  assert.doesNotMatch(vt.contentEn, /Unconditionally rejected across all welding codes/i);
+  assert.doesNotMatch(pwht.contentEn, /1 hour per inch|<= 220°C\/hr|200-225 HB for NACE/i);
+  assert.doesNotMatch(ffs.contentEn, /RSFa defaults to 0\.90|typically 0\.90/i);
+  assert.doesNotMatch(cui.contentEn, /Active in carbon steel between -12°C and 175°C/i);
+  assert.match(et.contentEn, /no single wall-loss percentage/i);
+  assert.match(vt.contentEn, /current code text/i);
+  assert.match(pwht.contentEn, /governing code edition/i);
+  assert.match(ffs.contentEn, /allowable RSFa/i);
+  assert.doesNotMatch(et.keyPointsEn?.join(' ') || '', /40%|10-15%|standard across global/i);
+  assert.doesNotMatch(pwht.keyPointsEn?.join(' ') || '', /200-225|mandatory/i);
+  assert.doesNotMatch(ffs.keyPointsEn?.join(' ') || '', /RSFa defaults to 0\\.90/i);
+});
+
 test('BookViewer supports Studio White theme and NdeEncyclopediaView switches cleanly to Shelf view', () => {
   const bv = render(<BookViewer language="en" initialBookId="book-coating-qaqc" />);
   fireEvent.click(bv.getByTestId('bookviewer-theme-studio'));

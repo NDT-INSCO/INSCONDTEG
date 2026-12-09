@@ -49,7 +49,7 @@ afterEach(() => {
 });
 
 test('NDE-Ed lesson quiz routing stays strictly on-topic without peer leakage', () => {
-  assert.equal(NDE_ED_LESSONS.length, 35);
+  assert.equal(NDE_ED_LESSONS.length, 38, 'includes three INSCO supplementary lessons');
   const packsByLessonId = new Map<string, ReturnType<typeof getNdeEdLessonQuizPack>>();
 
   for (const course of NDE_ED_COURSES) {
@@ -182,7 +182,7 @@ test('QuizDistractorDiscussion renders option analysis and mounts mistake simula
   assert.ok(enUi.getByTestId('rt-film-density-micro-sim'));
 });
 
-test('all 24 Knowledge + 63 NDE-Ed/Advanced lessons map cleanly with granular focus and micro-simulators', () => {
+test('all 24 Knowledge + 66 NDE-Ed/Advanced lessons map cleanly with granular focus and micro-simulators', () => {
   const validExpSet = new Set<string>(ALL_LESSON_EXPERIMENT_IDS);
 
   assert.equal(Object.keys(KNOWLEDGE_LESSON_FOCUS_MAP).length, 24);
@@ -194,7 +194,7 @@ test('all 24 Knowledge + 63 NDE-Ed/Advanced lessons map cleanly with granular fo
   }
 
   const allAdvancedAndEd = [...NDE_ED_LESSONS, ...ADVANCED_NDE_LESSONS];
-  assert.equal(allAdvancedAndEd.length, 63);
+  assert.equal(allAdvancedAndEd.length, 66);
   for (const lesson of allAdvancedAndEd) {
     const expId = NDE_ED_LESSON_SIMULATOR_MAP[lesson.id];
     const focus = NDE_ED_LESSON_FOCUS_MAP[lesson.id];

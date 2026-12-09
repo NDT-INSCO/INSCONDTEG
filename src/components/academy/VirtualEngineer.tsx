@@ -42,9 +42,9 @@ const readLivePageContext = (route: string, isAr: boolean): LivePageContext => {
   const headings = Array.from(root.querySelectorAll<HTMLElement>('h1,h2,h3,h4,[role="heading"]'));
   const visible = headings.filter(node => { const r = node.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.top <= Math.min(window.innerHeight * .48, 360); });
   const heading = visible[visible.length - 1] ?? headings.find(node => { const r = node.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
-  const selectedText = window.getSelection()?.toString().trim().slice(0, 1800) ?? '';
+  const selectedText = window.getSelection()?.toString().trim().slice(0, 1200) ?? '';
   const section = heading?.closest('section,article,[data-testid]') ?? heading?.parentElement ?? root;
-  const nearbyText = (section?.textContent || root.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 4200);
+  const nearbyText = (section?.textContent || root.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 1500);
   const point = typeof document.elementFromPoint === 'function'
     ? document.elementFromPoint(Math.round(window.innerWidth / 2), Math.round(window.innerHeight * .42))
     : null;

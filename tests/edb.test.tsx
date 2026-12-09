@@ -115,6 +115,15 @@ test('conversion is deterministic and stableStringify is key-order independent',
   assert.equal(stableStringify(scrambled), first);
 });
 
+test('stableStringify omits undefined object fields and preserves JSON array semantics', () => {
+  assert.equal(stableStringify({ z: undefined, b: [undefined, 'kept'], a: 1 }), '{"a":1,"b":[null,"kept"]}');
+  const generated = textbookToEdb(NDT_TEXTBOOKS[0], {
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  });
+  assert.doesNotThrow(() => JSON.parse(stableStringify(generated)));
+});
+
 test('course EDB carries the nde-ed.org attribution and the non-certifying notice', () => {
   const edb = courseToEdb(NDE_ED_COURSES[0], NDE_ED_SOURCE_MAP);
   const text = JSON.stringify(edb);

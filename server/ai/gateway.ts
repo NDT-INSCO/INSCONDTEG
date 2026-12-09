@@ -784,37 +784,52 @@ router.get('/api/ai/selftest', async (req: Request, res: Response) => {
 });
 
 router.post(AGENT_ENDPOINTS.webSearch, async (req: Request, res: Response) => {
-  if (LOCAL_ONLY) {
-    res.setHeader('Cache-Control', 'no-store');
-    res.status(503).json({
-      error: {
-        code: 'external_search_disabled',
-        message: 'وضع التشغيل المحلي لا يتصل بمحركات بحث خارجية. استخدم مكتبة INSCO الداخلية.',
-      },
-      external: false,
-      localOnly: true,
-    });
-    return;
-  }
-  const limit = takeToken(req.ip || req.socket.remoteAddress || 'unknown');
-  if (!limit.allowed) {
-    if (limit.failure.retryAfterSeconds) res.setHeader('Retry-After', String(limit.failure.retryAfterSeconds));
-    res.status(429).json({ error: { code: 'rate_limited', message: 'Web search rate limit reached.' } });
-    return;
-  }
-
   const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
   if (query.length < 3 || query.length > 500) {
     res.status(400).json({ error: { code: 'invalid_query', message: 'Provide a search query between 3 and 500 characters.' } });
     return;
   }
+  const limit = takeToken(req.ip || req.socket.remoteAddress || 'unknown', !LOCAL_ONLY);
+  if (!limit.allowed) {
+    if (limit.failure.retryAfterSeconds) res.setHeader('Retry-After', String(limit.failure.retryAfterSeconds));
+    res.status(429).json({ error: { code: 'rate_limited', message: 'Research rate limit reached.' } });
+    return;
+  }
 
   res.setHeader('Cache-Control', 'no-store');
+  const maxResults = typeof req.body?.maxResults === 'number' ? req.body.maxResults : 5;
+  // Crossref/OpenAlex are public scholarly metadata indexes; they do not invoke a model,
+  // require Gemini credentials, or receive chat history/private library passages.
+  const scholarlyPromise = searchScholarlyResearch(query, { maxResults: Math.min(4, maxResults), timeoutMs: 4500 });
+  const braveConfigured = EXTERNAL_AI_ENABLED && Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim());
+  const bravePromise = braveConfigured
+    ? searchPublicWeb(query, { maxResults: Math.min(5, maxResults), timeoutMs: 6500 })
+        .then(result => result.sources)
+        .catch(() => [] as WebSearchSource[])
+    : Promise.resolve([] as WebSearchSource[]);
+
   try {
-    const result = await searchPublicWeb(query, {
-      maxResults: typeof req.body?.maxResults === 'number' ? req.body.maxResults : 5,
+    const [scholarly, brave] = await Promise.all([scholarlyPromise, bravePromise]);
+    const seen = new Set<string>();
+    const sources = [...brave, ...scholarly.sources].filter(source => {
+      const key = source.url.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0, 8);
+    res.json({
+      provider: brave.length ? (scholarly.sources.length ? 'mixed' : 'brave') : 'scholarly',
+      providers: [
+        ...(brave.length ? ['brave'] : []),
+        ...scholarly.providers,
+      ],
+      sources,
+      elapsedMs: scholarly.elapsedMs,
+      external: sources.length > 0,
+      externalResearch: true,
+      externalInference: false,
+      localOnly: LOCAL_ONLY,
     });
-    res.json({ ...result, external: true });
   } catch (error) {
     if (error instanceof WebSearchError) {
       const status = error.code === 'not_configured' ? 503
@@ -823,7 +838,7 @@ router.post(AGENT_ENDPOINTS.webSearch, async (req: Request, res: Response) => {
       res.status(status).json({ error: { code: error.code, message: error.message }, external: false });
       return;
     }
-    res.status(502).json({ error: { code: 'provider_error', message: 'Web search is temporarily unavailable.' }, external: false });
+    res.status(502).json({ error: { code: 'provider_error', message: 'Scholarly research is temporarily unavailable.' }, external: false });
   }
 });
 
@@ -1194,16 +1209,15 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
   let googleSearchSuggestionHtml: string | null = null;
   let webResearchStatus: TutorPayload['webResearchStatus'] = 'not_requested';
   if (shouldUseLiveResearch) {
-    if (LOCAL_ONLY) {
-      // True local-only means no automatic Crossref/OpenAlex calls either.
-      // Surface the limit honestly rather than silently touching the network.
-      webResearchStatus = 'not_configured';
-    } else if (privateHits.length > 0) {
+    if (privateHits.length > 0) {
       // Never send private library passages or assembled conversation context to public search.
       webResearchStatus = 'skipped_private_content';
     } else {
-      const braveConfigured = Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()) && !LOCAL_ONLY;
-      const googleConfigured = Boolean(ai && !LOCAL_ONLY);
+      // Public scholarly metadata is independent from external model inference. In local-only
+      // mode Crossref/OpenAlex may still be queried for bibliographic records and original links.
+      // Only Google/Brave inference/search integrations require the explicit external opt-in.
+      const braveConfigured = EXTERNAL_AI_ENABLED && Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim());
+      const googleConfigured = EXTERNAL_AI_ENABLED && Boolean(ai);
       if (googleConfigured) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 7000);
@@ -1526,11 +1540,28 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
     (payload.webSources.length > 0 || payload.googleGroundingCitations.length > 0) &&
     (LOCAL_ONLY || !externalReady)
   ) {
-    sendLocalTutorAnswer(res, streaming, buildLocalResearchNotice(payload.webSources, payload.googleGroundingSummary, payload.googleGroundingCitations, 'complete', payload.language), {
+    // A local answer may be grounded in INSCO material while the same response also
+    // supplies current scholarly discovery links. Do not make either source disappear.
+    const local = payload.confident
+      ? composeTutorAnswer({
+          question: payload.question,
+          hits: payload.hits,
+          language: payload.language,
+          mode: payload.mode as 'explain' | 'compare' | 'code' | 'practice',
+        })
+      : null;
+    const research = buildLocalResearchNotice(
+      payload.webSources,
+      payload.googleGroundingSummary,
+      payload.googleGroundingCitations,
+      'complete',
+      payload.language
+    );
+    sendLocalTutorAnswer(res, streaming, [local?.text, research].filter(Boolean).join('\\n\\n'), {
       model: BRAIN_MODEL,
       citations: payload.citations,
       retrieved: payload.citations.length,
-      confident: payload.confident,
+      confident: Boolean(local),
       elapsedMs: 0,
       source: payload.source,
       provider: 'local',

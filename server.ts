@@ -360,7 +360,7 @@ app.post(TUTOR_ENDPOINTS.feedback, (req: Request, res: Response) => {
   });
   res.setHeader('Cache-Control', 'no-store');
   if (!result.accepted) {
-    res.status(400).json({ error: { code: 'invalid_feedback', message: 'Feedback must reference public INSCO library citations from this answer.' } });
+    res.status(400).json({ error: { code: 'invalid_feedback', message: 'Feedback must reference known public INSCO library citations.' } });
     return;
   }
   res.status(202).json({ accepted: true, duplicate: result.duplicate, appliedTo: result.appliedTo, persistence: result.persistence });

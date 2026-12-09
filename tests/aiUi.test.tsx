@@ -555,7 +555,7 @@ test('local tutor feedback sends only the public citation IDs and vote, never le
         { type: 'delta', text: 'Local explanation from INSCO.' },
         { type: 'done' },
       ];
-      const body = events.map(event => 'data: ' + JSON.stringify(event) + '\\n\\n').join('');
+      const body = events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join('');
       return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } });
     }
     if (url.includes('/api/ai/feedback')) {

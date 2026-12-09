@@ -83,9 +83,35 @@
 | `buildCommand` | `npm run build:vercel` | يضبط `SITE_BASE=/` و`INSCO_HOSTED_BUILD=1` لأن Vercel ينشر على الجذر لا على `/INSCONDTEG/` |
 | `outputDirectory` | `dist` | مخرج Vite (وليس `docs/` الخاص بـPages) |
 | `rewrites` | `/api/{rfq,site/announcement,admin/*}` → `/api/insco` | يجعل `api/insco.ts` دالة serverless واحدة بعدة مسارات |
+| `ignoreCommand` | `node scripts/vercel-ignore-build.mjs` | يمنع البناء الذي لا يمكن أن يغيّر ما ينزّله الزائر — انظر «الحصة» أدناه |
 
 و`.vercelignore` يستثني `docs/` و`dist/` و`.env*` وملفات الإدارة المحلية، فلا يُرفع أثر
 بناء قديم ولا سرّ.
+
+### الحصة: ١٠٠ نشر لكل ٢٤ ساعة — ولا تبنِ ما لا يلزم
+
+خطة Hobby تمنح الفريق كله **١٠٠ عملية نشر كل ٨٦٤٠٠ ثانية (نافذة متحركة، لا منتصف ليل)**،
+وكل بناء يُحسب: الإنتاجي، والمعاينة، وكل دفع إلى فرع في طلب سحب. هذا بالضبط ما أبقى
+`inscondteg.vercel.app` على بناء قديم بينما الإصلاح موجود على `main`: حصة استُهلكت في
+التزامات توثيق ونشرات معاينة لم يفتحها أحد.
+
+`scripts/vercel-ignore-build.mjs` هو خطوة البناء المتجاهَلة: Vercel يتخطّى البناء إذا خرج
+بصفر، ويبني إذا خرج بغير ذلك. القاعدة:
+
+| الحالة | القرار |
+| --- | --- |
+| الدفع على `main` ولم تتغيّر إلا `documentation/` أو `docs/` أو `tests/` أو `.github/` | **تخطّي** |
+| أي ملف يشحن فعلاً: `src/` · `public/` · `api/` · `server/` · `index.html` · `package.json` · قفل الحزم · `vite.config.*` · `vercel.json` · `firebase-applet-config.json` | **بناء** |
+| فرع طلب سحب (معاينة) | **تخطّي** — الحصة للإنتاج |
+| فرع اسمه `preview/<أي شيء>` | **بناء** (طلب صريح لمعاينة) |
+| لا يوجد التزام سابق للمقارنة، أو تعذّرت قراءة الفرق | **بناء** (لا تخمين) |
+| المتغيّر `VERCEL_FORCE_BUILD=1` | **بناء** دائماً |
+
+الاختبارات تحمي القاعدتين معاً: ما يُتخطّى، والأهم ما **لا** يُتخطّى أبداً
+(`tests/vercelIgnoreBuild.test.ts`، ويُشغَّل عبر `npm run test:deploy`).
+
+> النشر الإنتاجي اليدوي لا يزال ممكناً في أي وقت: `npx vercel --prod` أو
+> **Deployments → Redeploy**. ويتجاوز الخطوة أعلاه لأنه ليس دفعاً على Git.
 
 ### عند ظهور `ERR_REQUIRE_ESM` على مسارات حالة AI
 
@@ -120,6 +146,9 @@ npx vercel --prod        # من جهاز مربوط بالمشروع
 
 أو من لوحة Vercel: **Deployments → Redeploy** على آخر التزام، أو تفعيل البناء التلقائي
 من إعدادات Git كما في النقطة 2 أعلاه.
+
+الدفع على `main` يبني تلقائياً فقط إذا كانت التغييرات تشحن فعلاً (انظر «الحصة» أعلاه)؛
+وإلا فالسكربت يقول في السجل: `[ignore-build] skipping: only non-shipping files changed`.
 
 ## ما زال مطلوباً خارج Vercel
 

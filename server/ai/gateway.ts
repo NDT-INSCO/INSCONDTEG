@@ -1274,7 +1274,9 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
   const question = (learningPlan.resolvedQuestion || rawQuestion)
     .replace(requestedPageUrl || '', '')
     .replace(/\s+/g, ' ')
-    .trim() || (requestedPageUrl ? 'اشرح محتوى الصفحة الخارجية التي طلبها المتعلم.' : rawQuestion);
+    .trim() || (requestedPageUrl
+      ? (request.language === 'ar' ? 'اشرح محتوى الصفحة الخارجية التي طلبها المتعلم.' : 'Explain the external webpage requested by the learner.')
+      : rawQuestion);
   const retrievalQuery = learningPlan.retrievalQuery || question;
 
   // Use the resolved question + page terms for retrieval, not the full page prompt.
@@ -1441,7 +1443,7 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
         ? (publicHits.length ? 'mixed' : 'university')
         : library.source;
   const context = buildContext(hits, request.language);
-  const confident = Boolean(context);
+  const confident = Boolean(context || externalPage);
   const hint = MODE_HINT[request.mode]?.[request.language] ?? '';
   const behavior = buildTutorBehaviorInstruction(learningPlan, request.language);
   const uniNote = inContextUniversity

@@ -112,6 +112,27 @@ test('NdtTextbookReader supports curated shelf filtering, archival paper themes,
   assert.equal(savedNotes['book-api-integrity_1'], 'API 510 Half-Life rule check');
 });
 
+
+test('merged textbook overviews link to a single canonical page without duplicating the full explanation', () => {
+  const bookById = new Map(NDT_TEXTBOOKS.map(book => [book.id, book]));
+  const linkedPages = NDT_TEXTBOOKS.flatMap(book =>
+    book.pages.flatMap(page => (page.relatedReferences || []).map(reference => ({ source: book.id, reference })))
+  );
+  assert.ok(linkedPages.length >= 5, 'the reviewed duplicate topics should point to canonical references');
+  for (const { source, reference } of linkedPages) {
+    const target = bookById.get(reference.bookId);
+    assert.ok(target, `${source} points to missing book ${reference.bookId}`);
+    assert.ok(target!.pages.some(page => page.pageNumber === reference.pageNumber), `${source} points to missing page ${reference.bookId}:${reference.pageNumber}`);
+  }
+
+  const ui = render(
+    <NdtTextbookReader language="en" initialBookId="book-materials" initialPageNumber={5} />
+  );
+  const link = ui.getByTestId('book-cross-reference-book-api-integrity-3');
+  fireEvent.click(link);
+  assert.ok(ui.getByText('Corrosion Under Insulation (CUI), Chloride SCC & HTHA'));
+});
+
 test('BookViewer supports Studio White theme and NdeEncyclopediaView switches cleanly to Shelf view', () => {
   const bv = render(<BookViewer language="en" initialBookId="book-coating-qaqc" />);
   fireEvent.click(bv.getByTestId('bookviewer-theme-studio'));

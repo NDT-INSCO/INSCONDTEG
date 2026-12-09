@@ -1494,8 +1494,8 @@ Engineering Rules:
           'قرار السد أو الاستمرار يتطلب تقييم السماكة والآلية والكود ومواصفة المالك.'
         ],
         keyPointsEn: [
-          'The 40% wall loss tube plugging limit is standard across global petrochemical plants.',
-          'When total plugged tubes exceed 10-15% of bundle capacity, bundle replacement (retubing) is mandatory.'
+          'No single wall-loss percentage applies to every exchanger or service.',
+          'Plugging or continued service requires an assessment of thickness, damage mechanism, code and owner specification.'
         ],
         experimentId: 'exp-et-applications-crack-tube',
         experimentFocus: 'tube_plugging'

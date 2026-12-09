@@ -24,7 +24,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Language } from '../../types';
-import { NDT_TEXTBOOK_MANIFEST, loadNdtTextbook } from '../../data/ndeTextbookLibrary';
+import { NDT_TEXTBOOK_MANIFEST } from '../../data/ndeTextbookManifest';
+import { loadNdtTextbook } from '../../data/ndeTextbookLibrary';
 import type { NdtTextbook, NdtTextbookManifestEntry, BookPage } from '../../data/ndeTextbookTypes';
 import { InteractiveBookExperiment } from './InteractiveBookExperiment';
 import { FormulaDisplay } from '../FormulaDisplay';

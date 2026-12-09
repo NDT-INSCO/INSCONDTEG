@@ -41,7 +41,8 @@ import {
 import { ARTICLE_QUIZZES, ArticleQuizQuestion } from '../../data/ndeCurriculumQuizzes';
 import { NdtTextbookReader } from './NdtTextbookReader';
 import { BookViewer } from '../BookViewer';
-import { NDT_TEXTBOOK_MANIFEST, loadNdtTextbook } from '../../data/ndeTextbookLibrary';
+import { NDT_TEXTBOOK_MANIFEST } from '../../data/ndeTextbookManifest';
+import { loadNdtTextbook } from '../../data/ndeTextbookLibrary';
 import type { NdtTextbook } from '../../data/ndeTextbookTypes';
 import { NdeReferenceTablesView } from './NdeReferenceTablesView';
 import { VirtualLab } from './VirtualLab';

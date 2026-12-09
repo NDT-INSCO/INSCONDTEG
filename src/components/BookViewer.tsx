@@ -25,7 +25,8 @@ import {
   FileText
 } from 'lucide-react';
 import { Language } from '../types';
-import { NDT_TEXTBOOK_MANIFEST, loadNdtTextbook } from '../data/ndeTextbookLibrary';
+import { NDT_TEXTBOOK_MANIFEST } from '../data/ndeTextbookManifest';
+import { loadNdtTextbook } from '../data/ndeTextbookLibrary';
 import type { NdtTextbook, BookPage } from '../data/ndeTextbookTypes';
 import { getPageWindow } from '../utils/bookPagination';
 import { InteractiveBookExperiment } from './academy/InteractiveBookExperiment';

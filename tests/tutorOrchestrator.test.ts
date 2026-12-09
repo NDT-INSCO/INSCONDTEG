@@ -154,5 +154,5 @@ test('an explicit external URL is treated as a page-reading task and removed fro
   assert.equal(plan.intent, 'webpage_explanation');
   assert.equal(plan.shouldUseLiveResearch, true);
   assert.match(plan.retrievalQuery, /Standards/);
-  assert.doesNotMatch(plan.researchQuery, /https?:\\/\\//i);
+  assert.doesNotMatch(plan.researchQuery, /https?:\/\//i);
 });

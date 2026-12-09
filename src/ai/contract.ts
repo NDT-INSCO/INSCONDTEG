@@ -233,6 +233,8 @@ export interface TutorCitation {
   reviewed?: boolean;
   /** Distinguishes licensed private Drive sources from the public site library. */
   sourceType?: 'private-drive' | 'site-library' | 'university-seed' | 'university-live' | 'web-search';
+  /** Identifies which external research provider supplied this web citation. */
+  researchProvider?: 'google' | 'brave' | 'crossref' | 'openalex';
   url?: string;
 }
 
@@ -256,6 +258,8 @@ export interface TutorMeta {
   kind?: 'model' | 'library';
   /** Safe runtime self-model; never includes provider credentials. */
   selfAwareness?: AiSelfAwareness;
+  /** Google's compliant Search Suggestions HTML, shown unchanged in an isolated frame. */
+  googleSearchSuggestionHtml?: string;
   steps?: string[];
 }
 

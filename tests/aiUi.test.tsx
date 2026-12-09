@@ -204,7 +204,6 @@ test('the virtual engineer offers direct academic platform searches beside schol
 
 test('tutor citations open their exact textbook page or university course', async () => {
   const originalFetch = globalThis.fetch;
-  const originalHash = window.location.hash;
   const query = 'Explain ultrasonic calibration';
   const citations = [
     {
@@ -266,15 +265,14 @@ test('tutor citations open their exact textbook page or university course', asyn
 
     fireEvent.click(ui.container.querySelector('[data-testid="ve-open-book-citation"]')!);
     assert.deepEqual(bridgeEvents.at(-1), { type: 'textbookTarget', bookId: 'book-ut', pageNumber: 7 });
-    assert.equal(openedHashes.at(-1), '#encyclopedia');
+    assert.equal(window.location.hash, '#academy/learn/encyclopedia');
 
     fireEvent.click(ui.container.querySelector('[data-testid="ve-open-course-citation"]')!);
     assert.deepEqual(bridgeEvents.at(-1), { type: 'courseTarget', courseId: 'course-nde-vt' });
-    assert.equal(openedHashes.at(-1), '#courses');
+    assert.equal(window.location.hash, '#academy/learn/courses');
   } finally {
     cleanup();
     window.removeEventListener(LAB_LESSON_BRIDGE_EVENT, onBridge);
-    window.location.hash = originalHash;
     globalThis.fetch = originalFetch;
   }
 });

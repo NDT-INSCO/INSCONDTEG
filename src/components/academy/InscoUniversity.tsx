@@ -30,6 +30,7 @@ import {
   writeUniversityPathwayProgress,
   type UniversityPathwayId,
 } from '../../utils/universityAcademicProgress';
+import { NDT_TEXTBOOK_MANIFEST } from '../../data/ndeTextbookManifest';
 import { NdeEdCourseCatalog } from './NdeEdCourseCatalog';
 import {
   PLATFORM_AGENT_TARGETS,
@@ -726,6 +727,29 @@ export const InscoUniversity: React.FC<InscoUniversityProps> = ({
                   <div className="border-t border-[#29315b] pt-2">
                     <p className="text-[9px] font-bold text-emerald-300">{isAr ? 'دليل الإنجاز' : 'Evidence of achievement'}</p>
                     <p className="text-[10px] leading-5 text-slate-400">{isAr ? pathway.evidenceAr : pathway.evidenceEn}</p>
+                  </div>
+                  <div className="border-t border-[#29315b] pt-2 space-y-2" data-testid={`university-pathway-books-${pathway.id}`}>
+                    <p className="text-[9px] font-bold text-cyan-300">{isAr ? 'مراجع مرتبطة في المكتبة' : 'Linked library references'}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {pathway.recommendedBookIds.map(bookId => {
+                        const book = NDT_TEXTBOOK_MANIFEST.find(entry => entry.id === bookId);
+                        if (!book) return null;
+                        return (
+                          <button
+                            key={book.id}
+                            type="button"
+                            data-testid={`university-pathway-book-${pathway.id}-${book.id}`}
+                            title={isAr ? book.titleAr : book.titleEn}
+                            aria-label={isAr ? `فتح مرجع ${book.titleAr}` : `Open reference ${book.titleEn}`}
+                            disabled={!onOpenTextbook}
+                            onClick={() => onOpenTextbook?.(book.id, 1)}
+                            className="rounded-md border border-cyan-400/30 bg-cyan-400/5 px-2 py-1 text-[9px] font-mono-code font-bold text-cyan-200 transition hover:border-cyan-300 hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            {book.discipline}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                   {prerequisitesRemaining.length > 0 && (
                     <p className="text-[9px] leading-5 text-amber-200/80">

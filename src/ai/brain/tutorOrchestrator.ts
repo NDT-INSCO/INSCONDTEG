@@ -9,7 +9,7 @@ import { detectIntent } from './intent.js';
 
 export type TutorLearningIntent =
   | 'greeting' | 'page_explanation' | 'selected_text' | 'follow_up'
-  | 'compare' | 'procedure' | 'calculation' | 'troubleshoot'
+  | 'compare' | 'procedure' | 'calculation' | 'troubleshoot' | 'webpage_explanation'
   | 'standards' | 'practice' | 'summary' | 'research' | 'explain' | 'other';
 
 export type TutorDepth = 'concise' | 'foundational' | 'standard' | 'deep';
@@ -103,6 +103,7 @@ const RESEARCH_CUES = /(?:\blatest\b|\bcurrent\b|\btoday\b|\brecent(?:ly)?\b|\bu
 
 function determineIntent(question: string, page: TutorPageContext | null, isFollowUp: boolean): TutorLearningIntent {
   if (/^(?:hi|hello|hey|السلام عليكم|مرحبا|أهلا|اهلا)/i.test(question.trim())) return 'greeting';
+  if (/https?:\/\/[^\s<>"']+/i.test(question)) return 'webpage_explanation';
   if (isFollowUp) return 'follow_up';
   if (
     SELECTED_CUES.test(question) ||
@@ -124,7 +125,7 @@ function determineIntent(question: string, page: TutorPageContext | null, isFoll
 }
 
 function needsLiveResearch(question: string, intent: TutorLearningIntent): boolean {
-  if (RESEARCH_CUES.test(question)) return true;
+  if (/https?:\/\/[^\s<>"']+/i.test(question) || RESEARCH_CUES.test(question)) return true;
   // Code and standard questions benefit from current primary-source discovery;
   // the tutor still cannot invent paywalled clauses or acceptance values.
   return intent === 'standards' || /(?:latest|current|edition|revision|addenda|آخر|أحدث|حالي|إصدار|تعديل)/i.test(question);
@@ -176,10 +177,11 @@ export function buildTutorLearningPlan(
           : intent === 'research' || shouldUseLiveResearch ? 'research' : 'direct';
 
   const pageTerms = [page?.heading, page?.selectedText].filter(Boolean).join(' ');
-  const retrievalQuery = [resolvedQuestion, pageTerms].filter(Boolean).join(' ').slice(0, 1400);
+  const questionWithoutUrls = resolvedQuestion.replace(/https?:\/\/[^\s<>"']+/gi, ' ').replace(/\s+/g, ' ').trim();
+  const retrievalQuery = [questionWithoutUrls, pageTerms].filter(Boolean).join(' ').slice(0, 1400);
   // Do not send nearby page text, prior dialogue, private documents or account data
   // to a public search provider. Only the learner's actual question and section title.
-  const researchQuery = [resolvedQuestion, page?.heading].filter(Boolean).join(' ').slice(0, 500);
+  const researchQuery = [questionWithoutUrls, page?.heading].filter(Boolean).join(' ').slice(0, 500);
 
   return {
     intent,
@@ -202,6 +204,7 @@ export function buildTutorBehaviorInstruction(plan: TutorLearningPlan, language:
   const headings: Record<TutorLearningIntent, string> = {
     greeting: ar ? 'ترحيب طبيعي ومختصر' : 'a natural, brief greeting',
     page_explanation: ar ? 'شرح القسم الحالي وربطه بباقي الصفحة' : 'explain the current page section and connect it to the lesson',
+    webpage_explanation: ar ? 'فتح الرابط الخارجي وشرح محتواه الفعلي مع فصل المصدر الخارجي عن مكتبة الموقع' : 'open the exact external URL and explain its fetched content, keeping it separate from the site library',
     selected_text: ar ? 'شرح النص المحدد سطراً سطراً' : 'explain the selected passage line by line',
     follow_up: ar ? 'اعتبر السؤال متابعة للسياق السابق ولا تبدأ من الصفر' : 'treat this as a follow-up; preserve the previous topic',
     compare: ar ? 'مقارنة عادلة في جدول مع شروط وحدود كل خيار' : 'a balanced comparison table with conditions and limitations',

@@ -337,6 +337,39 @@ app.use('/api/university', createUniversityRouter({
   ratePerMinute: UNIVERSITY_RATE,
 }));
 
+app.post(TUTOR_ENDPOINTS.feedback, (req: Request, res: Response) => {
+  const body = req.body && typeof req.body === 'object' ? req.body as Record<string, unknown> : {};
+  const rating = body.rating;
+  const citationIds = Array.isArray(body.citationIds)
+    ? body.citationIds.filter((id): id is string => typeof id === 'string')
+    : [];
+  const feedbackId = typeof body.feedbackId === 'string' ? body.feedbackId : '';
+  if (rating !== 'helpful' && rating !== 'not_helpful') {
+    res.status(400).json({ error: { code: 'invalid_feedback', message: 'Choose helpful or not_helpful.' } });
+    return;
+  }
+  const limit = takeToken(req.ip || req.socket.remoteAddress || 'unknown');
+  if (!limit.allowed) {
+    if (limit.failure.code === 'rate_limited' && limit.failure.retryAfterSeconds) {
+      res.setHeader('Retry-After', String(limit.failure.retryAfterSeconds));
+    }
+    res.status(429).json({ error: { code: limit.failure.code, message: failureMessage(limit.failure.code, 'en') } });
+    return;
+  }
+  const result = localLearning.record({
+    rating,
+    citationIds,
+    feedbackId,
+    allowedDocumentIds: localFeedbackDocumentIds,
+  });
+  res.setHeader('Cache-Control', 'no-store');
+  if (!result.accepted) {
+    res.status(400).json({ error: { code: 'invalid_feedback', message: 'Feedback must reference public INSCO library citations from this answer.' } });
+    return;
+  }
+  res.status(202).json({ accepted: true, duplicate: result.duplicate, appliedTo: result.appliedTo, persistence: result.persistence });
+});
+
 app.get(TUTOR_ENDPOINTS.status, async (_req: Request, res: Response) => {
   const library = await loadAiLibrary();
   const localReady = LOCAL_ONLY && library.documents > 0;
@@ -496,7 +529,10 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
         : emptyLibrary
           ? 'The site library has no matching material. Consult the academy references or a qualified specialist.'
           : 'No passage in the academy material matches this question. Rephrase it with a more specific term.';
-      const meta: TutorMeta = { model: null, citations: [], retrieved: 0, confident: false, elapsedMs: 0, source: payload.source };
+      const meta: TutorMeta = {
+        model: BRAIN_MODEL, citations: [], retrieved: 0, confident: false, elapsedMs: 0,
+        source: payload.source, provider: 'local',
+      };
       res.setHeader('Cache-Control', 'no-store');
       if (!streaming) { res.json({ text: message, content: message, meta }); return; }
       res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -504,12 +540,13 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
       return;
     }
     const meta: TutorMeta = {
-      model: null,
+      model: BRAIN_MODEL,
       citations: payload.citations,
       retrieved: payload.citations.length,
       confident: payload.confident,
       elapsedMs: 0,
       source: payload.source,
+      provider: 'local',
       kind: 'library',
       steps: selfAnswer.steps,
     };

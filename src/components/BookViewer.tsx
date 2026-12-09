@@ -523,7 +523,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
                       <div className="min-w-0 flex-1">
                         <span className="truncate block">{isAr ? b.titleAr : b.titleEn}</span>
                         <span className="text-[10px] font-mono text-slate-400 font-normal block mt-0.5">
-                          {b.totalPages} {isAr ? 'صفحة' : 'pp'} · {b.edition}
+                          {b.totalPages} {isAr ? 'صفحة' : 'pp'} · {isAr ? 'إصدار تعليمي · 2026' : 'Educational Edition · 2026'}
                           {savedPg > 1 ? ` · ${isAr ? `ص ${savedPg}` : `p.${savedPg}`}` : ''}
                         </span>
                       </div>
@@ -1170,7 +1170,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
 
                         <p className="text-xs text-slate-200 leading-relaxed pt-1">
                           <span className="font-bold text-amber-300 block mb-1">
-                            {isAr ? 'التفسير العلمي المعتمد للصفحة:' : 'Certified Engineering Explanation:'}
+                            {isAr ? 'التفسير العلمي التعليمي للصفحة:' : 'Educational Engineering Explanation:'}
                           </span>
                           {isAr ? currentQuestion.explanationAr : currentQuestion.explanationEn}
                         </p>

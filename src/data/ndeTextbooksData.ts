@@ -1,17 +1,17 @@
-import type { NdtTextbook } from './ndeTextbookTypes';
-import book_ut from './ndeTextbooks/book-ut';
-import book_pt from './ndeTextbooks/book-pt';
-import book_mt from './ndeTextbooks/book-mt';
-import book_rt from './ndeTextbooks/book-rt';
-import book_et from './ndeTextbooks/book-et';
-import book_vt from './ndeTextbooks/book-vt';
-import book_materials from './ndeTextbooks/book-materials';
-import book_intro from './ndeTextbooks/book-intro';
-import book_paut_tofd from './ndeTextbooks/book-paut-tofd';
-import book_welding_codes from './ndeTextbooks/book-welding-codes';
-import book_ae_lt from './ndeTextbooks/book-ae-lt';
-import book_api_integrity from './ndeTextbooks/book-api-integrity';
-import book_coating_qaqc from './ndeTextbooks/book-coating-qaqc';
+import type { NdtTextbook } from './ndeTextbookTypes.js';
+import book_ut from './ndeTextbooks/book-ut.js';
+import book_pt from './ndeTextbooks/book-pt.js';
+import book_mt from './ndeTextbooks/book-mt.js';
+import book_rt from './ndeTextbooks/book-rt.js';
+import book_et from './ndeTextbooks/book-et.js';
+import book_vt from './ndeTextbooks/book-vt.js';
+import book_materials from './ndeTextbooks/book-materials.js';
+import book_intro from './ndeTextbooks/book-intro.js';
+import book_paut_tofd from './ndeTextbooks/book-paut-tofd.js';
+import book_welding_codes from './ndeTextbooks/book-welding-codes.js';
+import book_ae_lt from './ndeTextbooks/book-ae-lt.js';
+import book_api_integrity from './ndeTextbooks/book-api-integrity.js';
+import book_coating_qaqc from './ndeTextbooks/book-coating-qaqc.js';
 
 export type { BookPage, NdtTextbook, NdtTextbookManifestEntry } from './ndeTextbookTypes';
 

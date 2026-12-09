@@ -588,7 +588,8 @@ function streamFromModel(
   prompt: string,
   system: string,
   signal: AbortSignal,
-  attempts?: ChainAttempt[]
+  attempts?: ChainAttempt[],
+  maxOutputTokens = TUTOR_LIMITS.outputTokens
 ): AsyncGenerator<string, void, unknown> {
   if (!ai) throw new Error('AI client is not configured');
   return streamTutorText(ai as unknown as TutorAiClient, {
@@ -597,7 +598,7 @@ function streamFromModel(
     signal,
     models: MODEL_CHAIN,
     mode: (API_MODE as TutorTransportMode) || 'auto',
-    maxOutputTokens: TUTOR_LIMITS.outputTokens,
+    maxOutputTokens,
     log: message => console.warn(message),
     attempts,
   });
@@ -1329,7 +1330,17 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
   // Live research with usable snippets proceeds to the configured model for synthesis.
   if (LOCAL_FIRST) {
     const started = Date.now();
-    const composed = payload.learningPlan.shouldUseLiveResearch
+    const adaptiveIntent = [
+      'page_explanation', 'selected_text', 'follow_up', 'procedure',
+      'calculation', 'troubleshoot', 'practice',
+    ].includes(payload.learningPlan.intent);
+    const needsModelSynthesis = !LOCAL_ONLY && externalReady && (
+      adaptiveIntent ||
+      payload.learningPlan.depth === 'deep' ||
+      payload.learningPlan.pace === 'stepwise' ||
+      payload.learningPlan.signals.length > 0
+    );
+    const composed = payload.learningPlan.shouldUseLiveResearch || needsModelSynthesis
       ? null
       : payload.confident
         ? composeTutorAnswer({
@@ -1437,7 +1448,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
     const attempts: ChainAttempt[] = [];
     try {
       let text = '';
-      for await (const delta of streamFromModel(payload.prompt, effectiveSystem, controller.signal, attempts)) {
+      for await (const delta of streamFromModel(payload.prompt, effectiveSystem, controller.signal, attempts, payload.learningPlan.depth === 'deep' ? 2400 : TUTOR_LIMITS.outputTokens)) {
         text += delta;
       }
       res.json({ text, content: text, meta: { ...meta, elapsedMs: Date.now() - started } });
@@ -1493,7 +1504,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
           ? payload.prompt
           : `${payload.prompt}\n\n${resumeInstruction(payload.language, written)}`;
       try {
-        for await (const delta of streamFromModel(prompt, effectiveSystem, controller.signal, streamAttempts)) {
+        for await (const delta of streamFromModel(prompt, effectiveSystem, controller.signal, streamAttempts, payload.learningPlan.depth === 'deep' ? 2400 : TUTOR_LIMITS.outputTokens)) {
           written += delta;
           res.write(encodeSse({ type: 'delta', text: delta }));
         }

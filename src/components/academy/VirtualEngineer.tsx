@@ -45,7 +45,9 @@ const readLivePageContext = (route: string, isAr: boolean): LivePageContext => {
   const selectedText = window.getSelection()?.toString().trim().slice(0, 1800) ?? '';
   const section = heading?.closest('section,article,[data-testid]') ?? heading?.parentElement ?? root;
   const nearbyText = (section?.textContent || root.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 4200);
-  const point = document.elementFromPoint(Math.round(window.innerWidth / 2), Math.round(window.innerHeight * .42));
+  const point = typeof document.elementFromPoint === 'function'
+    ? document.elementFromPoint(Math.round(window.innerWidth / 2), Math.round(window.innerHeight * .42))
+    : null;
   const visual = point?.closest('img,svg,canvas,table,[role="img"],[role="application"]');
   const tag = visual?.tagName.toLowerCase();
   const contentType = tag === 'table' ? (isAr ? 'جدول' : 'table') : tag === 'img' ? (isAr ? 'صورة' : 'image') : tag === 'canvas' ? (isAr ? 'محاكاة تفاعلية' : 'interactive simulation') : visual ? (isAr ? 'رسم أو مخطط' : 'diagram or chart') : (isAr ? 'نص الدرس' : 'lesson text');

@@ -105,6 +105,7 @@ import {
 } from '../utils/simulationHistoryStore';
 import { SimulatorLessonCompanionBar } from './academy/SimulatorLessonCompanionBar';
 import {
+  consumePendingCourseTarget,
   consumePendingTextbookTarget,
   LAB_LESSON_BRIDGE_EVENT,
 } from '../utils/labLessonBridge';
@@ -196,7 +197,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
     moduleId?: string;
   }>({});
 
-  const [courseTarget, setCourseTarget] = useState<string | undefined>(undefined);
+  const [courseTarget, setCourseTarget] = useState<string | undefined>(() => consumePendingCourseTarget() ?? undefined);
   const [edbTarget, setEdbTarget] = useState<string | undefined>(undefined);
   const [edbTargetPage, setEdbTargetPage] = useState<number | undefined>(undefined);
   const [textbookTarget, setTextbookTarget] = useState<{ bookId: string; pageNumber: number } | undefined>(() =>
@@ -239,16 +240,26 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
       const pendingBook = consumePendingTextbookTarget();
       if (pendingBook) {
         setTextbookTarget(pendingBook);
+        setActiveSubTab('encyclopedia');
+      }
+      const pendingCourse = consumePendingCourseTarget();
+      if (pendingCourse) {
+        setCourseTarget(pendingCourse);
+        setActiveSubTab('courses');
       }
       const tab = readAcademyTab(window.location.hash);
       if (tab) setActiveSubTab(tab);
     };
     const handleBridge = (event: Event) => {
-      const detail = (event as CustomEvent<{ type?: string; bookId?: string; pageNumber?: number }>).detail;
+      const detail = (event as CustomEvent<{ type?: string; bookId?: string; pageNumber?: number; courseId?: string }>).detail;
       if (detail?.type === 'textbookTarget' && detail.bookId) {
         consumePendingTextbookTarget();
         setTextbookTarget({ bookId: detail.bookId, pageNumber: detail.pageNumber || 1 });
         setActiveSubTab('encyclopedia');
+      } else if (detail?.type === 'courseTarget' && detail.courseId) {
+        consumePendingCourseTarget();
+        setCourseTarget(detail.courseId);
+        setActiveSubTab('courses');
       }
     };
     window.addEventListener('hashchange', applyHash);

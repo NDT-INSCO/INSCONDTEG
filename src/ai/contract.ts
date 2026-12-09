@@ -77,11 +77,22 @@ export interface TutorMessage {
   content: string;
 }
 
+export interface TutorPageContextInput {
+  title: string;
+  url: string;
+  heading: string;
+  selectedText: string;
+  nearbyText: string;
+  contentType: string;
+}
+
 export interface TutorRequest {
   messages: TutorMessage[];
   language: TutorLanguage;
   /** Changes the system instruction, not the retrieval. */
   mode: TutorMode;
+  /** Structured browser context; separate from the learner's actual question. */
+  pageContext?: TutorPageContextInput;
   /** Book ids the reader wants prioritised, e.g. ['edb-book-ut']. */
   focusBookIds?: string[];
 }
@@ -95,6 +106,7 @@ export type TutorRequestInput = {
   mode?: unknown;
   queryType?: unknown;
   focusBookIds?: unknown;
+  pageContext?: unknown;
 };
 
 export interface TutorRequestResult {
@@ -120,6 +132,24 @@ function asString(value: unknown): string {
 function clampText(text: string): string {
   const clean = text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim();
   return clean.length > TUTOR_LIMITS.messageChars ? clean.slice(0, TUTOR_LIMITS.messageChars) : clean;
+}
+
+
+function normaliseTutorPageContext(value: unknown): TutorPageContextInput | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const raw = value as Record<string, unknown>;
+  const clean = (key: string, max: number) => clampText(asString(raw[key])).slice(0, max);
+  const url = clean('url', 400);
+  const page: TutorPageContextInput = {
+    title: clean('title', 240),
+    // Browser context must be an internal route, never an arbitrary external URL.
+    url: url.startsWith('/') ? url : '',
+    heading: clean('heading', 240),
+    selectedText: clean('selectedText', 1200),
+    nearbyText: clean('nearbyText', 1500),
+    contentType: clean('contentType', 120),
+  };
+  return Object.values(page).some(Boolean) ? page : undefined;
 }
 
 /**
@@ -166,11 +196,12 @@ export function normaliseTutorRequest(input: unknown): TutorRequestResult {
   const focusBookIds = Array.isArray(body.focusBookIds)
     ? body.focusBookIds.filter((id): id is string => typeof id === 'string').slice(0, 3)
     : undefined;
+  const pageContext = normaliseTutorPageContext(body.pageContext);
 
   if (errors.length > 0) return { ok: false, errors };
 
   const messages = rawMessages.slice(-TUTOR_LIMITS.messages);
-  return { ok: true, errors: [], value: { messages, language, mode, focusBookIds } };
+  return { ok: true, errors: [], value: { messages, language, mode, focusBookIds, pageContext } };
 }
 
 /** The text the model should answer: everything except the system prompt. */

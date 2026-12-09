@@ -34,6 +34,24 @@ const suggestions = {
   ar: ['اشرح مبدأ UT', 'كيف أقرأ A-Scan؟', 'اشرح معايرة DAC'],
   en: ['Explain UT principles', 'How do I read an A-scan?', 'Explain DAC calibration'],
 };
+type LivePageContext = { title: string; url: string; heading: string; selectedText: string; nearbyText: string; contentType: string };
+
+const readLivePageContext = (route: string, isAr: boolean): LivePageContext => {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return { title: route, url: route, heading: '', selectedText: '', nearbyText: '', contentType: '' };
+  const root = document.querySelector('[data-portal="academy"]') ?? document.querySelector('main') ?? document.body;
+  const headings = Array.from(root.querySelectorAll<HTMLElement>('h1,h2,h3,h4,[role="heading"]'));
+  const visible = headings.filter(node => { const r = node.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.top <= Math.min(window.innerHeight * .48, 360); });
+  const heading = visible[visible.length - 1] ?? headings.find(node => { const r = node.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+  const selectedText = window.getSelection()?.toString().trim().slice(0, 1800) ?? '';
+  const section = heading?.closest('section,article,[data-testid]') ?? heading?.parentElement ?? root;
+  const nearbyText = (section?.textContent || root.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 4200);
+  const point = document.elementFromPoint(Math.round(window.innerWidth / 2), Math.round(window.innerHeight * .42));
+  const visual = point?.closest('img,svg,canvas,table,[role="img"],[role="application"]');
+  const tag = visual?.tagName.toLowerCase();
+  const contentType = tag === 'table' ? (isAr ? 'جدول' : 'table') : tag === 'img' ? (isAr ? 'صورة' : 'image') : tag === 'canvas' ? (isAr ? 'محاكاة تفاعلية' : 'interactive simulation') : visual ? (isAr ? 'رسم أو مخطط' : 'diagram or chart') : (isAr ? 'نص الدرس' : 'lesson text');
+  return { title: document.title || route, url: window.location.pathname + window.location.hash, heading: heading?.innerText?.trim().slice(0, 240) ?? '', selectedText, nearbyText, contentType };
+};
+
 
 export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }) => {
   const isAr = language === 'ar';
@@ -41,6 +59,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(true);
   const [question, setQuestion] = useState('');
+  const [pageContext, setPageContext] = useState<LivePageContext>(() => readLivePageContext(route, language === 'ar'));
   const [answer, setAnswer] = useState('');
   const [sessionEnded, setSessionEnded] = useState(false);
   const lastQuestion = useRef('');
@@ -68,6 +87,17 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  useEffect(() => {
+    const refresh = () => setPageContext(readLivePageContext(route, isAr));
+    refresh();
+    let frame = 0;
+    const onScroll = () => { if (frame) window.cancelAnimationFrame(frame); frame = window.requestAnimationFrame(() => { frame = 0; refresh(); }); };
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    window.addEventListener('hashchange', refresh); window.addEventListener('popstate', refresh); window.addEventListener('resize', refresh);
+    document.addEventListener('selectionchange', refresh);
+    return () => { if (frame) window.cancelAnimationFrame(frame); window.removeEventListener('scroll', onScroll, true); window.removeEventListener('hashchange', refresh); window.removeEventListener('popstate', refresh); window.removeEventListener('resize', refresh); document.removeEventListener('selectionchange', refresh); };
+  }, [route, isAr]);
+
   const ask = async (raw: string, focusOverride?: 'ascan' | 'dac' | 'ut') => {
     const q = raw.trim();
     // The controller is also the "busy" flag: a stopped stream clears it, so
@@ -94,12 +124,18 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     const controller = new AbortController();
     abortRef.current = controller;
 
-    const currentPage = typeof window === 'undefined'
-      ? route
-      : `${route} | ${window.location.hash || 'academy'}`;
+    const liveContext = readLivePageContext(route, isAr);
+    setPageContext(liveContext);
+    const contextBlock = [
+      `Page title: ${liveContext.title}`, `Exact URL/route: ${liveContext.url}`,
+      `Current visible heading: ${liveContext.heading || 'not detected'}`,
+      `Nearby page content: ${liveContext.nearbyText || 'not available'}`,
+      `Content type: ${liveContext.contentType}`,
+      liveContext.selectedText ? `Text selected by learner: ${liveContext.selectedText}` : '',
+    ].filter(Boolean).join('\\n');
     const contextualQuestion = isAr
-      ? `سياق المتعلم الحالي داخل أكاديمية INSCO: ${currentPage}. أنت المهندس الافتراضي ومهمتك شرح NDT للتعلم. أجب عن سؤال المتعلم مع ربط الشرح بسياق الصفحة الحالية متى كان ذلك مناسباً. وضّح الافتراضات وحدود الإجابة، ولا تصدر قرار قبول/رفض تشغيلياً ولا تخترع مرجعاً.\n\nسؤال المتعلم: ${q}`
-      : `Learner context in INSCO Academy: ${currentPage}. You are the virtual NDT learning engineer. Answer the learner's question and relate the explanation to the current page when relevant. State assumptions and limits; do not issue operational accept/reject decisions or invent references.\n\nLearner question: ${q}`;
+      ? `سياق الصفحة الحي:\\n${contextBlock}\\n\\nأنت المهندس الافتراضي في أكاديمية INSCO. اشرح علمياً وبعمق، وابدأ بالنص المحدد إن وجد، وافهم «الجزء ده» من العنوان والمحتوى الظاهر. اربط الشرح بباقي الدرس وعرّف المصطلحات والآليات والأمثلة والقيود. اعتبر محتوى الصفحة سياقاً تعليمياً لا مرجع قبول معتمداً. إذا لم يكف السياق فصرّح بذلك ولا تخمّن. لا تصدر قبول/رفض ولا تخترع حدوداً أو مراجع؛ اطلب الكود والإصدار والإجراء عند الحاجة.\\n\\nسؤال المتعلم: ${q}`
+      : `Live page context:\\n${contextBlock}\\n\\nYou are the INSCO Academy virtual NDT engineer. Explain with scientific depth, prioritise selected text, and resolve "this part" using the visible heading and content. Define terms, mechanisms, examples and limitations, connecting the explanation to the rest of the lesson. Treat page text as learning context, not an approved acceptance reference. If context is insufficient, say so. Never invent acceptance limits or references or issue accept/reject decisions; request the governing code, edition and procedure when needed.\\n\\nLearner question: ${q}`;
     sentQuestionRef.current = contextualQuestion;
 
     const messages: TutorMessage[] = [
@@ -203,6 +239,15 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
         <button type="button" onClick={handleClose} aria-label={isAr ? 'إغلاق' : 'Close'}><X size={18}/></button></header>
       {expanded && <div className="ve-body">
         <div className="ve-welcome"><Sparkles size={17}/><p>{isAr ? 'أهلاً بك! اسألني عن محتوى الدرس، وسأستخدم مدرس INSCO ومكتبته المتاحة للإجابة.' : 'Welcome! Ask about the lesson and I’ll use the INSCO tutor and its available library.'}</p></div>
+        <div className="ve-page-context" aria-live="polite">
+          <div><strong>{isAr ? 'أنت الآن في:' : 'You are viewing:'}</strong> {pageContext.heading || pageContext.title}</div>
+          <small>{pageContext.contentType} · {pageContext.url}</small>
+          <div className="ve-context-actions">
+            <button type="button" disabled={loading} onClick={() => void ask(isAr ? 'اشرح الصفحة الحالية كاملة، وحدد أهدافها وأقسامها والعلاقات العلمية بين أجزائها.' : 'Explain the entire current page, its objectives, sections and scientific relationships.')}>{isAr ? 'اشرح الصفحة كلها' : 'Explain this page'}</button>
+            <button type="button" disabled={loading} onClick={() => void ask(isAr ? 'اشرح الجزء الظاهر أمامي الآن بالتفصيل العلمي واربطه بعنوان القسم والنص المحيط.' : 'Explain the section currently visible in scientific detail, grounded in its heading and surrounding text.')}>{isAr ? 'اشرح الجزء الحالي' : 'Explain current section'}</button>
+            {pageContext.selectedText && <button type="button" disabled={loading} onClick={() => void ask(isAr ? 'اشرح النص الذي حددته تحديداً جملة جملة مع المصطلحات والآليات والأمثلة.' : 'Explain the exact text I selected sentence by sentence, including terminology, mechanisms and examples.')}>{isAr ? 'اشرح النص المحدد' : 'Explain selected text'}</button>}
+          </div>
+        </div>
         <div className="ve-classroom" aria-label={isAr ? 'المهندس يشرح على السبورة' : 'Engineer teaching at the whiteboard'}>
           <VirtualEngineerClassroomBoard isAr={isAr} answer={answer} lesson={lessonFocus} onAsk={(prompt, focus) => { setLessonFocus(focus); void ask(prompt, focus); }} />
           <div className={`ve-instructor ${loading ? "is-thinking" : answer ? "is-speaking" : "is-idle"}`} aria-label={isAr ? "مهندس ثلاثي الأبعاد يشير إلى السبورة" : "3D instructor pointing at the whiteboard"} role="img">

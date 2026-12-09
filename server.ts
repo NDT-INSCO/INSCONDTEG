@@ -41,6 +41,9 @@ import { answerCopilot, answerSiteManager, answerCommunity, copilotSearchQuery }
 import { searchPrivateKnowledge } from './server/ai/privateKnowledge.js';
 import { universityKnowledgeHits, formatUniversityHits } from './server/university/agentsKnowledge.js';
 import { buildIndex, searchLibrary, type SearchHit } from './src/ai/search.js';
+import { getCorpus } from './src/ai/corpus.js';
+import { LocalLearningStore } from './server/ai/localLearning.js';
+import { BRAIN_MODEL, resolveAiProvider } from './src/ai/brain/index.js';
 import { composeSelfAnswer } from './src/ai/selfAnswer.js';
 import { isModelMissing, streamTutorText, TutorAiClient, TutorTransportMode } from './src/ai/transport.js';
 import { buildTutorLibrary, type TutorLibrary } from './server/tutor/library.js';
@@ -96,7 +99,14 @@ if (trustedProxies) app.set('trust proxy', trustedProxies);
 /* configuration                                                       */
 /* ------------------------------------------------------------------ */
 
-const API_KEY = (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim();
+const AI_PROVIDER = resolveAiProvider(process.env);
+const EXTERNAL_AI_ENABLED = AI_PROVIDER !== 'local';
+const LOCAL_ONLY = AI_PROVIDER === 'local';
+const API_KEY = EXTERNAL_AI_ENABLED
+  ? (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim()
+  : '';
+const localLearning = new LocalLearningStore();
+const localFeedbackDocumentIds = new Set(getCorpus().map(document => document.id));
 const MODEL_CHAIN: string[] = [
   (process.env.TUTOR_MODEL || '').trim() || TUTOR_MODELS.primary,
   ...TUTOR_MODELS.fallbacks,
@@ -322,18 +332,25 @@ app.use(express.json({ limit: '6mb' }));
  * ------------------------------------------------------------------------ */
 const UNIVERSITY_RATE = Math.max(1, parseInt(process.env.UNIVERSITY_RATE_PER_MINUTE || '10', 10));
 app.use('/api/university', createUniversityRouter({
-  apiKey: process.env.GEMINI_API_KEY || process.env.API_KEY || '',
+  apiKey: EXTERNAL_AI_ENABLED ? (process.env.GEMINI_API_KEY || process.env.API_KEY || '') : '',
   model: (process.env.UNIVERSITY_MODEL || '').trim() || undefined,
   ratePerMinute: UNIVERSITY_RATE,
 }));
 
 app.get(TUTOR_ENDPOINTS.status, async (_req: Request, res: Response) => {
   const library = await loadAiLibrary();
+  const localReady = LOCAL_ONLY && library.documents > 0;
+  const configured = localReady || Boolean(ai);
   const status: TutorStatus = {
-    configured: Boolean(ai),
-    reason: ai ? 'ok' : clientInitError ? 'client_init_failed' : 'no_key',
-    model: MODEL_CHAIN[0],
-    deepModel: TUTOR_MODELS.deep,
+    configured,
+    reason: configured ? 'ok' : clientInitError ? 'client_init_failed' : 'no_corpus',
+    provider: AI_PROVIDER,
+    external: !LOCAL_ONLY,
+    localFirst: LOCAL_ONLY,
+    fallbackAvailable: EXTERNAL_AI_ENABLED && Boolean(ai),
+    brain: { model: BRAIN_MODEL, documents: library.documents },
+    model: LOCAL_ONLY ? BRAIN_MODEL : MODEL_CHAIN[0],
+    deepModel: LOCAL_ONLY ? BRAIN_MODEL : TUTOR_MODELS.deep,
     limits: TUTOR_LIMITS,
     retrieval: {
       documents: library.documents,
@@ -341,7 +358,8 @@ app.get(TUTOR_ENDPOINTS.status, async (_req: Request, res: Response) => {
       source: library.source,
       ...(library.reviewedDocuments > 0 ? { reviewed: library.reviewedDocuments } : {}),
     },
-    transport: API_MODE,
+    transport: LOCAL_ONLY ? 'local' : API_MODE,
+    learning: localLearning.stats(),
   };
   res.setHeader('Cache-Control', 'no-store');
   res.json(status);
@@ -390,7 +408,8 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
   // records plus clearly-labelled live ones — never blended into "site-library".
   const universityHits = await universityKnowledgeHits(question, { role: 'tutor', limit: 3 });
   const universityById = new Map(universityHits.map(hit => [hit.document.id, hit]));
-  const hits = [...publicHits, ...privateHits, ...universityHits].sort((a, b) => b.score - a.score).slice(0, TUTOR_LIMITS.passages);
+  const learnedPublicHits = localLearning.rankHits([...publicHits, ...universityHits]);
+  const hits = [...learnedPublicHits, ...privateHits].sort((a, b) => b.score - a.score).slice(0, TUTOR_LIMITS.passages);
   const inContextUniversity = hits.filter(hit => universityById.has(hit.document.id)).length;
   const citations = hits.map(hit => {
     const university = universityById.get(hit.document.id);

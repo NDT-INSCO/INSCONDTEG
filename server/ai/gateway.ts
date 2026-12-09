@@ -982,6 +982,8 @@ interface TutorPayload {
   prompt: string;
   system: string;
   webSources: WebSearchSource[];
+  googleGroundingSummary: string;
+  googleGroundingCitations: AgentCitation[];
   webResearchStatus: 'not_requested' | 'complete' | 'not_configured' | 'failed' | 'skipped_private_content';
   source: 'reviewed' | 'academy' | 'private-drive' | 'mixed' | 'none' | 'university';
   documents: number;
@@ -999,8 +1001,13 @@ async function privateKnowledgeHits(question: string, token?: string): Promise<S
   return result.confident ? result.hits : [];
 }
 
-function buildWebResearchBlock(sources: WebSearchSource[], language: 'ar' | 'en'): string {
-  if (!sources.length) return '';
+function buildWebResearchBlock(
+  sources: WebSearchSource[],
+  googleSummary: string,
+  googleCitations: AgentCitation[],
+  language: 'ar' | 'en'
+): string {
+  if (!sources.length && !googleSummary) return '';
   const ar = language === 'ar';
   const blocks = sources.map((source, index) => [
     String(index + 1) + '. ' + source.title,
@@ -1008,39 +1015,60 @@ function buildWebResearchBlock(sources: WebSearchSource[], language: 'ar' | 'en'
     source.published ? (ar ? 'التاريخ الذي أورده محرك البحث: ' : 'Date reported by search provider: ') + source.published : '',
     source.snippet ? (ar ? 'المقتطف: ' : 'Snippet: ') + source.snippet : '',
   ].filter(Boolean).join('\n'));
+  const googleBlock = googleSummary
+    ? [
+        ar ? '[ملخص Google Search Grounding — أرفق به الروابط التي أعادها Google فقط]' : '[GOOGLE SEARCH GROUNDING SUMMARY — ONLY THE LINKS RETURNED BY GOOGLE ARE CITED]',
+        googleSummary,
+        ...googleCitations.map((citation, index) => String(index + 1) + '. ' + citation.title + ' — ' + citation.url),
+      ].join('\n')
+    : '';
   return [
     ar
-      ? '[نتائج بحث ويب عامة — مقتطفات فقط وليست صفحات كاملة أو مراجع هندسية معتمدة]'
-      : '[PUBLIC WEB SEARCH RESULTS — SNIPPETS ONLY, NOT FULL PAGES OR APPROVED ENGINEERING REFERENCES]',
+      ? '[نتائج بحث ويب عامة — مقتطفات وملخص بحث، وليست صفحات كاملة أو مراجع هندسية معتمدة]'
+      : '[PUBLIC WEB RESEARCH — SEARCH SNIPPETS AND GROUNDED SEARCH SUMMARY, NOT FULL PAGES OR APPROVED ENGINEERING REFERENCES]',
     ...blocks,
+    googleBlock,
     ar
-      ? 'تعامل مع المقتطفات كأدلة أولية غير مكتملة؛ لا تنسب إليها تفاصيل غير ظاهرة. فضّل المصدر الرسمي الأصلي، وميّز بين تاريخ النشر وتاريخ النفاذ عند توفرهما.'
-      : 'Treat snippets as incomplete preliminary evidence; do not attribute details that are not present. Prefer original official sources and distinguish publication from effective dates when available.',
-  ].join('\n\n');
+      ? 'تعامل مع المحتوى كأدلة أولية غير مكتملة؛ لا تنسب للمصدر تفاصيل غير ظاهرة. فضّل المصدر الرسمي الأصلي، وميّز بين تاريخ النشر وتاريخ النفاذ عند توفرهما.'
+      : 'Treat this content as preliminary evidence, not complete verification. Do not attribute details that are not present. Prefer original official sources and distinguish publication from effective dates when available.',
+  ].filter(Boolean).join('\n\n');
 }
 
 function buildLocalResearchNotice(
   sources: WebSearchSource[],
+  googleSummary: string,
+  googleCitations: AgentCitation[],
   status: TutorPayload['webResearchStatus'],
   language: 'ar' | 'en'
 ): string {
   const ar = language === 'ar';
-  if (sources.length) {
+  if (sources.length || googleSummary) {
+    const blocks = sources.map((source, index) =>
+      String(index + 1) + '. ' + source.title + '\n' + source.snippet + '\n' + source.url
+    );
+    const google = googleSummary
+      ? [
+          ar ? 'ملخص البحث عبر Google:' : 'Google-grounded search summary:',
+          googleSummary,
+          ...googleCitations.map((citation, index) => String(index + 1) + '. ' + citation.title + '\n' + citation.url),
+        ].join('\n')
+      : '';
     return [
       ar
-        ? 'نتائج البحث الحي المتاحة (مقتطفات فقط — لم تُفتح الصفحات كاملة):'
-        : 'Available live-search results (snippets only — full pages were not opened):',
-      ...sources.map((source, index) => String(index + 1) + '. ' + source.title + '\n' + source.snippet + '\n' + source.url),
+        ? 'نتائج البحث الحي المتاحة — مقتطفات/ملخص بحث، ولم تُفتح الصفحات كاملة في هذا المسار:'
+        : 'Available live research — snippets/search summary; full pages were not opened by this route:',
+      ...blocks,
+      google,
       ar
         ? 'هذه النتائج تساعد في الوصول للمصدر الأصلي، لكنها لا تكفي وحدها لإثبات بند كود أو قرار قبول فني.'
         : 'These results help locate original sources, but do not by themselves establish a code clause or engineering acceptance decision.',
-    ].join('\n\n');
+    ].filter(Boolean).join('\n\n');
   }
   const reason = status === 'not_configured'
-    ? (ar ? 'مفتاح البحث العام غير مهيأ على الخادم.' : 'The public web-search key is not configured on the server.')
+    ? (ar ? 'لا يوجد مفتاح بحث عام ولا اتصال Google Grounding مهيأ على الخادم.' : 'Neither public web search nor Google grounding is configured on the server.')
     : status === 'skipped_private_content'
-      ? (ar ? 'تم إيقاف البحث العام لحماية المحتوى الخاص المسترجع.' : 'Public search was skipped to protect retrieved private content.')
-      : (ar ? 'لم يكتمل البحث الحي أو لم تظهر نتائج قابلة للاستخدام.' : 'Live search did not complete or returned no usable results.');
+      ? (ar ? 'تم إيقاف البحث الخارجي لحماية المحتوى الخاص المسترجع.' : 'External search was skipped to protect retrieved private content.')
+      : (ar ? 'لم يكتمل البحث الحي أو لم تظهر مصادر قابلة للاستخدام.' : 'Live research did not complete or returned no usable sources.');
   return ar
     ? 'تنبيه: ' + reason + ' لذلك لا أستطيع تأكيد أحدث إصدار أو تحديث حالي. يمكنني شرح المبادئ العامة فقط من مكتبة إنسكو، مع ضرورة مراجعة المصدر الرسمي قبل التطبيق.'
     : 'Notice: ' + reason + ' I cannot confirm the latest edition or current update. I can explain general principles from the INSCO library only; verify the official source before applying them.';

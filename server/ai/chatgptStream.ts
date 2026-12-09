@@ -291,7 +291,7 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
       label: isAr ? 'بحث محلي في مكتبة INSCO وتجهيز إجابة موثقة…' : 'Searching the local INSCO library and preparing a cited answer…',
     });
     if (localCitations.length) {
-      const sources: ChatGptGroundingSource[] = localAnswer.citations
+      const sources: ChatGptGroundingSource[] = localCitations
         .filter(citation => Boolean(citation.url))
         .map(citation => ({ uri: citation.url!, title: citation.title.slice(0, 120) }));
       if (sources.length) sendChatGptSse(res, { type: 'sources', sources: sources.slice(0, 8) });

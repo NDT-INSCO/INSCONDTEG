@@ -136,3 +136,44 @@ test('stableStringify follows JSON semantics for undefined values', () => {
     nested: { keep: 'value' },
   });
 });
+
+
+test('EDB validation supports 1,001-page books and rejects documents above the 5,000-page safety ceiling', () => {
+  const base = textbookToEdb(NDT_TEXTBOOKS[0]);
+  const makeLargeDocument = (count: number) => {
+    const pageIds = Array.from({ length: count }, (_, index) => `large-book-p${index + 1}`);
+    return {
+      ...base,
+      id: 'large-book-test',
+      chapters: [{
+        id: 'large-book-chapter-1',
+        title: { ar: 'فصل اختبار الحجم', en: 'Large-book validation chapter' },
+        pageIds,
+      }],
+      pages: pageIds.map((id, index) => ({
+        id,
+        number: index + 1,
+        chapterId: 'large-book-chapter-1',
+        kind: 'content' as const,
+        title: { ar: `صفحة اختبار ${index + 1}`, en: `Test page ${index + 1}` },
+        blocks: [{ type: 'paragraph' as const, text: { ar: 'محتوى تعليمي تجريبي.', en: 'Sample educational content.' } }],
+      })),
+    };
+  };
+
+  const thousandPlus = validateEdb(makeLargeDocument(1_001));
+  assert.equal(thousandPlus.valid, true, thousandPlus.errors.join(' | '));
+  const atCeiling = validateEdb(makeLargeDocument(5_000));
+  assert.equal(atCeiling.valid, true, atCeiling.errors.join(' | '));
+  const beyondCeiling = validateEdb(makeLargeDocument(5_001));
+  assert.equal(beyondCeiling.valid, false);
+  assert.ok(beyondCeiling.errors.some(error => error.includes('pages exceeds 5000')));
+});
+
+test('EDB payload byte limit measures UTF-8 bytes, not JavaScript character count', () => {
+  const { EDB_MAX_BYTES } = await import('../src/edb/types');
+  const { parseEdb } = await import('../src/edb/validate');
+  const multibytePayload = 'ع'.repeat(Math.ceil(EDB_MAX_BYTES / 2));
+  const result = parseEdb(multibytePayload);
+  assert.ok(result.result.errors.some(error => error.includes('EDB payload exceeds')));
+});

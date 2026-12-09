@@ -893,8 +893,12 @@ router.post('/api/ai/feedback', express.json({ limit: '4kb' }), (req: Request, r
     ? body.citationIds.filter((id): id is string => typeof id === 'string')
     : [];
   const feedbackId = typeof body.feedbackId === 'string' ? body.feedbackId : '';
+  if (rating !== 'helpful' && rating !== 'not_helpful') {
+    res.status(400).json({ error: { code: 'invalid_feedback', message: 'Choose helpful or not_helpful.' } });
+    return;
+  }
   const result = localLearning.record({
-    rating: rating === 'helpful' ? 'helpful' : rating === 'not_helpful' ? 'not_helpful' : 'invalid' as never,
+    rating,
     citationIds,
     feedbackId,
     allowedDocumentIds: feedbackDocumentIds,
@@ -902,7 +906,7 @@ router.post('/api/ai/feedback', express.json({ limit: '4kb' }), (req: Request, r
 
   res.setHeader('Cache-Control', 'no-store');
   if (!result.accepted) {
-    res.status(400).json({ error: { code: 'invalid_feedback', message: 'Feedback must reference public INSCO library citations from this answer.' } });
+    res.status(400).json({ error: { code: 'invalid_feedback', message: 'Feedback must reference known public INSCO library citations.' } });
     return;
   }
   res.status(202).json({

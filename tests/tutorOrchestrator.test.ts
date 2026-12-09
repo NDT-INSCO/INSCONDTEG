@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildTutorLearningPlan, buildTutorBehaviorInstruction } from '../src/ai/brain/tutorOrchestrator.ts';
+import { normaliseTutorRequest } from '../src/ai/contract.ts';
 
 test('page context and selected passage are separated from the learner question', () => {
   const plan = buildTutorLearningPlan([{
@@ -115,3 +116,23 @@ test('web query excludes nearby page text and unrelated conversation history', (
   assert.match(plan.researchQuery, /ASME edition/i);
   assert.doesNotMatch(plan.researchQuery, /confidential|customer report|private case details/i);
 });
+
+test('page context is normalised separately and external page URLs are rejected', () => {
+  const parsed = normaliseTutorRequest({
+    messages: [{ role: 'user', content: 'Why does the wave refract?' }],
+    language: 'en',
+    pageContext: {
+      title: 'UT Academy',
+      url: 'https://outside.example/route',
+      heading: 'Refraction',
+      selectedText: 'The wave changes direction.',
+      nearbyText: 'The two media have different propagation velocities.',
+      contentType: 'lesson text',
+    },
+  });
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.value?.messages.at(-1)?.content, 'Why does the wave refract?');
+  assert.equal(parsed.value?.pageContext?.heading, 'Refraction');
+  assert.equal(parsed.value?.pageContext?.url, '');
+});
+

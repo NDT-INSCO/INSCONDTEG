@@ -9,6 +9,7 @@ on:
     branches: [feat/academic-ebook-large-library]
     paths:
       - 'src/data/ndeEd/**'
+      - 'src/data/ndeTextbooksData.ts'
       - 'src/edb/**'
       - 'scripts/build-edb.ts'
       - 'package.json'

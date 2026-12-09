@@ -1,0 +1,67 @@
+name: regenerate-academic-library-artifacts
+
+concurrency:
+  group: academic-library-artifacts-${{ github.ref }}
+  cancel-in-progress: false
+
+on:
+  push:
+    branches: [feat/academic-ebook-large-library]
+    paths:
+      - 'src/data/ndeEd/**'
+      - 'src/edb/**'
+      - 'scripts/build-edb.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/regenerate-academic-library-artifacts.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Type-check and run the complete unit suite
+        run: |
+          npm run lint
+          npm test
+      - name: Generate and validate EDB library
+        run: |
+          npm run edb:build
+          npm run edb:check
+      - name: Build and validate the published Pages folder
+        run: |
+          SITE_BASE=/INSCONDTEG/ npm run build
+          SITE_BASE=/INSCONDTEG/ npm run site:check
+      - name: Commit generated EDB and Pages output to this PR branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/edb docs
+          if git diff --cached --quiet; then
+            echo "Generated files are already current."
+          else
+            git commit -m "build: regenerate academic library and Pages artifacts"
+            git fetch origin feat/academic-ebook-large-library
+            git rebase origin/feat/academic-ebook-large-library
+            git push origin HEAD:feat/academic-ebook-large-library
+          fi
+      - name: Confirm committed docs match the build
+        run: npm run docs:check
+      - name: Export generated artifacts for traceability
+        uses: actions/upload-artifact@v6
+        with:
+          name: academic-library-generated-${{ github.sha }}
+          path: |
+            public/edb/
+            docs/
+          if-no-files-found: error
+          retention-days: 3

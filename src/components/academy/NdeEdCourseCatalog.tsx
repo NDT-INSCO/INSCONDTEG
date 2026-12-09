@@ -46,6 +46,7 @@ import { NDE_ED_REVIEW_REGISTER, REVIEW_STAGE_LABEL, reviewFor, reviewedCourseId
 import {
   NdeEdProgressState,
   getCourseProgress,
+  getLessonPrerequisiteStatus,
   markExerciseRevealed,
   overallAllCoursesProgress,
   overallNdeEdProgress,
@@ -186,17 +187,22 @@ const LessonRow: React.FC<{
   language: Language;
   completed: boolean;
   quizCorrect: boolean;
+  locked?: boolean;
+  lockedReason?: string;
   onOpen: () => void;
-}> = ({ lesson, index, language, completed, quizCorrect, onOpen }) => {
+}> = ({ lesson, index, language, completed, quizCorrect, locked = false, lockedReason, onOpen }) => {
   const isAr = language === 'ar';
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="w-full flex items-start gap-3 rounded-xl border border-[#29315b] bg-[#0b0d1e] p-3 text-start hover:border-amber-400/60 transition"
+      disabled={locked}
+      aria-disabled={locked}
+      title={locked ? lockedReason : undefined}
+      className={`w-full flex items-start gap-3 rounded-xl border border-[#29315b] bg-[#0b0d1e] p-3 text-start transition ${locked ? 'cursor-not-allowed opacity-55' : 'hover:border-amber-400/60'}`}
     >
       <span className="mt-0.5 shrink-0">
-        {completed ? <CheckCircle2 className="w-5 h-5 text-emerald-400" aria-label={isAr ? 'مكتمل' : 'Complete'} /> : <Circle className="w-5 h-5 text-slate-600" aria-hidden="true" />}
+        {completed ? <CheckCircle2 className="w-5 h-5 text-emerald-400" aria-label={isAr ? 'مكتمل' : 'Complete'} /> : locked ? <ShieldAlert className="w-5 h-5 text-amber-400" aria-label={isAr ? 'متطلبات سابقة' : 'Prerequisites required'} /> : <Circle className="w-5 h-5 text-slate-600" aria-hidden="true" />}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 text-[10px] text-slate-500">
@@ -206,6 +212,7 @@ const LessonRow: React.FC<{
         </span>
         <span className="block text-sm font-bold text-slate-100 mt-1">{textOf(lesson.title, language)}</span>
         <span className="block text-[11px] text-slate-400 mt-1 leading-5">{textOf(lesson.summary, language)}</span>
+        {locked && <span className="mt-1 block text-[10px] leading-5 text-amber-300">{lockedReason || (isAr ? 'أكمل المتطلبات السابقة لفتح هذا الدرس' : 'Complete the prerequisites to unlock this lesson')}</span>}
       </span>
       <ChevronRight className={`w-4 h-4 text-slate-500 shrink-0 mt-1 ${isAr ? 'rotate-180' : ''}`} />
     </button>
@@ -489,17 +496,29 @@ export const NdeEdCourseCatalog: React.FC<NdeEdCourseCatalogProps> = ({
                 <h3 className="text-sm font-black text-white flex items-center gap-2"><ListChecks className="w-4 h-4 text-amber-400" />{isAr ? 'الدروس' : 'Lessons'}</h3>
                 <span className="text-[10px] text-slate-500">{progress.completed}/{progress.total}</span>
               </div>
-              {course.lessons.map((item, index) => (
-                <LessonRow
-                  key={item.id}
-                  lesson={item}
-                  index={index}
-                  language={language}
-                  completed={state.completedLessons.includes(item.id)}
-                  quizCorrect={Boolean(state.quizAnswers[item.id]?.correct)}
-                  onOpen={() => setLessonId(item.id)}
-                />
-              ))}
+              {course.lessons.map((item, index) => {
+                const prerequisiteStatus = getLessonPrerequisiteStatus(item.id, state);
+                const missingTitles = prerequisiteStatus.missing
+                  .map(id => ALL_COURSES.flatMap(candidate => candidate.lessons).find(candidate => candidate.id === id))
+                  .filter((candidate): candidate is NdeEdLesson => Boolean(candidate))
+                  .map(candidate => textOf(candidate.title, language));
+                const lockedReason = missingTitles.length
+                  ? (isAr ? `المتطلبات السابقة: ${missingTitles.join('، ')}` : `Prerequisites: ${missingTitles.join(', ')}`)
+                  : (isAr ? 'يوجد ارتباط متطلب سابق غير صالح؛ يلزم إصلاح المنهج قبل فتح الدرس.' : 'A prerequisite link is invalid; the curriculum link must be fixed before this lesson can open.');
+                return (
+                  <LessonRow
+                    key={item.id}
+                    lesson={item}
+                    index={index}
+                    language={language}
+                    completed={state.completedLessons.includes(item.id)}
+                    quizCorrect={Boolean(state.quizAnswers[item.id]?.correct)}
+                    locked={!prerequisiteStatus.available}
+                    lockedReason={lockedReason}
+                    onOpen={() => setLessonId(item.id)}
+                  />
+                );
+              })}
             </section>
           </div>
 
@@ -942,7 +961,13 @@ const LessonPlayer: React.FC<LessonPlayerProps> = ({
           </button>
         ) : <span />}
         {next ? (
-          <button type="button" onClick={() => onNextLesson(next.id)} className="rounded-lg bg-amber-500 px-3 py-2 text-xs font-black text-slate-950 flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => onNextLesson(next.id)}
+            disabled={!getLessonPrerequisiteStatus(next.id, state).available}
+            title={!getLessonPrerequisiteStatus(next.id, state).available ? (isAr ? 'أكمل المتطلبات السابقة أولاً' : 'Complete the prerequisites first') : undefined}
+            className="rounded-lg bg-amber-500 px-3 py-2 text-xs font-black text-slate-950 flex items-center gap-1 disabled:cursor-not-allowed disabled:opacity-40"
+          >
             {isAr ? 'الدرس التالي' : 'Next lesson'}{isAr ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
           </button>
         ) : (

@@ -236,9 +236,15 @@ test('the university halls render in Arabic and switch tabs', async () => {
   const { InscoUniversity } = await import('../src/components/academy/InscoUniversity');
   const ui = render(<InscoUniversity language="ar" />);
   assert.ok(ui.getByText('جامعة إنسكو الروبوتية للإنشاءات الصناعية'));
-  // seven TABS render
+  // Seven university halls render, including the integrated academic catalogue.
   const tablist = ui.getByRole('tablist', { name: 'أجنحة الجامعة' });
-  assert.equal(within(tablist).getAllByRole('tab').length, 6);
+  assert.equal(within(tablist).getAllByRole('tab').length, 7);
+  // Academic pathways expose both the NDE-Ed core and INSCO advanced tracks.
+  fireEvent.click(within(tablist).getByRole('tab', { name: /المسارات الأكاديمية/ }));
+  assert.ok(ui.getByText(/منظومة المقررات الهندسية الكاملة/));
+  assert.ok(ui.getByText(/علوم NDE-Ed الأساسية/));
+  assert.ok(ui.getByText(/المقررات المتقدمة والهندسية/));
+
   // jump to the archive hall
   fireEvent.click(within(tablist).getByRole('tab', { name: /الأرشيف العلمي/ }));
   assert.ok(ui.getByText(/«المُنظِّم» — روبوت التنظيم والهيكلة والأرشفة/));

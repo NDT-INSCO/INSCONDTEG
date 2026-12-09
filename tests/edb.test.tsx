@@ -121,3 +121,18 @@ test('course EDB carries the nde-ed.org attribution and the non-certifying notic
   assert.match(text, /nde-ed\.org/);
   assert.match(text, /not a formal|certif/i);
 });
+
+
+test('stableStringify follows JSON semantics for undefined values', () => {
+  const serialized = stableStringify({
+    omitted: undefined,
+    nested: { omitted: undefined, keep: 'value' },
+    list: [undefined, { omitted: undefined, keep: true }],
+  });
+
+  assert.equal(serialized, '{"list":[null,{"keep":true}],"nested":{"keep":"value"}}');
+  assert.deepEqual(JSON.parse(serialized), {
+    list: [null, { keep: true }],
+    nested: { keep: 'value' },
+  });
+});

@@ -2241,6 +2241,7 @@ Three Certification Tiers:
         pageTitleAr: 'معادلات جريفيث، شدة الإجهاد K_I، ومواصفة API 579',
         pageTitleEn: 'Griffith Theory, Stress Intensity K_IC & API 579 Engineering',
         contentAr: `تشرح ميكانيكا الكسر كيف يؤثر وجود شق على تركيز الإجهاد واحتمال نموه. معامل شدة الإجهاد K_I ومتانة الكسر K_IC مفهومان أساسيان، لكن المقارنة بينهما لا تكفي وحدها لإصدار قرار تشغيل؛ إذ تتطلب شروط صلاحية النموذج وبيانات المادة والأحمال والهندسة والإجهادات المتبقية. التقييم الكمي للمعدة المتضررة يُنفذ ضمن منهج Fitness-for-Service المعتمد.`,
+        contentEn: `Fracture mechanics explains how a crack changes local stress and may grow. Stress intensity K_I and fracture toughness K_IC are foundational concepts, but comparing them alone is not an operating decision. Model validity, material data, loads, geometry and residual stresses must be addressed. Quantitative assessment of damaged equipment belongs in the governing Fitness-for-Service methodology.`,
         relatedReferences: [{ bookId: 'book-api-integrity', pageNumber: 5, labelAr: 'التقييم التفصيلي للصلاحية للخدمة FFS', labelEn: 'Detailed Fitness-for-Service assessment' }],
         keyPointsAr: [
           'K_I يتأثر بحجم الشق وشكله واتجاهه والإجهاد والهندسة، وليس بطول الشق وحده.',

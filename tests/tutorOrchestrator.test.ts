@@ -131,7 +131,7 @@ test('page context is normalised separately and external page URLs are rejected'
     },
   });
   assert.equal(parsed.ok, true);
-  assert.equal(parsed.value?.messages.at(-1)?.content, 'Why does the wave refract?');
+  assert.equal(parsed.value?.messages[0]?.content, 'Why does the wave refract?');
   assert.equal(parsed.value?.pageContext?.heading, 'Refraction');
   assert.equal(parsed.value?.pageContext?.url, '');
 });

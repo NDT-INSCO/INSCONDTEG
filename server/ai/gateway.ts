@@ -1508,7 +1508,15 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
 
   // If the learner explicitly asked for current research, do not quietly answer from
   // old training material when the live search was unavailable or returned nothing.
-  if (payload.shouldUseLiveResearch && payload.webSources.length === 0 && payload.googleGroundingCitations.length === 0) {
+  // When a model fallback is configured, an empty scholarly-index result must not
+  // short-circuit the request before the fallback can answer. Keep the honest local
+  // notice only for deployments with no external inference available.
+  if (
+    payload.shouldUseLiveResearch &&
+    payload.webSources.length === 0 &&
+    payload.googleGroundingCitations.length === 0 &&
+    !externalReady
+  ) {
     const local = payload.confident
       ? composeTutorAnswer({
           question: payload.question,

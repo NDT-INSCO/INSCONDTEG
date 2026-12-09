@@ -137,7 +137,7 @@ test('years of experience is a bounded number, and the availability state is a c
   );
 });
 
-test('a cleared optional field is omitted from the write, not sent as an empty string', () => {
+test('a cleared field on a stored card is sent as an explicit delete, never as ""', () => {
   const existing = {
     uid: 'u1',
     displayName: 'قديم',
@@ -147,21 +147,52 @@ test('a cleared optional field is omitted from the write, not sent as an empty s
     isPublished: true,
     companyCode: 'INS-ABC',
     city: 'القديمة',
+    bio: 'نبذة قديمة',
+    certifications: 'ASNT UT II',
+    yearsExperience: 6,
+    bannerURL: 'https://example.test/old-banner.jpg',
+    linkedInUrl: 'https://www.linkedin.com/in/old',
+    languages: ['ar', 'en'],
   };
 
   const write = form.toWorkspaceWrite(
-    { ...validDraft(), city: '   ', bio: '', certifications: '  ', yearsExperience: '' },
+    { ...validDraft(), city: '   ', bio: '', certifications: '  ', yearsExperience: '', bannerURL: '', linkedInUrl: '', languages: [] },
     existing
   );
 
-  assert.equal('city' in write, false, 'a cleared city must not be written as ""');
-  assert.equal('bio' in write, false);
-  assert.equal('certifications' in write, false);
-  assert.equal('headline' in write, true);
+  assert.equal(write.city, null, 'a cleared city must delete the stored value');
+  assert.equal(write.bio, null);
+  assert.equal(write.certifications, null);
+  assert.equal(write.yearsExperience, null);
+  assert.equal(write.bannerURL, null, 'removing a banner must reach the database, else it comes back');
+  assert.equal(write.linkedInUrl, null);
+  assert.equal(write.languages, null);
+  assert.equal(write.headline, validDraft().headline, 'an untouched field is written as typed');
   // Values the network form does not own are carried over, never dropped.
   assert.equal(write.companiesManaged, 3);
   assert.equal(write.companyCode, 'INS-ABC');
   assert.equal(write.isPublished, true);
+});
+
+test('a cleared field on a brand-new card is omitted rather than written as null', () => {
+  const write = form.toWorkspaceWrite({ ...validDraft(), bannerURL: '', bio: '', yearsExperience: '' }, null);
+  assert.equal('bannerURL' in write, false, 'nothing to delete on a create');
+  assert.equal('bio' in write, false);
+  assert.equal('yearsExperience' in write, false);
+});
+
+test('a save failure names the reason instead of the Firebase code', () => {
+  const denied = form.describeProfileSaveFailure(new Error('Firestore update failed (permission-denied)'), true);
+  assert.equal(denied.code, 'permission');
+  assert.match(denied.message, /قواعد الحماية/);
+
+  const offline = form.describeProfileSaveFailure(new Error('Firestore update failed (unavailable)'), false);
+  assert.equal(offline.code, 'offline');
+  assert.match(offline.message, /connection/i);
+
+  const unknown = form.describeProfileSaveFailure(new Error('boom'), true);
+  assert.equal(unknown.code, 'unknown');
+  assert.match(unknown.message, /boom/);
 });
 
 test('a new card starts with zero managed companies and no invented counters', () => {

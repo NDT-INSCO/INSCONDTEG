@@ -21,6 +21,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -1541,33 +1542,42 @@ export function subscribeCompanyAttendance(
 /* 7. Multi-User Community Workspace Directory (PII-Free)                     */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * The `deleteField()` sentinels this module produced, so a create can drop them
+ * without inspecting Firebase internals.
+ */
+const DELETE_SENTINELS = new WeakSet<object>();
+
+const isDeleteSentinel = (value: unknown): boolean =>
+  typeof value === 'object' && value !== null && DELETE_SENTINELS.has(value as object);
+
 export async function upsertCommunityWorkspace(
   user: User,
   input: {
     displayName: string;
     organizationName: string;
     sector: string;
-    city?: string;
+    city?: string | null;
     companyCode?: string;
-    specialtyTrades?: string;
-    bio?: string;
+    specialtyTrades?: string | null;
+    bio?: string | null;
     companiesManaged: number;
     isPublished: boolean;
-    headline?: string;
-    certifications?: string;
-    yearsExperience?: number;
+    headline?: string | null;
+    certifications?: string | null;
+    yearsExperience?: number | null;
     availabilityStatus?: CommunityAvailabilityStatus;
-    photoURL?: string;
-    bannerURL?: string;
-    linkedInUrl?: string;
+    photoURL?: string | null;
+    bannerURL?: string | null;
+    linkedInUrl?: string | null;
     profileVisibility?: 'public' | 'members';
     skills?: string;
-    professionalRole?: string;
-    relatedFields?: string[] | string;
-    languages?: string[] | string;
-    experienceSummary?: string;
-    educationSummary?: string;
-    projectsSummary?: string;
+    professionalRole?: string | null;
+    relatedFields?: string[] | string | null;
+    languages?: string[] | string | null;
+    experienceSummary?: string | null;
+    educationSummary?: string | null;
+    projectsSummary?: string | null;
     shareAcademyProgress?: boolean;
     messagePolicy?: 'everyone' | 'connections' | 'none';
   },
@@ -1581,33 +1591,62 @@ export async function upsertCommunityWorkspace(
     ? input.relatedFields.join(',')
     : typeof input.relatedFields === 'string'
       ? input.relatedFields
-      : undefined;
+      : input.relatedFields === null
+        ? null
+        : undefined;
   const languagesStr = Array.isArray(input.languages)
     ? input.languages.join(',')
     : typeof input.languages === 'string'
       ? input.languages
-      : undefined;
+      : input.languages === null
+        ? null
+        : undefined;
+
+  /**
+   * `null` = “delete this field”, not “store null”. A member who removes a banner
+   * or empties a text box must see the change survive a reload; leaving the key out
+   * of an `update` silently keeps the old value. `deleteField()` is the only way an
+   * update can express that, and a create simply drops the key.
+   */
+  const clearField = (): unknown => {
+    const sentinel = deleteField();
+    DELETE_SENTINELS.add(sentinel as unknown as object);
+    return sentinel;
+  };
+  const clearable = <T>(value: T | null | undefined, writer: (next: T) => unknown): unknown | undefined => {
+    if (value === null) return clearField();
+    if (value === undefined) return undefined;
+    const written = writer(value);
+    return written === undefined ? undefined : written;
+  };
+  const withField = (key: string, value: unknown): Record<string, unknown> =>
+    value === undefined ? {} : { [key]: value };
 
   const sharedFields = {
     displayName: clampStr(input.displayName, BLUEPRINT_LIMITS.SHORT_NAME_MAX),
     organizationName: clampStr(input.organizationName, 160),
     sector: clampStr(input.sector, 100),
-    city: clampStr(input.city, 100),
+    city: input.city === null ? clearField() : clampStr(input.city, 100),
     companyCode: sanitizeUpperCode(input.companyCode ?? ''),
-    specialtyTrades: clampStr(input.specialtyTrades, 300),
-    bio: clampStr(input.bio, 600),
+    specialtyTrades:
+      input.specialtyTrades === null ? clearField() : clampStr(input.specialtyTrades, 300),
+    bio: input.bio === null ? clearField() : clampStr(input.bio, 600),
     companiesManaged: Math.max(0, Math.min(10_000, Math.round(input.companiesManaged))),
     isPublished: Boolean(input.isPublished),
-    ...(input.headline !== undefined && {
-      headline: clampStr(input.headline, BLUEPRINT_LIMITS.COMMUNITY_HEADLINE_MAX),
-    }),
-    ...(input.certifications !== undefined && {
-      certifications: clampStr(input.certifications, BLUEPRINT_LIMITS.COMMUNITY_CERTS_MAX),
-    }),
-    ...(typeof input.yearsExperience === 'number' &&
-      Number.isFinite(input.yearsExperience) && {
-        yearsExperience: Math.max(0, Math.min(70, Math.round(input.yearsExperience))),
-      }),
+    ...withField(
+      'headline',
+      clearable(input.headline, next => clampStr(next, BLUEPRINT_LIMITS.COMMUNITY_HEADLINE_MAX))
+    ),
+    ...withField(
+      'certifications',
+      clearable(input.certifications, next => clampStr(next, BLUEPRINT_LIMITS.COMMUNITY_CERTS_MAX))
+    ),
+    ...withField(
+      'yearsExperience',
+      clearable(input.yearsExperience, next =>
+        Number.isFinite(next) ? Math.max(0, Math.min(70, Math.round(next))) : undefined
+      )
+    ),
     ...(input.availabilityStatus !== undefined && {
       availabilityStatus: input.availabilityStatus,
     }),
@@ -1615,9 +1654,9 @@ export async function upsertCommunityWorkspace(
     // the member's choice is explicit, while the others are omitted when empty — an
     // empty string would be a value the rules then have to police.
     ...(input.profileVisibility !== undefined && { profileVisibility: input.profileVisibility }),
-    ...(input.photoURL ? { photoURL: input.photoURL } : {}),
-    ...(input.bannerURL ? { bannerURL: input.bannerURL } : {}),
-    ...(input.linkedInUrl ? { linkedInUrl: input.linkedInUrl } : {}),
+    ...withField('photoURL', clearable(input.photoURL, next => next)),
+    ...withField('bannerURL', clearable(input.bannerURL, next => next)),
+    ...withField('linkedInUrl', clearable(input.linkedInUrl, next => next)),
     // Declared skills. Sanitised here as a second line of defence: only the
     // characters the rules regex allows survive, and a dangling comma is dropped.
     ...(input.skills !== undefined && {
@@ -1629,24 +1668,24 @@ export async function upsertCommunityWorkspace(
         .slice(0, 700)
         .replace(/,+$/, ''),
     }),
-    ...(input.professionalRole !== undefined && input.professionalRole.trim()
-      ? { professionalRole: clampStr(input.professionalRole, 60) }
-      : {}),
-    ...(relatedFieldsStr !== undefined && relatedFieldsStr.trim()
-      ? { relatedFields: clampStr(relatedFieldsStr, 400) }
-      : {}),
-    ...(languagesStr !== undefined && languagesStr.trim()
-      ? { languages: clampStr(languagesStr, 200) }
-      : {}),
-    ...(input.experienceSummary !== undefined && input.experienceSummary.trim()
-      ? { experienceSummary: clampStr(input.experienceSummary, 1200) }
-      : {}),
-    ...(input.educationSummary !== undefined && input.educationSummary.trim()
-      ? { educationSummary: clampStr(input.educationSummary, 600) }
-      : {}),
-    ...(input.projectsSummary !== undefined && input.projectsSummary.trim()
-      ? { projectsSummary: clampStr(input.projectsSummary, 800) }
-      : {}),
+    ...withField(
+      'professionalRole',
+      clearable(input.professionalRole, next => clampStr(next, 60))
+    ),
+    ...withField('relatedFields', clearable(relatedFieldsStr, next => clampStr(next, 400))),
+    ...withField('languages', clearable(languagesStr, next => clampStr(next, 200))),
+    ...withField(
+      'experienceSummary',
+      clearable(input.experienceSummary, next => clampStr(next, 1200))
+    ),
+    ...withField(
+      'educationSummary',
+      clearable(input.educationSummary, next => clampStr(next, 600))
+    ),
+    ...withField(
+      'projectsSummary',
+      clearable(input.projectsSummary, next => clampStr(next, 800))
+    ),
     ...(input.shareAcademyProgress !== undefined
       ? { shareAcademyProgress: Boolean(input.shareAcademyProgress) }
       : {}),
@@ -1654,11 +1693,19 @@ export async function upsertCommunityWorkspace(
     updatedAt: serverTimestamp(),
   };
 
+  /**
+   * A `deleteField()` sentinel in a create would be written as a field value the
+   * rules cannot type-check, so a new card drops those keys instead.
+   */
+  const createdFields = Object.fromEntries(
+    Object.entries(sharedFields).filter(([, value]) => value !== undefined && !isDeleteSentinel(value))
+  );
+
   try {
     if (!existing) {
       await setDoc(docRef, {
         uid: user.uid,
-        ...sharedFields,
+        ...createdFields,
         followersCount: 0,
         endorsementsCount: 0,
         createdAt: serverTimestamp(),

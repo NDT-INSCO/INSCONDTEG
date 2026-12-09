@@ -9,11 +9,10 @@ import { disciplineHash } from '../../utils/portalRoutes';
 import { mapDisciplineToAr4dBranch } from '../../data/workshopAr4dBranchesData';
 import { setPendingAr4dBranch } from '../../utils/workshopAr4dSelection';
 import type { DisciplineArea } from '../../utils/portalRoutes';
-import { NDT_TEXTBOOKS } from '../../data/ndeTextbooksData';
+import { getDisciplineBooks, DISCIPLINE_LAB_LINKS } from '../../data/academyDisciplineResources';
 import { NDE_ED_COURSES } from '../../data/ndeEd';
 import { CurriculumQuizEngine } from './CurriculumQuizEngine';
 import { navigateToCompanionCourse, navigateToCompanionTextbook } from '../../utils/labLessonBridge';
-import type { AcademyTab } from '../../academyTabs';
 
 interface AcademyDisciplinePageProps {
   language: Language;
@@ -211,17 +210,7 @@ export const AcademyDisciplinePage: React.FC<AcademyDisciplinePageProps> = ({
       </section>}
 
       {area === 'books' && (() => {
-        const bookIds: Record<string, string[]> = {
-          conventional_ndt: ['book-intro', 'book-vt', 'book-pt', 'book-mt', 'book-ut', 'book-rt', 'book-et'],
-          ndt_advanced: ['book-paut-tofd', 'book-ae-lt', 'book-et', 'book-ut'],
-          welding_inspection: ['book-welding-codes', 'book-materials', 'book-ut', 'book-vt'],
-          pwht_metallurgy: ['book-materials', 'book-welding-codes'],
-          api_inspection: ['book-api-integrity', 'book-materials', 'book-coating-qaqc'],
-          coating_corrosion: ['book-coating-qaqc', 'book-api-integrity', 'book-materials'],
-          qa_qc: ['book-intro', 'book-welding-codes', 'book-coating-qaqc'],
-          asset_integrity_rope: ['book-api-integrity', 'book-materials', 'book-ae-lt', 'book-coating-qaqc'],
-        };
-        const selectedBooks = NDT_TEXTBOOKS.filter(book => (bookIds[discipline.id] || []).includes(book.id));
+        const selectedBooks = getDisciplineBooks(discipline.id);
         const courses = NDE_ED_COURSES.filter(course => course.disciplineId === discipline.id);
         return <section className="space-y-4" aria-label={isAr ? 'الكتب والمراجع' : 'Books and references'}>
           <div className="rounded-xl border border-[#29315b] bg-[#10132b] p-4"><h3 className="text-sm font-black text-white">{isAr ? 'مراجع هذا التخصص' : 'References for this discipline'}</h3>
@@ -241,47 +230,11 @@ export const AcademyDisciplinePage: React.FC<AcademyDisciplinePageProps> = ({
       })()}
 
       {area === 'labs' && (() => {
-        const labTabs: Record<string, { tab: AcademyTab; ar: string; en: string; noteAr: string; noteEn: string }[]> = {
-          conventional_ndt: [
-            { tab: 'rt_lab', ar: 'معمل التصوير الإشعاعي', en: 'Radiography lab', noteAr: 'إعداد التصوير ومراجعة الصورة', noteEn: 'Exposure setup and image review' },
-            { tab: 'sim_labs_rt', ar: 'معامل RT المتقدمة', en: 'Advanced RT labs', noteAr: 'تقنيات ومحاكيات التصوير', noteEn: 'Radiographic techniques and simulators' },
-            { tab: 'sim_labs_ar', ar: 'معمل AR/4D متعدد الطرق', en: 'Multi-method AR/4D lab', noteAr: 'مشاهد تفاعلية للطرق التقليدية', noteEn: 'Interactive scenes for conventional methods' },
-          ],
-          ndt_advanced: [
-            { tab: 'paut_controller', ar: 'وحدة تحكم PAUT', en: 'PAUT controller', noteAr: 'ضبط المسبار وقوانين البؤرة والمسح', noteEn: 'Probe setup, focal laws and scan plans' },
-            { tab: 'dac_builder', ar: 'بناء منحنى DAC', en: 'DAC builder', noteAr: 'المعايرة وتقييم السعة', noteEn: 'Calibration and amplitude evaluation' },
-            { tab: 'v1_v2_calibration', ar: 'معمل V1/V2', en: 'V1/V2 calibration lab', noteAr: 'التحقق من الكتل المرجعية', noteEn: 'Reference block verification' },
-          ],
-          welding_inspection: [
-            { tab: 'weld_simulator', ar: 'محاكي فحص اللحام', en: 'Weld inspection simulator', noteAr: 'هندسة الوصلة وعيوب اللحام', noteEn: 'Joint geometry and weld discontinuities' },
-            { tab: 'defects', ar: 'مختبر العيوب', en: 'Defect laboratory', noteAr: 'تمييز العيوب وتفسيرها', noteEn: 'Discontinuity recognition and interpretation' },
-          ],
-          pwht_metallurgy: [
-            { tab: 'pwht_curve', ar: 'محاكي دورة PWHT', en: 'PWHT cycle simulator', noteAr: 'منحنيات التسخين والتثبيت والتبريد', noteEn: 'Heating, soak and cooling curves' },
-            { tab: 'sim_labs_ar', ar: 'معمل AR/4D للمعادن', en: 'Metallurgy AR/4D lab', noteAr: 'مشاهد المعادن والمعالجة الحرارية', noteEn: 'Metallurgy and heat-treatment scenes' },
-          ],
-          api_inspection: [
-            { tab: 'sim_labs_rt', ar: 'محاكيات الفحص الموقعي', en: 'Field inspection simulators', noteAr: 'سيناريوهات فحص المعدات والأنابيب', noteEn: 'Equipment and piping inspection scenarios' },
-            { tab: 'simulation_history', ar: 'سجل المحاكاة', en: 'Simulation history', noteAr: 'مراجعة نتائج التدريب السابقة', noteEn: 'Review previous practice sessions' },
-          ],
-          coating_corrosion: [
-            { tab: 'sim_labs_ar', ar: 'معمل AR/4D للطلاء والتآكل', en: 'Coatings and corrosion AR/4D lab', noteAr: 'مشاهد تجهيز السطح والطلاء', noteEn: 'Surface preparation and coating scenes' },
-            { tab: 'workshops', ar: 'ورش التطبيق', en: 'Applied workshops', noteAr: 'تدريبات الطلاء والتآكل', noteEn: 'Coating and corrosion exercises' },
-          ],
-          qa_qc: [
-            { tab: 'workshops', ar: 'ورش الجودة والتفتيش', en: 'QA/QC workshops', noteAr: 'تطبيق ITP والتوثيق والتدقيق', noteEn: 'ITP, documentation and audit practice' },
-            { tab: 'simulation_history', ar: 'سجل التدريب', en: 'Training history', noteAr: 'متابعة جلسات المحاكاة', noteEn: 'Track simulator sessions' },
-          ],
-          asset_integrity_rope: [
-            { tab: 'sim_labs_ar', ar: 'معمل سلامة الأصول AR/4D', en: 'Asset integrity AR/4D lab', noteAr: 'مشاهد التآكل والأنابيب والوصول', noteEn: 'Corrosion, piping and access scenes' },
-            { tab: 'simulation_history', ar: 'سجل المحاكاة', en: 'Simulation history', noteAr: 'مراجعة أدلة التدريب', noteEn: 'Review practice evidence' },
-          ],
-        };
-        const labs = labTabs[discipline.id] || [];
+        const labs = DISCIPLINE_LAB_LINKS[discipline.id] || [];
         return <section className="space-y-3" aria-label={isAr ? 'المعامل والمحاكيات' : 'Labs and simulators'}>
           <p className="text-xs leading-6 text-slate-400">{isAr ? 'المعامل مرتبطة بالتخصص، مع توضيح هدف كل معمل. المحاكاة تدريب تعليمي ولا تحل محل التدريب العملي والإشراف المؤهل.' : 'Labs are grouped by discipline and show their learning purpose. Simulation is educational and does not replace supervised hands-on training.'}</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">{labs.map(lab => <article key={lab.tab} className="rounded-xl border border-[#29315b] bg-[#10132b] p-4 flex items-center justify-between gap-3">
-            <div className="min-w-0"><h4 className="text-sm font-bold text-white">{isAr ? lab.ar : lab.en}</h4><p className="mt-1 text-xs text-slate-400">{isAr ? lab.noteAr : lab.noteEn}</p></div>
+            <div className="min-w-0"><h4 className="text-sm font-bold text-white">{isAr ? lab.titleAr : lab.titleEn}</h4><p className="mt-1 text-xs text-slate-400">{isAr ? lab.purposeAr : lab.purposeEn}</p></div>
             <button type="button" onClick={() => onOpenHash(`#academy/practice/${lab.tab}`)} className="shrink-0 rounded-lg bg-cyan-500 px-3 py-2 text-xs font-black text-slate-950">{isAr ? 'افتح المعمل' : 'Open lab'}</button>
           </article>)}</div>
         </section>;

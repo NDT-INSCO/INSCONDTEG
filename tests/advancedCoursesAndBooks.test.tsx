@@ -152,6 +152,9 @@ test('technical acceptance guidance avoids universal thresholds and blanket code
   assert.match(vt.contentEn, /current code text/i);
   assert.match(pwht.contentEn, /governing code edition/i);
   assert.match(ffs.contentEn, /allowable RSFa/i);
+  assert.doesNotMatch(et.keyPointsEn?.join(' ') || '', /40%|10-15%|standard across global/i);
+  assert.doesNotMatch(pwht.keyPointsEn?.join(' ') || '', /200-225|mandatory/i);
+  assert.doesNotMatch(ffs.keyPointsEn?.join(' ') || '', /RSFa defaults to 0\\.90/i);
 });
 
 test('BookViewer supports Studio White theme and NdeEncyclopediaView switches cleanly to Shelf view', () => {

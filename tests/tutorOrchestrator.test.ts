@@ -42,6 +42,24 @@ test('page-only questions are routed to the current section when no text is sele
   assert.equal(plan.page?.heading, 'Beam Spread');
 });
 
+
+test('structured page context preserves the exact learner question', () => {
+  const question = 'Why does the sound path change at the interface?';
+  const plan = buildTutorLearningPlan([{ role: 'user', content: question }], {
+    title: 'INSCO UT Academy',
+    url: '/academy/ut#refraction',
+    heading: 'Angle Beam Refraction',
+    contentType: 'lesson text',
+    selectedText: 'The wave changes direction when it crosses the interface.',
+    nearbyText: 'The incident and refracted angles depend on propagation velocities.',
+  });
+  assert.equal(plan.currentQuestion, question);
+  assert.equal(plan.page?.heading, 'Angle Beam Refraction');
+  assert.equal(plan.intent, 'selected_text');
+  assert.match(plan.retrievalQuery, /sound path change/);
+  assert.match(plan.retrievalQuery, /Angle Beam Refraction/);
+});
+
 test('Arabic learner confusion cues select foundational, stepwise teaching', () => {
   const plan = buildTutorLearningPlan([{
     role: 'user',

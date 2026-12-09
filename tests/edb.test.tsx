@@ -172,7 +172,7 @@ test('EDB validation supports 1,001-page books and rejects documents above the 5
 });
 
 test('EDB payload byte limit measures UTF-8 bytes, not JavaScript character count', () => {
-  const multibytePayload = 'ع'.repeat(Math.ceil(EDB_MAX_BYTES / 2));
+  const multibytePayload = 'ع'.repeat(Math.ceil(EDB_MAX_BYTES / 2) + 1);
   const result = parseEdb(multibytePayload);
   assert.ok(result.result.errors.some(error => error.includes('EDB payload exceeds')));
 });

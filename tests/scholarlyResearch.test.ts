@@ -39,7 +39,7 @@ test('scholarly search queries only fixed Crossref and OpenAlex APIs and returns
     now: (() => { let n = 20; return () => ++n; })(),
   });
   assert.equal(requests.length, 2);
-  assert.ok(requests.every(url => /^https:\\/\\/(?:api\\.crossref\\.org|api\\.openalex\\.org)\\//.test(url)));
+  assert.ok(requests.every(url => url.startsWith('https://api.crossref.org/') || url.startsWith('https://api.openalex.org/')));
   assert.match(requests[0], /query\\.bibliographic=PAUT\\+weld\\+inspection/);
   assert.match(requests[1], /search=PAUT\\+weld\\+inspection/);
   assert.equal(result.sources.length, 2);

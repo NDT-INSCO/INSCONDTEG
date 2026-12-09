@@ -1944,14 +1944,15 @@ Adjust temperature and carbon content to observe microstructural transitions fro
         pageTitleAr: 'تصنيف العيوب المتأصلة والتشكيلية: الانكماش، الصفائحية، والتطبق',
         pageTitleEn: 'Inherent & Wrought Flaws: Shrinkage Cavities, Seams, Laminations',
         contentAr: `تنشأ الانقطاعات خلال السباكة أو الدرفلة أو التشكيل أو اللحام، ويجب وصف شكلها وموقعها واتجاهها قبل اختيار طريقة الفحص. هذا الملخص يقدم التصنيف المعدني العام فقط؛ أما مورفولوجيا عيوب اللحام المستوية والحجمية وكيفية ربطها بطرق الفحص فتُشرح في المرجع المتخصص للحام.`,        contentEn: `Discontinuities originate during casting, rolling, forming or welding. Describe morphology, location and orientation before selecting an examination method. This page provides the materials-science classification; weld-specific planar and volumetric flaw morphology and its NDT interpretation are covered in the dedicated welding reference.`,
+        contentEn: `Discontinuities originate during casting, rolling, forming or welding. Describe morphology, location and orientation before selecting an examination method. This page provides the materials-science classification; weld-specific planar and volumetric flaw morphology and its NDT interpretation are covered in the dedicated welding reference.`,
         relatedReferences: [{ bookId: 'book-welding-codes', pageNumber: 2, labelAr: 'التصنيف التفصيلي لعيوب اللحام', labelEn: 'Detailed weld discontinuity classification' }],
         keyPointsAr: [
-          'الانفصال الصفائحي (Lamination) يُكتشف بالموجات فوق الصوتية بمحول مستقيم 0°، ولا يمكن كشفه بالتصوير الإشعاعي RT إذا كان موازياً للسطح.',
-          'التمزق الصفائحي (Lamellar Tearing) يحدث أسفل وصلات اللحام التراكبية T-joints نتيجة إجهادات الانكماش في اتجاه السماكة Z-axis.'
+          'يُحدد اتجاه الانقطاع وموقعه وطبيعته المعدنية قبل اختيار طريقة الفحص.',
+          'قد تتطلب الانقطاعات الصفائحية فحصاً موجهاً للحزمة الصوتية بحسب اتجاهها وهندسة الجزء.'
         ],
         keyPointsEn: [
-          'Laminations are detected via 0° straight beam UT; RT fails to resolve them when parallel to the plate plane.',
-          'Lamellar tearing occurs beneath T-joints due to through-thickness weld shrinkage stresses.'
+          'Describe discontinuity morphology, orientation and location before selecting an examination method.',
+          'Laminations may require beam directions selected for the flaw orientation and component geometry.'
         ]
       },
       {
@@ -1961,14 +1962,15 @@ Adjust temperature and carbon content to observe microstructural transitions fro
         pageTitleAr: 'شروخ الهيدروجين، نقص الانصهار، ونقص التغلغل',
         pageTitleEn: 'Hydrogen Induced Cracking, Lack of Fusion & Lack of Penetration',
         contentAr: `قد تتكون في اللحام انقطاعات مستوية أو حجمية، مثل الشروخ الهيدروجينية ونقص الانصهار ونقص التغلغل. يجب وصف موقعها واتجاهها وشكلها، ثم اختيار طريقة فحص قادرة على إظهارها. هذا الملخص يعرّف أمثلة شائعة فقط؛ ويُراجع التصنيف التفصيلي ومورفولوجيا العيوب في مرجع فحص اللحام، بينما يشرح كل كتاب NDT مظهر العيب بالطريقة الخاصة به.`,        contentEn: `Welds may contain planar or volumetric discontinuities, including hydrogen cracking, lack of fusion and incomplete penetration. Describe their location, orientation and morphology before selecting an examination method capable of revealing them. This is an introductory overview; detailed weld-flaw classification belongs in the welding reference, while each NDT volume explains the method-specific appearance.`,
+        contentEn: `Welds may contain planar or volumetric discontinuities, including hydrogen cracking, lack of fusion and incomplete penetration. Describe their location, orientation and morphology before selecting an examination method capable of revealing them. This is an introductory overview; detailed weld-flaw classification belongs in the welding reference, while each NDT volume explains the method-specific appearance.`,
         relatedReferences: [{ bookId: 'book-welding-codes', pageNumber: 2, labelAr: 'مرجع تصنيف عيوب اللحام', labelEn: 'Weld discontinuity classification reference' }],
         keyPointsAr: [
-          'فحص الـ NDT للشروخ الباردة يجب أن يتم بعد مرور 24 إلى 48 ساعة على الأقل من اكتمال اللحام للصلب عالي المقاومة.',
-          'الشقوق ونقص الانصهار هي عيوب خطية مستوية مرفوضة قطعياً في جميع الكودات الهندسية.'
+          'توقيت الفحص المتأخر للشروخ الهيدروجينية يتحدد بالمادة والهيدروجين المنتشر والإجراء ومواصفة المشروع.',
+          'حدود القبول تُراجع وفق كود الإنشاء وإصداره ونوع الوصلة والخدمة.'
         ],
         keyPointsEn: [
-          'NDT inspection for delayed hydrogen cracking must occur 24-48 hours after weld completion on high-strength steels.',
-          'Cracks and fusion defects are rejectable planar flaws across all structural codes.'
+          'Delayed hydrogen-cracking examination timing depends on material, diffusible hydrogen, procedure and project specification.',
+          'Acceptance criteria must be checked against the construction code edition, joint type and service.'
         ]
       },
       {
@@ -1978,14 +1980,15 @@ Adjust temperature and carbon content to observe microstructural transitions fro
         pageTitleAr: 'التآكل تحت العزل CUI، التآكل الإجهادي SCC، والهجوم الهيدروجيني HTHA',
         pageTitleEn: 'API 571 Mechanisms: CUI, Stress Corrosion Cracking, HTHA',
         contentAr: `تتعرض المعدات الصناعية لآليات تلف متعددة تعتمد على المادة ودرجة الحرارة والوسط الكيميائي والإجهاد. من أمثلتها CUI وSCC وHTHA. الفكرة الأساسية هنا هي التعرف على عائلة آلية التلف وربطها ببيئة التشغيل؛ أما نطاقات درجات الحرارة وحدود الخطورة ووسائل الكشف فتُراجع في مرجع API 571 والإجراء المعتمد للمعدة. لا تستخدم هذا الملخص وحده لتحديد صلاحية التشغيل أو فترة الفحص.`,        contentEn: `Industrial equipment is exposed to damage mechanisms governed by material, temperature, environment and stress. Examples include CUI, SCC and HTHA. This page is a recognition-level overview; temperature ranges, susceptibility limits and examination strategies belong in the detailed API 571 reference and the governing equipment procedure. Do not use this summary alone to determine fitness for service or inspection intervals.`,
+        contentEn: `Industrial equipment is exposed to damage mechanisms governed by material, temperature, environment and stress. Examples include CUI, SCC and HTHA. This page is a recognition-level overview; temperature ranges, susceptibility limits and examination strategies belong in the detailed API 571 reference and the governing equipment procedure. Do not use this summary alone to determine fitness for service or inspection intervals.`,
         relatedReferences: [{ bookId: 'book-api-integrity', pageNumber: 3, labelAr: 'التفصيل المرجعي لآليات التلف API 571', labelEn: 'Detailed API 571 damage-mechanism reference' }],
         keyPointsAr: [
-          'آلية CUI مسؤولة عن أكثر من 40% من حالات تسريب الأنابيب المفاجئة في مصافي النفط العالمية.',
-          'منحنيات نيلسون (Nelson Curves) في مواصفة API 941 تحكم الحدود الآمنة للصلب لتفادي HTHA.'
+          'هذه الصفحة تمهيد للتعرف على آليات التلف وليست مرجعاً لتحديد حدود التشغيل أو القبول.',
+          'تُراجع تفاصيل الآليات في إصدار API RP 571 المعتمد وبيانات المعدة والخدمة.'
         ],
         keyPointsEn: [
-          'CUI accounts for over 40% of unpredicted piping leaks in global petrochemical complexes.',
-          'Nelson Curves in API 941 delineate safe operating temperature and hydrogen partial pressure limits to prevent HTHA.'
+          'This is an introductory recognition page, not an operating-limit or acceptance reference.',
+          'Review detailed mechanisms in the adopted API RP 571 edition and the equipment/service data.'
         ],
         experimentId: 'exp-corrosion-remaining-life',
         experimentFocus: 'api_damage_571'
@@ -2016,14 +2019,15 @@ Adjust temperature and carbon content to observe microstructural transitions fro
         pageTitleAr: 'إرشادات مفتشي إنسكو لفحص التآكل وتقدير العمر المتبقي',
         pageTitleEn: 'INSCO Best Practices: Corrosion Rate & Remaining Life',
         contentAr: `تربط دراسة المواد بين آلية التلف وموقعها وطريقة القياس المناسبة. عند الانتقال إلى فحص معدات الخدمة، يجب تثبيت نقاط قياس قابلة للتكرار، ومقارنة القراءات السابقة والحالية، وتوثيق عدم اليقين. الحسابات الفعلية لمعدل التآكل والسماكة الدنيا والعمر المتبقي وفترة الفحص تُدار في مرجع سلامة الأصول، وفق الكود والإصدار وظروف الخدمة.`,        contentEn: `Materials science helps connect a damage mechanism to its location and suitable measurement method. In-service inspection requires repeatable monitoring locations, comparison of historical and current readings, and documented uncertainty. Actual corrosion-rate, minimum-thickness, remaining-life and interval calculations belong in the asset-integrity reference under the applicable code edition and service conditions.`,
+        contentEn: `Materials science helps connect a damage mechanism to its location and suitable measurement method. In-service inspection requires repeatable monitoring locations, comparison of historical and current readings, and documented uncertainty. Actual corrosion-rate, minimum-thickness, remaining-life and interval calculations belong in the asset-integrity reference under the applicable code edition and service conditions.`,
         relatedReferences: [{ bookId: 'book-api-integrity', pageNumber: 1, labelAr: 'حساب السماكة الدنيا والعمر المتبقي', labelEn: 'Minimum thickness and remaining-life calculations' }, { bookId: 'book-api-integrity', pageNumber: 2, labelAr: 'اختيار نقاط مراقبة التآكل CML', labelEn: 'Selecting corrosion monitoring locations' }],
         keyPointsAr: [
-          'يجب استخدام مجسات حرارية مخصصة (High-Temperature Probes) وسوائل تلامس سيليكونية عند قياس السماكة على خطوط ساخنة تتجاوز 100°م.',
-          'حساب أدنى سماكة مسموحة t_min يتم وفق معادلة برنشتاين للأوعية المضغوطة في ASME Sec VIII.'
+          'اختيار المجس ووسيط التلامس يعتمد على درجة حرارة السطح ونوع المادة وإجراء القياس المعتمد.',
+          'حساب السماكة الدنيا والعمر المتبقي يتطلب معادلة الكود المناسبة وهندسة الجزء وظروف الخدمة.'
         ],
         keyPointsEn: [
-          'High-temperature dual transducers and silicone couplants are mandatory for pipes > 100°C.',
-          'Minimum allowable thickness t_min is determined using ASME Section VIII hoop stress calculations.'
+          'Probe and couplant selection depends on surface temperature, material and the approved measurement procedure.',
+          'Minimum-thickness and remaining-life calculations require the applicable code equation, component geometry and service conditions.'
         ],
         formula: {
           latex: '\\text{Remaining Life } = \\frac{t_{\\text{actual}} - t_{\\text{min}}}{\\text{Corrosion Rate}}',
@@ -2996,14 +3000,15 @@ Three Certification Tiers:
         pageTitleAr: 'إدارة تقارير عدم المطابقة (NCR)، هندسة الإصلاح، والتقييم للخدمة (FFS)',
         pageTitleEn: 'NCR Governance, Excavation Protocols, Re-Inspection, & API 579 FFS',
         contentAr: `تبدأ معالجة عدم المطابقة بتحديد الجزء المتأثر، وإيقاف انتقاله إلى المرحلة التالية، وتسجيل الدليل والمرجع التعاقدي. يحدد الإجراء المعتمد طريقة إزالة العيب، والتحقق من اكتمال الإزالة، ومتطلبات إعادة اللحام والفحص. أما قبول العيب المتبقي أو إعادة تقييمه للصلاحية للخدمة فهو قرار هندسي منفصل لا يُستنتج من نجاح الإصلاح وحده.`,        contentEn: `Nonconformance control starts by identifying the affected item, preventing unintended progression, and recording objective evidence against the governing requirement. The approved procedure defines excavation, verification of complete removal, repair welding and re-examination. Acceptance of a remaining flaw or a Fitness-for-Service disposition is a separate engineering decision; it is not implied by successful repair alone.`,
+        contentEn: `Nonconformance control starts by identifying the affected item, preventing unintended progression, and recording objective evidence against the governing requirement. The approved procedure defines excavation, verification of complete removal, repair welding and re-examination. Acceptance of a remaining flaw or a Fitness-for-Service disposition is a separate engineering decision; it is not implied by successful repair alone.`,
         relatedReferences: [{ bookId: 'book-api-integrity', pageNumber: 5, labelAr: 'مرجع التقييم الكمي للصلاحية للخدمة', labelEn: 'Quantitative Fitness-for-Service reference' }],
         keyPointsAr: [
-          'فحص الحفرة المتكونة بعد إزالة العيب بواسطة PT أو MT إلزامي للتأكد من إزالة جذور الشرخ بالكامل قبل بدء إعادة اللحام.',
-          'لا يُغلق تقرير عدم المطابقة NCR إلا بعد اجتياز إعادة الفحص بنجاح واعتماد مفتش الجودة المستقل ورئيس قسم التفتيش.'
+          'طريقة الفحص بعد إزالة العيب ونطاقه يحددهما إجراء الإصلاح والكود ومواصفة المالك.',
+          'إغلاق NCR يتطلب أدلة موضوعية واعتماد الجهات المحددة في خطة الجودة، وليس نتيجة فحص منفردة فقط.'
         ],
         keyPointsEn: [
-          'Post-excavation NDT (PT/MT) is mandatory to verify complete crack removal prior to depositing repair weld metal.',
-          'An NCR cannot be closed without formal 100% NDT clearance and sign-off by the certified Quality Authority.'
+          'Post-excavation method and extent are set by the repair procedure, code and owner specification.',
+          'NCR closure requires objective evidence and approvals defined in the quality plan, not a single examination result alone.'
         ]
       },
       {

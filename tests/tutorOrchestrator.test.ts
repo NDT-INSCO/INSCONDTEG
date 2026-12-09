@@ -55,9 +55,11 @@ test('short follow-up inherits the immediately preceding learner question', () =
 test('live web research is routed for current information, not ordinary definitions', () => {
   const stable = buildTutorLearningPlan([{ role: 'user', content: 'Explain the basic principle of ultrasonic testing.' }]);
   const live = buildTutorLearningPlan([{ role: 'user', content: 'Find the latest edition and recent updates for the applicable ASME standard.' }]);
+  const codeQuestion = buildTutorLearningPlan([{ role: 'user', content: 'Explain the ASME acceptance criterion and governing clause.' }]);
   assert.equal(stable.shouldUseLiveResearch, false);
   assert.equal(live.shouldUseLiveResearch, true);
   assert.equal(live.style, 'research');
+  assert.equal(codeQuestion.shouldUseLiveResearch, true, 'standard/code questions should seek current primary references when available');
 });
 
 test('web query excludes nearby page text and unrelated conversation history', () => {

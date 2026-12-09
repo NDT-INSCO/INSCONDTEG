@@ -70,6 +70,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<TutorStatus | null>(null);
   const [citations, setCitations] = useState<TutorCitation[]>([]);
+  const [googleSearchSuggestionHtml, setGoogleSearchSuggestionHtml] = useState<string | null>(null);
   const [failure, setFailure] = useState<TutorFailure | null>(null);
   const [answerMeta, setAnswerMeta] = useState<Pick<TutorMeta, 'kind' | 'source' | 'provider'> | null>(null);
   const history = useRef<TutorMessage[]>([]);
@@ -131,6 +132,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     answerRef.current = '';
     recordedRef.current = false;
     setCitations([]);
+    setGoogleSearchSuggestionHtml(null);
     setFailure(null);
     setAnswerMeta(null);
     setLoading(true);
@@ -165,6 +167,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
         onMeta: meta => {
           if (!isCurrent()) return;
           setCitations(meta.citations);
+          setGoogleSearchSuggestionHtml(meta.googleSearchSuggestionHtml ?? null);
           setAnswerMeta({ kind: meta.kind, source: meta.source, provider: meta.provider });
         },
         onDelta: chunk => {
@@ -237,6 +240,17 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     setOpen(false);
   };
 
+  const googleCitations = citations.filter(citation => citation.researchProvider === 'google');
+  const otherCitations = citations.filter(citation => citation.researchProvider !== 'google');
+  const researchProviderLabel = (provider: TutorCitation['researchProvider']) => {
+    if (!provider) return '';
+    const labels = {
+      ar: { brave: 'بحث Brave', crossref: 'فهرس Crossref', openalex: 'فهرس OpenAlex', google: 'بحث Google' },
+      en: { brave: 'Brave Search', crossref: 'Crossref index', openalex: 'OpenAlex index', google: 'Google Search' },
+    };
+    return labels[isAr ? 'ar' : 'en'][provider];
+  };
+
   return <div className="ve-root" dir={isAr ? 'rtl' : 'ltr'}>
     {open && <section className="ve-panel" aria-label={isAr ? 'المهندس الافتراضي' : 'Virtual Engineer'}>
       <header className="ve-header"><div className="ve-avatar"><Bot size={21}/></div><div className="ve-heading"><strong>INSCO Virtual Engineer</strong><small>{isAr ? 'مدرّب الأكاديمية · ' + route : 'Academy tutor · ' + route}</small></div>
@@ -284,7 +298,31 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
         <div className="ve-chips">{suggestions[isAr ? 'ar' : 'en'].map(item => <button key={item} type="button" disabled={loading} onClick={() => void ask(item)}>{item}</button>)}</div>
         {answer && <div className="ve-answer"><strong>{isAr ? 'شرح المهندس' : 'Engineer explanation'}</strong><p>{answer}</p>
           {answerMeta?.source && <small className="ve-disclaimer">{sourceLabel(answerMeta.source)}{answerMeta.kind === 'library' ? (isAr ? ' · إجابة مستخرجة من المكتبة' : ' · library-composed answer') : ''}</small>}
-          {citations.length > 0 && <div className="ve-citations"><strong>{isAr ? 'المراجع المستخدمة' : 'Sources used'}</strong>{citations.slice(0, 6).map((citation, index) => <span key={citation.id || index}>{citation.url && citation.sourceType === 'web-search' ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a> : citation.title[isAr ? 'ar' : 'en']}{citation.sourceType === 'web-search' && <small> · {isAr ? 'نتيجة بحث ويب' : 'Web result'}</small>}</span>)}</div>}
+          {googleSearchSuggestionHtml && <div className="ve-google-search-suggestions">
+            <strong>{isAr ? 'اقتراح بحث Google' : 'Google Search suggestion'}</strong>
+            <iframe
+              title={isAr ? 'اقتراح البحث من Google' : 'Google Search suggestion'}
+              srcDoc={googleSearchSuggestionHtml}
+              sandbox="allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
+              referrerPolicy="no-referrer"
+              loading="eager"
+            />
+          </div>}
+          {googleCitations.length > 0 && <div className="ve-citations ve-google-citations">
+            <strong>{isAr ? 'مصادر Google المستخدمة' : 'Google grounded sources'}</strong>
+            {googleCitations.slice(0, 6).map((citation, index) => <span key={citation.id || index}>
+              {citation.url ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a> : citation.title[isAr ? 'ar' : 'en']}
+              <small> · {researchProviderLabel('google')}</small>
+            </span>)}
+          </div>}
+          {otherCitations.length > 0 && <div className="ve-citations">
+            <strong>{isAr ? 'مراجع إنسكو والبحث البديل' : 'INSCO and alternative research sources'}</strong>
+            {otherCitations.slice(0, 8).map((citation, index) => <span key={citation.id || index}>
+              {citation.url && citation.sourceType === 'web-search' ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a> : citation.title[isAr ? 'ar' : 'en']}
+              {citation.researchProvider && <small> · {researchProviderLabel(citation.researchProvider)}</small>}
+              {citation.reviewed === false && !citation.researchProvider && <small> · {isAr ? 'مادة تعليمية غير مراجعة' : 'Unreviewed learning material'}</small>}
+            </span>)}
+          </div>}
         </div>}
         {answer && !loading && <div className="ve-next-actions" aria-label={isAr ? 'اختيارات المتعلم' : 'Learner choices'}>
           <p>{isAr ? (sessionEnded ? 'ينتهي الشرح عند هذه النقطة.' : 'تحب نعمل إيه بعد الجزء ده؟') : (sessionEnded ? 'The explanation ends here.' : 'What would you like to do next?')}</p>

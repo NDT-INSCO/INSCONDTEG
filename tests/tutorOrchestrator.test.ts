@@ -136,3 +136,23 @@ test('page context is normalised separately and external page URLs are rejected'
   assert.equal(parsed.value?.pageContext?.url, '');
 });
 
+
+
+test('an explicit external URL is treated as a page-reading task and removed from search text', () => {
+  const url = 'https://www.asme.org/codes-standards';
+  const plan = buildTutorLearningPlan([{
+    role: 'user',
+    content: 'اشرحلي الصفحة دي ' + url,
+  }], {
+    title: 'List of ASME Codes & Standards',
+    url,
+    heading: 'Standards',
+    contentType: 'external webpage',
+    selectedText: '',
+    nearbyText: 'ASME offers standards for pressure technology, piping and power plants.',
+  });
+  assert.equal(plan.intent, 'webpage_explanation');
+  assert.equal(plan.shouldUseLiveResearch, true);
+  assert.match(plan.retrievalQuery, /Standards/);
+  assert.doesNotMatch(plan.researchQuery, /https?:\\/\\//i);
+});

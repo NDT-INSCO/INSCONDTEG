@@ -704,16 +704,8 @@ function guardAgentPreconditions(req: Request, res: Response, lang: 'ar' | 'en')
     return false;
   }
 
-  if (!ai) {
-    res.status(STATUS_CODE.not_configured).json({
-      error: {
-        code: 'not_configured',
-        message: failureMessage('not_configured', lang),
-        detail: 'Set GEMINI_API_KEY on the server hosting /api/ai/agent/*.',
-      },
-    });
-    return false;
-  }
+  // The shared stream router supplies the deterministic local copilot when no
+  // external model is available. Do not turn a missing key into an early 503 here.
   return true;
 }
 

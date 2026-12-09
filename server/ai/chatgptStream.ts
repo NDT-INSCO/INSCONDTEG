@@ -262,8 +262,8 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
 
     const attachmentText = input.attachments
       .filter(att => att.kind === 'text' && att.textContent)
-      .map(att => `[Attached text: ${att.name}]\\n${att.textContent}`)
-      .join('\\n\\n');
+      .map(att => `[Attached text: ${att.name}]\n${att.textContent}`)
+      .join('\n\n');
     const message = [input.message, attachmentText].filter(Boolean).join('\\n\\n').slice(0, 3500);
     const parsedLocal = normaliseUserCopilotRequest({
       message,

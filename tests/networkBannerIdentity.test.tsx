@@ -37,7 +37,7 @@ dom.window.URL.createObjectURL = () => 'blob:local-preview';
 dom.window.URL.revokeObjectURL = () => {};
 
 // jsdom cannot draw; the drawing itself is covered by the canvas spec in production.
-mock.module('/home/user/INSCONDTEG/src/network/bannerCanvas.ts', {
+mock.module('../src/network/bannerCanvas.ts', {
   namedExports: {
     drawBanner: () => {},
     renderBannerBlob: async () => new Blob([new Uint8Array([1, 2, 3])], { type: 'image/jpeg' }),

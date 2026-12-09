@@ -203,8 +203,8 @@ test('BookViewer Knowledge Check interactive feedback allows option selection an
   // Click option
   fireEvent.click(option0);
 
-  // Check that certified explanation appears
-  assert.ok(ui.getByText(/Certified Engineering Explanation:/i));
+  // Check that the educational explanation appears
+  assert.ok(ui.getByText(/Educational Engineering Explanation:/i));
 });
 
 test('NdeReferenceTablesView renders acoustic properties and engineering tables correctly', async () => {

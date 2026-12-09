@@ -12,14 +12,24 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Archive,
   BrainCircuit,
+  CheckCircle2,
+  Circle,
   GraduationCap,
   Landmark,
   LayoutGrid,
   Microscope,
   Radar,
   ShieldAlert,
+  LockKeyhole,
 } from 'lucide-react';
 import type { Language } from '../../types';
+import {
+  getUniversityPathwayProgress,
+  readUniversityPathwayProgress,
+  updateUniversityPathwayCompletion,
+  writeUniversityPathwayProgress,
+  type UniversityPathwayId,
+} from '../../utils/universityAcademicProgress';
 import { NdeEdCourseCatalog } from './NdeEdCourseCatalog';
 import {
   PLATFORM_AGENT_TARGETS,
@@ -105,6 +115,15 @@ export const InscoUniversity: React.FC<InscoUniversityProps> = ({
   const isAr = language === 'ar';
 
   const [tab, setTab] = useState<UnivTab>('council');
+  const [completedPathways, setCompletedPathways] = useState<UniversityPathwayId[]>(() => readUniversityPathwayProgress());
+  const [pathwayProgressSaveWarning, setPathwayProgressSaveWarning] = useState(false);
+  const pathwayProgress = useMemo(() => getUniversityPathwayProgress(completedPathways), [completedPathways]);
+
+  const handlePathwayCompletionChange = useCallback((pathwayId: UniversityPathwayId, completed: boolean) => {
+    const next = updateUniversityPathwayCompletion(pathwayId, completed, completedPathways);
+    setCompletedPathways(next);
+    setPathwayProgressSaveWarning(!writeUniversityPathwayProgress(next));
+  }, [completedPathways]);
   const [status, setStatus] = useState<UniversityStatus | null>(null);
   const [runtimeRecords, setRuntimeRecords] = useState<KnowledgeRecord[]>([]);
   const [log, setLog] = useState<string[]>([]);
@@ -652,16 +671,53 @@ export const InscoUniversity: React.FC<InscoUniversityProps> = ({
                   : 'Each stage defines learning outcomes, evidence of achievement and prerequisites. These are INSCO learning pathways, not a professional certification or accreditation scheme.'}
               </p>
             </div>
+            <section aria-label={isAr ? 'تقدم المسارات الأكاديمية' : 'Academic pathway progress'} className="rounded-xl border border-[#29315b] bg-[#090c20] p-3 space-y-2" data-testid="university-pathway-progress">
+              <div className="flex items-center justify-between gap-3 text-xs">
+                <span className="font-bold text-white">{isAr ? 'تقدمك التعليمي' : 'Your learning progress'}</span>
+                <span className="font-mono-code text-amber-300" data-testid="university-pathway-progress-count">
+                  {pathwayProgress.completedCount} / {pathwayProgress.total} · {pathwayProgress.percent}%
+                </span>
+              </div>
+              <div
+                className="h-2 overflow-hidden rounded-full bg-slate-800"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={pathwayProgress.percent}
+                aria-label={isAr ? 'نسبة تقدم المسارات' : 'Pathway completion percentage'}
+              >
+                <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${pathwayProgress.percent}%` }} />
+              </div>
+              <p className="text-[10px] leading-5 text-slate-400">
+                {isAr
+                  ? 'التسجيل ذاتي ومحفوظ على هذا الجهاز فقط. لا يثبت اجتياز اختبار عملي ولا يمنح شهادة أو صلاحية مهنية.'
+                  : 'Self-reported progress is stored on this device only. It does not verify a practical assessment or award a credential or professional authority.'}
+              </p>
+              {pathwayProgressSaveWarning && (
+                <p role="status" className="text-[10px] text-amber-300">
+                  {isAr ? 'تعذر حفظ التقدم في هذا المتصفح؛ سيظل ظاهرًا حتى مغادرة الصفحة.' : 'Progress could not be saved in this browser; it remains visible until you leave the page.'}
+                </p>
+              )}
+            </section>
             <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {UNIVERSITY_ACADEMIC_PATHWAYS.map(pathway => (
-                <li key={pathway.id} className="rounded-xl border border-[#29315b] bg-[#0b0d1e] p-3 space-y-2">
+              {pathwayProgress.items.map(({ pathway, status: pathwayStatus, prerequisitesRemaining }) => (
+                <li key={pathway.id} data-testid={`university-pathway-${pathway.id}`} className={`rounded-xl border p-3 space-y-2 ${pathwayStatus === 'completed' ? 'border-emerald-400/50 bg-emerald-950/20' : pathwayStatus === 'locked' ? 'border-[#29315b] bg-[#090b19]' : 'border-[#445078] bg-[#0b0d1e]'}`}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-1 text-[10px] font-mono-code font-bold text-amber-300">
                       {isAr ? `المرحلة ${pathway.order} / 6` : `STAGE ${pathway.order} / 6`}
                     </span>
                     <span className="text-[9px] font-mono-code text-slate-500">{pathway.id}</span>
                   </div>
-                  <h4 className="text-sm font-black leading-6 text-white">{isAr ? pathway.titleAr : pathway.titleEn}</h4>
+                  <div className="flex items-start justify-between gap-2">
+                    <h4 className="text-sm font-black leading-6 text-white">{isAr ? pathway.titleAr : pathway.titleEn}</h4>
+                    <span className="shrink-0 text-[10px] font-bold" data-testid={`university-pathway-status-${pathway.id}`}>
+                      {pathwayStatus === 'completed'
+                        ? <span className="inline-flex items-center gap-1 text-emerald-300"><CheckCircle2 className="h-3.5 w-3.5" />{isAr ? 'مكتملة ذاتيًا' : 'Self-marked complete'}</span>
+                        : pathwayStatus === 'locked'
+                          ? <span className="inline-flex items-center gap-1 text-slate-500"><LockKeyhole className="h-3.5 w-3.5" />{isAr ? 'مقفولة' : 'Locked'}</span>
+                          : <span className="inline-flex items-center gap-1 text-sky-300"><Circle className="h-3.5 w-3.5" />{isAr ? 'متاحة' : 'Available'}</span>}
+                    </span>
+                  </div>
                   <p className="text-[10px] leading-5 text-slate-400">{isAr ? pathway.audienceAr : pathway.audienceEn}</p>
                   <p className="text-[11px] leading-5 text-slate-300">{isAr ? pathway.focusAr : pathway.focusEn}</p>
                   <ul className="list-disc space-y-1 pe-4 text-[10px] leading-5 text-slate-400">
@@ -671,6 +727,29 @@ export const InscoUniversity: React.FC<InscoUniversityProps> = ({
                     <p className="text-[9px] font-bold text-emerald-300">{isAr ? 'دليل الإنجاز' : 'Evidence of achievement'}</p>
                     <p className="text-[10px] leading-5 text-slate-400">{isAr ? pathway.evidenceAr : pathway.evidenceEn}</p>
                   </div>
+                  {prerequisitesRemaining.length > 0 && (
+                    <p className="text-[9px] leading-5 text-amber-200/80">
+                      {isAr ? 'يلزم إكمال المرحلة السابقة: ' : 'Complete prerequisite stage(s): '}
+                      {prerequisitesRemaining.map(id => {
+                        const required = UNIVERSITY_ACADEMIC_PATHWAYS.find(item => item.id === id);
+                        return required ? (isAr ? required.titleAr : required.titleEn) : id;
+                      }).join(isAr ? '، ' : ', ')}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    data-testid={`university-pathway-toggle-${pathway.id}`}
+                    aria-pressed={pathwayStatus === 'completed'}
+                    disabled={pathwayStatus === 'locked'}
+                    onClick={() => handlePathwayCompletionChange(pathway.id, pathwayStatus !== 'completed')}
+                    className="w-full rounded-lg border border-[#3a456d] bg-[#111633] px-3 py-2 text-[10px] font-bold text-slate-200 transition hover:border-amber-400/70 hover:text-amber-200 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {pathwayStatus === 'completed'
+                      ? (isAr ? 'إلغاء تحديد الإكمال الذاتي' : 'Undo self-reported completion')
+                      : pathwayStatus === 'locked'
+                        ? (isAr ? 'استوفِ المتطلبات أولًا' : 'Complete prerequisites first')
+                        : (isAr ? 'سجّل إكمال المرحلة ذاتيًا' : 'Mark stage complete')}
+                  </button>
                   <p className="text-[9px] leading-5 text-amber-200/80">{isAr ? pathway.boundaryAr : pathway.boundaryEn}</p>
                 </li>
               ))}

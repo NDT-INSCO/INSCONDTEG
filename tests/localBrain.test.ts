@@ -115,7 +115,7 @@ test('every AI surface answers with the outside world cut off', async () => {
   assert.equal(research.status, 200);
   const researchText = await research.text();
   assert.match(researchText, /"model":"insco-local-1"/);
-  assert.match(researchText, /not_configured|not available|غير متاح|غير مهيأ/);
+  assert.match(researchText, /لا يوجد مفتاح بحث عام|not_configured/);
 
   const copilot = await post('/api/ai/agent/user-copilot', {
     message: 'ما الفرق بين PAUT و TOFD؟',

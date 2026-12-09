@@ -221,8 +221,8 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const sourceLabel = (source: TutorMeta['source']) => {
     if (!source) return '';
     const labels = {
-      ar: { reviewed: 'مصادر تعليمية مُراجَعة', academy: 'مكتبة الأكاديمية', private: 'مصادر خاصة', mixed: 'مصادر متعددة', none: 'دون مراجع مسترجعة', university: 'أرشيف الجامعة الروبوتية' },
-      en: { reviewed: 'Reviewed learning sources', academy: 'Academy library', private: 'Private sources', mixed: 'Mixed sources', none: 'No retrieved sources', university: 'Robotic University archive' },
+      ar: { reviewed: 'مصادر تعليمية مُراجَعة', academy: 'مكتبة الأكاديمية', private: 'مصادر خاصة', mixed: 'مصادر متعددة', none: 'دون مراجع مسترجعة', university: 'أرشيف الجامعة الروبوتية', web: 'بحث ويب موثّق الروابط' },
+      en: { reviewed: 'Reviewed learning sources', academy: 'Academy library', private: 'Private sources', mixed: 'Mixed sources', none: 'No retrieved sources', university: 'Robotic University archive', web: 'Web research links' },
     };
     return labels[isAr ? 'ar' : 'en'][source === 'private-drive' ? 'private' : source];
   };

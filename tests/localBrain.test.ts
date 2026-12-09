@@ -132,6 +132,27 @@ test('every AI surface answers with the outside world cut off', async () => {
   assert.equal(manager.status, 200);
   assert.equal((await manager.json() as { selfAwareness?: { engine?: { id?: string } } }).selfAwareness?.engine?.id, 'insco-local-1');
 
+  const feedback = await post('/api/ai/feedback', {
+    rating: 'helpful',
+    citationIds: [corpus[0].id],
+    feedbackId: 'local-brain-feedback-event-0001',
+  });
+  assert.equal(feedback.status, 202);
+  assert.equal((await feedback.json() as { accepted?: boolean }).accepted, true);
+
+  const learnedStatus = await realFetch(`${base}/api/ai/learning/status`);
+  assert.equal(learnedStatus.status, 200);
+  const learned = await learnedStatus.json() as { feedbackVotes: number; documentsAdjusted: number };
+  assert.ok(learned.feedbackVotes >= 1);
+  assert.ok(learned.documentsAdjusted >= 1);
+
+  const rejectedFeedback = await post('/api/ai/feedback', {
+    rating: 'helpful',
+    citationIds: ['drive:private-file#p1'],
+    feedbackId: 'local-brain-feedback-event-0002',
+  });
+  assert.equal(rejectedFeedback.status, 400);
+
   const streamingAgent = await post('/api/ai/agent/chatgpt-stream', { message: 'Explain PAUT', language: 'en', mode: 'auto' });
   assert.equal(streamingAgent.status, 503);
   assert.equal((await streamingAgent.json() as { error?: { code?: string } }).error?.code, 'not_configured');

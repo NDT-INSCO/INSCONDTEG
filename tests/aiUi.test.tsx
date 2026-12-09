@@ -34,6 +34,28 @@ const { render, cleanup, fireEvent, waitFor } = await import('@testing-library/r
 const OLD_CANNED_TEXT = 'في تقنيات الفحص غير الإتلافي والمعالجة الحرارية، يتم تطبيق مواصفات ASME';
 
 
+test('the virtual engineer identifies the current page section and offers page-aware prompts', () => {
+  const ui = render(
+    <div data-portal="academy">
+      <main>
+        <h1>Ultrasonic Testing</h1>
+        <section><h2>Angle Beam Sound Path</h2><p>Refracted shear waves travel through the test piece and reflect from boundaries.</p></section>
+        <VirtualEngineer language="en" route="learn" onOpenHash={() => undefined} />
+      </main>
+    </div>
+  );
+  try {
+    const launcher = buttonWith(ui.container, /Virtual Engineer/);
+    assert.ok(launcher);
+    fireEvent.click(launcher!);
+    assert.match(ui.container.textContent || '', /Angle Beam Sound Path/);
+    assert.match(ui.container.textContent || '', /Explain this page/);
+    assert.match(ui.container.textContent || '', /Explain current section/);
+  } finally {
+    cleanup();
+  }
+});
+
 test('the virtual engineer uses the honest tutor gateway status instead of canned answers', async () => {
   const ui = render(<VirtualEngineer language="ar" route="learn" onOpenHash={() => undefined} />);
   const launcher = [...ui.container.querySelectorAll('button')].find(button =>

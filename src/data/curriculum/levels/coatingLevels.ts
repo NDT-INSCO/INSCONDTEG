@@ -74,7 +74,7 @@ const COATING_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
           scenarioEn:
             'Hydraulic oil stains sit on an unblasted tank roof plate. The blast crew starts blasting directly with garnet abrasive, claiming blasting strips oil and rust together.',
           dataReadout: 'Condition: Visible Oil on Steel | Action: Direct Abrasive Blasting without SP-1',
-          questionAr: 'لماذا يوقف مفتش الدهانات العمل فوراً وفق SSPC-SP 1 و ISO 8501؟',
+          questionAr: 'لماذا يوقف مفتش الطلاءات الوقائية العمل فوراً وفق SSPC-SP 1 و ISO 8501؟',
           questionEn: 'Why must the Coating Inspector issue a Stop-Work Hold per SSPC-SP 1?',
           optionsAr: [
             'طاقة صدم الجارنت تنثر الزيت وتغرقه داخل التضاريس المجهرية للسفع فتفشل طبقة البرايمر في الالتصاق لاحقاً؛ يجب التنظيف المسبق بالمذيب/المنظف (SSPC-SP 1) قبل السفع',
@@ -98,10 +98,10 @@ const COATING_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
   },
   mod_coat_2: {
     technicalSummaryAr:
-      'ضبط تطبيق ومطابقة الطلاء النهائي: حساب السماكة المتوقعة من نسبة المواد الصلبة %VS، بروتوكول SSPC-PA 2 الإحصائي، وكشف الثقوب بالإسفنجة الرطبة والشرارة عالية الجهد NACE SP0188.',
+      'ضبط تطبيق ومطابقة الطلاء النهائي: حساب السماكة المتوقعة من نسبة المواد الصلبة %VS، بروتوكول SSPC-PA 2 الإحصائي، وكشف المسام بالإسفنجة الرطبة وباختبار التفريغ الكهربائي عالي الجهد (High-Voltage Holiday Test) وفق NACE SP0188.',
     technicalSummaryEn:
       'Application & final film metrology: WFT/DFT conversion via Volume Solids (%VS), SSPC-PA 2 gauge verification & spot/area acceptance, and NACE SP0188 holiday testing.',
-    reviewNoteAr: 'مراجعة المستوى الأول: تصحيح قراءة المعدن الأساسي BMR / الشرائح في SSPC-PA 2 وحساب جهد فحص الشرارة.',
+    reviewNoteAr: 'مراجعة المستوى الأول: تصحيح قراءة المعدن الأساسي BMR / الشرائح في SSPC-PA 2 وحساب جهد اختبار كشف المسام عالي الجهد.',
     reviewNoteEn: 'Coating Level 1 review: SSPC-PA 2 shim adjustment / BMR and NACE SP0188 voltage rules.',
     explanationSections: [
       {
@@ -137,15 +137,15 @@ const COATING_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
     ],
     codeTraining: {
       primaryCode: 'SSPC-PA 2 (2022) & NACE SP0188 / ASTM D5162',
-      codeRoleAr: 'إجراءات التصفير والتحقق بشرائح السمك (Shims) فوق لوحة مسفوعة، وحساب جهد جهاز فحص الشرارة للبطانات السميكة.',
+      codeRoleAr: 'إجراءات التصفير والتحقق بشرائح السمك (Shims) فوق لوحة مسفوعة، وحساب جهد جهاز كشف المسام عالي الجهد للبطانات السميكة.',
       codeRoleEn: 'Executing SSPC-PA 2 two-point shim verification and calculating NACE SP0188 spark test voltages.',
-      editionNoteAr: 'جهاز الإسفنجة الرطبة منخفض الجهد (Wet Sponge) مخصص للأفلام ≤ 500 µm (20 mils)، أما البطانات الأسمك من 500 µm فتستخدم الشرارة عالية الجهد ~100–125 V/mil.',
+      editionNoteAr: 'جهاز الإسفنجة الرطبة منخفض الجهد (Wet Sponge) مخصص للأغشية ≤ 500 µm (20 mils)، أما البطانات الأسمك من 500 µm فتستخدم اختبار كشف المسام بالتفريغ الكهربائي عالي الجهد (~100–125 V/mil).',
       editionNoteEn: 'NACE SP0188 restricts low-voltage wet-sponge detectors to coatings ≤ 500 µm (20 mils), switching to high-voltage spark testing above 500 µm.',
       clauseGuide: [
         {
           clause: 'NACE SP0188 Table 1',
           codeName: 'Spark Voltage Schedule',
-          titleAr: 'ضوابط جهد اختبار الشرارة عالية الجهد للبطانات',
+          titleAr: 'ضوابط جهد اختبار كشف المسام بالتفريغ الكهربائي عالي الجهد للبطانات',
           titleEn: 'High-Voltage Spark Setting vs Film Thickness',
           ruleAr: 'لا تتجاوز الجهد المقنن في جدول NACE SP0188 (عادة ~4–5 V/µm أو جدول mils المحدد) حتى لا تحترق سلامة البطانة.',
           ruleEn: 'Match DC/pulsed DC spark voltage strictly to actual DFT per NACE SP0188 Table 1 to prevent dielectric burn-through.',
@@ -189,9 +189,9 @@ export const coatingLevels: CurriculumLevel[] = [
   {
     levelId: 'level1',
     tierCategory: 'professional',
-    nameAr: 'مفتش دهانات معتمد (Level 1)',
+    nameAr: 'مفتش طلاءات وقائية معتمد (Level 1)',
     nameEn: 'Coating Inspector Level 1',
-    academicStageAr: 'أساسيات فحص الدهانات وتحضير الأسطح ومراقبة DFT',
+    academicStageAr: 'أساسيات فحص الطلاءات وتحضير الأسطح ومراقبة السماكة الجافة DFT',
     academicStageEn: 'Coating inspection, ambient checks, blast prep & DFT',
     targetRoleAr: 'فحص الظروف المناخية وتحضير السطح وجودة تطبيق الطلاءات',
     targetRoleEn: 'Inspect ambient psychrometrics, surface profile, WFT/DFT, and pinhole checks',
@@ -202,8 +202,8 @@ export const coatingLevels: CurriculumLevel[] = [
     internationalCerts: ['AMPP CIP Level 1', 'BGas-CSWIP Grade 3/2'],
     applicableCodes: ['SSPC-PA 2', 'ISO 8501-1', 'ASTM D4417', 'NACE SP0188'],
     responsibilitiesAr: [
-      'فحص نقطة الندى ونظافة السطح وخشونة السفع وسماكة الفيلم الجاف DFT',
-      'كشف الثقوب بالإسفنجة الرطبة والشرارة عالية الجهد وفق NACE SP0188',
+      'فحص نقطة الندى ونظافة السطح وخشونة السفع وسماكة الغشاء الجاف DFT',
+      'كشف المسام والثقوب بالإسفنجة الرطبة وباختبار التفريغ الكهربائي عالي الجهد وفق NACE SP0188',
     ],
     responsibilitiesEn: [
       'Verify dew-point margin, blast cleanliness, anchor profile, and Dry Film Thickness',
@@ -244,7 +244,7 @@ export const coatingLevels: CurriculumLevel[] = [
           topicsAr: [
             'قياس السماكة الرطبة (WFT) وحساب السماكة الجافة المتوقعة من نسبة المواد الصلبة بالحجم (DFT = WFT × %VS)',
             'معايرة وتطبيق قاعدة القياس SSPC-PA 2 لتقييم قراءات السماكة الجافة (Spot & Area Measurements)',
-            'كشف الثقوب الدقيقة والعيوب العازلة (Holiday Detection) بالإسفنجة الرطبة والشرارة عالية الجهد وفق NACE SP0188',
+            'كشف المسام الدقيقة والعيوب العازلة (Holiday Detection) بالإسفنجة الرطبة وبالتفريغ الكهربائي عالي الجهد وفق NACE SP0188',
           ],
           topicsEn: [
             'Wet Film Thickness (WFT) gauging and predicting DFT from Volume Solids (DFT = WFT × %VS)',
@@ -253,7 +253,7 @@ export const coatingLevels: CurriculumLevel[] = [
           ],
           learningOutcomesAr: [
             'يطبق بروتوكول SSPC-PA 2 لقبول أو رفض سماكة نظام الطلاء الواقي',
-            'يختار جهد اختبار الشرارة الآمن دون إتلاف طبقة الإيبوكسي أو التبطين الداخلي',
+            'يختار جهد اختبار كشف المسام الآمن دون إتلاف طبقة الإيبوكسي أو التبطين الداخلي',
           ],
           learningOutcomesEn: [
             'Apply SSPC-PA 2 statistical spot/area rules to accept or reject protective coating systems',
@@ -281,9 +281,9 @@ export const coatingLevels: CurriculumLevel[] = [
   {
     levelId: 'level2',
     tierCategory: 'level2',
-    nameAr: 'المستوى الثاني (مفتش دهانات وحماية كاثودية — AMPP CIP L2 / CP2)',
+    nameAr: 'المستوى الثاني (مفتش طلاءات وحماية كاثودية — AMPP CIP L2 / CP2)',
     nameEn: 'Senior Coating & Corrosion Inspector Level 2 (AMPP CIP L2)',
-    academicStageAr: 'البطانات الغزيرة والزنك غير العضوي، اختبارات الالتصاق التدميرية، وتكامل الحماية الكاثودية CP',
+    academicStageAr: 'أنظمة التبطين والطلاء الواقي السميك والزنك غير العضوي، اختبارات الالتصاق التدميرية، وتكامل الحماية الكاثودية CP',
     academicStageEn: 'Specialized Linings, Adhesion Testing (ASTM D4541), Cure Audits & Cathodic Protection Integration',
     targetRoleAr: 'التحكم في أنظمة الغمر الإيبوكسية والـ FBE ومثبطات الزنك غير العضوية، وتنفيذ اختبارات السحب والصلابة والحماية الكاثودية',
     targetRoleEn: 'Inspect specialized tank linings, FBE pipe wraps & IOZ primers, execute pull-off adhesion/MEK cure tests, and audit CP compatibility',
@@ -310,7 +310,7 @@ export const coatingLevels: CurriculumLevel[] = [
         titleEn: 'Module COAT-2.1: Immersion Linings, Pull-Off Adhesion (D4541) & IOZ Cure Verification',
         duration: '30 ساعة (14 نظري + 16 مختبر وتطبيق)',
         topicsAr: [
-          'تمييز أنماط الكسر في اختبار السحب ASTM D4541 (فشل تماسك Cohesive مقابل فشل التصاق بالمعدن A/B وفشل الصمغ Glue Failure)',
+          'تمييز أنماط الكسر في اختبار السحب ASTM D4541 (فشل التماسك Cohesive مقابل فشل الالتصاق بالمعدن A/B وفشل اللاصق Glue Failure)',
           'تقييم تصلب طلاء الزنك غير العضوي (Inorganic Zinc) باختبار الفرك بـ MEK (درجة 0 إلى 5 في ASTM D4752) وتجنب ظاهرة التشقق الطيني Mudcracking',
           'إدارة نافذة إعادة الطلاء (Recoat Window)، العزل الحراري والتقشير التحتي (Stripe Coating) على حواف اللحام والمسامير',
         ],
@@ -328,7 +328,7 @@ export const coatingLevels: CurriculumLevel[] = [
           'Verify IOZ moisture-hydrolysis cure readiness before topcoating to prevent premature topcoat blistering',
         ],
         technicalSummaryAr:
-          'الارتقاء بمفتش الدهانات لتشخيص تفاعلات البلمرة الكيميائية، وقياس قوة الالتصاق الميكانيكية/الكيميائية للبطانات المعقدة.',
+          'الارتقاء بمفتش الطلاءات لتشخيص تفاعلات البلمرة الكيميائية، وقياس قوة الالتصاق الميكانيكية/الكيميائية للبطانات المعقدة.',
         technicalSummaryEn:
           'Advancing inspectors to verify polymer cross-linking cure, adhesion mechanics, and heavy-duty immersion lining durability.',
         reviewNoteAr: 'مراجعة المستوى الثاني: قراءات ASTM D4541 ودرجات MEK في ASTM D4752 ومشكلة Amine Blush.',
@@ -346,7 +346,7 @@ export const coatingLevels: CurriculumLevel[] = [
         workedExamples: [
           {
             id: 'ex_coat2_pull',
-            titleAr: 'مثال تطبيقي: تحليل 3 دمى سحب (Dollies) على بطانة خزان تكرير إيبوكسي',
+            titleAr: 'مثال تطبيقي: تحليل 3 أقراص سحب اختبارية (Pull-Off Dollies) على بطانة خزان تكرير إيبوكسي',
             titleEn: 'Worked Example: Interpreting ASTM D4541 Pull-Off Test Results on a 3-Coat System',
             scenarioAr:
               'تشترط المواصفة قوة التصاق ≥ 7.0 MPa على بطانة 3 طبقات (A=Substrate، B=Primer، C=Topcoat، Y=Adhesive Glue). ظهرت 3 قراءات: Dolly 1 = 8.5 MPa (100% B/C)، Dolly 2 = 4.2 MPa (90% Y/Z Glue Fail)، Dolly 3 = 5.1 MPa (100% A/B Steel-to-Primer).',
@@ -354,7 +354,7 @@ export const coatingLevels: CurriculumLevel[] = [
               'Spec requires ≥ 7.0 MPa on a 3-coat system (A=steel, B=primer, C=topcoat, Y=epoxy dolly glue). Results: Dolly 1 = 8.5 MPa (100% B/C); Dolly 2 = 4.2 MPa (90% Y glue failure); Dolly 3 = 5.1 MPa (100% A/B adhesion split).',
             stepsAr: [
               'Dolly 1 (8.5 MPa) ناجحة ومقبولة (> 7.0 MPa).',
-              'Dolly 2 (4.2 MPa عند صمغ الدمية Y/Z) اختبار باطل إجرائياً ويجب إعادته بصمغ سليم، ولا يدل على فشل الطلاء.',
+              'Dolly 2 (4.2 MPa عند لاصق قرص السحب Y/Z) اختبار باطل إجرائياً ويجب إعادته بلاصق سليم، ولا يدل على فشل الطلاء.',
               'Dolly 3 (5.1 MPa بين الفولاذ والبرايمر A/B) فشل صريح وحرج في التصاق الطلاء بالمعدن (< 7.0 MPa) يدل على تلوث السطح أو ضعف الخشونة!',
             ],
             stepsEn: [
@@ -530,7 +530,7 @@ export const coatingLevels: CurriculumLevel[] = [
       { nameAr: 'سماكة السحب الآمن ASTM D4541', nameEn: 'Adhesion Margin Ratio', formula: 'Pass when Avg ≥ Min Spec & Failure Mode ≠ Contamination A/B', noteAr: 'فشل الغراء Y غير محتسب ويعاد اختباره', noteEn: 'Glue-only cohesive/adhesive splits invalidate the pull' },
     ],
     practicalSkillsChecklist: [
-      { id: 'co2-pull', skillAr: 'تنفيذ وتحليل أنماط الكسر في شد الدمى ASTM D4541 وحساب النسب المئوية', skillEn: 'Execute ASTM D4541 pull-off tests and log exact % fracture plane failure modes', codeStandard: 'ASTM D4541', importance: 'mandatory' },
+      { id: 'co2-pull', skillAr: 'تنفيذ وتحليل أنماط الكسر في شد أقراص السحب الاختبارية (Pull-Off Dollies) وفق ASTM D4541 وحساب النسب المئوية', skillEn: 'Execute ASTM D4541 pull-off tests and log exact % fracture plane failure modes', codeStandard: 'ASTM D4541', importance: 'mandatory' },
       { id: 'co2-cp', skillAr: 'قياس الجهد المستقطب Instant-Off وتشخيص مناطق Cathodic Disbondment', skillEn: 'Read Instant-Off CP potentials and identify over-protection disbondment boundaries', codeStandard: 'NACE SP0169', importance: 'mandatory' },
     ],
     referenceTextbooks: [
@@ -544,11 +544,11 @@ export const coatingLevels: CurriculumLevel[] = [
     tierCategory: 'level3',
     nameAr: 'المستوى الثالث (كبير مهندسي الطلاءات وتحقيقات الفشل — AMPP CIP L3)',
     nameEn: 'Principal Coating & Corrosion Specifier Level 3 (AMPP CIP L3)',
-    academicStageAr: 'تأليف مواصفات ISO 12944 C5/CX، دهانات الحماية من الحريق PFP/TSAs، وتحقيقات فشل الطلاء الجنائية',
+    academicStageAr: 'تأليف مواصفات ISO 12944 C5/CX، طلاءات الحماية من الحريق PFP/TSAs، والتشخيص الهندسي المتقدّم لفشل الطلاء',
     academicStageEn: 'Coatings Spec Writing (ISO 12944 C5/CX, TSA, PFP Intumescents) & Forensic Coating Failure Analysis',
-    targetRoleAr: 'تأليف المواصفات الفنية وتأهيل المختبرات والتصاميم طويلة العمر (H > 25 yrs)، والبت في الدعاوى القضائية وفشل البطانات الكبرى',
+    targetRoleAr: 'تأليف المواصفات الفنية وتأهيل المختبرات والتصاميم طويلة العمر (H > 25 yrs)، والبت في الدعاوى الهندسية وفشل البطانات الكبرى',
     targetRoleEn: 'Author project coating specifications, qualify thermal-spray aluminum (TSA) & PFP fireproofing systems, and lead forensic failure root-cause audits',
-    prerequisitesAr: 'حمل AMPP CIP Level 2 مع خبرة ≥ 48 شهراً في مواصفات الدهانات وتحقيقات الفشل',
+    prerequisitesAr: 'حمل AMPP CIP Level 2 مع خبرة ≥ 48 شهراً في مواصفات الطلاءات وتحقيقات الفشل',
     prerequisitesEn: 'AMPP CIP Level 2 with 48 months coating specification or failure-investigation leadership',
     trainingHours: 64,
     experienceMonths: 48,
@@ -557,7 +557,7 @@ export const coatingLevels: CurriculumLevel[] = [
     responsibilitiesAr: [
       'اختيار وتوصيف أنظمة الطلاء لبيئات التآكل القاسية C5 و CX والغمر البحري Im1–Im4 وفق ISO 12944 و NORSOK M-501',
       'تأهيل أنظمة الألمنيوم المرشوش حرارياً (Thermal Spray Aluminum - TSA) للوقاية الجذرية من CUI والطلاءات المنتفخة ضد حرائق الهيدروكربون (PFP Epoxy)',
-      'إعداد تقارير التحقيق الجنائي لفشل الطلاء (RCFA) باستخدام SEM-EDS و FTIR وتحديد المسؤولية بين المقاول والمصنع والمشغل',
+      'إعداد تقارير التحليل الهندسي الاستقصائي لفشل الطلاء (RCFA) باستخدام SEM-EDS و FTIR وتحديد المسؤولية بين المقاول والمصنّع والمشغل',
     ],
     responsibilitiesEn: [
       'Architect 15–25+ year coating specifications aligned with ISO 12944 C5/CX/Im4 and NORSOK M-501 pre-qualification tests',
@@ -599,7 +599,7 @@ export const coatingLevels: CurriculumLevel[] = [
             titleAr: '١. لماذا تُعد طبقة الألمنيوم المرشوش حرارياً TSA الحل الذهبي لمشكلة CUI؟',
             titleEn: '1. Why Thermal Spray Aluminum (TSA) Outperforms Organic Paints Against CUI',
             bodyAr:
-              'الدهانات العضوية (حتى فينوليك إيبوكسي) تتحلل فوق ~180–230°C أو تتلف عند الصدم الميكانيكي وتترك الفولاذ يتآكل بسرعة تحت العزل؛ بينما يوفر TSA حاجزاً معدنياً يمتد حرارياً حتى >450°C وبفضل فرق الجهد يعمل كأنود تضحوي يحمي الفولاذ تلقائياً في أي خدش بوجود رطوبة العزل.',
+              'الطلاءات العضوية (حتى فينوليك إيبوكسي) تتحلل فوق ~180–230°C أو تتلف عند الصدم الميكانيكي وتترك الفولاذ يتآكل بسرعة تحت العزل؛ بينما يوفر TSA حاجزاً معدنياً يمتد حرارياً حتى >450°C وبفضل فرق الجهد يعمل كأنود مُضحٍّ يحمي الفولاذ تلقائياً في أي خدش بوجود رطوبة العزل.',
             bodyEn:
               'Organic epoxies degrade thermally above ~180–230°C and allow rapid undercutting at pinholes. Arc-sprayed TSA survives >450°C continuous operation and provides true galvanic sacrificial protection across scratches under wet insulation.',
           },
@@ -630,7 +630,7 @@ export const coatingLevels: CurriculumLevel[] = [
           primaryCode: 'NORSOK M-501 (Ed. 7), ISO 12944-9 (CX Offshore) & ISO 2063 (TSA)',
           codeRoleAr: 'تطبيق شروط السفع القصوى (Sa 3 في الغمر والـ TSA) وربط جداول التأهيل المخبري للموافقة على المورد.',
           codeRoleEn: 'Enforcing NORSOK M-501 pre-qualification testing gates and ISO 2063 TSA adhesion/bend criteria.',
-          editionNoteAr: 'في NORSOK M-501، لا يكفي مجرد فحص المورد في المشروع؛ يجب أن يجتاز نظام الدهان اختبارات الدورة المناخية 4200 ساعة في مختبر معتمد قبل الاعتماد في المواصفة.',
+          editionNoteAr: 'في NORSOK M-501، لا يكفي مجرد فحص المورد في المشروع؛ يجب أن يجتاز نظام الطلاء اختبارات الدورة المناخية 4200 ساعة في مختبر معتمد قبل الاعتماد في المواصفة.',
           editionNoteEn: 'NORSOK M-501 / ISO 12944-9 strictly requires 4,200-hour cyclic weathering pre-qualification certificates before contractor mobilization.',
           clauseGuide: [
             {
@@ -638,7 +638,7 @@ export const coatingLevels: CurriculumLevel[] = [
               codeName: 'TSA Prep & Seal',
               titleAr: 'اشتراطات سطح الرش الحراري للألمنيوم Sa 3 والاختبار السحبي',
               titleEn: 'TSA Surface Prep (Sa 3) & Pull-Off Threshold',
-              ruleAr: 'يتطلب TSA نظافة بيضاء Sa 3 وخشونة حادة 75–100 µm والتصاق سحب لا يقل عن 9.0 MPa (أو 5 MPa في حالات محلية) ولا يُطلى فوقه دهان سميك يسد مساميته التضحوية بل سيلر خفيف فقط.',
+              ruleAr: 'يتطلب TSA نظافة بيضاء Sa 3 وخشونة حادة 75–100 µm والتصاق سحب لا يقل عن 9.0 MPa (أو 5 MPa في حالات محلية) ولا يُطلى فوقه طلاء سميك يسد مساميته الجلفانية المُضحّاة بل سيلر خفيف فقط.',
               ruleEn: 'TSA demands ISO Sa 3 white metal cleanliness, sharp 75–100 µm profile, high tensile bond (≥ 5–9 MPa), and thin penetrating sealer rather than thick barrier topcoats.',
             },
           ],
@@ -677,12 +677,12 @@ export const coatingLevels: CurriculumLevel[] = [
       },
       {
         id: 'mod_coat_3_forensic',
-        titleAr: 'الوحدة COAT-3.2: التحقيق الجنائي في فشل الطلاء (RCFA) بالفحص المجهري والتحليل الطيفي FTIR / SEM',
+        titleAr: 'الوحدة COAT-3.2: التشخيص الهندسي المتقدّم لفشل الطلاء (RCFA) بالفحص المجهري والتحليل الطيفي FTIR / SEM',
         titleEn: 'Module COAT-3.2: Forensic Coating Failure Analysis (FTIR, SEM-EDS & Contractual Arbitration)',
         duration: '32 ساعة (16 نظري + 16 قضايا فشل حقيقية)',
         topicsAr: [
-          'أطلس تشخيص أعطال الدهانات: التبقر/التنفط الاسموزي، التقشر البين-طبقي، التشقق الإجهادي، التصبن (Saponification)، والتلوث تحت السطحي',
-          'تقنيات التحليل المعملي الجنائية: فحص المقطع العرضي المجهري لقياس طبقات الفيلم، التحليل الطيفي FTIR لكشف خطأ نسب الخلط (A:B Ratio)، ومجهر SEM-EDS لتحليل أملاح/عناصر واجهة الكسر',
+          'أطلس تشخيص أعطال الطلاءات: التنفّط الأسموزي، التقشّر البين-طبقي، التشقق الإجهادي، التصبّن (Saponification)، والتلوث تحت السطحي',
+          'تقنيات التحليل المعملي الاستقصائي: فحص المقطع العرضي المجهري لقياس طبقات الغشاء، التحليل الطيفي FTIR لكشف خطأ نسب الخلط (A:B Ratio)، ومجهر SEM-EDS لتحليل أملاح/عناصر واجهة الكسر',
           'بناء ملف التحقيق التعاقدي المحايد وتحديد المسبب (مواصفة ناقصة أم تطبيق خاطئ أم مادة منتهية/رديئة)',
         ],
         topicsEn: [
@@ -737,9 +737,9 @@ export const coatingLevels: CurriculumLevel[] = [
         ],
         codeTraining: {
           primaryCode: 'ASTM D714 (Blistering), ASTM D4138 (Cross-Section DFT) & NACE Failure Manual',
-          codeRoleAr: 'تطبيق التصنيف المعياري لحجم وكثافة الفقاعات (ASTM D714) وإجراءات حفظ العينات الجنائية وسلاسل الحيازة Chain of Custody.',
+          codeRoleAr: 'تطبيق التصنيف المعياري لحجم وكثافة الفقاعات (ASTM D714) وإجراءات حفظ العينات المرجعية الاستقصائية وسلاسل الحيازة (Chain of Custody).',
           codeRoleEn: 'Applying ASTM D714 blister sizing, ASTM D4138 destructive cross-section profiling, and legal sample preservation.',
-          editionNoteAr: 'في التحقيقات الجنائية، أخذ العينة بسكين عادي قد يلوثها بأملاح اليد؛ تُجمع القشور والرقائق بقفازات خالية من البودرة في أكياس محكمة مع عينات من الطلاء السليم المجاور للمقارنة (Control Sample).',
+          editionNoteAr: 'في التحليلات الاستقصائية، أخذ العينة بسكين عادي قد يلوثها بأملاح اليد؛ تُجمع القشور والرقائق بقفازات خالية من البودرة في أكياس محكمة مع عينات من الطلاء السليم المجاور للمقارنة (Control Sample).',
           editionNoteEn: 'Always bag failed paint flakes using nitrile gloves alongside adjacent intact control samples so SEM-EDS/FTIR can compare baseline vs contaminated interfaces.',
           clauseGuide: [
             {
@@ -761,11 +761,11 @@ export const coatingLevels: CurriculumLevel[] = [
               scenarioEn:
                 'Severe blistering (ASTM D714 #4 Dense) develops in a seawater tank after 6 months. Lancing releases liquid; SEM-EDS on the underside of peeled primer detects 12% Chlorine while FTIR confirms flawless epoxy A:B curing chemistry.',
               dataReadout: 'Blisters: Wet Liquid | SEM-EDS Underside: 12% Cl | FTIR Mix Ratio: Compliant',
-              questionAr: 'ما الاستنتاج الجنائي الصحيح بشأن الجهة المسؤولة والسبب الجذري؟',
+              questionAr: 'ما الاستنتاج الهندسي الاستقصائي الصحيح بشأن الجهة المسؤولة والسبب الجذري؟',
               questionEn: 'What is the definitive forensic attribution based on these lab findings?',
               optionsAr: [
-                'الدهان سليم كيميائياً (نفي عيب المصنع عبر FTIR)؛ السبب الجذري هو تلوث السطح الفولاذي بأملاح الكلوريدات قبل تطبيق البرايمر (فشل غسل وتنظيف السطح من المقاول أو إغفال فحص Bresle)',
-                'السبب خلل في مصنع الدهانات بسبب سوء تركيبة الإيبوكسي',
+                'الطلاء سليم كيميائياً (نفي عيب المصنّع عبر FTIR)؛ السبب الجذري هو تلوث السطح الفولاذي بأملاح الكلوريدات قبل تطبيق البرايمر (فشل غسل وتنظيف السطح من المقاول أو إغفال فحص Bresle)',
+                'السبب خلل في مصنع الطلاءات بسبب سوء تركيبة الإيبوكسي',
                 'السبب ارتفاع سماكة الطبقة النهائية 10 ميكرون فقط',
                 'لا يمكن تحديد السبب من الكلور والسوائل',
               ],

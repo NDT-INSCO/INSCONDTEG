@@ -29,7 +29,7 @@ const NDT_ADV_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
         titleAr: '٢. قياس ارتفاع العيب بالحيود الزمني TOFD والمناطق الميتة',
         titleEn: '2. TOFD Tip-Diffraction Height Sizing & Dead-Zone Integration',
         bodyAr:
-          'يعتمد TOFD على مسبار إرسال واستقبال متقابلين بموجة طولية سريعة. تصل أولاً الموجة الجانبية على السطح، ثم إشارات الحيود من الطرف العلوي والطرف السفلي للشرخ، وأخيراً صدى الجدار الخلفي. ولأن الموجة الجانبية تغطي أول 3–6 mm تحت السطح، لا بد من تكامل TOFD مع PAUT أو MT/PT.',
+          'يعتمد TOFD على مسبار إرسال واستقبال متقابلين بموجة طولية سريعة. تصل أولاً الموجة الجانبية على السطح، ثم إشارات الحيود من الطرف العلوي والطرف السفلي للشقّ، وأخيراً صدى الجدار الخلفي. ولأن الموجة الجانبية تغطي أول 3–6 mm تحت السطح، لا بد من تكامل TOFD مع PAUT أو MT/PT.',
         bodyEn:
           'TOFD pairs opposing longitudinal transmitter/receiver probes straddling the weld. The direct lateral wave arrives first, followed by phase-inverted tip diffractions and backwall echo. Because pulse ring-down creates top (3–6 mm) and bottom (2–4 mm) dead zones, ASME V mandates complementary PAUT or surface NDT.',
       },
@@ -107,7 +107,7 @@ const NDT_ADV_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
 
   mod_adv_et: {
     technicalSummaryAr:
-      'التيارات الدوامية ET: تحليل عمق الاختراق القياسي δ، فصل إشارات Lift-Off عن الشروخ عبر زاوية الطور على المستوى الممانعي، واستخدام الترددات المزدوجة في فحص أنابيب المبادلات الحرارية.',
+      'التيارات الدوامية ET: تحليل عمق الاختراق القياسي δ، فصل إشارات Lift-Off عن الشقوق عبر زاوية الطور على المستوى الممانعي، واستخدام الترددات المزدوجة في فحص أنابيب المبادلات الحرارية.',
     technicalSummaryEn:
       'Eddy Current Testing (ET) fundamentals: skin-depth attenuation δ, impedance-plane phase angle separation between lift-off and crack signals, and dual-frequency tube balancing.',
     reviewNoteAr: 'مراجعة المستوى الأول: معادلة الاختراق الجلدي والتمييز الطوري في المستوي الممانعي وفق ASME V Art. 8.',
@@ -146,7 +146,7 @@ const NDT_ADV_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
           'Take square root: √(0.25) = 0.50.',
           'Scale original skin depth: δ₂ = 1.04 mm × 0.50 = 0.52 mm.',
         ],
-        conclusionAr: 'رفع التردد 4 مرات يقلص عمق الاختراق للنصف (0.52 mm) مما يركز الطاقة على كشف الشروخ السطحية الدقيقة ويحجب تداخل الطبقات الخلفية.',
+        conclusionAr: 'رفع التردد 4 مرات يقلص عمق الاختراق للنصف (0.52 mm) مما يركز الطاقة على كشف الشقوق السطحية الدقيقة ويحجب تداخل الطبقات الخلفية.',
         conclusionEn: 'Quadrupling frequency halves skin depth to 0.52 mm—ideal for razor-sharp surface crack isolation while suppressing backside geometry noise.',
       },
     ],
@@ -169,7 +169,7 @@ const NDT_ADV_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
       drills: [
         {
           id: 'drill_adv_et1',
-          titleAr: 'تدريب ET: تمييز إشارة تآكل خارجي OD عن شرخ داخلي أو إشارة رفع المسبار',
+          titleAr: 'تدريب ET: تمييز إشارة تآكل خارجي OD عن شقّ داخلي أو إشارة رفع المسبار',
           titleEn: 'Code Handling Drill: Phase-Lag Discrimination on Impedance Plane',
           scenarioAr:
             'بعد ضبط طور ثقب 100% نافذ عند 40° وثقب خارجي بعمق 20% عند 115°، سجلت القراءة الحقلية إشارة واضحة بزاوية طور 110° وسعة تقع بين منحنى 40% و 60% تآكل خارجي.',
@@ -182,7 +182,7 @@ const NDT_ADV_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
             'تآكل خارجي (OD Metal Loss) بنحو 50% من سماكة الجدار، ويُطبق عليه حد التوصية بالسد (Tube Plugging Limit غالباً ≥ 40% أو حسب مواصفة المصنع)',
             'إشارة رفع مسبار Lift-Off بريئة تُشطب من التقرير',
             'ثقب نافذ 100% يتسرب منه المائع فوراً',
-            'شرخ داخلي (ID) لأن الزاوية فوق 90°',
+            'شقّ داخلي (ID) لأن الزاوية فوق 90°',
           ],
           optionsEn: [
             'External (OD) wall loss (~50% through-wall): exceeds typical 40% plugging threshold and must be reported for plugging/sleeving',
@@ -277,7 +277,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
               'المسابر المطلقة والتفاضلية وملفات bobbin وpancake',
               'المستوي الممانعي وقراءة الطور وتقدير العمق',
               'مراجع المعايرة والترشيح والترددات المتعددة',
-              'كشف الشروخ السطحية وفحص الأنابيب وقياس الموصلية',
+              'كشف الشقوق السطحية وفحص الأنابيب وقياس الموصلية',
               'حدود ET: المواد الموصلة فقط، النفاذية، رفع الملف، الإشارات الهندسية',
             ],
             topicsEn: [
@@ -291,7 +291,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
             learningOutcomesAr: [
               'يحسب عمق الاختراق ويختار التردد المناسب لتطبيق محدد',
               'يعاير مسباراً على عيب مرجعي ويقرأ إشارة على المستوي الممانعي',
-              'يمسح سطحاً باتجاهين ويكشف شرخاً سطحياً موضعياً',
+              'يمسح سطحاً باتجاهين ويكشف شقّاً سطحياً موضعياً',
               'يفصل إشارة دعم أنبوب عن إشارة عيب بتردد أو طور مختلف',
               'يكتب بيان حدود ET قبل تسليم أي نتيجة',
             ],
@@ -313,7 +313,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
         titleEn: 'Module AE/LT/IRT/LRUT: Acoustic Emission, Leak Testing, Thermography & Guided Waves',
         duration: '28 ساعة (12 نظري + 16 تطبيقات عملية)',
         topicsAr: [
-          'مبدأ الانبعاث الصوتي (AE): رصد نمو الشروخ النشط أثناء الاختبار الهيدروستاتيكي (تأثير كايزر وفيليسيتي) وكسر سن قلم الرصاص Hsu-Nielsen',
+          'مبدأ الانبعاث الصوتي (AE): رصد نمو الشقوق النشط أثناء الاختبار الهيدروستاتيكي (تأثير كايزر وفيليسيتي) وكسر سن قلم الرصاص Hsu-Nielsen',
           'فحص التسرب (LT): اختبار فقاعات الصابون/الصندوق المخلخل، ومطياف كتلة الهيليوم (HMSLD) وحساسية 10⁻⁹ atm·cc/sec',
           'التصوير الحراري (IRT): ضبط الانبعاثية (Emissivity ε) وفصل الحرارة المنعكسة في اللوحات الكهربائية والعزل الحراري',
           'الموجات الموجهة (LRUT 20–100 kHz): فحص الخطوط المعزولة ومعابر الطرق بنمط T(0,1) وتحديد نسبة فقدان المقطع CSC%',
@@ -372,7 +372,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
               'Divide reload AE onset pressure by historical peak pressure: FR = 23.4 / 30 = 0.78.',
               'Since FR = 0.78 < 1.0, the Kaiser Effect has broken down (Felicity Effect confirmed).',
             ],
-            conclusionAr: 'يُعد هذا دليلاً مباشراً على تلف هيكلي نشط (نمو شرخ أو تضرر ليفي)، ويلزم إيقاف رفع الضغط أو تثبيت إحداثيات المصدر للفحص الفوري بـ PAUT/MT.',
+            conclusionAr: 'يُعد هذا دليلاً مباشراً على تلف هيكلي نشط (نمو شقّ أو تضرر ليفي)، ويلزم إيقاف رفع الضغط أو تثبيت إحداثيات المصدر للفحص الفوري بـ PAUT/MT.',
             conclusionEn: 'Confirmed Felicity breakdown (FR = 0.78): freeze pressurization steps and locate cluster source coordinates for immediate PAUT/MT confirmation.',
           },
         ],
@@ -406,7 +406,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
                 'ارتفاع ε إلى 0.95 على سطح لامع جعل الكاميرا تقيس برودة الغرفة المنعكسة متجاهلة 92°C الخطرة، كما يتطلب ASME V Art. 10 التحقق من ثقب الهيليوم القياسي كل ≤ 4 ساعات أو بداية/نهاية الوردية',
                 'انبعاثية النحاس أعلى من 1.0 ويجب رفعها إلى 1.2',
                 'مطياف الهيليوم لا يحتاج معايرة ثقب قياسي خلال الأسبوع الأول',
-                'الكاميرا الحرارية تكتشف الشروخ الداخلية العميقة فقط',
+                'الكاميرا الحرارية تكتشف الشقوق الداخلية العميقة فقط',
               ],
               optionsEn: [
                 'Setting ε=0.95 on bare metal causes false reflected ambient temperature masking the 92°C fault, AND ASME Sec V Art. 10 requires calibrated leak verification at start/end and every ≤ 4 hours',
@@ -480,7 +480,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
           'تصميم خطة مسح كاملة لـ Double-V و J-Bevel ومراعاة تأثير تداخل التاج وحافة الإسفين',
           'معايرة TCG عبر جميع الزوايا (40°–70°) والتحقق من استقرار الحساسية ±2 dB عبر الشاشة',
           'التفريق بين تقنية TOFD لحساب ارتفاع العيب (h = d2 - d1) وتحديد طوله بتقنية Parabola Fitting',
-          'تطبيق التجميل التجميعي الكلي (FMC/TFM) وتحديد أنماط التجميع المناسبة (TT-T, TTT-T) للشروخ المتفرعة HTHA',
+          'تطبيق التصوير التجميعي الكلي (FMC/TFM) وتحديد أنماط التجميع المناسبة (TT-T, TTT-T) للشقوق المتفرعة HTHA',
         ],
         topicsEn: [
           'Ray-traced scan planning on Single-V, Double-V, and compound-J bevels accounting for wedge crown clearance',
@@ -507,7 +507,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
             titleAr: '١. قياس ارتفاع العيب في TOFD بالمعادلة المثلثية وتصحيح انحناء القطعة',
             titleEn: '1. Exact TOFD Tip-Depth Calculation & Probe Separation (PCS) Optimization',
             bodyAr:
-              'لتحقيق أقصى حساسية حيود عند الثلث الأوسط لجدار بسماكة T، يُضبط تباعد المسبارين (PCS = 2S) بحيث تتقاطع محاور الحزمتين 60° أو 65° عند عمق 2T/3. وبمعرفة زمن وصول طرف الشرخ t داخل المعدن، يكون العمق d = √((v·t/2)² - S²). خطأ شائع في الحقل هو قياس الطول على شاشة D-Scan دون إزالة تأثير ذيل القطع المكافئ (Parabola Tail) على طرفي العيب!',
+              'لتحقيق أقصى حساسية حيود عند الثلث الأوسط لجدار بسماكة T، يُضبط تباعد المسبارين (PCS = 2S) بحيث تتقاطع محاور الحزمتين 60° أو 65° عند عمق 2T/3. وبمعرفة زمن وصول طرف الشقّ t داخل المعدن، يكون العمق d = √((v·t/2)² - S²). خطأ شائع في الحقل هو قياس الطول على شاشة D-Scan دون إزالة تأثير ذيل القطع المكافئ (Parabola Tail) على طرفي العيب!',
             bodyEn:
               'Optimal TOFD sensitivity intersects 60°–65° beam centerlines at ~2/3 wall thickness (PCS = 2S). Tip depth is calculated from material transit time via d = √((v·t/2)² - S²). On a D-Scan, flaw endpoints curve into parabolic arc tails; true defect length MUST be sized by fitting the synthetic parabola cursor to the arc apexes rather than measuring tail-to-tail.',
             pitfallAr:
@@ -519,7 +519,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
         workedExamples: [
           {
             id: 'ex_adv2_tofd_depth',
-            titleAr: 'مثال حسابي: حساب عمق طرفي شرخ داخلي وارتفاعه في TOFD (PCS = 80 mm)',
+            titleAr: 'مثال حسابي: حساب عمق طرفَي شقّ داخلي وارتفاعه في TOFD (PCS = 80 mm)',
             titleEn: 'Worked Example: Computing Tip Depths & Through-Wall Height from TOFD Times',
             scenarioAr:
               'في لوح فولاذي (سرعة طولية v = 5.92 mm/µs) فُصل المسباران بمسافة PCS = 80 mm (إذن S = 40 mm). سجل الطرف العلوي زمناً فعلياً داخل المعدن t₁ = 14.5 µs والطرف السفلي t₂ = 16.0 µs. احسب d₁ و d₂ وارتفاع العيب h.',
@@ -536,7 +536,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
               'Lower tip half-path = (5.92 × 16.0)/2 = 47.36 mm ⇒ d₂ = √(47.36² - 40²) = 25.36 mm.',
               'Through-wall flaw height h = 25.36 - 15.56 = 9.80 mm.',
             ],
-            conclusionAr: 'الشرخ المدمج يمتد عمودياً من عمق 15.6 mm إلى 25.4 mm بارتفاع خطير h = 9.8 mm؛ ويتجاوز معظم حدود القبول الهندسية حتى لو بدت سعته منخفضة في UT التقليدي.',
+            conclusionAr: 'الشقّ المدمج يمتد عمودياً من عمق 15.6 mm إلى 25.4 mm بارتفاع خطير h = 9.8 mm؛ ويتجاوز معظم حدود القبول الهندسية حتى لو بدت سعته منخفضة في UT التقليدي.',
             conclusionEn: 'The internal planar flaw spans 15.6–25.4 mm depth with h = 9.8 mm through-wall height—rejectable on height basis regardless of low amplitude.',
           },
         ],
@@ -596,7 +596,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
         duration: '25 ساعة (10 نظري + 15 تحليل ملفات إشارة)',
         topicsAr: [
           'تحليل Lissajous متعدد الترددات (100/200/400 kHz) وخلط الترددات لإزالة إشارة صفيحة الدعم والتآكل المغناطيسي',
-          'التمييز بين Bobbin Coil و Rotating +Point / Array Probes لاكتشاف شروخ الإجهاد المحيطية (Circumferential SCC)',
+          'التمييز بين Bobbin Coil و Rotating +Point / Array Probes لاكتشاف شقوق الإجهاد المحيطية (Circumferential SCC)',
           'التفريق بين ET، التيارات البعيدة (RFT لأنابيب الصلب الكربوني)، وقياس القطر الداخلي بالموجات الدوارة (IRIS)',
           'تطبيق تقنية PEC لاختراق العزل والصفائح المجلفنة (حتى 100+ mm) لقياس معدل السماكة دون إزالة العزل',
         ],
@@ -607,7 +607,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
           'Pulsed Eddy Current (PEC) step-voltage transient decay measuring metal thickness through thick insulation & cladding',
         ],
         learningOutcomesAr: [
-          'يحلل إشارات Lissajous متعددة الترددات ويحدد الشروخ المحيطية تحت صفيحة الدعم بدقة',
+          'يحلل إشارات Lissajous متعددة الترددات ويحدد الشقوق المحيطية تحت صفيحة الدعم بدقة',
           'يختار بين ET و RFT و IRIS و PEC حسب سبيكة الأنبوب ونوع التلف ووجود العزل',
         ],
         learningOutcomesEn: [
@@ -622,10 +622,10 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
         reviewNoteEn: 'Advanced Level 2 review: Tube signal mixing, RFT vs ET boundary, and PEC CUI sizing.',
         explanationSections: [
           {
-            titleAr: '١. لماذا يفشل Bobbin Coil في الشروخ المحيطية ومتى نستدعي Array / +Point؟',
+            titleAr: '١. لماذا يفشل Bobbin Coil في الشقوق المحيطية ومتى نستدعي Array / +Point؟',
             titleEn: '1. Why Bobbin Coils Miss Circumferential Cracks & Rotating Array Remedies',
             bodyAr:
-              'يسير تيار ملف Bobbin في دوائر محيطية كاملة داخل جدار الأنبوب. إذا نشأ شرخ محيطي عند صفيحة الدعم، فإنه يمشي موازياً لخطوط التيار فلا يقطعها بشكل حاد، ما يضعف إشارته بشدة أو تخفيه إشارة الصفيحة! لذلك نستخدم ملف Pancake أو +Point الدوار الذي يُملي مسارات تيار ثنائية المحور فتتقاطع عمودياً مع الشرخ المحيطي.',
+              'يسير تيار ملف Bobbin في دوائر محيطية كاملة داخل جدار الأنبوب. إذا نشأ شقّ محيطي عند صفيحة الدعم، فإنه يمشي موازياً لخطوط التيار فلا يقطعها بشكل حاد، ما يضعف إشارته بشدة أو تخفيه إشارة الصفيحة! لذلك نستخدم ملف Pancake أو +Point الدوار الذي يُملي مسارات تيار ثنائية المحور فتتقاطع عمودياً مع الشقّ المحيطي.',
             bodyEn:
               'A standard bobbin coil induces strictly circumferential eddy currents; a circumferential SCC crack runs parallel to those loops, disturbing minimal current flow and slipping undetected beneath heavy support-plate signals. Rotating +Point or array probes generate orthogonal current paths that intersect circumferential cracks cleanly.',
           },
@@ -636,13 +636,13 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
             titleAr: 'مثال حسابي: تفسير بصمة القياس الوسطية (Averaging Footprint) في فحص PEC لـ CUI',
             titleEn: 'Worked Example: Interpreting PEC Footprint Averaging vs Localized Pitting',
             scenarioAr:
-              'تقيس مجس PEC سماكة جدار ماسورة معزولة سمك العزل حولها 50 mm، مما يعطي بقعة متوسط قياس Footprint قطرها ~65 mm. قاس الجهاز سماكة متبقية متوسطة 78% عند تآكل موضعي عميق قطره 15 mm.',
+              'تقيس مجس PEC سماكة جدار أنبوب معزول سمك العزل حولها 50 mm، مما يعطي بقعة متوسط قياس Footprint قطرها ~65 mm. قاس الجهاز سماكة متبقية متوسطة 78% عند تآكل موضعي عميق قطره 15 mm.',
             scenarioEn:
               'Inspecting through 50 mm of insulation yields a PEC averaging footprint diameter of ~65 mm. Average wall reading drops to 78% over a tight 15 mm deep pit.',
             stepsAr: [
               'تذكر أن PEC يقيس متوسط الحجم المعدني داخل كامل البقعة (~65 mm، مساحة ≈ 3318 mm²)، وليس أدنى نقطة كـ UT.',
               'الفقد الموضعي الصغير (قطره 15 mm، مساحته 177 mm²) لا يشكل سوى 5% من مساحة البقعة؛ فإن استنزف 70% من عمق الجدار يظهر في PEC بانخفاض متوسط يقارب ~15–22%.',
-              'لذا أي هبوط ≥ 10% في قراءة PEC على ماسورة ضغط معزولة يجب معاملته كـ «تنبيه عالي الاحتمال لتنقر موضعي عميق» وتكشف عن العزل لفحصه بـ UT!',
+              'لذا أي هبوط ≥ 10% في قراءة PEC على أنبوب ضغط معزول يجب معاملته كـ «تنبيه عالي الاحتمال لتنقر موضعي عميق» وتكشف عن العزل لفحصه بـ UT!',
             ],
             stepsEn: [
               'PEC averages metal volume across the entire ~65 mm footprint (~3318 mm²), NOT minimum pit depth.',
@@ -675,7 +675,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
               titleAr: 'تدريب اختيار تقنية أنابيب: مبادل حراري من الكربون ستيل vs تيتانيوم',
               titleEn: 'Code Handling Drill: Tube Bundle Metallurgy & Method Selection',
               scenarioAr:
-                'طلب عميل فحص حزمتي مبادلات: الحزمة (A) أنابيب تيتانيوم بسمك 1.2 mm مع احتمال شروخ محيطية قرب الصفيحة؛ والحزمة (B) أنابيب فولاذ كربوني SA-179 بسمك 2.7 mm.',
+                'طلب عميل فحص حزمتي مبادلات: الحزمة (A) أنابيب تيتانيوم بسمك 1.2 mm مع احتمال شقوق محيطية قرب الصفيحة؛ والحزمة (B) أنابيب فولاذ كربوني SA-179 بسمك 2.7 mm.',
               scenarioEn:
                 'A turnaround involves two exchangers: Bundle (A) is 1.2 mm Titanium with suspected circumferential cracking near tube sheets; Bundle (B) is 2.7 mm SA-179 ferritic carbon steel.',
               dataReadout: 'Bundle A: Titanium (Circumferential Cracks) | Bundle B: SA-179 Carbon Steel',
@@ -695,7 +695,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
               ],
               correctIndex: 0,
               governingClause: 'ASME Sec V Art. 8 (ET) & Art. 17 (RFT)',
-              explanationAr: 'التيتانيوم غير مغناطيسي لذا يناسبه ET مع مجس مصفوفي/دوار لالتقاط الشروخ المحيطية؛ أما الكربون ستيل SA-179 فمغناطيسي حديدي يتطلب RFT (أو IRIS/MFL) لاختراق الجدار.',
+              explanationAr: 'التيتانيوم غير مغناطيسي لذا يناسبه ET مع مجس مصفوفي/دوار لالتقاط الشقوق المحيطية؛ أما الكربون ستيل SA-179 فمغناطيسي حديدي يتطلب RFT (أو IRIS/MFL) لاختراق الجدار.',
               explanationEn: 'Non-ferromagnetic titanium responds cleanly to ET (with array/+Point for circumferential cracks), whereas ferromagnetic SA-179 requires RFT or IRIS.',
             },
           ],
@@ -736,7 +736,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
             titleAr: '١. متى يدل نشاط AE أثناء ثبات الضغط (Hold Period) على خطر وشيك؟',
             titleEn: '1. Interpreting AE Emissions During Constant Load Hold Periods',
             bodyAr:
-              'أثناء رفع الضغط قد تصدر إشارات عابرة من استقرار الحشيات أو القشور السطحية (Scale flaking) وتنقطع تماماً فور تثبيت الضغط. أما إذا استمرت حزم الإشارات ذات الطاقة العالية في نفس الإحداثيات أثناء فترة ثبات الضغط (Hold Period 10–30 دقيقة)، فهذا يثبت أن الشرخ يتمدد تحت إجهاد ثابت (Subcritical Crack Growth) ويجب تخفيف الضغط فوراً.',
+              'أثناء رفع الضغط قد تصدر إشارات عابرة من استقرار الحشيات أو القشور السطحية (Scale flaking) وتنقطع تماماً فور تثبيت الضغط. أما إذا استمرت حزم الإشارات ذات الطاقة العالية في نفس الإحداثيات أثناء فترة ثبات الضغط (Hold Period 10–30 دقيقة)، فهذا يثبت أن الشقّ يتمدّد تحت إجهاد ثابت (Subcritical Crack Growth) ويجب تخفيف الضغط فوراً.',
             bodyEn:
               'During pressure ramping, harmless gasket seating or scale flaking produces transient noise that stops completely once pressure holds. Conversely, sustained high-amplitude AE bursts clustering at fixed coordinates during a 10–30 min Load Hold prove active crack extension requiring immediate depressurization.',
           },
@@ -775,7 +775,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
               codeName: 'HMSLD Sniffer Speed',
               titleAr: 'سرعة المسح بحساس الشم وتصحيح تركيز الغاز',
               titleEn: 'Sniffer Scan Speed & Concentration Adjustment',
-              ruleAr: 'تُقاس حساسية الكشف بوضع التسرب القياسي وتحريك السنفر بالسرعة القصوى المعتمدة، وتُقسم حدود القبول على نسبة تركيز الهيليوم بالخليط.',
+              ruleAr: 'تُقاس حساسية الكشف بوضع التسرب القياسي وتحريك مِجَسّ الاستنشاق (Sniffer Probe) بالسرعة القصوى المعتمدة، وتُقسم حدود القبول على نسبة تركيز الهيليوم بالخليط.',
               ruleEn: 'Detector scan speed must mirror the verified sniffer demonstration rate, and allowable meter leakage scales proportionally with helium mixture %.',
             },
           ],
@@ -848,7 +848,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
     applicableCodes: ['ASME Sec V Art. 1, 4, 14', 'ASME VIII App. 12 / Case 2235', 'MIL-HDBK-1823A (POD)', 'API 579-1'],
     responsibilitiesAr: [
       'اعتماد إجراءات الفحص المتقدمة (PAUT / FMC-TFM / TOFD / RFT / AE) وتحديد المتغيرات الأساسية والتكميلية',
-      'إدارة برامج التأهيل العملي المعماة (Performance Demonstration Qualification - PDI) وحساب منحنيات الاحتمال POD (a₉₀/₉₅)',
+      'إدارة برامج التأهيل العملي محجوبة المعالم (Blind Performance Demonstration Qualification - PDI) وحساب منحنيات الاحتمال POD (a₉₀/₉₅)',
       'إعداد الدراسات الفنية لاستبدال التصوير الإشعاعي RT بالمسح المصفوفي المشفر لتقليل توقفات المواقع',
       'التحكيم الهندسي بين بيانات PAUT/TOFD ونتائج التقييم الهيكلي ECA / API 579-1',
     ],
@@ -911,7 +911,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
               'An encoded PAUT scan covers a 1000 mm weld at 1 mm step resolution (1000 lines). Total dropouts equal 38 lines, including 3 consecutive dropped lines at 412–414 mm.',
             stepsAr: [
               'احسب النسبة المئوية الكلية للبيانات المفقودة: 38 / 1000 = 3.8% (< 5% المسموح كحد عام).',
-              'ولكن راجع قاعدة التتابع: يتجاوز الكود (ASME V Art. 4 / ISO 13588) السماح بـ «فقدان خطوط متجاورة تتجاوز خطوة واحدة (Zero adjacent dropouts ≥ 2)» لأنه يخلق فجوة قد تخفي شرخاً عرضياً صغيراً.',
+              'ولكن راجع قاعدة التتابع: يتجاوز الكود (ASME V Art. 4 / ISO 13588) السماح بـ «فقدان خطوط متجاورة تتجاوز خطوة واحدة (Zero adjacent dropouts ≥ 2)» لأنه يخلق فجوة قد تخفي شقّاً عرضياً صغيراً.',
             ],
             stepsEn: [
               'Overall dropout ratio: 38 / 1000 = 3.8% (passes global < 5% cap).',
@@ -948,7 +948,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
               questionAr: 'بصفتك استشاري Level III، لماذا ترفض هذا الإجراء وما البديل المعياري؟',
               questionEn: 'As Level III Authority, why must you reject this procedure and what must replace it?',
               optionsAr: [
-                'رفض الإجراء: حبيبات Inconel تشتت موجات القص؛ يُلزم التحول إلى مصفوفة TRL طولية منخفضة التردد (1.5–2.25 MHz) مع تأهيل عملي أعمى على عينة DMW مشوبة وفق ASME V Art. 14',
+                'رفض الإجراء: حبيبات Inconel تشتت موجات القص؛ يُلزم التحول إلى مصفوفة TRL طولية منخفضة التردد (1.5–2.25 MHz) مع تأهيل عملي محجوب المعالم (Blind PDI) على عينة DMW مشوبة وفق ASME V Art. 14',
                 'اعتماد الإجراء مع رفع التردد إلى 10 MHz لزيادة الاختراق',
                 'إجراء الفحص بالجسيمات المغناطيسية لاختراق كامل 38 mm',
                 'الموافقة لأن بلوك IIW الكربوني يكفي لمعايرة لحامات النيكل',
@@ -975,7 +975,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
         duration: '50 ساعة استشارية متقدمة',
         topicsAr: [
           'مفهوم منحنى احتمال الاكتشاف POD (Hit/Miss vs â vs a) وحساب الحجم الأدنى المضمون اكتشافه بثقة 95% (a₉₀/₉₅)',
-          'إعداد ومراجعة برنامج تجارب التأهيل العمياء (PDI / ENIQ) مع تحليل نسبة الإنذار الكاذب (False Call Rate)',
+          'إعداد ومراجعة برنامج تجارب التأهيل العملي محجوبة المعالم (Blind PDI / ENIQ) مع تحليل نسبة الإنذار الكاذب (False Call Rate)',
           'تضمين أخطاء قياس الارتفاع في PAUT/TOFD (±1–2 mm) داخل تقييمات ECA و API 579-1 كقيمة حافظة متحفظة',
           'بناء ملف المبررات الهندسية لاستبدال التصوير الإشعاعي بالسلامة الإشعاعية الصفرية بواسطة PAUT+TOFD',
         ],
@@ -1001,10 +1001,10 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
         reviewNoteEn: 'Advanced Level 3 review: MIL-HDBK-1823A POD theory and sizing uncertainty propagation in ECA.',
         explanationSections: [
           {
-            titleAr: '١. لماذا لا يعني فشل الكشف عن شرخ 1 mm أن قدرة النظام a₉₀/₉₅ = 1 mm؟',
+            titleAr: '١. لماذا لا يعني فشل الكشف عن شقّ 1 mm أن قدرة النظام a₉₀/₉₅ = 1 mm؟',
             titleEn: '1. Understanding POD (a₉₀/₉₅) & Sizing Tolerance Injection into ECA',
             bodyAr:
-              'يرتبط اكتشاف أي عيب باحتمالية إحصائية تعتمد على زاويته وخشونته ومهارة المفتش. تحدد معادلة POD القيمة a₉₀/₉₅ وهي أصغر عيب يمكن اكتشافه بنسبة 90% وبمستوى ثقة إحصائية 95%. وعند تغذية مهندس ميكانيكا الكسر بارتفاع شرخ مقاس بـ TOFD مثلاً 4.0 mm وبخطأ نظام معياري ±1.5 mm، يجب استخدام القيمة المتحفظة 5.5 mm داخل نموذج الانهيار الهش لضمان الأمان.',
+              'يرتبط اكتشاف أي عيب باحتمالية إحصائية تعتمد على زاويته وخشونته ومهارة المفتش. تحدد معادلة POD القيمة a₉₀/₉₅ وهي أصغر عيب يمكن اكتشافه بنسبة 90% وبمستوى ثقة إحصائية 95%. وعند تغذية مهندس ميكانيكا الكسر بارتفاع شقّ مقاس بـ TOFD مثلاً 4.0 mm وبخطأ نظام معياري ±1.5 mm، يجب استخدام القيمة المتحفظة 5.5 mm داخل نموذج الانهيار الهش لضمان الأمان.',
             bodyEn:
               'Every NDE system exhibits statistical variability; a₉₀/₉₅ defines the minimum flaw size detectable 90% of the time with 95% statistical confidence per MIL-HDBK-1823A. Furthermore, if TOFD sizes a flaw at 4.0 mm with ±1.5 mm upper uncertainty, Level III governance dictates feeding 5.5 mm conservatively into the ECA Failure Assessment Diagram.',
           },
@@ -1015,7 +1015,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
             titleAr: 'مثال تطبيقي: حساب ارتفاع التصميم المحافظ لتغذية دراسة ECA (API 579)',
             titleEn: 'Worked Example: Injecting NDE Sizing Error Bounds Into an ECA Fracture Model',
             scenarioAr:
-              'حددت دراسة صلاحية الخدمة ECA أن الشرخ المسموح به قبل الفحص القادم أقصاه 8.0 mm. قياس TOFD أعطى ارتفاعاً وسطياً h_measured = 6.2 mm بينما أثبتت تجارب التأهيل المعملي للنظام (Sizing Error) انحرافاً معيارياً علويّاً Δh_upper = +2.1 mm.',
+              'حددت دراسة صلاحية الخدمة ECA أن الشقّ المسموح به قبل الفحص القادم أقصاه 8.0 mm. قياس TOFD أعطى ارتفاعاً وسطياً h_measured = 6.2 mm بينما أثبتت تجارب التأهيل المعملي للنظام (Sizing Error) انحرافاً معيارياً علويّاً Δh_upper = +2.1 mm.',
             scenarioEn:
               'ECA calculates critical tolerable flaw height as 8.0 mm. Field TOFD reads h_measured = 6.2 mm while blind coupon trials established upper 95% sizing uncertainty Δh = +2.1 mm.',
             formula: 'h_design_ECA = h_measured + Δh_uncertainty',
@@ -1052,7 +1052,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
               id: 'drill_adv_3_pod',
               titleAr: 'تدريب تحكيمي: رفض قبول عيب ECA بدون تضمين عدم اليقين (±2 mm)',
               titleEn: 'Code Handling Drill: Omitting Sizing Uncertainty inECA Margin Check',
-              scenarioAr: 'يتمسك مهندس الإنتاج بالإبقاء على لحام به شرخ مقاس بـ TOFD بارتفاع 6.8 mm لأن دراسة ECA تقول إن الحد الحرج 7.2 mm؛ علماً أن خطأ التأهيل العلوي لتجارب TOFD هو +1.8 mm.',
+              scenarioAr: 'يتمسك مهندس الإنتاج بالإبقاء على لحام به شقّ مقاس بـ TOFD بارتفاع 6.8 mm لأن دراسة ECA تقول إن الحد الحرج 7.2 mm؛ علماً أن خطأ التأهيل العلوي لتجارب TOFD هو +1.8 mm.',
               scenarioEn: 'Operations insists on keeping a weld with a 6.8 mm TOFD flaw because ECA sets critical height at 7.2 mm—ignoring that procedure qualification showed a +1.8 mm upper sizing bound.',
               dataReadout: 'Measured = 6.8 mm | Sizing Error = +1.8 mm | Critical Limit = 7.2 mm',
               questionAr: 'ما الموقف الهندسي القاطع للـ Level III؟',
@@ -1071,7 +1071,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
               ],
               correctIndex: 0,
               governingClause: 'BS 7910 / API 579 / MIL-HDBK-1823A',
-              explanationAr: 'السلامة الإنشائية تفرض جمع خطأ القياس العلوي (+1.8 mm) وليس طرحه؛ القيمة المحتملة للشرخ قد تصل 8.6 mm وهي أكبر من نقطة الكسر الحرجة 7.2 mm.',
+              explanationAr: 'السلامة الإنشائية تفرض جمع خطأ القياس العلوي (+1.8 mm) وليس طرحه؛ القيمة المحتملة للشقّ قد تصل 8.6 mm وهي أكبر من نقطة الكسر الحرجة 7.2 mm.',
               explanationEn: 'Structural integrity mandates adding upper sizing uncertainty (+1.8 mm); actual flaw depth may already reach 8.6 mm, above the 7.2 mm critical limit.',
             },
           ],
@@ -1085,7 +1085,7 @@ export const ndtAdvancedLevels: CurriculumLevel[] = [
     ],
     practicalSkillsChecklist: [
       { id: 'adv3-trp', skillAr: 'إعداد إجراء PAUT TRL لوصلة غير متماثلة DMW وتوثيق متغيرات Table T-421', skillEn: 'Author & qualify TRL PAUT procedure for austenitic DMW welds', codeStandard: 'ASME Sec V Art. 14', importance: 'mandatory' },
-      { id: 'adv3-pdi', skillAr: 'قيادة اختبار تأهيل أعمى لـ 3 مرشحين وإصدار مصفوفة POD وإنذار كاذب', skillEn: 'Conduct blind PDI trials and compute operator POD & false-call scores', codeStandard: 'MIL-HDBK-1823A', importance: 'mandatory' },
+      { id: 'adv3-pdi', skillAr: 'قيادة اختبار تأهيل محجوب المعالم (Blind PDI) لـ 3 مرشحين وإصدار مصفوفة POD وإنذار كاذب', skillEn: 'Conduct blind PDI trials and compute operator POD & false-call scores', codeStandard: 'MIL-HDBK-1823A', importance: 'mandatory' },
       { id: 'adv3-eca', skillAr: 'تحويل بيانات TOFD/TFM إلى حزمة قبول هندسي بدل التصوير الإشعاعي', skillEn: 'Compile complete RT replacement engineering case under Code Case 2235', codeStandard: 'ASME Case 2235', importance: 'mandatory' },
     ],
     referenceTextbooks: [

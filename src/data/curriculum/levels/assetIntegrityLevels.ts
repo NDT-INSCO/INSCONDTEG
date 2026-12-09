@@ -80,7 +80,7 @@ const ASSET_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
             'ترقية التقييم إلى المستوى الثاني (Level 2 FFS) بإجراء مسح شبكة سماكة تفصيلي CTP وإدخال بيانات الحمل والضغط الدقيقة (أو Level 3 FEA)، لأن المستوى الأول شديد التحفظ بطبيعته وليس حكماً نهائياً بالفشل المادي',
             'إعدام الوعاء فوراً لأن فشل Level 1 يعني انفجاره خلال ساعات',
             'رفع ضغط التشغيل للتأكد من عدم الانفجار',
-            'إلغاء الفحص بـ API 579 والاكتفاء بالدهان',
+            'إلغاء الفحص بـ API 579 والاكتفاء بالطلاء',
           ],
           optionsEn: [
             'Advance the evaluation to Level 2 (detailed CTP grid + engineering stress math) or Level 3 (FEA) because Level 1 includes large screening conservatism and its failure does not mean unsafe operation',
@@ -338,7 +338,7 @@ export const assetIntegrityLevels: CurriculumLevel[] = [
             titleAr: '١. لماذا يُعد الأخدود داخل انبعاج (Dent with Gouge / Stress Riser) أشد فتكاً من التآكل العام؟',
             titleEn: '1. Why a Mechanical Gouge Inside a Pipeline Dent Causes Instant Burst Failure',
             bodyAr:
-              'الانبعاج الأملس الدائري وحده يعيد توزيع الإجهاد دون تمزق فوري في الفولاذ المرن؛ لكن عندما تكشط جرافة حفر التربة جدار الأنبوب فتصنع أخدوداً (Gouge) يتسبب في تصلب موضعي وتشققات دقيقة في قاع انبعاج (Dent)، تتمركز إجهادات الانحناء الدائري عند الحافة الحادة وتنهار الماسورة فجأة بضغط أقل من MAOP!',
+              'الانبعاج الأملس الدائري وحده يعيد توزيع الإجهاد دون تمزق فوري في الفولاذ المرن؛ لكن عندما تكشط جرافة حفر التربة جدار الأنبوب فتصنع أخدوداً (Gouge) يتسبب في تصلب موضعي وتشققات دقيقة في قاع انبعاج (Dent)، تتمركز إجهادات الانحناء الدائري عند الحافة الحادة وينهار الأنبوب فجأة بضغط أقل من MAOP!',
             bodyEn:
               'A smooth plain dent often survives stable pressure, whereas an excavator scrape combining cold-worked micro-cracking (a Gouge) inside a Dent concentrates extreme bending strain at the notch root—triggering sudden brittle/ductile rupture well below normal operating pressure.',
           },
@@ -373,7 +373,7 @@ export const assetIntegrityLevels: CurriculumLevel[] = [
           primaryCode: 'ASME B31G / B31.8S & API Standard 1163 (ILI Qualification)',
           codeRoleAr: 'تطبيق تصنيف الاستجابة في ASME B31.8S (حالة فورية Immediate عندما d/t ≥ 80% أو ERF ≥ 1.1) وإجراءات التحقق من الكاشطات الذكية.',
           codeRoleEn: 'Applying ASME B31.8S immediate/scheduled dig thresholds and API 1163 ILI validation.',
-          editionNoteAr: 'وفق ASME B31.8S و PHMSA: أي تآكل يتجاوز 80% من سماكة الجدار أو يتعدى فيه ERF حد الـ 1.1، أو أي انبعاج مترافق مع أخدود أو شرخ على اللحام يُصنّف "حالة استجابة فورية Immediate Action".',
+          editionNoteAr: 'وفق ASME B31.8S و PHMSA: أي تآكل يتجاوز 80% من سماكة الجدار أو يتعدى فيه ERF حد الـ 1.1، أو أي انبعاج مترافق مع أخدود أو شقّ على اللحام يُصنّف "حالة استجابة فورية Immediate Action".',
           editionNoteEn: 'ASME B31.8S mandates IMMEDIATE pressure reduction / excavation for corrosion ≥ 80% wt, predicted failure ratio ≤ 1.1 (ERF ≥ 0.91–1.0), or dents with metal loss/weld interaction.',
           clauseGuide: [
             {
@@ -411,7 +411,7 @@ export const assetIntegrityLevels: CurriculumLevel[] = [
               ],
               correctIndex: 0,
               governingClause: 'ASME B31.8S Para. 7.2.2 (Immediate Anomaly Criteria)',
-              explanationAr: 'الشرط الحاسم هو "المتزامن Coincident": الأخدود داخل الانبعاج يتحول تحت تذبذب الضغط إلى شرخ كلال قاتل في أسابيع، ولذلك يسقط تماماً استثناء الـ 6%.',
+              explanationAr: 'الشرط الحاسم هو "المتزامن Coincident": الأخدود داخل الانبعاج يتحول تحت تذبذب الضغط إلى شقّ كلال قاتل في أسابيع، ولذلك يسقط تماماً استثناء الـ 6%.',
               explanationEn: 'A gouge (stress riser + cold work) inside a dent invalidates the 6% smooth-dent tolerance and creates immediate rupture risk under normal pressure cycling.',
             },
           ],
@@ -547,9 +547,9 @@ export const assetIntegrityLevels: CurriculumLevel[] = [
     tierCategory: 'level3',
     nameAr: 'المستوى الثالث (استشاري سلامة الأصول وتمديد العمر — Principal Integrity & IRATA L3 Authority)',
     nameEn: 'Principal Asset Integrity, Life-Extension & IRATA L3 Authority',
-    academicStageAr: 'تقييم الشروخ والزحف عبر مخطط الفشل FAD (API 579 Part 9)، إطالة العمر (Life Extension)، وقيادة عمليات IRATA Level 3',
+    academicStageAr: 'تقييم الشقوق والزحف عبر مخطط الفشل FAD (API 579 Part 9)، إطالة العمر (Life Extension)، وقيادة عمليات IRATA Level 3',
     academicStageEn: 'Fracture Mechanics FAD (API 579 Part 9), Aging Asset Life Extension (ISO 55000) & IRATA L3 Safety Governance',
-    targetRoleAr: 'تقييم الشروخ الحرجة بميكانيكا الكسر FAD والـ ECA، قيادة خطط إطالة العمر للمنشآت المتجاوزة للعمر التصميمي، وحمل المسؤولية القانونية كمشرف IRATA L3',
+    targetRoleAr: 'تقييم الشقوق الحرجة بميكانيكا الكسر FAD والـ ECA، قيادة خطط إطالة العمر للمنشآت المتجاوزة للعمر التصميمي، وحمل المسؤولية القانونية كمشرف IRATA L3',
     targetRoleEn: 'Assess crack-like flaws via API 579 Part 9 Failure Assessment Diagrams (FAD), govern aging asset Life Extension, and hold legal IRATA L3 site safety authority',
     prerequisitesAr: 'خبرة قيادية ≥ 48 شهراً في سلامة الأصول وإشراف التفتيش والوصول بالحبال',
     prerequisitesEn: '48 months senior integrity / FFS engineering or IRATA L2→L3 safety management experience',
@@ -575,7 +575,7 @@ export const assetIntegrityLevels: CurriculumLevel[] = [
         duration: '40 ساعة (20 نظري + 20 نمذجة ECA و FAD)',
         topicsAr: [
           'ميكانيكا الكسر والمرونة اللدنة (EPFM): إحداثيات مخطط تقييم الفشل FAD (نسبة الكسر الهش Kr = K_I / K_Ic مقابل نسبة الانهيار اللدن Lr = σ_ref / σ_y)',
-          'استغلال دقة قياس ارتفاع الشرخ بـ TOFD/PAUT لحساب الكسر الحرج وتكامل نمو الشرخ عبر الكلال (Paris Law da/dN = C·(ΔK)^m)',
+          'استغلال دقة قياس ارتفاع الشقّ بـ TOFD/PAUT لحساب الكسر الحرج وتكامل نمو الشقّ عبر الكلال (Paris Law da/dN = C·(ΔK)^m)',
           'بناء ملف تمديد العمر القانوني للوحدات والمنصات (Life Extension per ISO 55001 / NORSOK Y-002): استنفاذ التعب، التآكل الميكروي، ومراجعة التنازلات',
         ],
         topicsEn: [
@@ -585,14 +585,14 @@ export const assetIntegrityLevels: CurriculumLevel[] = [
         ],
         learningOutcomesAr: [
           'يرسم نقطة التقييم (Lr, Kr) على منحنى FAD في API 579 Part 9 ويحدد هامش الأمان نحو الكسر الهش أو الانهيار اللدن',
-          'يربط مباشرة بين عدم اليقين في مقاس شقوق PAUT/TOFD وحساب العمر المتبقي لنمو الشرخ بالكلال (ECA Remaining Life)',
+          'يربط مباشرة بين عدم اليقين في مقاس شقوق PAUT/TOFD وحساب العمر المتبقي لنمو الشقّ بالكلال (ECA Remaining Life)',
         ],
         learningOutcomesEn: [
           'Plot crack coordinates (Lr, Kr) on a Level 2/3 FAD envelope to differentiate fracture-driven vs plastic-collapse failure limits',
           'Determine safe inspection intervals from Paris-Law crack propagation curves anchored by verified NDE POD detection thresholds',
         ],
         technicalSummaryAr:
-          'ذروة هندسة سلامة الأصول: ربط قياس الشرخ الدقيق بنظرية ميكانيكا الكسر لتحديد هل يصمد الشرخ لدورة تشغيل كاملة أم ينكسر فجأة.',
+          'ذروة هندسة سلامة الأصول: ربط قياس الشقّ الدقيق بنظرية ميكانيكا الكسر لتحديد هل يصمد الشقّ لدورة تشغيل كاملة أم ينكسر فجأة.',
         technicalSummaryEn:
           'Synthesizing fracture mechanics FAD curves with high-precision NDE crack sizing to justify life extension on aging infrastructure.',
         reviewNoteAr: 'مراجعة المستوى الثالث: إحداثيات مخطط FAD (Kr vs Lr) وقانون باريس للنمو التعبّي دا/دإن.',
@@ -613,7 +613,7 @@ export const assetIntegrityLevels: CurriculumLevel[] = [
             titleAr: 'مثال تطبيقي: توقيع عيب سطحي بطول 40 mm وعمق 6 mm على منحنى FAD لوعاء API 579 Part 9',
             titleEn: 'Worked Example: Checking a Flaw Point (Lr, Kr) Against the API 579 Part 9 FAD Boundary',
             scenarioAr:
-              'لحساب صلاحية شرخ عمقه 6 mm: أعطى الحساب Lr = 0.65 (الإجهاد المرجعي / مقاومة الخضوع)، ومعامل شدة الإجهاد الكلي (الأساسي + المتبقي) أعطى Kr = 0.78. علماً أن حد منحنى FAD القياسي عند Lr = 0.65 هو K_limit = 0.87.',
+              'لحساب صلاحية شقّ عمقه 6 mm: أعطى الحساب Lr = 0.65 (الإجهاد المرجعي / مقاومة الخضوع)، ومعامل شدة الإجهاد الكلي (الأساسي + المتبقي) أعطى Kr = 0.78. علماً أن حد منحنى FAD القياسي عند Lr = 0.65 هو K_limit = 0.87.',
             scenarioEn:
               'A 6 mm surface flaw assessment yields Plastic Collapse Ratio Lr = 0.65 and Toughness Fracture Ratio Kr = 0.78 (including weld residual stresses). Standard Level 2 FAD curve ceiling at Lr = 0.65 is Kr_limit = 0.87.',
             formula: 'FAD Criterion: Kr ≤ (1 − 0.14 Lr²) × (0.3 + 0.7 exp(−0.65 Lr⁶))',
@@ -625,7 +625,7 @@ export const assetIntegrityLevels: CurriculumLevel[] = [
               'FAD Level 2 curve limit at Lr = 0.65 evaluates to ~0.87–0.91.',
               'Assessed point (0.65, 0.78) plots strictly BELOW the failure locus!',
             ],
-            conclusionAr: 'الشرخ مقبول للخدمة الآنية تحت الظروف المقاسة، بشرط مراقبة نموه بالكلال عبر PAUT دوري قبل بلوغ حدود المنحنى.',
+            conclusionAr: 'الشقّ مقبول للخدمة الآنية تحت الظروف المقاسة، بشرط مراقبة نموه بالكلال عبر PAUT دوري قبل بلوغ حدود المنحنى.',
             conclusionEn: 'Flaw sits safely inside the FAD envelope; establish Paris-law fatigue growth re-inspection interval via PAUT.',
           },
         ],
@@ -633,7 +633,7 @@ export const assetIntegrityLevels: CurriculumLevel[] = [
           primaryCode: 'API 579-1 Part 9 (Crack-Like Flaws) & BS 7910 (ECA)',
           codeRoleAr: 'تطبيق تأثير الإجهادات المتبقية (Residual Stress) ومعاملات السلامة الجزئية، وضرورة عدم دمج الـ ECA مع تآكل سريع غير مراقب.',
           codeRoleEn: 'Applying residual stress profiles, weld-toe magnification (Mk), and partial safety factors on FAD evaluations.',
-          editionNoteAr: 'في تقييم الشروخ بمناطق غير معالجة حرارياً (As-Welded)، تفرض API 579 و BS 7910 إضافة إجهاد متبقٍ يصل لـ 100% من حد خضوع معدن اللحام في حساب Kr، ما يرفع نقطة الانهيار الهش بشكل كبير مقارنة بالوصلات المعالجة بـ PWHT!',
+          editionNoteAr: 'في تقييم الشقوق بمناطق غير معالجة حرارياً (As-Welded)، تفرض API 579 و BS 7910 إضافة إجهاد متبقٍ يصل لـ 100% من حد خضوع معدن اللحام في حساب Kr، ما يرفع نقطة الانهيار الهش بشكل كبير مقارنة بالوصلات المعالجة بـ PWHT!',
           editionNoteEn: 'For As-Welded (non-PWHT) seams, BS 7910 / API 579 impose yield-magnitude secondary residual stresses into K_I—dramatically shifting points upward toward the FAD failure curve compared to PWHT welds.',
           clauseGuide: [
             {
@@ -648,10 +648,10 @@ export const assetIntegrityLevels: CurriculumLevel[] = [
           drills: [
             {
               id: 'drill_int_3_fad',
-              titleAr: 'تدريب BS 7910 / API 579 Part 9: حساب نقطة FAD لشرخ في لحام غير معالج حرارياً مع إهمال الإجهاد المتبقي',
+              titleAr: 'تدريب BS 7910 / API 579 Part 9: حساب نقطة FAD لشقّ في لحام غير معالج حرارياً مع إهمال الإجهاد المتبقي',
               titleEn: 'Code Handling Drill: Omitting Residual Weld Stress When Assessing an As-Welded Crack Under API 579 Part 9',
               scenarioAr:
-                'قدم مقاول تحليل ECA لتبرير ترك شرخ جذر بطول 50 mm وارتفاع 4.5 mm في لحام أنبوب غير معالج حرارياً (As-Welded)، وحسب Kr = 0.55 باستخدام ضغط التشغيل الداخلي فقط مفترضاً أن الإجهاد المتبقي = صفر.',
+                'قدم مقاول تحليل ECA لتبرير ترك شقّ جذر بطول 50 mm وارتفاع 4.5 mm في لحام أنبوب غير معالج حرارياً (As-Welded)، وحسب Kr = 0.55 باستخدام ضغط التشغيل الداخلي فقط مفترضاً أن الإجهاد المتبقي = صفر.',
               scenarioEn:
                 'An engineering study proposes leaving a 50 mm long × 4.5 mm tall root crack in an As-Welded pipe seam, calculating a safe Kr = 0.55 using ONLY primary pressure stress and setting residual welding stress = 0.',
               dataReadout: 'Joint State: As-Welded (No PWHT) | Primary-Only Kr: 0.55 | Assumed σ_res: 0 MPa',
@@ -790,10 +790,10 @@ export const assetIntegrityLevels: CurriculumLevel[] = [
     ],
     keyFormulas: [
       { nameAr: 'نسبتا مخطط الفشل FAD (API 579 Part 9)', nameEn: 'FAD Coordinates (Kr, Lr)', formula: 'Kr = K_I / K_mat   |   Lr = σ_ref / σ_y', noteAr: 'النقطة تحت منحنى FAD آمنة؛ فوق المنحنى فشل وشيك', noteEn: 'Inside FAD boundary = acceptable; outside = failure risk' },
-      { nameAr: 'قانون باريس لنمو الشرخ بالكلال', nameEn: 'Paris Fatigue Crack Growth', formula: 'da/dN = C × (ΔK)^m', noteAr: 'يحسب دورات التشغيل المسموحة بين فحوصات PAUT', noteEn: 'Determines safe re-inspection intervals for cracks' },
+      { nameAr: 'قانون باريس لنمو الشقّ بالكلال', nameEn: 'Paris Fatigue Crack Growth', formula: 'da/dN = C × (ΔK)^m', noteAr: 'يحسب دورات التشغيل المسموحة بين فحوصات PAUT', noteEn: 'Determines safe re-inspection intervals for cracks' },
     ],
     practicalSkillsChecklist: [
-      { id: 'in3-fad', skillAr: 'تقييم الشروخ على منحنى FAD بمراعاة الإجهادات المتبقية ونتائج TOFD/PAUT', skillEn: 'Plot crack-like ECA assessments on API 579 Part 9 FAD envelopes with residual stress profiles', codeStandard: 'API 579 / BS 7910', importance: 'mandatory' },
+      { id: 'in3-fad', skillAr: 'تقييم الشقوق على منحنى FAD بمراعاة الإجهادات المتبقية ونتائج TOFD/PAUT', skillEn: 'Plot crack-like ECA assessments on API 579 Part 9 FAD envelopes with residual stress profiles', codeStandard: 'API 579 / BS 7910', importance: 'mandatory' },
       { id: 'in3-rams', skillAr: 'اعتماد ملفات RAMS وخطط الإنقاذ الحقيقي وتدقيق LOLER نصف السنوي للمعدات', skillEn: 'Author RAMS/rescue plans and enforce statutory 6-month LOLER inspections per IRATA ICOP L3', codeStandard: 'IRATA ICOP L3', importance: 'mandatory' },
     ],
     referenceTextbooks: [

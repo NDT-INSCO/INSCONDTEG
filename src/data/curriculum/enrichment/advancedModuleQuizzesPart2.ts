@@ -32,7 +32,7 @@ export const ADVANCED_MODULE_QUIZZES_PART2: Record<string, LessonQuizQuestion[]>
       ),
       options: [
         bt('استبدال صفيحة أو رقعة في جدار الكورس الأول أو لحام تلاقي الجدار بالقاع يتجاوز الحدود الطولية المعفاة في 12.3.2', 'Installing a shell insert plate or cutting/re-welding the shell-to-bottom joint beyond Cl. 12.3.2 minor repair thresholds'),
-        bt('إعادة دهان سقف الخزان من الخارج', 'Repainting the exterior fixed cone roof'),
+        bt('إعادة طلاء سقف الخزان من الخارج', 'Repainting the exterior fixed cone roof'),
         bt('تغيير مسامير فتحة التفتيش في السقف العلوي (Roof Manway Gasket)', 'Replacing bolts and gasket on a roof manway cover'),
         bt('تنظيف الرواسب في أرضية الخزان بالماء المضغوط', 'High-pressure water washing sludge off the tank floor'),
       ],
@@ -87,13 +87,13 @@ export const ADVANCED_MODULE_QUIZZES_PART2: Record<string, LessonQuizQuestion[]>
       id: 'q_api2ffs_2',
       codeReference: 'ASME PCC-2 Article 206 (Repair Sleeves)',
       question: bt(
-        'ما الفرق الفاصل بين قميص الإصلاح المعدني الملحوم من النوع Type A والنوع Type B طبقاً لمعيار ASME PCC-2 Article 206؟',
+        'ما الفرق الفاصل بين طوق الإصلاح المعدني الملحوم من النوع Type A والنوع Type B طبقاً لمعيار ASME PCC-2 Article 206؟',
         'Per ASME PCC-2 Article 206, what fundamentally distinguishes a Type-A full-encirclement sleeve from a Type-B sleeve?'
       ),
       options: [
         bt('النوع Type A يُلحم طولياً فقط ولا يحتوي على لحامات محيطية مع الأنبوب لذا يُمنع لاحتواء التسربات؛ أما Type B فيُلحم محيطياً وطولياً ليصبح حاجز ضغط محكماً يحتجز التسربات والثقوب', 'Type A has longitudinal sleeve seams ONLY without circumferential pipe welds and CANNOT contain leaks; Type B has full circumferential fillet/groove pressure-seal welds capable of containing leaks'),
         bt('النوع Type A مصنوع من البلاستيك المقوى بالكربون و Type B من الخشب', 'Type A is fiberglass and Type B is timber'),
-        bt('النوع Type A يُستخدم للشروخ النافذة والنوع B للتآكل السطحي غير النافذ', 'Type A is for leaking cracks and Type B is for surface paint scratches'),
+        bt('النوع Type A يُستخدم للشقوق النافذة والنوع B للتآكل السطحي غير النافذ', 'Type A is for leaking cracks and Type B is for surface paint scratches'),
         bt('كلاهما يعتمد على البراغي فقط دون أي لحام', 'Both rely strictly on bolted gaskets with zero welding'),
       ],
       correctIndex: 0,
@@ -110,14 +110,14 @@ export const ADVANCED_MODULE_QUIZZES_PART2: Record<string, LessonQuizQuestion[]>
         'Which finding disqualifies a region from simple Part 5 Local Thin Area (LTA) metal-loss evaluation and mandates Part 9 assessment?'
       ),
       options: [
-        bt('وجود شروخ أو تشققات حادة (Crack-Like Flaws / HIC Steps / SOHIC) مقترنة بمنطقة التآكل أو متاخمة للحام', 'Presence of planar crack-like flaws (fatigue, SCC, SOHIC) inside or intersecting the corroded metal-loss pocket'),
+        bt('وجود شقوق أو تشققات حادة (Crack-Like Flaws / HIC Steps / SOHIC) مقترنة بمنطقة التآكل أو متاخمة للحام', 'Presence of planar crack-like flaws (fatigue, SCC, SOHIC) inside or intersecting the corroded metal-loss pocket'),
         bt('أن تكون منطقة التآكل ناتجة عن تآكل عام أملس خارج اللحامات', 'Smooth uniform exterior oxidation far from weldments'),
         bt('أن يتراوح طول منطقة التآكل بين 50 و 100 مم', 'Corroded zone measuring 50–100 mm across'),
         bt('إزالة العزل قبل إجراء مسح سماكة الشبكة CTP', 'Stripping insulation prior to grid UT mapping'),
       ],
       correctIndex: 0,
       explanation: bt(
-        'الجزء 5 لا يحسب معاملات تركيز شدة الإجهاد K_I؛ أي شرخ حاد أو SOHIC يستوجب ميكانيكا الكسر في الجزء 9 (Crack-Like Flaws).',
+        'الجزء 5 لا يحسب معاملات تركيز شدة الإجهاد K_I؛ أي شقّ حاد أو SOHIC يستوجب ميكانيكا الكسر في الجزء 9 (Crack-Like Flaws).',
         'Part 5 smooth-contour equations cannot model sharp crack-tip stress intensities; crack-like discontinuities must transfer to Part 9.'
       ),
     },
@@ -248,18 +248,18 @@ export const ADVANCED_MODULE_QUIZZES_PART2: Record<string, LessonQuizQuestion[]>
       id: 'q_coat2l_1',
       codeReference: 'ASTM D4541 (Pull-Off Adhesion)',
       question: bt(
-        'عند اختبار شد الالتصاق ASTM D4541 لنظام 3 طبقات: تحطمت دمية الاختبار عند 4.5 MPa بانفصال 100% داخل طبقة الصمغ (Glue Y/Z)، بينما انفصلت دمية أخرى عند 4.8 MPa بين الفولاذ والبرايمر (A/B). كيف تقيّم النتيجتين؟',
+        'عند اختبار شد الالتصاق ASTM D4541 لنظام 3 طبقات: انفصل قرص السحب الاختباري (Dolly) عند 4.5 MPa بانفصال 100% داخل طبقة اللاصق (Adhesive Y/Z)، بينما انفصل قرص آخر عند 4.8 MPa بين الفولاذ والبرايمر (A/B). كيف تقيّم النتيجتين؟',
         'In an ASTM D4541 pull-off test (min spec 6.5 MPa): Dolly 1 pulls at 4.5 MPa with 100% Y glue failure; Dolly 2 pulls at 4.8 MPa with 100% A/B Steel-Primer separation. How do you classify them?'
       ),
       options: [
-        bt('الدمية 1 باطلة إجرائياً (فشل صمغ وتُعاد)، أما الدمية 2 (4.8 MPa عند A/B) فهي فشل حقيقي وخطير في التصاق البرايمر بالفولاذ', 'Dolly 1 is an invalid glue failure (re-test required); Dolly 2 (4.8 MPa at A/B steel interface) is a true critical coating-to-steel adhesion FAILURE'),
-        bt('كلا الدميتين مقبولتان لأن الكسر فوق 4 MPa', 'Both pass as long as pull exceeds 4 MPa'),
-        bt('الدمية 1 هي فشل الطلاء والدمية 2 ممتازة', 'Dolly 1 proves coating failure while Dolly 2 passes'),
-        bt('متوسط الدميتين يُعتمد دون إعادة', 'Average both values and release tank'),
+        bt('القرص 1 باطل إجرائياً (فشل لاصق ويُعاد الاختبار)، أما القرص 2 (4.8 MPa عند A/B) فهو فشل حقيقي وخطير في التصاق البرايمر بالفولاذ', 'Dolly 1 is an invalid glue failure (re-test required); Dolly 2 (4.8 MPa at A/B steel interface) is a true critical coating-to-steel adhesion FAILURE'),
+        bt('كلا القرصين مقبولان لأن الكسر فوق 4 MPa', 'Both pass as long as pull exceeds 4 MPa'),
+        bt('القرص 1 يثبت فشل الطلاء والقرص 2 ممتاز', 'Dolly 1 proves coating failure while Dolly 2 passes'),
+        bt('متوسط القرصين يُعتمد دون إعادة', 'Average both values and release tank'),
       ],
       correctIndex: 0,
       explanation: bt(
-        'لا يقيس فشل الصمغ قوة الطلاء؛ أما انفصال A/B تحت الحد الدني فيثبت ضعف تحضير السطح أو وجود رطوبة/ملوثات عند السفع.',
+        'لا يقيس فشل اللاصق قوة الطلاء؛ أما انفصال A/B تحت الحد الأدنى فيثبت ضعف تحضير السطح أو وجود رطوبة/ملوثات عند السفع.',
         'Glue-line splits measure only adhesive quality and are discarded/re-run; true A/B primer-to-steel separation below spec exposes defective surface bonding.'
       ),
     },
@@ -293,7 +293,7 @@ export const ADVANCED_MODULE_QUIZZES_PART2: Record<string, LessonQuizQuestion[]>
         bt('تفاعل الأمين الحر مع الرطوبة العالية والبرودة مكوناً طبقة شمعية باهتة غير متماسكة؛ يلزم غسلها بماء دافئ ومنظف ثم السفع الخفيف/الصنفرة قبل إعادة الطلاء', 'Cool, humid curing causes free amine to react with moisture & CO₂ forming a greasy waxy haze; it must be scrubbed with clean water/detergent and sweep-abraded prior to topcoating'),
         bt('ينشأ عند درجة حرارة 85°C ويترك بلا غسل ليزيد اللمعان', 'Forms above 85°C and is left unwashed to increase gloss'),
         bt('يرش فوقه مباشرة بالثينر ليمتزج مع الطبقة الجديدة', 'Simply wipe once with dry cotton rags without washing'),
-        bt('يتكون فقط على الدهانات المائية المنزلية', 'Occurs strictly on indoor water-based latex'),
+        bt('يتكون فقط على الطلاءات المائية المنزلية', 'Occurs strictly on indoor water-based latex'),
       ],
       correctIndex: 0,
       explanation: bt(
@@ -413,7 +413,7 @@ export const ADVANCED_MODULE_QUIZZES_PART2: Record<string, LessonQuizQuestion[]>
         bt('معامل المقطع Hp/A (المحيط المعرض للحريق مقسوماً على مساحة مقطع الفولاذ) لأن الأعمدة النحيفة عالية Hp/A تسخن أسرع وتحتاج PFP أسمك', 'Section Factor Hp/A (heated perimeter divided by steel cross-sectional area)—thin high-Hp/A sections heat faster and require thicker PFP'),
         bt('طول خط الأنابيب الأفقي بالكيلومتر فقط', 'Total horizontal pipe rack length in kilometers'),
         bt('درجة لمعان الطلاء الجمالي الخارجي (Gloss)', 'Topcoat 60° specular gloss units'),
-        bt('قطر خزان الهواء الخاص بمضخة الدهان', 'Spray pump air compressor tank diameter'),
+        bt('قطر خزان الهواء الخاص بمضخة الطلاء', 'Spray pump air compressor tank diameter'),
       ],
       correctIndex: 0,
       explanation: bt(
@@ -428,7 +428,7 @@ export const ADVANCED_MODULE_QUIZZES_PART2: Record<string, LessonQuizQuestion[]>
       id: 'q_coat3f_1',
       codeReference: 'Forensic Pathology / Osmotic vs Solvent Blistering',
       question: bt(
-        'في التحقيق الجنائي في فشل طلاء خزان، ما النتيجة المختبرية القاطعة التي تثبت أن سبب التقشر هو أملاح كلوريدات تُركت على الفولاذ يوم السفع وليس عيباً في تصنيع الإيبوكسي؟',
+        'في التشخيص الهندسي المتقدّم لأسباب فشل طلاء خزان، ما النتيجة المختبرية القاطعة التي تثبت أن سبب التقشر هو أملاح كلوريدات تُركت على الفولاذ يوم السفع وليس عيباً في تصنيع الإيبوكسي؟',
         'In a forensic tank-lining failure audit, which analytical combination proves pre-primer steel chloride contamination rather than paint batch failure?'
       ),
       options: [
@@ -473,7 +473,7 @@ export const ADVANCED_MODULE_QUIZZES_PART2: Record<string, LessonQuizQuestion[]>
         bt('السمك الفعلي لكل طبقة منفردة (برايمر/وسط/علوي)، موضع حدوث الكسر البيني الدقيق، ووجود غبار سفع أو أملاح أو طبقة أكسيد حبيسة بين الطبقات', 'Exact per-coat individual DFTs, exact fracture plane location (intercoat vs steel interface), and trapped grit dust, mill scale, or void bubbles'),
         bt('سعر اللتر التجاري لطلاء المورد', 'Vendor commercial list price per liter'),
         bt('تاريخ صنع الرافعة التي حملت الصفيحة', 'Crane fabrication serial year'),
-        bt('نسبة الفيريت في لحام الستانلس ستيل', 'Ferrite number inside adjacent stainless welds'),
+        bt('نسبة الفيريت في لحام الفولاذ المقاوم للصدأ', 'Ferrite number inside adjacent stainless welds'),
       ],
       correctIndex: 0,
       explanation: bt(
@@ -526,13 +526,13 @@ export const ADVANCED_MODULE_QUIZZES_PART2: Record<string, LessonQuizQuestion[]>
       id: 'q_q2aud_3',
       codeReference: 'CFSI / Counterfeit Material Controls',
       question: bt(
-        'ما الإجراء الأولي الفوري عند اكتشاف تفاوت في خط الكتابة والتواقيع وغياب ختم رقم الصبة المادي (Hard Stamp) في شهادة MTR لفلانشات ضغط عالٍ؟',
+        'ما الإجراء الأولي الفوري عند اكتشاف تفاوت في خط الكتابة والتواقيع وغياب ختم رقم الصبة المادي (Hard Stamp) في شهادة MTR لشِفاه توصيل (Flanges) عالية الضغط؟',
         'Upon noticing inconsistent font formatting, erased values, and missing hard heat stamps on high-pressure flanges, what CFSI action applies?'
       ),
       options: [
         bt('تجميد وعزل الدفعة فوراً في حجر الجودة (Suspect/CFSI Quarantine) وإخضاعها لفحص OES-PMI وصلادة واختبار تحقق طرف ثالث وعدم تركيبها إطلاقاً', 'Immediately quarantine the entire shipment as Suspect/Counterfeit Item (CFSI), run OES PMI + hardness verification, and ban installation'),
-        bt('كتابة رقم صبة مقترح بالقلم الفلوماستر على الفلانشة لاستكمال الملف', 'Hand-write a guessed heat number onto the flange rim'),
-        bt('تركيب الفلانشات في الخط ثم سؤال المورد بعد التشغيل', 'Weld flanges into line first and ask vendor later'),
+        bt('كتابة رقم صبة مقترح بقلم التحديد الاعتيادي على شَفّة التوصيل لاستكمال الملف', 'Hand-write a guessed heat number onto the flange rim'),
+        bt('تركيب شِفاه التوصيل في الخط ثم سؤال المورد بعد التشغيل', 'Weld flanges into line first and ask vendor later'),
         bt('شطب التعديل بالقلم الأبيض في الشهادة الورقية', 'Correct the vendor MTR with white-out correction fluid'),
       ],
       correctIndex: 0,
@@ -668,7 +668,7 @@ export const ADVANCED_MODULE_QUIZZES_PART2: Record<string, LessonQuizQuestion[]>
       id: 'q_q3arb_1',
       codeReference: 'ASME VIII UW-51 & Use-As-Is Legal Scope',
       question: bt(
-        'لماذا يُرفض أي طلب تنازل "Use-As-Is" لإبقاء عدم انصهار (Lack of Fusion) في لحام طولي لوعاء ضغط جديد يُصنع لختم ASME "U-Stamp"؟',
+        'لماذا يُرفض أي طلب تنازل "Use-As-Is" لإبقاء قصور انصهار بيني (Lack of Fusion) في لحام طولي لوعاء ضغط جديد يُصنع لختم ASME "U-Stamp"؟',
         'Why must a "Use-As-Is" concession to leave an 8 mm Lack of Fusion flaw inside a newly built ASME VIII "U-Stamped" seam be REJECTED?'
       ),
       options: [
@@ -711,13 +711,13 @@ export const ADVANCED_MODULE_QUIZZES_PART2: Record<string, LessonQuizQuestion[]>
       ),
       options: [
         bt('إيقاف اعتماد U-1A وتجميد الختم؛ حتى تُثبت شهادة المعايرة السابقة سريانها يوم الاختبار أو يُعاد الاختبار الهيدروستاتيكي بمقياس معاير تحت إشراف المفتش', 'Withhold Form U-1A sign-off and stamping until a valid prior calibration cert proving in-date status on test day is produced—or repeat hydrotest cleanly'),
-        bt('تعديل تاريخ الهيدروتيست يدوياً بقلم حبر ليوافق الشهادة', 'Manually alter the test log date to post-date calibration'),
+        bt('تعديل تاريخ الاختبار الهيدروستاتيكي يدوياً بقلم حبر ليوافق الشهادة', 'Manually alter the test log date to post-date calibration'),
         bt('حذف شهادة المعايرة من ملف الـ MDR', 'Remove the calibration sheet from the data dossier'),
         bt('تجاهل التواريخ والاعتماد السريع للشحن', 'Approve immediately so vessel can ship'),
       ],
       correctIndex: 0,
       explanation: bt(
-        'أمن البيانات ومصداقية السجل الزمني في ملف التسليم MDR خط أحمر لا يمكن تمريره قبل توقيع الـ U-1A أو وضع الختم الرسمي.',
+        'موثوقية البيانات وسلامة التسلسل الزمني في ملف التسليم MDR خط أحمر لا يمكن تمريره قبل توقيع الـ U-1A أو وضع الختم الرسمي.',
         'Broken chronological calibration proof invalidates test validity and exposes the Authorized Inspector and manufacturer to statutory liability.'
       ),
     },
@@ -732,7 +732,7 @@ export const ADVANCED_MODULE_QUIZZES_PART2: Record<string, LessonQuizQuestion[]>
         'In pipeline integrity screening under Modified ASME B31G, what does Estimated Repair Factor ERF = MAOP / P_safe > 1.0 (e.g., 1.15) signify?'
       ),
       options: [
-        bt('أن ضغط التشغيل الحالي MAOP يتخطى الضغط الآمن المحسوب للبقعة المتآكلة، ما يستوجب تخفيضاً فورياً لضغط التشغيل أو تركيب قميص إصلاح/استبدال عاجل', 'Operating MAOP exceeds the remaining safe pressure capacity of the corroded metal loss—triggering immediate pressure reduction or urgent sleeve/cutout repair'),
+        bt('أن ضغط التشغيل الحالي MAOP يتخطى الضغط الآمن المحسوب للبقعة المتآكلة، ما يستوجب تخفيضاً فورياً لضغط التشغيل أو تركيب طوق إصلاح/استبدال عاجل', 'Operating MAOP exceeds the remaining safe pressure capacity of the corroded metal loss—triggering immediate pressure reduction or urgent sleeve/cutout repair'),
         bt('أن الأنبوب أقوى بـ 15% من التصميم الأصلي ولا يحتاج لصيانة', 'Pipe is 15% stronger than design and needs zero monitoring'),
         bt('أن معدل التآكل السنوي يساوي صفراً', 'Annual corrosion rate equals zero'),
         bt('أن الأنبوب مصنوع من التيتانيوم النقي', 'Linepipe alloy is Grade 5 titanium'),
@@ -758,7 +758,7 @@ export const ADVANCED_MODULE_QUIZZES_PART2: Record<string, LessonQuizQuestion[]>
       ],
       correctIndex: 0,
       explanation: bt(
-        'تتركز إجهادات الشد والانحناء في الانبعاج المصحوب بخدش/شرخ أو التآكل ≥ 80%؛ لذا يفرض B31.8S التدخل الفوري وعدم الانتظار.',
+        'تتركز إجهادات الشد والانحناء في الانبعاج المصحوب بخدش/شقّ أو التآكل ≥ 80%؛ لذا يفرض B31.8S التدخل الفوري وعدم الانتظار.',
         'Coincident gouge-in-dent combinations and deep ≥80% metal loss threaten abrupt brittle or pin-hole blowout under live gas cycling.'
       ),
     },
@@ -830,7 +830,7 @@ export const ADVANCED_MODULE_QUIZZES_PART2: Record<string, LessonQuizQuestion[]>
         'Why are ATEX/Ex-rated NDT electronics or Hot-Work gas monitoring controls required when conducting rope-access MT/UT above live oil/gas piping?'
       ),
       options: [
-        bt('لمنع حدوث شرارة إشعال من مفاتيح النير المغناطيسي أو البطاريات في جو هيدروكربوني قابل للانفجار، وتفادي احتراق حبال النايلون التي تذوب عند ~250°C', 'Preventing electrical sparks from yokes/batteries igniting flammable hydrocarbon vapor clouds—which would also instantly melt nylon ropes (~250°C melting point)'),
+        bt('لمنع حدوث شرارة كهربائية مُشعِلة من مفاتيح النير المغناطيسي أو البطاريات في جو هيدروكربوني قابل للانفجار، وتفادي احتراق حبال النايلون التي تذوب عند ~250°C', 'Preventing electrical sparks from yokes/batteries igniting flammable hydrocarbon vapor clouds—which would also instantly melt nylon ropes (~250°C melting point)'),
         bt('لزيادة التوهج السطحي للأشعة السينية بدون مصدر', 'To double radiographic gamma strength'),
         bt('لأن أجهزة ATEX تلغي الحاجة إلى حبل الأمان الاحتياطي', 'Because Ex-rated kits replace secondary safety ropes'),
         bt('لتبريد جهاز UT تحت درجة التجمد', 'To refrigerate transducers below freezing'),
@@ -867,12 +867,12 @@ export const ADVANCED_MODULE_QUIZZES_PART2: Record<string, LessonQuizQuestion[]>
       id: 'q_i3ffs_2',
       codeReference: 'API 579 Part 9 / Annex 9D (Residual Stress)',
       question: bt(
-        'عند تقييم شرخ في وصلة لحام *غير معالجة حرارياً* (As-Welded) بواسطة ECA، لماذا يُعد إهمال الإجهاد المتبقي (Residual Stress = 0) خطأً قاتلاً؟',
+        'عند تقييم شقّ في وصلة لحام *غير معالجة حرارياً* (As-Welded) بواسطة ECA، لماذا يُعد إهمال الإجهاد المتبقي (Residual Stress = 0) خطأً قاتلاً؟',
         'When running a crack-like ECA under API 579 Part 9 / BS 7910 on an As-Welded seam, why is assuming zero residual stress critically non-conservative?'
       ),
       options: [
         bt('لأن الوصلات غير المعالجة تحتوي إجهادات شد متبقية قد تبلغ مقاومة خضوع اللحام نفسه فتضاعف قيمة Kr وتدفع النقطة خارج منحنى الأمان FAD نحو كسر هش مفاجئ', 'Because As-Welded joints harbor yield-scale residual tensile stresses that dramatically inflate total K_I and Kr, frequently pushing points past the FAD boundary'),
-        bt('لأن الإجهاد المتبقي يضغط على الشرخ فيغلقه دائماً', 'Because residual tension always clamps cracks shut safely'),
+        bt('لأن الإجهاد المتبقي يضغط على الشقّ فيغلقه دائماً', 'Because residual tension always clamps cracks shut safely'),
         bt('لأن الوصلات غير المعالجة لا يمكن قياسها بالـ PAUT', 'Because As-Welded joints are invisible to PAUT'),
         bt('لأن الكود يحظر إدخال الإجهاد المتبقي في الحساب', 'Because BS 7910 prohibits secondary stresses in equations'),
       ],
@@ -886,18 +886,18 @@ export const ADVANCED_MODULE_QUIZZES_PART2: Record<string, LessonQuizQuestion[]>
       id: 'q_i3ffs_3',
       codeReference: 'Paris Crack Growth Law & Life Extension',
       question: bt(
-        'كيف تُدمج نتائج فحوصات PAUT/TOFD مع قانون باريس لنمو الشرخ بالكلال (da/dN = C·ΔK^m) في برامج تمديد عمر المنشآت المتقادمة؟',
+        'كيف تُدمج نتائج فحوصات PAUT/TOFD مع قانون باريس لنمو الشقّ بالكلال (da/dN = C·ΔK^m) في برامج تمديد عمر المنشآت المتقادمة؟',
         'How are verified PAUT/TOFD crack-sizing data integrated into Paris Law fatigue curves (da/dN = C·ΔK^m) for Life Extension programs?'
       ),
       options: [
-        bt('تحديد أقصى حجم شرخ ابتدائي (سواء مرصود أو عند حد الكشف a₉₀/₉₅) ثم حساب عدد دورات التشغيل اللازمة لنموه نحو الحجم الحرج لفرض فترة فحص دوري بنصف الزمن المتبقي قبل الانهيار', 'Establishing initial flaw height (actual TOFD size or a₉₀/₉₅ POD ceiling) and integrating cycles to critical FAD size to fix safe periodic re-inspection intervals'),
+        bt('تحديد أقصى حجم شقّ ابتدائي (سواء مرصود أو عند حد الكشف a₉₀/₉₅) ثم حساب عدد دورات التشغيل اللازمة لنموه نحو الحجم الحرج لفرض فترة فحص دوري بنصف الزمن المتبقي قبل الانهيار', 'Establishing initial flaw height (actual TOFD size or a₉₀/₉₅ POD ceiling) and integrating cycles to critical FAD size to fix safe periodic re-inspection intervals'),
         bt('لإلغاء جميع الفحوصات طوال عمر التمديد لمدة 50 سنة', 'To waive all inspections across a 50-year life extension'),
         bt('لرفع ضغط التشغيل فوق ضغط الاختبار الهيدروستاتيكي', 'To push MAWP above hydrotest pressure'),
         bt('لتحويل الكلال الدوري إلى تآكل جلفاني ثابت', 'To turn cyclic fatigue into static uniform wear'),
       ],
       correctIndex: 0,
       explanation: bt(
-        'في مرحلة Late-Life Extension فوق 25 سنة، تضبط حسابات ECA الدقيقة توقيت تكرار فحوصات الـ PAUT الدورية بحيث يُرصد أي نمو شرخ قبل بلوغ النقطة الحرجة.',
+        'في مرحلة Late-Life Extension فوق 25 سنة، تضبط حسابات ECA الدقيقة توقيت تكرار فحوصات الـ PAUT الدورية بحيث يُرصد أي نمو للشقّ قبل بلوغ النقطة الحرجة.',
         'Integrating TOFD/POD sizing with Paris-law crack growth sets engineering-defensible inspection frequencies during late-life asset extension.'
       ),
     },

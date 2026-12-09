@@ -12,7 +12,7 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
         'During an AE reload test up to 10 MPa, emissions resume early at 7.6 MPa. What does Felicity Ratio = 0.76 indicate?'
       ),
       options: [
-        bt('انهيار تأثير كايزر ووجود تلف هيكلي نشط أو نمو شرخ يستوجب فحصاً موضعياً بـ PAUT/MT', 'Breakdown of the Kaiser effect proving active crack growth or structural damage requiring follow-up PAUT/MT'),
+        bt('انهيار تأثير كايزر ووجود تلف هيكلي نشط أو نمو شقّ يستوجب فحصاً موضعياً بـ PAUT/MT', 'Breakdown of the Kaiser effect proving active crack growth or structural damage requiring follow-up PAUT/MT'),
         bt('ثبات الوعاء تماماً وعدم وجود أي إجهادات داخلية', 'Complete structural soundness with zero active discontinuities'),
         bt('ارتفاع درجة حرارة الماء المستخدم في الاختبار', 'Normal hydrostatic test water warming'),
         bt('تلف البطارية الاحتياطية لجهاز PAUT', 'Low battery charge on an array instrument'),
@@ -27,7 +27,7 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
       id: 'q_advaelt_2',
       codeReference: 'ASME Sec V Art. 10 (HMSLD Leak Testing)',
       question: bt(
-        'في اختبار التسرب بمطياف كتلة الهيليوم بطريقة المشمام (Sniffer Technique)، ما الحد الأقصى الموصى به لسرعة تمرير المسبار على اللحام؟',
+        'في اختبار التسرب بمطياف كتلة الهيليوم بتقنية مِجَسّ الاستنشاق (Sniffer Technique)، ما الحد الأقصى الموصى به لسرعة تمرير المسبار على اللحام؟',
         'Under ASME Sec V Art. 10 Helium Mass Spectrometer Sniffer testing, what maximum probe traverse speed is typically enforced?'
       ),
       options: [
@@ -98,7 +98,7 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
       ],
       correctIndex: 0,
       explanation: bt(
-        'يسجل Full Matrix Capture كل أزواج الإرسال والاستقبال لإعادة تشكيل بؤرة دقيقة عند كل نقطة باللحام بدلاً من ذبول الحزمة خارج عمق بؤرة واحدة.',
+        'يسجل Full Matrix Capture كل أزواج الإرسال والاستقبال لإعادة تشكيل بؤرة دقيقة عند كل نقطة باللحام بدلاً من تلاشي تركيز الحزمة الصوتية خارج عمق بؤرة واحدة.',
         'FMC+TFM collects every element-pair A-scan and focuses mathematically at every pixel, resolving small crack facets and HTHA micro-fissures across full wall depth.'
       ),
     },
@@ -151,14 +151,14 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
         'What key advantage do Eddy Current Array (ECA) and ACFM provide over conventional MT on coated structural welds?'
       ),
       options: [
-        bt('تقيس الطول والعمق المحتمل للشرخ عبر طبقات طلاء سميكة (حتى ~5 mm في ACFM) دون إزالة الدهان ومع تسجيل خريطة C-Scan رقمية', 'They detect cracks through thick non-conductive coatings (up to ~5 mm in ACFM), estimate crack depth, and store permanent C-Scan records without paint stripping'),
+        bt('تقيس الطول والعمق المحتمل للشقّ عبر طبقات طلاء سميكة (حتى ~5 mm في ACFM) دون إزالة الطلاء ومع تسجيل خريطة C-Scan رقمية', 'They detect cracks through thick non-conductive coatings (up to ~5 mm in ACFM), estimate crack depth, and store permanent C-Scan records without paint stripping'),
         bt('تخترق سماكة جدار 150 مم لكشف المسامية في الجذر الداخلي', 'They inspect 150 mm mid-wall embedded slag inclusions'),
         bt('تعمل على الخشب والخرسانة والزجاج', 'They work equally well on timber and concrete'),
         bt('تلغي الحاجة لتأهيل الفاحص أو الإجراء المكتوب', 'They exempt personnel from Level II qualification'),
       ],
       correctIndex: 0,
       explanation: bt(
-        'تسمح ACFM و ECA بالمسح عبر الدهانات البحرية السميكة وتوفر تقدير عمق الشق وأرشفة رقمية للبيانات بدلاً من إزالة الطلاء بـ MT.',
+        'تسمح ACFM و ECA بالمسح عبر الطلاءات البحرية السميكة وتوفر تقدير عمق الشقّ وأرشفة رقمية للبيانات بدلاً من إزالة الطلاء بـ MT.',
         'Both ECA and ACFM bypass paint-stripping rework while furnishing crack length/depth outputs and auditable scan records.'
       ),
     },
@@ -199,7 +199,7 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
       ],
       correctIndex: 0,
       explanation: bt(
-        'الشرخ النشط يولّد عنقوداً كثيفاً عالي الطاقة تستمر نبضاته أثناء تثبيت الضغط وتظهر عند إجهاد أقل عند إعادة التحميل.',
+        'الشقّ النشط يولّد عنقوداً كثيفاً عالي الطاقة تستمر نبضاته أثناء تثبيت الضغط وتظهر عند إجهاد أقل عند إعادة التحميل.',
         'Active defects generate high-energy localized TDOA clusters exhibiting emission during load holds and Felicity ratios below 1.0.'
       ),
     },
@@ -297,7 +297,7 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
       ],
       correctIndex: 0,
       explanation: bt(
-        'إن لم ينعكس الشعاع بزاوية مناسبة على وجه الصهر، يفشل PAUT تماماً في كشف نقص الانصهار المستوي رغم وضوح الشاشة.',
+        'إن لم ينعكس الشعاع بزاوية مناسبة على وجه الصهر، يفشل PAUT تماماً في كشف قصور الانصهار المستوي رغم وضوح الشاشة.',
         'Planar fusion-face flaws reflect directionally; rigorous ray-tracing verifies beam perpendicularity and double-skip reach across full weld volume.'
       ),
     },
@@ -314,12 +314,12 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
       options: [
         bt('أصغر حجم عيب يمتلك احتمال كشف لا يقل عن 90% بمستوى ثقة إحصائي 95%؛ ويجب أن يكون أصغر بهامش آمن من الحجم الحرج لعدم الكسر', 'The minimum flaw size detected with ≥90% probability at 95% statistical confidence—which must stay safely below critical ECA flaw height'),
         bt('عدد الأفلام المحروقة في الغرفة المظلمة خلال 90 دقيقة', 'Number of darkroom film rejects over 90 minutes'),
-        bt('نسبة الفولاذ في سبيكة الستانلس ستيل', 'Stainless alloy iron concentration'),
+        bt('نسبة الفولاذ في سبيكة الفولاذ المقاوم للصدأ', 'Stainless alloy iron concentration'),
         bt('سعر ساعة فني المستوى الثالث في العقود البحرية', 'Contractual day-rate for Level III supervisors'),
       ],
       correctIndex: 0,
       explanation: bt(
-        'لا وجود لاحتمال كشف 100%؛ تقيس اختبارات الـ POD العمياء في كتل الاختبار أصغر عيب مضمون الكشف لتصميم فترات الفحص الآمنة قبل الانهيار.',
+        'لا وجود لاحتمال كشف 100%؛ تقيس اختبارات احتمال الكشف (POD) محجوبة المعالم في كتل الاختبار أصغر عيب مضمون الكشف لتصميم فترات الفحص الآمنة قبل الانهيار.',
         'No NDE method has 100% detection; blind performance trials establish a₉₀/₉₅ so fracture mechanics engineers can guarantee flaws are caught before critical rupture.'
       ),
     },
@@ -331,9 +331,9 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
         'Under ASME VIII Code Case 2235 / Sec VIII fracture-mechanics ultrasonic acceptance criteria, why is PAUT/TOFD uniquely effective over RT for planar cracks?'
       ),
       options: [
-        bt('لأن التصوير الإشعاعي قد يفوّت الشروخ الضيقة غير المحاذية لاتجاه الأشعة في الجدران السميكة ولا يقيس ارتفاع العيب (Through-Wall Height)، بينما يقيسه TOFD/PAUT ثلاثي الأبعاد لتقييمه وفق جداول الطول والارتفاع', 'Because tight planar fusion cracks misaligned with the X-ray beam vanish on thick-wall RT (which also lacks height sizing), whereas PAUT/TOFD captures and height-sizes planar flaws against fracture-mechanics limits'),
+        bt('لأن التصوير الإشعاعي قد يفوّت الشقوق الضيقة غير المحاذية لاتجاه الأشعة في الجدران السميكة ولا يقيس ارتفاع العيب (Through-Wall Height)، بينما يقيسه TOFD/PAUT ثلاثي الأبعاد لتقييمه وفق جداول الطول والارتفاع', 'Because tight planar fusion cracks misaligned with the X-ray beam vanish on thick-wall RT (which also lacks height sizing), whereas PAUT/TOFD captures and height-sizes planar flaws against fracture-mechanics limits'),
         bt('لأن RT لا يصور المعادن الحديدية نهائياً', 'Because RT cannot image steel alloys at all'),
-        bt('لأن PAUT يتجاهل وجود الشروخ تماماً ويركز على المسامية', 'Because PAUT intentionally ignores planar cracks'),
+        bt('لأن PAUT يتجاهل وجود الشقوق تماماً ويركز على المسامية', 'Because PAUT intentionally ignores planar cracks'),
         bt('لأن كود ASME يلزم إزالة الـ PWHT إذا استُخدم PAUT', 'Because using PAUT eliminates required PWHT'),
       ],
       correctIndex: 0,
@@ -346,7 +346,7 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
       id: 'q_adv3pod_3',
       codeReference: 'ISO 9712 / Arbitration Between Divergent NDE Calls',
       question: bt(
-        'إذا اختلف فريقا PAUT (مقاول وطرف ثالث) على مؤشر داخلي، أحدهما يقول "جيب هندسي لجذر اللحام" والآخر يقول "عدم انصهار LOF"، كيف يحسم المستوى الثالث النزاع؟',
+        'إذا اختلف فريقا PAUT (مقاول وطرف ثالث) على مؤشر داخلي، أحدهما يقول "جيب هندسي لجذر اللحام" والآخر يقول "قصور انصهار بيني LOF"، كيف يحسم المستوى الثالث النزاع؟',
         'When a contractor Level II calls a signal a "geometric root contour echo" while a third-party auditor calls it "root Lack of Fusion (LOF)", how does Level III arbitrate?'
       ),
       options: [
@@ -387,14 +387,14 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
       id: 'q_w2met_2',
       codeReference: 'ASME Sec IX QW-163 / Guided Bend Acceptance',
       question: bt(
-        'في شهادة تأهيل إجراء لحام ASME IX (PQR)، ما أكبر طول مسموح لشرخ مفتوح على السطح المحدب لعينة الثني الموجه (Guided Bend Specimen)؟',
+        'في شهادة تأهيل إجراء لحام ASME IX (PQR)، ما أكبر طول مسموح لشقّ مفتوح على السطح المحدب لعينة الثني الموجه (Guided Bend Specimen)؟',
         'Per ASME Section IX QW-163, what is the maximum allowable open discontinuity length on the convex surface of a PQR guided bend specimen?'
       ),
       options: [
         bt('3.2 مم (1/8 بوصة) في أي اتجاه على السطح المحدب', '3.2 mm (1/8 in.) measured in any direction on the convex surface'),
         bt('12.5 مم (1/2 بوصة)', '12.5 mm (1/2 in.)'),
         bt('25 مم على طول جذر اللحام', '25 mm along the weld centerline'),
-        bt('يُقبل أي شرخ طالما لم تنكسر العينة إلى نصفين', 'Any crack length passes unless the specimen breaks cleanly into two halves'),
+        bt('يُقبل أي شقّ طالما لم تنكسر العينة إلى نصفين', 'Any crack length passes unless the specimen breaks cleanly into two halves'),
       ],
       correctIndex: 0,
       explanation: bt(
@@ -412,7 +412,7 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
       options: [
         bt('لأن القليل من الدلتا-فيريت يذيب الشوائب ويمنع التشقق الساخن أثناء التجمد (Hot Cracking)، بينما الإفراط فيه يسبب هبوط المتانة وتحوله إلى طور سيجما الهش عند التسخين', 'Trace delta-ferrite dissolves sulfur/phosphorus to prevent solidification hot cracking, while excessive ferrite degrades cryogenic toughness and transforms to brittle Sigma phase at elevated service'),
         bt('لزيادة المغناطيسية لتسهيل حمل الأنبوب بالرافعات المغناطيسية', 'To maximize ferromagnetism for electromagnetic lifting cranes'),
-        bt('لتحويل الستانلس ستيل إلى فولاذ كربوني رخيص', 'To reduce alloy nickel to carbon steel levels'),
+        bt('لتحويل الفولاذ المقاوم للصدأ إلى فولاذ كربوني رخيص', 'To reduce alloy nickel to carbon steel levels'),
         bt('لتغيير لون اللحام إلى الأزرق الدائم', 'Purely to turn the bead bright blue'),
       ],
       correctIndex: 0,
@@ -428,18 +428,18 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
       id: 'q_w2cod_1',
       codeReference: 'API 1104 Clause 10.2 / Crack Repair Policy',
       question: bt(
-        'ما الموقف التنظيمي لكود خطوط الأنابيب API 1104 تجاه إصلاح الشروخ (Cracks) المكتشفة في وصلات اللحام؟',
+        'ما الموقف التنظيمي لكود خطوط الأنابيب API 1104 تجاه إصلاح الشقوق (Cracks) المكتشفة في وصلات اللحام؟',
         'Under API 1104 Section 10, how are weld cracks treated regarding repair eligibility?'
       ),
       options: [
         bt('تُقطع الوصلة كاملةً (Cut-Out) ما لم تأذن الشركة المالكة صراحة بإصلاحها ووفق إجراء إصلاح مؤهل منفصل (Qualified Repair Procedure)', 'The weld must be completely cut out UNLESS repair is explicitly authorized by the Company using a separately qualified Repair Procedure'),
-        bt('يسمح لكل لحّام بحفر وإصلاح أي شرخ حتى 5 مرات بنفس الإجراء العادي', 'Any welder may repair cracks up to 5 times under the original production WPS'),
-        bt('تُترك الشروخ تحت 10 مم دون إصلاح في خطوط الغاز', 'Cracks shorter than 10 mm are left in service as acceptable'),
-        bt('يكفي تغطيتها بدهان إيبوكسي قبل الدفن', 'Coating cracks with epoxy waives repair'),
+        bt('يسمح لكل لحّام بحفر وإصلاح أي شقّ حتى 5 مرات بنفس الإجراء العادي', 'Any welder may repair cracks up to 5 times under the original production WPS'),
+        bt('تُترك الشقوق تحت 10 مم دون إصلاح في خطوط الغاز', 'Cracks shorter than 10 mm are left in service as acceptable'),
+        bt('يكفي تغطيتها بطلاء إيبوكسي قبل الدفن', 'Coating cracks with epoxy waives repair'),
       ],
       correctIndex: 0,
       explanation: bt(
-        'الشروخ تمثل أعلى خطورة في خطوط الضغط؛ لذا يحظر API 1104 إصلاحها الروتيني بدون موافقة الشركة وتأهيل إجراء إصلاح مخصص.',
+        'الشقوق تمثل أعلى خطورة في خطوط الضغط؛ لذا يحظر API 1104 إصلاحها الروتيني بدون موافقة الشركة وتأهيل إجراء إصلاح مخصص.',
         'API 1104 treats cracks with extreme caution: full cylinder cut-out is default unless Company-approved under a qualified repair procedure.'
       ),
     },
@@ -453,12 +453,12 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
       options: [
         bt('لأن تكرار التجويف وإعادة الصهر يرفع الإجهادات المتبقية ويسبب خشونة حبيبات منطقة HAZ وانهيار متانة الصدم والصلابة المقاومة للتشقق', 'Repeated arc gouging and thermal cycling coarsen HAZ grain structure, escalate restraint tensile stresses, and destroy fracture toughness'),
         bt('لتقليل استهلاك الكهرباء في الورش فقط', 'Solely to save electricity costs'),
-        bt('لأن القطر الداخلي للماسورة يكبر 50 مم مع كل إصلاح', 'Because weld repair expands pipe bore by 50 mm'),
-        bt('لمنع الماسورة من الانصهار في ضوء الشمس', 'To protect stainless pipe from UV sunlight'),
+        bt('لأن القطر الداخلي للأنبوب يكبر 50 مم مع كل إصلاح', 'Because weld repair expands pipe bore by 50 mm'),
+        bt('لمنع الأنبوب من الانصهار في ضوء الشمس', 'To protect stainless pipe from UV sunlight'),
       ],
       correctIndex: 0,
       explanation: bt(
-        'الإجهادات الموضعية وتكرار الصدمات الحرارية تتلف البنية الدقيقة لمنطقة HAZ؛ إذا فشل الإصلاح الثاني يُفرض القص الكامل واستبدال قطعة بوب (Pup Piece).',
+        'الإجهادات الموضعية وتكرار الصدمات الحرارية تتلف البنية الدقيقة لمنطقة HAZ؛ إذا فشل الإصلاح الثاني يُفرض القص الكامل واستبدال قطعة أنبوب بديلة (Pup Piece).',
         'Multiple localized thermal repair cycles embrittle the HAZ; exceeding max repair attempts mandates complete joint cut-out.'
       ),
     },
@@ -477,7 +477,7 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
       ],
       correctIndex: 0,
       explanation: bt(
-        'إذا بقي طرف شرخ صغير مدفوناً في قاع التجويف دون فحص MT/PT قبل اللحام، فسينتشر الشرخ من خلال معدن الإصلاح الجديد فور التبريد.',
+        'إذا بقي طرف شقّ صغير مدفوناً في قاع التجويف دون فحص MT/PT قبل اللحام، فسينتشر الشقّ من خلال معدن الإصلاح الجديد فور التبريد.',
         'Re-welding over an unverified cavity leaves residual crack tips that re-propagate straight back through the fresh repair deposit.'
       ),
     },
@@ -488,18 +488,18 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
       id: 'q_w3eng_1',
       codeReference: 'API RP 582 / ASME IX DMW & Buttering',
       question: bt(
-        'ما الوظيفة الهندسية من بناء طبقة زبدة من سبيكة النيكل (Nickel-Based Buttering ERNiCr-3) على فوهة فولاذ Cr-Mo مع إجرائها لـ PWHT قبل وصلها بأنبوب ستانلس أوستنيتي؟',
+        'ما الوظيفة الهندسية من ترسيب الطبقة التمهيدية المبطِّنة من سبيكة النيكل (Nickel-Based Buttering ERNiCr-3) على فوهة فولاذ Cr-Mo وإجرائها لمعالجة PWHT قبل وصلها بأنبوب فولاذ أوستنيتي مقاوم للصدأ؟',
         'In a Dissimilar Metal Weld (DMW) between Cr-Mo ferritic nozzles and austenitic piping, why apply an ERNiCr-3 nickel-alloy buttering layer BEFORE nozzle PWHT?'
       ),
       options: [
         bt('لتنفيذ المعالجة الحرارية PWHT للمعدن الفريتي دون تحسيس الأوستنيتي لاحقاً، وبناء منطقة انتقال تمنع هجرة الكربون وتخفض إجهادات التمدد الحراري المتباين', 'It allows required ferritic PWHT prior to closure welding—avoiding austenitic sensitization/sigma phase—while blocking carbon migration and bridging CTE expansion mismatch'),
         bt('لرفع نسبة الكبريت والفسفور في واجهة اللحام', 'To maximize sulfur and phosphorus content at the bond line'),
-        bt('لتخفيض سرعة الصوت في الماسورة إلى النصف', 'To halve acoustic shear velocity inside the pipe'),
+        bt('لتخفيض سرعة الصوت في الأنبوب إلى النصف', 'To halve acoustic shear velocity inside the pipe'),
         bt('لتوفير تكلفة غاز الأرجون في الورشة', 'To eliminate argon purge gas'),
       ],
       correctIndex: 0,
       explanation: bt(
-        'إجراء PWHT بعد لحام الأوستنيتي يحسّسه ويخلق طور سيجما، أما التزبد بالنيكل قبل PWHT فيحل معضلة الحرارة ويقضي على الهجرة الكربونية وفرق التمدد.',
+        'إجراء PWHT بعد لحام الأوستنيتي يحسّسه ويخلق طور سيجما، أما التبطين التمهيدي بالنيكل قبل PWHT فيحل معضلة الحرارة ويقضي على الهجرة الكربونية وفرق التمدد.',
         'Buttering allows high-temperature ferritic PWHT before joining the austenitic pipe—protecting the stainless side and keeping the DMW weld interface ductile.'
       ),
     },
@@ -552,14 +552,14 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
         'What distinctive fracture morphology and material cause characterize Lamellar Tearing beneath highly restrained T-joint or nozzle welds?'
       ),
       options: [
-        bt('شق متدرج يشبه الدرج (Step-Like Terraced Crack) يمتد موازياً لسطح درفلة الصفيحة تحت منطقة HAZ بسبب شوائب الكبريتيد المفلطحة وضعف الليونة عبر السماكة (Through-Thickness Z-Direction Ductility)', 'A step-like terraced fracture running parallel to plate rolling planes beneath the HAZ, driven by flat MnS inclusions and poor short-transverse (Z-direction) ductility under weld shrinkage strain'),
+        bt('شقّ متدرج يشبه الدرج (Step-Like Terraced Crack) يمتد موازياً لسطح درفلة الصفيحة تحت منطقة HAZ بسبب شوائب الكبريتيد المفلطحة وضعف الليونة عبر السماكة (Through-Thickness Z-Direction Ductility)', 'A step-like terraced fracture running parallel to plate rolling planes beneath the HAZ, driven by flat MnS inclusions and poor short-transverse (Z-direction) ductility under weld shrinkage strain'),
         bt('فقاعات غازية دائرية لامعة داخل قمة التاج فقط', 'Bright spherical gas pores strictly inside the weld cap'),
         bt('تآكل أخضر ناتج عن طحالب بحرية', 'Green biological slime pitting on stainless steel'),
-        bt('شرخ عرضي نتيجة استخدام قفازات ملوثة بالزيت', 'Transverse cracking caused solely by oily welder gloves'),
+        bt('شقّ عرضي نتيجة استخدام قفازات ملوثة بالزيت', 'Transverse cracking caused solely by oily welder gloves'),
       ],
       correctIndex: 0,
       explanation: bt(
-        'الوقاية الأساسية في التصميم المستوى الثالث هي تحديد صلب منخفض الكبريت باختبار شد عبر السماكة ASTM A770 / EN 10164 فئة Z25/Z35 ووضع طبقة تزبد (Buttering).',
+        'الوقاية الأساسية في التصميم المستوى الثالث هي تحديد صلب منخفض الكبريت باختبار شد عبر السماكة ASTM A770 / EN 10164 فئة Z25/Z35 ووضع طبقة تمهيدية مبطِّنة (Buttering).',
         'Terraced cracks follow elongated MnS stringers parallel to plate faces; Level 3 prevention mandates through-thickness Z-quality steel (Z25/Z35) and buttering/groove design.'
       ),
     },
@@ -567,13 +567,13 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
       id: 'q_w3for_2',
       codeReference: 'ISO 17639 / RCFA Weld Failure Investigation',
       question: bt(
-        'في تحقيق جذري لفشل كلالي (Fatigue Failure) في قاعدة دعامة أنبوب ملحومة، كيف نميز بصرياً ومجهرياً شرخ الكلال عن الكسر الهش المفاجئ (Brittle Cleavage)?',
+        'في تحقيق جذري لفشل كلالي (Fatigue Failure) في قاعدة دعامة أنبوب ملحومة، كيف نميز بصرياً ومجهرياً شقّ الكلال عن الكسر الهش المفاجئ (Brittle Cleavage)?',
         'During an RCFA fracture-surface audit of a failed welded nozzle lug, how is Fatigue distinguished from sudden Brittle Cleavage?'
       ),
       options: [
         bt('يُظهر الكلال خطوط شاطئ متحدة المركز (Beach Marks) ونطاقاً أملس يمتد تدريجياً من طرف اللحام أو الـ Undercut حتى منطقة الكسر النهائي الخشنة (Fast Fracture), بينما يُظهر الكسر الهش علامات شيفرون وأسطح بلورية لامعة مفاجئة', 'Fatigue displays concentric clamshell Beach Marks & striations propagating smoothly from a weld-toe stress riser to final overload, whereas brittle fracture exhibits radial Chevron ridges and sparkling cleavage facets'),
         bt('الكسر الهش يحدث دائماً على مدار 20 سنة ببطء', 'Brittle cleavage always progresses slowly over 20 years'),
-        bt('الكلال لا علاقة له بتركيز الإجهاد عند إصبع اللحام Weld Toe', 'Fatigue never initiates at sharp weld-toe undercut'),
+        bt('الكلال لا علاقة له بتركيز الإجهاد عند حافة درز اللحام (Weld Toe)', 'Fatigue never initiates at sharp weld-toe undercut'),
         bt('التمييز مستحيل إلا عبر اختبار بريسلي للأملاح', 'Only Bresle salt patches distinguish fatigue from cleavage'),
       ],
       correctIndex: 0,
@@ -674,7 +674,7 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
       options: [
         bt('80% على الأقل من إجمالي زمن النقع الفعلي الذي سيتعرض له الوعاء أثناء التصنيع والإصلاحات المجمعة', 'At least 80% of the aggregate total soak time at temperature experienced by the production vessel'),
         bt('10% فقط من زمن النقع الكلي', 'Only 10% of actual vessel soak hours'),
-        bt('لا يشترط توافق زمن الكوبون مع الوعاء', 'Coupon soak hours have no relation to vessel hours'),
+        bt('عينات الاختبار المعيارية (Coupons) لا يشترط توافق زمنها مع الوعاء', 'Coupon soak hours have no relation to vessel hours'),
         bt('500% ضعف الزمن دائماً', 'Strictly 500% of vessel hours'),
       ],
       correctIndex: 0,
@@ -711,7 +711,7 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
       ),
       options: [
         bt('تحلل وتكروي الكربيدات (Carbide Spheroidization) ونمو فجوات الزحف المصطفة وتشققات حدود الحبيبات (Neubauer Creep Cavitation)', 'Carbide spheroidization, coarsening, oriented creep cavity formation, and grain-boundary micro-fissuring (Neubauer damage classes)'),
-        bt('سمك طبقة الدهان الإيبوكسي بالملليمتر فقط', 'Dry film paint thickness in millimeters'),
+        bt('سمك طبقة الطلاء الإيبوكسي بالملليمتر فقط', 'Dry film paint thickness in millimeters'),
         bt('نسبة الأملاح الذائبة وفق اختبار بريسلي', 'Water-soluble Bresle salt conductivity'),
         bt('تركيز غاز الهيليوم في اختبار التفريغ', 'Vacuum hood helium background ppm'),
       ],
@@ -766,18 +766,18 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
       id: 'q_pwht3ex_3',
       codeReference: 'ASME Sec IX QW-290 / Surface Toe Beads',
       question: bt(
-        'عند تنفيذ آخر طبقة تغطية في إجراء Temper Bead لإزالة تأثير التصلد عند إصبع اللحام (Weld Toe)، ما القاعدة التنظيمية الحاكمة؟',
+        'عند تنفيذ آخر طبقة تغطية في إجراء Temper Bead لإزالة تأثير التصلد عند حافة درز اللحام (Weld Toe)، ما القاعدة التنظيمية الحاكمة؟',
         'How is the hard un-tempered HAZ at the outer weld cap toes prevented in a Temper-Bead repair procedure?'
       ),
       options: [
-        bt('إبقاء التمريرة الأخيرة بعيدة بمسافة محددة (مثل ≥ 3 mm) عن حافة المعدن الأساسي أو إزالة طبقة التضحية السطحية بالجلخ بعد انتهاء اللحام (Half-Bead / Sacrificial Layer)', 'Stopping temper passes short of bare base metal (leaving ≥ 3 mm toe buffer) or grinding off the sacrificial surface tempering layer per qualified PQR'),
+        bt('إبقاء التمريرة الأخيرة بعيدة بمسافة محددة (مثل ≥ 3 mm) عن حافة المعدن الأساسي أو إزالة الطبقة المضحّاة السطحية بالتجليخ بعد انتهاء اللحام (Half-Bead / Sacrificial Layer)', 'Stopping temper passes short of bare base metal (leaving ≥ 3 mm toe buffer) or grinding off the sacrificial surface tempering layer per qualified PQR'),
         bt('توسيع الخرزة الأخيرة قدر الإمكان خارج حافة التجويف على المعدن البارد', 'Spreading final cap weaves broadly onto cold un-tempered parent steel'),
         bt('ترك خبث اللحام مغطياً التاج للأبد', 'Leaving welding slag permanently on the weld cap'),
         bt('طرق التاج بمطرقة هوائية بقوة عالية بعد التبريد فقط', 'Cold-peening with a sledgehammer only'),
       ],
       correctIndex: 0,
       explanation: bt(
-        'وضع خرزة سطحية مباشرة على المعدن الأساسي دون خرزة فوقها لتطبيعها يُنشئ خطاً رفيعاً هشا من المارتنسيت عند إصبع اللحام يبدأ منه الكلال والتشقق.',
+        'وضع خرزة سطحية مباشرة على المعدن الأساسي دون خرزة فوقها لتطبيعها يُنشئ خطاً رفيعاً هشاً من المارتنسيت عند حافة درز اللحام يبدأ منه الكلال والتشقق.',
         'Any final bead fusing raw parent metal without a subsequent tempering pass leaves untempered HAZ martensite right at the high-stress weld toe.'
       ),
     },
@@ -833,7 +833,7 @@ export const ADVANCED_MODULE_QUIZZES_PART1: Record<string, LessonQuizQuestion[]>
         bt('لأن تجاوز Ac1 أحلّ جزءاً من الرواسب المقوية وكون أوستنيت جديد غير متجانس ومارتنسيت هش لا تنصلح بنيته للزحف إلا بإعادة المعالجة الكاملة Normalize (~1050°C) + Temper أو قص واستبدال الوصلة', 'Exceeding Ac1 partially dissolves strengthening precipitates and forms fresh untempered martensite with degraded creep life—requiring full 1040–1080°C re-normalization + temper or full cut-out/replacement'),
         bt('لأن الـ 760°C تصهر سبيكة الفولاذ تماماً', 'Because 760°C melts Grade 91 steel'),
         bt('الوصلة تعود ممتازة إذا أعيد التسخين إلى 600°C لمدة 5 دقائق', 'Five minutes at 600°C restores 100% original design life'),
-        bt('يكفي دهان الوصلة بطلاء حراري فضي', 'Brushing high-temp silver paint fixes the microstructure'),
+        bt('يكفي طلاء الوصلة بطلاء حراري فضي', 'Brushing high-temp silver paint fixes the microstructure'),
       ],
       correctIndex: 0,
       explanation: bt(

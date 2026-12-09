@@ -14,14 +14,14 @@ const QAQC_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
     reviewNoteEn: 'QA/QC Level 1 review: Strict Hold-Point discipline and heat-number transfer verification.',
     explanationSections: [
       {
-        titleAr: '١. قدسية نقل رقم الصبة عند قص الألواح أو المواسير (Heat-Number Transfer)',
+        titleAr: '١. قدسية نقل رقم الصَّبَّة المعدنية عند قص الألواح أو الأنابيب (Heat-Number Transfer)',
         titleEn: '1. Preserving Heat-Number Traceability Whenever Plates or Pipes Are Cut',
         bodyAr:
-          'تأتي اللوحة الأصلية مختومة برقم صبة Heat No. من المصنع. إذا قُصت اللوحة إلى 6 رقع دون نقل الرقم تحت مشاهدة مفتش QC قبل القطع (Transfer of Identification Stamp)، فقدت الأجزاء هويتها وأصبحت مجهولة الصلاحية في أوعية ASME Sec VIII!',
+          'تأتي اللوحة الأصلية مختومة برقم الصَّبَّة (Heat No.) من المصنع. إذا قُصّت اللوحة إلى 6 رقع دون نقل الرقم تحت مشاهدة مفتش QC قبل القطع (Transfer of Identification Stamp)، فقدت الأجزاء هويتها وأصبحت مجهولة الصلاحية في أوعية ASME Sec VIII!',
         bodyEn:
           'When raw ASME plate or pipe stock is flame-cut into multiple shells or spools, the original mill heat number stamp disappears unless verified and physically transferred/hard-stamped onto every child piece PRIOR to cutting—otherwise full traceability breaks.',
         pitfallAr:
-          'الختم على الفولاذ الأوستنيتي 316L بأقلام حبر عالية الكلوريد أو دمغات حادة حديدية ملوثة بالكربون يسبب صدأً وشروخاً إجهادية.',
+          'الختم على الفولاذ الأوستنيتي 316L بأقلام حبر عالية الكلوريد أو دمغات حادة حديدية ملوثة بالكربون يسبب صدأً وشقوقاً إجهادية.',
         pitfallEn:
           'Using standard chloride inks or carbon-steel dies on stainless steel causes localized rust streaks and chloride stress-corrosion initiation.',
       },
@@ -107,7 +107,7 @@ const QAQC_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
         titleAr: '١. الفرق التعاقدي الجوهري بين "إعادة العمل Rework" و"الإصلاح Repair" في الـ NCR',
         titleEn: '1. Contractual Precision: Rework vs. Repair vs. Use-As-Is in NCR Dispositions',
         bodyAr:
-          'قرار "إعادة العمل Rework" يُعيد الجزء ليطابق تماماً متطلبات المواصفة الأصلية (مثل إعادة لحام جرح سطحي لإجراء مطابق) ولا يحتاج موافقة العميل التصميمية؛ أما "الإصلاح Repair" فيترك المنتج صالحاً لكنه مختلف عن المواصفة الأصلية (مثل تخفيض قطر أو قميص تقوية) ويفرض موافقة هندسية من العميل أو الجهة المشرعة.',
+          'قرار "إعادة العمل Rework" يُعيد الجزء ليطابق تماماً متطلبات المواصفة الأصلية (مثل إعادة لحام حَزّ سطحي لإجراء مطابق) ولا يحتاج موافقة العميل التصميمية؛ أما "الإصلاح Repair" فيترك المنتج صالحاً لكنه مختلف عن المواصفة الأصلية (مثل تخفيض قطر أو طوق تقوية) ويفرض موافقة هندسية من العميل أو الجهة المشرعة.',
         bodyEn:
           '"Rework" restores a nonconforming item to 100% original drawing/spec requirements (e.g., welding/grinding back to code); "Repair" restores safe functionality via an approved engineering deviation from original design, requiring Owner/Engineering approval—just like "Use-As-Is".',
       },
@@ -118,13 +118,13 @@ const QAQC_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
         titleAr: 'مثال تطبيقي: اكتشاف انحراف جهاز قياس أو سقوط معايرته بعد فحص 40 وصلة (Out-of-Calibration Audit)',
         titleEn: 'Worked Example: Out-of-Calibration Impact Assessment Protocol Under ISO 9001 / 17025',
         scenarioAr:
-          'اكتُشف خلال تدقيق مفاجئ أن مقياس عزم الربط الهيدروليكي ومقياس درجة حرارة التسخين المسبق الملامس غير معايرين (تأخر الموعد 4 أشهر). استُخدما لربط 18 فلانشة بخار وفحص 25 وصلة لحام الشهر الماضي.',
+          'اكتُشف خلال تدقيق مفاجئ أن مقياس عزم الربط الهيدروليكي ومقياس درجة حرارة التسخين المسبق الملامس غير معايرين (تأخر الموعد 4 أشهر). استُخدما لربط 18 شَفّة توصيل بخار وفحص 25 وصلة لحام الشهر الماضي.',
         scenarioEn:
           'An audit reveals a digital pyrometer and hydraulic torque wrench were used for 4 months past calibration due date on 18 steam flanges and 25 preheat welds; subsequent lab check finds the pyrometer reads 35°C HIGH.',
         stepsAr: [
           'عزل الجهاز فوراً بملصق "خارج الخدمة" وفتح تقرير عدم مطابقة NCR.',
           'بما أن البيروميتر يقرأ +35°C أعلى من الحقيقة، فمعنى ذلك أن التسخين الفعلي في الموقع كان أقل بـ 35°C عن المطلوب!',
-          'إجراء تقييم أثر (Retroactive Impact Check) على الـ 25 وصلة والـ 18 فلانشة وإعادة ربط أو فحص متأخر بـ UT/MT.',
+          'إجراء تقييم أثر (Retroactive Impact Check) على الـ 25 وصلة والـ 18 شَفّة وإعادة ربط أو فحص متأخر بـ UT/MT.',
         ],
         stepsEn: [
           'Tag tools Out-of-Service immediately and raise systemic NCR.',
@@ -266,11 +266,11 @@ export const qaqcLevels: CurriculumLevel[] = [
     ),
     keyFormulas: [
       { nameAr: 'نسبة الرفض باللحام (WRR KPI)', nameEn: 'Weld Repair / Reject Rate %', formula: 'WRR% = (Rejected Weld Length or Joints ÷ Total Inspected) × 100', noteAr: 'مؤشر إنذار مبكر لفرض الفحوصات التتبعية', noteEn: 'Triggers ASME B31.3 progressive spot tracing above cap' },
-      { nameAr: 'مضاعف مقياس الضغط في الهيدروتيست', nameEn: 'Hydrotest Gauge Range Rule', formula: '1.5 × P_test ≤ Gauge Full Scale ≤ 4.0 × P_test', noteAr: 'ASME Sec V / B31.3 لتفادي أخطاء القراءة', noteEn: 'Optimizes resolution in middle third of dial scale' },
+      { nameAr: 'مضاعف مقياس الضغط في الاختبار الهيدروستاتيكي', nameEn: 'Hydrotest Gauge Range Rule', formula: '1.5 × P_test ≤ Gauge Full Scale ≤ 4.0 × P_test', noteAr: 'ASME Sec V / B31.3 لتفادي أخطاء القراءة', noteEn: 'Optimizes resolution in middle third of dial scale' },
     ],
     practicalSkillsChecklist: [
       { id: 'q1-trace', skillAr: 'تدقيق سجل نقل أرقام الصبات ونظام ترميز المواد الملون قبل قص الألواح', skillEn: 'Verify raw plate/pipe heat numbers and witness hard-stamp transfer prior to flame cutting', codeStandard: 'ASME VIII UG-77 / EN 10204', importance: 'mandatory' },
-      { id: 'q1-punch', skillAr: 'فرز وإغلاق قوائم الملاحظات Cat-A (تمنع الضغط) مقابل Cat-B (بعد الضغط) قبل الهيدروتيست', skillEn: 'Distinguish Category-A pre-hydrotest punch items from Category-B handover items', codeStandard: 'Test Pack QC', importance: 'mandatory' },
+      { id: 'q1-punch', skillAr: 'فرز وإغلاق قوائم الملاحظات Cat-A (تمنع الضغط) مقابل Cat-B (بعد الضغط) قبل الاختبار الهيدروستاتيكي', skillEn: 'Distinguish Category-A pre-hydrotest punch items from Category-B handover items', codeStandard: 'Test Pack QC', importance: 'mandatory' },
     ],
     referenceTextbooks: [
       { title: 'ISO 9001:2015 Quality Management Systems — Requirements & Auditing Practices', author: 'ISO', standardOrPublisher: 'ISO' },
@@ -294,7 +294,7 @@ export const qaqcLevels: CurriculumLevel[] = [
     internationalCerts: ['ISO 9001 Lead Auditor (IRCA/CQI)', 'ASQ Certified Quality Engineer (CQE)'],
     applicableCodes: ['ISO 19011:2018', 'ISO/IEC 17020', 'ISO 2859-1 (AQL)', 'ASME B31.3 Ch. VI'],
     responsibilitiesAr: [
-      'التخطيط وتنفيذ تدقيقات طرف ثاني على مصانع المواسير والفلانشات ومختبرات NDT طبقاً لـ ISO 19011 و ISO/IEC 17020',
+      'التخطيط وتنفيذ تدقيقات طرف ثانٍ على مصانع الأنابيب وشِفاه التوصيل (Flanges) ومختبرات NDT طبقاً لـ ISO 19011 و ISO/IEC 17020',
       'تحليل بيانات الجودة إحصائياً عبر مؤشرات Cp/Cpk وحدود مراقبة العمليات (Control Charts) وخطط أخذ العينات AQL',
       'مراجعة واعتماد حزم الاختبار الهيدروستاتيكي والنيوماتيكي وحساب طاقة الانفجار المخزنة لسلامة الهواء المضغوط',
     ],
@@ -346,10 +346,10 @@ export const qaqcLevels: CurriculumLevel[] = [
         workedExamples: [
           {
             id: 'ex_qaqc2_cfsi',
-            titleAr: 'مثال تدقيقي: اكتشاف تزوير محتمل في شهادة EN 10204 3.1 لفلانشات ASTM A105',
+            titleAr: 'مثال تدقيقي: اكتشاف تزوير محتمل في شهادة EN 10204 3.1 لشِفاه توصيل (Flanges) من فولاذ ASTM A105',
             titleEn: 'Worked Example: Spotting Suspect/Counterfeit MTR Discrepancies on A105 Flanges',
             scenarioAr:
-              'وصلت 30 فلانشة 300# بعلامة مصنع X، مرفقة بشهادة MTR رقم صبة H-88412 توضح إجراء معالجة حرارية التطبيع (Normalized)، لكن القراءة الكيميائية للمنجنيز 1.45% ومكافئ الكربون 0.56% يتعديان حد ASTM A105 (<0.35% C, ≤ 0.45% CEV التعاقدي)، ورقم الختم على الفلانشة غير موجود أصلاً.',
+              'وصلت 30 شَفّة توصيل 300# بعلامة مصنع X، مرفقة بشهادة MTR رقم صبة H-88412 توضح إجراء معالجة حرارية التطبيع (Normalized)، لكن القراءة الكيميائية للمنجنيز 1.45% ومكافئ الكربون 0.56% يتعديان حد ASTM A105 (<0.35% C, ≤ 0.45% CEV التعاقدي)، ورقم الختم على الشَّفّة غير موجود أصلاً.',
             scenarioEn:
               '30 Class 300 ASTM A105 flanges arrive with an MTR stating Heat H-88412 (Normalized), listing 1.45% Mn (CEV = 0.56 > project 0.45 cap) while physical flanges carry zero heat stamps.',
             stepsAr: [
@@ -455,7 +455,7 @@ export const qaqcLevels: CurriculumLevel[] = [
         workedExamples: [
           {
             id: 'ex_qaqc2_cpk',
-            titleAr: 'مثال حسابي: حساب Cp و Cpk لعملية إنتاج مواسير بسماكة مستهدفة 12.0 ± 0.6 mm',
+            titleAr: 'مثال حسابي: حساب Cp و Cpk لعملية إنتاج أنابيب بسماكة مستهدفة 12.0 ± 0.6 mm',
             titleEn: 'Worked Example: Calculating Process Capability Cp & Cpk From Dimensional Data',
             scenarioAr:
               'السماحية المطلوبة لسمك جدار أنبوب هي USL = 12.6 mm و LSL = 11.4 mm. عينة الإنتاج المستقرة أعطت متوسط μ = 12.35 mm وانحرافاً معيارياً σ = 0.10 mm.',
@@ -494,7 +494,7 @@ export const qaqcLevels: CurriculumLevel[] = [
           drills: [
             {
               id: 'drill_qaqc_2_pneum',
-              titleAr: 'تدريب ASME B31.3 & PCC-2: طلب استبدال الهيدروتيست بضغط هواء 40 bar داخل مصفاة عاملة لتوفير زمن التجفيف',
+              titleAr: 'تدريب ASME B31.3 & PCC-2: طلب استبدال الاختبار الهيدروستاتيكي بضغط هواء 40 bar داخل مصفاة عاملة لتوفير زمن التجفيف',
               titleEn: 'Code Handling Drill: Requesting 40 bar Pneumatic Test Over Water Hydrotest Simply for Schedule',
               scenarioAr:
                 'طلب مقاول الأنابيب تحويل اختبار ضغط خط هيدروكربوني كبير قطره 24 بوصة عند ضغط اختبار 40 bar من ماء هيدروستاتيكي إلى نيتروجين مضغوط (Pneumatic Test) داخل منطقة مصفاة مأهولة بحجة تجنب عناء تفريغ وتجفيف الماء.',
@@ -755,17 +755,17 @@ export const qaqcLevels: CurriculumLevel[] = [
           drills: [
             {
               id: 'drill_qaqc_3_waiver',
-              titleAr: 'تدريب التحكيم الهندسي: طلب مقاول Use-As-Is لإبقاء وصلة بها 8 mm عدم انصهار على وعاء Full RT (ASME VIII UW-51)',
+              titleAr: 'تدريب التحكيم الهندسي: طلب مقاول Use-As-Is لإبقاء وصلة بها 8 mm قصور انصهار بيني على وعاء Full RT (ASME VIII UW-51)',
               titleEn: 'Code Handling Drill: Requesting "Use-As-Is" Concession on a Stamped ASME VIII Vessel With Lack of Fusion',
               scenarioAr:
-                'طلب مدير المشروع والمقاول توقيع طلب تنازل (Concession Request: Use-As-Is) لترك مؤشر عدم انصهار (LOF) طوله 8 mm داخل لحام طولي لوعاء ضغط مُصنّع بالكود ASME Sec VIII Div. 1 ومطلوب ختمه بـ "U-Stamp" (معدل فحص 100% RT E=1.0) بدعوى أن حسابات الـ FEA أثبتت كفاءته.',
+                'طلب مدير المشروع والمقاول توقيع طلب تنازل (Concession Request: Use-As-Is) لترك مؤشر قصور انصهار بيني (LOF) طوله 8 mm داخل لحام طولي لوعاء ضغط مُصنّع بالكود ASME Sec VIII Div. 1 ومطلوب ختمه بـ "U-Stamp" (معدل فحص 100% RT E=1.0) بدعوى أن حسابات الـ FEA أثبتت كفاءته.',
               scenarioEn:
                 'To avoid schedule delay, Project Management submits a Concession Request ("Use-As-Is") to retain an 8 mm Lack of Fusion (LOF) planar flaw detected on 100% RT of an ASME VIII Div. 1 "U-Stamped" longitudinal seam (E=1.0), attaching an FEA stress note.',
               dataReadout: 'Vessel: ASME VIII "U" Stamp (RT-1 Full) | Flaw: 8 mm LOF | Proposed: Use-As-Is Concession',
               questionAr: 'ما القرار التحكيمي الصحيح من مدير/استشاري QA/QC Level 3؟',
               questionEn: 'What definitive ruling must the Level 3 QA/QC Authority issue?',
               optionsAr: [
-                'رفض التنازل (Use-As-Is) قطعياً لوعاء مختوم U-Stamp: كود ASME VIII UW-51(b) يرفض أي عدم انصهار مهما كان طوله؛ ولا تملك أي لجنة تنازل إبقاء عيب مخالف لصريح الكود على وعاء قيد التصنيع والختم بـ U (يجب الحفر والإصلاح، إلا إذا قرر المالك تطبيق استبدال الكود عبر ASME VIII Div. 2 / Code Case مسبق وتغيير التصميم بالكامل مع AI)',
+                'رفض التنازل (Use-As-Is) قطعياً لوعاء مختوم U-Stamp: كود ASME VIII UW-51(b) يرفض أي قصور انصهار بيني مهما كان طوله؛ ولا تملك أي لجنة تنازل إبقاء عيب مخالف لصريح الكود على وعاء قيد التصنيع والختم بـ U (يجب الحفر والإصلاح، إلا إذا قرر المالك تطبيق استبدال الكود عبر ASME VIII Div. 2 / Code Case مسبق وتغيير التصميم بالكامل مع AI)',
                 'الموافقة فوراً طالما أُرفقت حسابات FEA ووافق مدير المشروع',
                 'تخفيض الفحص من RT-1 إلى RT-3 مع إبقاء E=1.0',
                 'كتابة الموافقة على شهادة المالك وإغلاق التقرير',

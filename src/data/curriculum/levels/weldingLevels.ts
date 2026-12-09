@@ -54,7 +54,7 @@ const WELDING_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
       primaryCode: 'ASME Sec IX (QW-200, QW-250, QW-350)',
       codeRoleAr: 'إدراك جداول المتغيرات: QW-253..256 للإجراء و QW-353..356 للحّام، والفصل بين المتغير الأساسي والتكميلي وغير الأساسي.',
       codeRoleEn: 'Navigating ASME Sec IX variables: Essential (requalifies PQR), Supplementary Essential (with Impact testing), and Non-Essential (editable on WPS).',
-      editionNoteAr: 'في ASME Sec IX QW-452: نجاح لحام في اختبار 6G على ماسورة يؤهله لكل الأوضاع 1G–4G و 5G.',
+      editionNoteAr: 'في ASME Sec IX QW-452: نجاح لحّام في اختبار 6G على أنبوب يؤهله لكل الأوضاع 1G–4G و 5G.',
       editionNoteEn: 'Under ASME IX QW-452, passing a 6G pipe coupon qualifies all welding positions.',
       clauseGuide: [
         {
@@ -72,7 +72,7 @@ const WELDING_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
           titleAr: 'تدريب ASME IX: فحص وضعية اللحام المؤهلة في الموقع',
           titleEn: 'Code Handling Drill: WPQ Position Limit (2G vs 5G)',
           scenarioAr:
-            'يحمل لحام بطاقة WPQ مؤهلة في وضع 2G على أنبوب بعملية SMAW. كلّفه المشرف بلحام ماسورة مثبتة أفقياً في وضع 5G (فوق الرأس والعمودي).',
+            'يحمل لحّام بطاقة WPQ مؤهلة في وضع 2G على أنبوب بعملية SMAW. كلّفه المشرف بلحام أنبوب مثبّت أفقياً في وضع 5G (فوق الرأس والعمودي).',
           scenarioEn:
             'A welder holds a WPQ qualified strictly in 2G pipe position using SMAW, and is assigned to weld a fixed horizontal pipe butt weld (5G position).',
           dataReadout: 'WPQ Qualified: 2G Only | Assigned Joint: Fixed 5G Pipe',
@@ -110,7 +110,7 @@ const WELDING_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
         titleAr: '١. آليات نشوء العيوب وكيف يمنعها الفحص المسبق Fit-Up',
         titleEn: '1. Root Causes of Weld Discontinuities & Fit-Up Prevention',
         bodyAr:
-          'أكثر من 60% من عيوب الجذر تنشأ قبل إطلاق القوس بسبب عدم المحاذاة Hi-Lo أو ضيق فتحة الجذر أو الصدأ. وبعد اللحام تفحص أصابع اللحام لكشف Overlap أو Undercut لأنها مراكز تركيز إجهاد تبدأ منها شروخ التعب.',
+          'أكثر من 60% من عيوب الجذر تنشأ قبل إطلاق القوس بسبب عدم المحاذاة Hi-Lo أو ضيق فتحة الجذر أو الصدأ. وبعد اللحام تُفحص حافتا درز اللحام (Weld Toes) لكشف التراكب (Overlap) أو التحزّز الحافي (Undercut) لأنها مراكز تركيز إجهاد تبدأ منها شقوق الكلال.',
         bodyEn:
           'Over 60% of root failures trace to poor fit-up: excessive Hi-Lo misalignment, tight root gap, or oxide scale. Post-weld, inspect weld toes closely for Overlap and Undercut—sharp stress risers that initiate fatigue cracks.',
       },
@@ -147,7 +147,7 @@ const WELDING_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
         {
           clause: 'AWS D1.1 Table 6.1',
           codeName: 'Visual Weld Criteria',
-          titleAr: 'ضوابط القضم الجانبي Undercut الساكن مقابل الدوري',
+          titleAr: 'ضوابط التحزّز الحافي (Undercut) الساكن مقابل الدوري',
           titleEn: 'Static vs Cyclic Undercut Rules',
           ruleAr: 'في الثابتة ≤ 1 mm (أو 2 mm لطول ≤ 50 mm)، وفي الدورية المتعامدة مع الإجهاد الأساسي ≤ 0.25 mm فقط!',
           ruleEn: 'Static loads permit ≤ 1 mm undercut; cyclic tension transverse to weld axis caps undercut at 0.25 mm max.',
@@ -156,17 +156,17 @@ const WELDING_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
       drills: [
         {
           id: 'drill_weld_2',
-          titleAr: 'تدريب AWS D1.1: تقييم فوهة قوس مفرغة Crater Pipe وقضم 0.8 mm',
+          titleAr: 'تدريب AWS D1.1: تقييم فوهة قوس مفرغة Crater Pipe وتحزّز حافي بعمق 0.8 mm',
           titleEn: 'Code Handling Drill: Crater Pit & 0.8 mm Undercut under AWS D1.1',
-          scenarioAr: 'في عمود هيكل ثابت (Static, 20 mm) وفق AWS D1.1، سُجلت حفرة فوهة Crater Pipe بطول 4 mm مع قضم 0.8 mm.',
+          scenarioAr: 'في عمود هيكل ثابت (Static, 20 mm) وفق AWS D1.1، سُجلت حفرة فوهة Crater Pipe بطول 4 mm مع تحزّز حافي بعمق 0.8 mm.',
           scenarioEn: 'On a 20 mm static building column under AWS D1.1, visual check finds a 4 mm piping porosity crater pit plus 0.8 mm undercut.',
           dataReadout: 'Structure: Static | Crater Pit: 4 mm | Undercut: 0.8 mm',
           questionAr: 'ما الحكم الكودي الصحيح طبقاً لـ AWS D1.1 Table 6.1؟',
           questionEn: 'How do these evaluate under AWS D1.1 Table 6.1?',
           optionsAr: [
-            'قبول القضم 0.8 mm (< 1.0 mm في المنشآت الثابتة)، ولكن رفض وإصلاح فوهة الـ Crater Pipe لأن أي نقص مقطع بالفوهة غير مقبول',
+            'قبول التحزّز الحافي 0.8 mm (< 1.0 mm في المنشآت الثابتة)، ولكن رفض وإصلاح فوهة الـ Crater Pipe لأن أي نقص مقطع بالفوهة غير مقبول',
             'قبول العيبين معاً',
-            'رفض القضم وقبول الفوهة',
+            'رفض التحزّز الحافي وقبول الفوهة',
             'ترك الاثنين دون توثيق',
           ],
           optionsEn: [
@@ -245,7 +245,7 @@ export const weldingLevels: CurriculumLevel[] = [
           duration: '30 ساعة (12 نظري + 18 عملي)',
           topicsAr: [
             'فحص التجهيز قبل اللحام: زاوية الشطف، فتحة الجذر، وعدم المحاذاة (Hi-Lo)',
-            'تصنيف عيوب اللحام: المسامية، نقص الانصهار، شوائب الخبث، القضم، والشروخ',
+            'تصنيف عيوب اللحام: المسامية، قصور الانصهار البيني، شوائب الخبث، التحزّز الحافي (Undercut)، والشقوق',
             'معايير القبول البصري والبعدي وفق AWS D1.1 Table 6.1 و ISO 5817',
             'إعداد تقارير عدم المطابقة (NCR) ومتابعة إجراءات الإصلاح وإعادة الفحص',
           ],
@@ -374,7 +374,7 @@ export const weldingLevels: CurriculumLevel[] = [
           primaryCode: 'ASME Sec IX QW-150 / QW-163 & AWS D1.1 Annex H',
           codeRoleAr: 'التحقق من معايير القبول المخبري لعينات PQR (فتح الشق في الثني ≤ 3.2 mm ومكافئ الشد).',
           codeRoleEn: 'Auditing laboratory PQR acceptance thresholds (QW-163 bend openings and tensile UTS floor).',
-          editionNoteAr: 'وفق QW-163 لا يُحسب الشرخ عند زاوية العينة ما لم يتجاوز الحد أو يظهر نقص انصهار.',
+          editionNoteAr: 'وفق QW-163 لا يُحسب الشقّ عند زاوية العينة ما لم يتجاوز الحد أو يظهر قصور انصهار بيني.',
           editionNoteEn: 'Corner cracks on bend coupons are excluded under QW-163 unless tied to LOF or slag.',
           clauseGuide: [
             {
@@ -382,7 +382,7 @@ export const weldingLevels: CurriculumLevel[] = [
               codeName: 'Guided Bend Acceptance',
               titleAr: 'حدود فتح العيوب في عينات الثني الموجه',
               titleEn: 'Guided Bend Surface Opening Limits',
-              ruleAr: 'يُرفض تأهيل PQR إذا أظهرت أي عينة ثني شرخاً مفتوحاً يتجاوز 3.2 mm (1/8 in.) في أي اتجاه.',
+              ruleAr: 'يُرفض تأهيل PQR إذا أظهرت أي عينة ثني شقّاً مفتوحاً يتجاوز 3.2 mm (1/8 in.) في أي اتجاه.',
               ruleEn: 'Guided bend coupons fail PQR qualification if any convex surface crack/opening exceeds 3.2 mm (1/8 in.).',
             },
           ],
@@ -426,7 +426,7 @@ export const weldingLevels: CurriculumLevel[] = [
         duration: '40 ساعة (15 نظري + 25 حالات كود وإصلاح)',
         topicsAr: [
           'إجراءات إصلاح اللحام: حدود نسبة الحفر إلى الطول (≤ 20–30%) وعدد محاولات الإصلاح المسموحة (Max 2 Repairs)',
-          'مقارنة معايير الخطوط البترولية (API 1104 Sec 9) مقابل مواسير العمليات (ASME B31.3) وأوعية الضغط (ASME VIII)',
+          'مقارنة معايير الخطوط البترولية (API 1104 Sec 9) مقابل أنابيب العمليات (ASME B31.3) وأوعية الضغط (ASME VIII)',
           'التحقق من إزالة العيب بـ MT/PT داخل تجويف الحفر قبل إعادة اللحام',
         ],
         topicsEn: [
@@ -483,33 +483,33 @@ export const weldingLevels: CurriculumLevel[] = [
           primaryCode: 'API 1104 Section 10 (Repair) & Section 9 / ASME B31.3 Cl. 328.6',
           codeRoleAr: 'قواعد إجراء الإصلاح في API 1104 ومستوى تأهيل التجويف قبل إعادة اللحام.',
           codeRoleEn: 'Governing API 1104 Sec 10 qualified repair procedure rules vs general joint rejection.',
-          editionNoteAr: 'في API 1104: لا يُصلح الشرخ في خطوط النقل الرئيسية إلا بإجراء إصلاح مؤهل مخصوص وموافقة الشركة.',
+          editionNoteAr: 'في API 1104: لا يُصلح الشقّ في خطوط النقل الرئيسية إلا بإجراء إصلاح مؤهل مخصوص وموافقة الشركة.',
           editionNoteEn: 'Under API 1104 Sec 10, cracks may be repaired ONLY when explicitly authorized under a separately qualified repair WPS.',
           clauseGuide: [
             {
               clause: 'API 1104 Clause 10.2',
               codeName: 'Crack Repair Control',
-              titleAr: 'القيود القانونية على إصلاح الشروخ في الأنابيب',
+              titleAr: 'القيود القانونية على إصلاح الشقوق في الأنابيب',
               titleEn: 'Restrictions on Repairing Weld Cracks',
-              ruleAr: 'لا يُسمح بإصلاح الشروخ إلا بموافقة الشركة المالكة وبتطبيق إجراء إصلاح مؤهل (Qualified Repair Procedure).',
+              ruleAr: 'لا يُسمح بإصلاح الشقوق إلا بموافقة الشركة المالكة وبتطبيق إجراء إصلاح مؤهل (Qualified Repair Procedure).',
               ruleEn: 'Cracks shall not be repaired unless expressly authorized by the Company using a separately qualified repair procedure.',
             },
           ],
           drills: [
             {
               id: 'drill_weld_2_rep',
-              titleAr: 'تدريب API 1104 Sec 10: إصلاح شرخ طولي في خط غاز دون موافقة أو فحص تجويف',
+              titleAr: 'تدريب API 1104 Sec 10: إصلاح شقّ طولي في خط غاز دون موافقة أو فحص تجويف',
               titleEn: 'Code Handling Drill: Unauthorized Crack Excavation Under API 1104',
-              scenarioAr: 'رصد التصوير الإشعاعي شرخاً بطول 18 mm في جذر وصلة خط غاز X65. قام المقاول بحفره وإعادة لحامه بـ WPS الإنتاج الأساسي دون إذن الشركة أو فحص التجويف بـ MT.',
+              scenarioAr: 'رصد التصوير الإشعاعي شقّاً بطول 18 mm في جذر وصلة خط غاز X65. قام المقاول بحفره وإعادة لحامه بـ WPS الإنتاج الأساسي دون إذن الشركة أو فحص التجويف بـ MT.',
               scenarioEn: 'RT detects an 18 mm root crack in an X65 transmission pipeline weld. Without Company authorization or groove MT inspection, the crew gouges and re-welds with original WPS.',
               dataReadout: 'Defect: 18 mm Crack | Pipe: X65 | Action: Re-welded with Original WPS',
               questionAr: 'ما قائمة المخالفات الجسيمة وفق API 1104 Section 10؟',
               questionEn: 'Which violations mandate joint cut-out under API 1104 Section 10?',
               optionsAr: [
-                'ممنوع إصلاح الشروخ دون موافقة الشركة؛ غياب إجراء إصلاح مؤهل منفصل؛ وغياب فحص MT/PT لتأكيد إزالة جذر الشرخ ← قرار Cut-Out إجباري',
+                'يُحظر إصلاح الشقوق دون موافقة الشركة؛ غياب إجراء إصلاح مؤهل منفصل؛ وغياب فحص MT/PT لتأكيد إزالة جذر الشقّ ← قرار Cut-Out إجباري',
                 'العمل مقبول لأن الخندق أُعيد لحامه بنفس WPS المؤهل',
                 'يكفي فحص RT بعد الإصلاح لإغلاق المشكلة',
-                'الشروخ دون 25 mm تُصلح تلقائياً',
+                'الشقوق دون 25 mm تُصلح تلقائياً',
               ],
               optionsEn: [
                 'Cracks require Company authorization, a separate qualified Repair Procedure, and groove removal verification via MT/PT — mandate Cut-Out',
@@ -519,7 +519,7 @@ export const weldingLevels: CurriculumLevel[] = [
               ],
               correctIndex: 0,
               governingClause: 'API 1104 Section 10.2 & 10.3',
-              explanationAr: 'اللحام التعديلي يتطلب تحكماً مختلفاً عن الإنتاج؛ لذا يفرض API 1104 تأهيل Repair WPS مستقل وموافقة كتابية على أي شرخ قبل الحفر.',
+              explanationAr: 'اللحام التعديلي يتطلب تحكماً مختلفاً عن الإنتاج؛ لذا يفرض API 1104 تأهيل Repair WPS مستقل وموافقة كتابية على أي شقّ قبل الحفر.',
               explanationEn: 'Repairs face higher restraint; API 1104 forbids unapproved crack repairs and requires separate Repair Procedure qualification.',
             },
           ],
@@ -574,7 +574,7 @@ export const weldingLevels: CurriculumLevel[] = [
         duration: '48 ساعة هندسية متقدمة',
         topicsAr: [
           'مشكلة هجرة الكربون والاختلاف الحراري (CTE) في لحام الفولاذ الكربوني/Cr-Mo مع الفولاذ الأوستنيتي واختيار أسلاك النيكل ERNiCr-3',
-          'تصميم طبقة الزبدة (Buttering Layer) وإجراء PWHT للجزء الفولاذي قبل اللحام النهائي بالأوستنيتي',
+          'تصميم الطبقة التمهيدية المبطِّنة (Buttering Layer) وإجراء PWHT للجزء الفولاذي قبل اللحام النهائي بالفولاذ الأوستنيتي',
           'السيطرة على التخفيف (Dilution) في تبطين الأوعية بـ 309L + 316L وفق ASME IX QW-214',
         ],
         topicsEn: [
@@ -642,7 +642,7 @@ export const weldingLevels: CurriculumLevel[] = [
               codeName: 'Dissimilar Metal Welds',
               titleAr: 'مرحلة الـ Buttering بسلك النيكل قبل PWHT',
               titleEn: 'Nickel-Base DMWs & Pre-Weld Buttering',
-              ruleAr: 'عند لزوم PWHT للجزء الفيريتي، يُنفَّذ Buttering بالنيكل ثم PWHT للفوهة الفيريتية منفردةً قبل وصلها بالستانلس دون تسخين الأوستنيتي.',
+              ruleAr: 'عند لزوم PWHT للجزء الفيريتي، يُنفَّذ التبطين التمهيدي (Buttering) بالنيكل ثم PWHT للفوهة الفيريتية منفردةً قبل وصلها بالفولاذ الأوستنيتي المقاوم للصدأ دون تسخين الأوستنيتي.',
               ruleEn: 'Apply nickel-alloy buttering, execute ferritic PWHT alone, then close-weld to austenitic stainless without sensitizing it.',
             },
           ],
@@ -713,7 +713,7 @@ export const weldingLevels: CurriculumLevel[] = [
             titleAr: '١. التشقق الرقائقي (Lamellar Tearing): لماذا يتمزق اللوح الأصلي على شكل درجات سُلم؟',
             titleEn: '1. Lamellar Tearing Step Morphology & Through-Thickness Prevention',
             bodyAr:
-              'عند لحام وصلة T مقيدة بشدة، تشد إجهادات الانكماش الصفائح عبر السماكة Z فتنفصل شوائب MnS المسطحة لتكوين شرخ متدرج أسفل الـ HAZ داخل المعدن الأساسي، ولا يفيد التسخين المسبق وحده في منعه!',
+              'عند لحام وصلة T مقيدة بشدة، تشد إجهادات الانكماش الصفائح عبر السماكة Z فتنفصل شوائب MnS المسطحة لتكوين شقّ متدرّج أسفل الـ HAZ داخل المعدن الأساسي، ولا يفيد التسخين المسبق وحده في منعه!',
             bodyEn:
               'Heavy restrained T-welds pull through-thickness Z-strains that tear flattened MnS stringers into stepped terraced cracks right outside the HAZ in parent plate—preheat alone will not prevent it.',
           },
@@ -724,7 +724,7 @@ export const weldingLevels: CurriculumLevel[] = [
             titleAr: 'مثال تشريحي: تحديد هوية كسر متدرج أسفل لحام T في لوح 65 mm',
             titleEn: 'Worked Example: Sub-HAZ Step Crack Under a 65 mm T-Joint Nozzle Pad',
             scenarioAr:
-              'أظهر UT شرخاً متدرجاً أفقياً بعمق 4 mm أسفل خط الانصهار في لوح سمكه 65 mm قبل التشغيل.',
+              'أظهر UT شقّاً متدرّجاً أفقياً بعمق 4 mm أسفل خط الانصهار في لوح سمكه 65 mm قبل التشغيل.',
             scenarioEn:
               'UT detects a stepped terraced crack 4 mm deep in parent metal beneath a heavy 65 mm nozzle T-weld prior to service.',
             stepsAr: [
@@ -758,17 +758,17 @@ export const weldingLevels: CurriculumLevel[] = [
           drills: [
             {
               id: 'drill_weld_3_for',
-              titleAr: 'تدريب تشريحي RCFA: تشخيص شرخ بعد PWHT في صفيحة Cr-Mo-V',
+              titleAr: 'تدريب تشريحي RCFA: تشخيص شقّ بعد PWHT في صفيحة Cr-Mo-V',
               titleEn: 'Code Handling Drill: Intergranular HAZ Cracking Right After PWHT',
               scenarioAr:
-                'لحام فوهة Cr-Mo-V اجتاز 100% MT/UT قبل الفرن، وبعد PWHT عند 705°C ظهرت شروخ بين الحبيبات في HAZ عند إصبع اللحام الحاد غير المطحون.',
+                'لحام فوهة Cr-Mo-V اجتاز 100% MT/UT قبل الفرن، وبعد PWHT عند 705°C ظهرت شقوق بين الحبيبات في HAZ عند حافة درز اللحام (Weld Toe) الحادّة غير المصقولة بالجلخ.',
               scenarioEn:
                 'A Cr-Mo-V weld passed 100% MT/UT pre-furnace; after 705°C PWHT, intergranular cracks appear in coarse HAZ right at an unground sharp weld toe.',
               dataReadout: 'Alloy: Cr-Mo-V | Pre-PWHT: Clean | Post-PWHT Toe: Intergranular Cracks',
               questionAr: 'ما آلية الفشل المشخصة وما الوقاية الهندسية؟',
               questionEn: 'Identify the failure mechanism and engineering prevention:',
               optionsAr: [
-                'تشقق إعادة التسخين (Reheat / Stress Relief Cracking): حدث لتركيز الإجهاد عند حافة Toe الحادة مع تصلب داخل الحبيبات ← الحل طحن إصبع اللحام أملس قبل PWHT',
+                'تشقق إعادة التسخين (Reheat / Stress Relief Cracking): حدث لتركيز الإجهاد عند حافة درز اللحام الحادّة مع تصلّد داخل الحبيبات ← الحل صقل حافة درز اللحام (Weld Toe) بالجلخ لتصبح ملساء قبل PWHT',
                 'تشقق تجمد ساخن من القوس الكهربائي',
                 'مسامية هيدروجين سطحي أثناء التبريد بالفرن',
                 'تمزق رقائقي بارد',
@@ -794,7 +794,7 @@ export const weldingLevels: CurriculumLevel[] = [
     ],
     practicalSkillsChecklist: [
       { id: 'w3-dmw', skillAr: 'إعداد إجراء تبطين DMW بـ Buttering ومعالجة حرارية متسلسلة', skillEn: 'Specify sequential nickel buttering + ferritic PWHT prior to austenitic closure', codeStandard: 'API RP 582', importance: 'mandatory' },
-      { id: 'w3-rcfa', skillAr: 'توصيف شرخ ميداني بين Lamellar Tearing و SRC و HICC', skillEn: 'Perform failure fractography separation and author preventive design changes', codeStandard: 'API 571', importance: 'mandatory' },
+      { id: 'w3-rcfa', skillAr: 'توصيف شقّ ميداني بين Lamellar Tearing و SRC و HICC', skillEn: 'Perform failure fractography separation and author preventive design changes', codeStandard: 'API 571', importance: 'mandatory' },
     ],
     referenceTextbooks: [
       { title: 'API RP 582: Welding Guidelines for the Chemical, Oil, and Gas Industries', author: 'API', standardOrPublisher: 'API Publishing' },

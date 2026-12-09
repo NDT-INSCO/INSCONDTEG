@@ -54,7 +54,7 @@ const API_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
     ],
     codeTraining: {
       primaryCode: 'API 570 (Sec 6 & 7) & API 510 (Sec 6 & 7)',
-      codeRoleAr: 'قواعد حساب t_min والالتزام بفترات الفحص القصوى لفئات المواسير (Class 1/2/3/4) وإدارة نقاط المراقبة CML.',
+      codeRoleAr: 'قواعد حساب t_min والالتزام بفترات الفحص القصوى لفئات الأنابيب (Class 1/2/3/4) وإدارة نقاط المراقبة CML.',
       codeRoleEn: 'Applying API 570 Table 6.1 maximum inspection intervals and API 510 Section 7 thickness/interval calculations.',
       editionNoteAr: 'في API 570، فئة Class 1 هي الأعلى خطورة (تتطلب فحصاً بصرياً كل 5 سنوات و UT كل 5 سنوات أو نصف العمر أيهما أقل).',
       editionNoteEn: 'API 570 Class 1 (highest consequence) caps both external visual and UT thickness intervals at 5 years or half remaining life.',
@@ -158,9 +158,9 @@ const API_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
       drills: [
         {
           id: 'drill_api_2',
-          titleAr: 'تدريب API 571: خطر رش ماء إطفاء أو عزل مبلل على أنبوب ستانلس ستيل 304L عند 95°C',
+          titleAr: 'تدريب API 571: خطر رش ماء إطفاء أو عزل مبلل على أنبوب من الفولاذ الأوستنيتي المقاوم للصدأ 304L عند 95°C',
           titleEn: 'Code Handling Drill: Chloride CUI Exposure on Austenitic 304L Piping at 95°C',
-          scenarioAr: 'ماسورة تبادل حراري 304L تعمل عند 95°C غُطيت بعزل صخري تالف تشبّع برذاذ مياه بحرية مجاورة ولم يُفحص السطح من تحت العزل.',
+          scenarioAr: 'أنبوب تبادل حراري 304L يعمل عند 95°C غُطّي بعزل صخري تالف تشبّع برذاذ مياه بحرية مجاورة ولم يُفحص السطح من تحت العزل.',
           scenarioEn: 'An austenitic 304L piping loop operating at 95°C sits under breached mineral wool soaked by marine cooling-tower drift.',
           dataReadout: 'Alloy: 304L Stainless | Temp: 95°C | Environment: Wet Chlorides under Insulation',
           questionAr: 'ما آلية التلف الخطيرة المفاجئة التي تهدد الأنبوب بالانفجار المفاجئ تحت API 571؟',
@@ -273,7 +273,7 @@ export const apiLevels: CurriculumLevel[] = [
       { nameAr: 'العمر المتبقي', nameEn: 'Remaining Life (RL)', formula: 'RL = (t_actual − t_min) / Corrosion Rate', noteAr: 'فترة الفحص ≤ نصف العمر أو الحد الكودي الأقصى', noteEn: 'Interval ≤ min(½ RL, Class Max)' },
     ],
     practicalSkillsChecklist: [
-      { id: 'a1-cml', skillAr: 'إعداد خرائط CMLs بما يشمل الأكواع ومناطق الحقن والخطوط الميتة', skillEn: 'Build piping/vessel CML monitoring plans covering tees, elbows, and deadlegs', codeStandard: 'API 570 / 574', importance: 'mandatory' },
+      { id: 'a1-cml', skillAr: 'إعداد خرائط CMLs بما يشمل المَرافِق الأنبوبية ومناطق الحقن والتفريعات الراكدة منعدمة الجريان (Deadlegs)', skillEn: 'Build piping/vessel CML monitoring plans covering tees, elbows, and deadlegs', codeStandard: 'API 570 / 574', importance: 'mandatory' },
       { id: 'a1-vac', skillAr: 'تطبيق اختبار صندوق التفريغ Vacuum Box بضغط سلبي قياسي 20–35 kPa على قاع الخزان', skillEn: 'Execute Vacuum Box seam leak tests at standard differential vacuum on tank floors', codeStandard: 'API 653 / ASME V', importance: 'mandatory' },
     ],
     referenceTextbooks: [
@@ -435,7 +435,7 @@ export const apiLevels: CurriculumLevel[] = [
         ],
         learningOutcomesAr: [
           'يجري مسح شبكي CTP دقيق حول منطقة تآكل ويحدد معامل القوة المتبقي RSF وهل تحتاج لإجراء MAWP Derating',
-          'يميز بين قميص الإصلاح Type A (للتآكل غير النافذ) و Type B (لاحتواء تسرب أو شرخ)',
+          'يميز بين طوق الإصلاح Type A (للتآكل غير النافذ) و Type B (لاحتواء تسرب أو شقّ)',
         ],
         learningOutcomesEn: [
           'Generate valid CTP inspection grids and solve Level 1 RSF metal-loss checks per API 579 Part 5',
@@ -445,7 +445,7 @@ export const apiLevels: CurriculumLevel[] = [
           'عدم إيقاف وحدة إنتاجية كاملة لمجرد انخفاض موضعي في بضعة سنتيمترات، عبر الحساب الدقيق لهندسة الصلاحية للخدمة وإصلاحات PCC-2.',
         technicalSummaryEn:
           'Preventing unnecessary plant shutdowns through rigorous Level 1 FFS screening and ASME PCC-2 engineered repair sleeves.',
-        reviewNoteAr: 'مراجعة المستوى الثاني: حساب λ و RSF_a = 0.90، وشروط قمصان PCC-2 Type A vs Type B.',
+        reviewNoteAr: 'مراجعة المستوى الثاني: حساب λ و RSF_a = 0.90، وشروط أطواق PCC-2 من النوعين Type A و Type B.',
         reviewNoteEn: 'API Level 2 review: API 579 Part 5 Level 1 curves (λ, Rt) and ASME PCC-2 sleeve classification.',
         explanationSections: [
           {
@@ -489,27 +489,27 @@ export const apiLevels: CurriculumLevel[] = [
             {
               clause: 'ASME PCC-2 Article 206',
               codeName: 'Type A vs Type B Sleeves',
-              titleAr: 'حدود اختيار قميص الإصلاح الكامل للمواسير',
+              titleAr: 'حدود اختيار أطواق الإصلاح الكاملة للأنابيب',
               titleEn: 'Full-Encirclement Welded Repair Sleeve Limits',
-              ruleAr: 'قميص Type A لا يُلحم محيطياً بالأنبوب ويمنع فقط تقوية تآكل خارجي غير نافذ؛ بينما قميص Type B يُلحم طولياً ومحيطياً بالأنبوب كوعاء ضغط ثانوي لعزل أي ثقب أو تسرب محتمل.',
+              ruleAr: 'طوق Type A لا يُلحم محيطياً بالأنبوب ويُخصّص فقط لتقوية تآكل خارجي غير نافذ؛ بينما طوق Type B يُلحم طولياً ومحيطياً بالأنبوب كوعاء ضغط ثانوي لعزل أي ثقب أو تسرب محتمل.',
               ruleEn: 'Type A sleeves lack circumferential pipe welds and strictly reinforce non-leaking metal loss; Type B sleeves are pressure-boundary fillet/groove welded circumferentially to contain through-wall leaks.',
             },
           ],
           drills: [
             {
               id: 'drill_api_2_pcc2',
-              titleAr: 'تدريب ASME PCC-2: طلب تركيب قميص إصلاح Type A على تآكل نافذ (Pinhole Leak) بمصفاة',
+              titleAr: 'تدريب ASME PCC-2: طلب تركيب طوق إصلاح Type A على تآكل نافذ (Pinhole Leak) بمصفاة',
               titleEn: 'Code Handling Drill: Applying Type-A Composite/Sleeve Over an Active Through-Wall Leak',
               scenarioAr:
-                'اكتُشف نضح رذاذ هيدروكربون خفيف من ثقب تآكل داخلي نافذ بقطر 2 mm في خط نافتا. اقترح المقاول وضع قميص فولاذي من النوع A (لحام طولي للقميص دون لحام طرفي بالماسورة) وحشو الفجوة بالإيبوكسي.',
+                'اكتُشف نضح رذاذ هيدروكربون خفيف من ثقب تآكل داخلي نافذ بقطر 2 mm في خط نافتا. اقترح المقاول وضع طوق إصلاح فولاذي من النوع A (لحام طولي للطوق دون لحام طرفي بالأنبوب) وحشو الفجوة بالإيبوكسي.',
               scenarioEn:
                 'A light naphtha line develops an active 2 mm pinhole internal corrosion leak. Maintenance proposes clamping a Type-A full-encirclement sleeve (longitudinal seam weld only, ends open/unwelded to carrier pipe) with epoxy putty.',
               dataReadout: 'Condition: Active Through-Wall Pinhole Leak | Proposed: PCC-2 Type A Sleeve',
               questionAr: 'لماذا يُعد هذا الاختيار خطأً قاتلاً وما البديل المعتمد في ASME PCC-2؟',
               questionEn: 'Why is Type A forbidden here, and what repair applies under ASME PCC-2?',
               optionsAr: [
-                'يُحظر قميص Type A لأن أطرافه غير الملحومة ستسمح بتسرب النفط واشتعاله تحت الضغط ← يلزم قميص من النوع B ملحوم محيطياً وطولياً بالماسورة (أو Leak-Sealing Clamp معتمد هندسياً) بعد التحقق من سلامة محيط اللحام بـ UT',
-                'القميص Type A معتمد دائماً لاحتواء التسربات بالضغط العالي',
+                'يُحظر طوق Type A لأن أطرافه غير الملحومة ستسمح بتسرب النفط واشتعاله تحت الضغط ← يلزم طوق من النوع B ملحوم محيطياً وطولياً بالأنبوب (أو Leak-Sealing Clamp معتمد هندسياً) بعد التحقق من سلامة محيط اللحام بـ UT',
+                'الطوق Type A معتمد دائماً لاحتواء التسربات بالضغط العالي',
                 'يكفي ربط شريط مطاطي على الثقب',
                 'رفع ضغط الخط لإغلاق الثقب بالرواسب',
               ],
@@ -593,7 +593,7 @@ export const apiLevels: CurriculumLevel[] = [
           'Draft actionable API 584 Critical IOW limits and response playbooks for crude distillation & hydrotreater circuits',
         ],
         technicalSummaryAr:
-          'تحويل التفتيش الدوري الأعمى المعتمد على التقويم إلى إدارة مخاطر كمية حية تتفاعل لحظياً مع انحرافات التشغيل الكيميائية والحرارية.',
+          'تحويل التفتيش الدوري التقليدي المرتبط بالتقويم الزمني فحسب إلى إدارة مخاطر كمية حية تتفاعل لحظياً مع انحرافات التشغيل الكيميائية والحرارية.',
         technicalSummaryEn:
           'Transforming calendar-bound vessel opening into live quantitative risk intelligence synchronized with real-time plant operating telemetry.',
         reviewNoteAr: 'مراجعة المستوى الثالث: مستويات فعالية الفحص A..E في API 581 وفروق Critical/Standard IOW.',
@@ -659,7 +659,7 @@ export const apiLevels: CurriculumLevel[] = [
               questionAr: 'ما الحكم القيادي المطلوب وفق API RP 580 & API RP 584؟',
               questionEn: 'What ruling must the Level 3 RBI & Integrity Engineer enforce?',
               optionsAr: [
-                'خرق نافذة IOW الحرجة يبطل افتراضات نموذج RBI الحالي! يجب إعادة تقييم المخاطر فوراً وتنفيذ فحص موجه (RT Profile / PAUT Corrosion Mapping) على الأكواع ومناطق الحقن والمخرج بأقرب وقت',
+                'خرق نافذة IOW الحرجة يبطل افتراضات نموذج RBI الحالي! يجب إعادة تقييم المخاطر فوراً وتنفيذ فحص موجه (RT Profile / PAUT Corrosion Mapping) على المَرافِق الأنبوبية ومناطق الحقن والمخرج بأقرب وقت',
                 'الانتظار 5 سنوات حتى موعد RBI القديم لأن النمذجة الآلية دائماً صحيحة',
                 'خصم 0.05 mm افتراضياً من التقرير دون قياس ميداني',
                 'تبديل الفحص إلى فحص طلاء خارجي فقط',
@@ -695,7 +695,7 @@ export const apiLevels: CurriculumLevel[] = [
           'Managing Turnaround Discovery Work, fitness-for-service fast-tracking, and mechanical completion QA clearance',
         ],
         learningOutcomesAr: [
-          'يقيّم جاهزية وعاء ضغط لتطبيق الفحص غير التداخلي NII بدلاً من الدخول لمكان مغلق خطير دون التضحية بدقة الكشف',
+          'يقيّم جاهزية وعاء ضغط لتطبيق الفحص غير التداخلي NII بدلاً من الدخول لمكان مغلق خطير دون المساومة على دقة الكشف',
           'يدقق تقارير اختبار صمامات الأمان API 576 ويكتشف تكرار فشل الفتح عند الضغط المضبوط (Stuck/Chatter) لتعديل الفترة',
         ],
         learningOutcomesEn: [
@@ -770,7 +770,7 @@ export const apiLevels: CurriculumLevel[] = [
               questionAr: 'ما القرار الملزم لكبير المهندسين طبقاً لـ API 510 Cl. 6.5.2 و HOIS؟',
               questionEn: 'What ruling applies under API 510 & HOIS NII Best Practice?',
               optionsAr: [
-                'رفض اعتماد NII بديلاً كاملاً للدخول: الموجات فوق الصوتية الخارجية لن تكشف تفكك التبطين الإيبوكسي (Holiday/Blistering) ولا تآكل الألواح والحواجز الداخلية الملحومة، ويجب فتحه وفحصه بصرياً/شرارياً من الداخل',
+                'رفض اعتماد NII بديلاً كاملاً للدخول: الموجات فوق الصوتية الخارجية لن تكشف تفكك التبطين الإيبوكسي (Holiday/Blistering) ولا تآكل الألواح والحواجز الداخلية الملحومة، ويجب فتحه وفحصه بصرياً وبكاشف المسام الكهربائي عالي الجهد (Holiday Test) من الداخل',
                 'اعتماد NII بزيادة الكسب 12 dB لرؤية البلاستيك',
                 'الاكتفاء بمسبار تيار دوامي من الخارج',
                 'تجاهل التبطين طالما الجدار الكربوني سميك حالياً',

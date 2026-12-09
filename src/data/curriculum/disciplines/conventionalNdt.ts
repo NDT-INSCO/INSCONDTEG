@@ -66,7 +66,7 @@ export const conventionalNdtDiscipline: EngineeringDiscipline = {
             'الموجات المرنة في الأوساط الصلبة: الموجات الطولية (Compressional)، موجات القص (Transverse Shear)، وموجات السطح (Rayleigh)',
             'سرعات انتشار الصوت في المعادن والصلب الكربوني (5920 m/s طولية، 3240 m/s مستعرضة)',
             'قانون سنيل لانكسار الموجات: حساب زاوية السقوط وزاوية الانكسار والتحويل النمطي (Mode Conversion)',
-            'الزاوية الحرجة الأولى والثانية واختيار زاوية إسفين البلكسيجلاس (Perspex Wedge 45°, 60°, 70°)',
+            'الزاوية الحرجة الأولى والثانية واختيار زاوية إسفين الأكريليك (Perspex/PMMA Wedge 45°, 60°, 70°)',
             'المنطقة القريبة (Fresnel Near Field) وزاوية تشتت الحزمة الصوتية في المجال البعيد (Fraunhofer Far Field)'
           ],
           topicsEn: [
@@ -165,10 +165,10 @@ export const conventionalNdtDiscipline: EngineeringDiscipline = {
           descriptionEn: 'Transmitted photon intensity (I) decreases exponentially with material thickness (x) and linear attenuation (μ).'
         },
         {
-          nameAr: 'ارتفاع السائل النافذ بالخاصية الشعرية داخل الشروخ',
+          nameAr: 'ارتفاع السائل النافذ بالخاصية الشعرية داخل الشقوق',
           nameEn: 'Jurin’s Capillary Rise Equation',
           formula: 'h = (2 × γ × cos θ) / (ρ × g × r)',
-          descriptionAr: 'يفسر قدرة السائل النافذ على التغلغل التلقائي في أدق الشروخ المجهرية بفعل التوتر السطحي (γ) وزاوية التبلل (θ).',
+          descriptionAr: 'يفسر قدرة السائل النافذ على التغلغل التلقائي في أدق الشقوق المجهرية بفعل التوتر السطحي (γ) وزاوية التبلل (θ).',
           descriptionEn: 'Explains spontaneous penetrant ingress into micro-cracks driven by surface tension and contact angle.'
         }
       ],
@@ -244,7 +244,7 @@ export const conventionalNdtDiscipline: EngineeringDiscipline = {
           ],
           learningOutcomesAr: [
             'معايرة الأجهزة وفحص الوصلات الملحومة بموثوقية هندسية عالية جداً',
-            'تحديد عمق وطول ونوع العيب (شرخ، نقص تغلغل، مسامية، خبث) بدقة مليمترية'
+            'تحديد عمق وطول ونوع العيب (شقّ، قصور اختراق جذري، مسامية، خبث) بدقة مليمترية'
           ],
           learningOutcomesEn: [
             'Calibrate flaw detectors and inspect weldments with exceptionally high engineering repeatability',
@@ -259,7 +259,7 @@ export const conventionalNdtDiscipline: EngineeringDiscipline = {
           topicsAr: [
             'معايير قبول ASME B31.3 Table 341.3.2 للخدمات العادية والحرجة (Normal Fluid vs Severe Cyclic)',
             'جداول قبول أوعية الضغط طبقاً لكود ASME Section VIII Div 1 (UW-51, Appendix 4, Appendix 12)',
-            'معايير فحص خطوط الأنابيب البترولية طبقاً لـ API 1104 Section 9 ومقارنة أطوال الشروخ المسموحة',
+            'معايير فحص خطوط الأنابيب البترولية طبقاً لـ API 1104 Section 9 ومقارنة أطوال الشقوق والعيوب وفق الكود',
             'معايير اللحامات الإنشائية طبقاً لـ AWS D1.1 Table 6.1 للتفتيش البصري والفحص بالموجات فوق الصوتية',
             'قراءة أفلام RT وقياس كثافة H&D ومطابقة السلك الحساس رقم 10 و 11 طبقاً لـ ASME Sec V Art. 2'
           ],
@@ -300,7 +300,7 @@ export const conventionalNdtDiscipline: EngineeringDiscipline = {
       ],
       practicalSkillsChecklist: [
         { skillAr: 'بناء منحنى DAC بـ 3 نقاط على الأقل على بلوك ASME مع رسم خط التحذير 50% DAC', skillEn: 'Construct a 3-point DAC curve on ASME basic block with 50% recording threshold line', importance: 'mandatory' },
-        { skillAr: 'قراءة وتفسير طقم مكون من 10 أفلام لحام تتضمن عيوب شروخ وخبث ونقص تغلغل وتقديم تقرير مطابق للكود', skillEn: 'Interpret set of 10 weld radiographs resolving crack, slag, and LOP with code pass/fail report', importance: 'mandatory' },
+        { skillAr: 'قراءة وتفسير طقم مكون من 10 أفلام لحام تتضمن عيوب شقوق وشوائب خبث وقصور اختراق جذري وتقديم تقرير مطابق للكود', skillEn: 'Interpret set of 10 weld radiographs resolving crack, slag, and LOP with code pass/fail report', importance: 'mandatory' },
         { skillAr: 'إجراء فحص السائل النافذ الفلوري وقياس شدة الضوء الأسود بالأفوميتر الضوئي وتوثيق المؤشرات', skillEn: 'Perform fluorescent penetrant inspection, verify black light irradiance, and document flaw bleed-out', importance: 'mandatory' },
         { skillAr: 'صياغة بطاقة تعليمات تفتيش فنية (NDT Technique Sheet) لمفصل لحام أنبوبي قطر 12 بوصة', skillEn: 'Draft an industrial NDT technique sheet for 12-inch pipe butt weld inspection', importance: 'mandatory' }
       ],
@@ -379,7 +379,7 @@ export const conventionalNdtDiscipline: EngineeringDiscipline = {
           topicsAr: [
             'التحكيم عند اختلاف نتائج الفحص بين الموجات فوق الصوتية UT والتصوير الإشعاعي RT',
             'ميكانيكا الكسر المرن الخطي (Linear Elastic Fracture Mechanics - LEFM) ومعامل شدة الإجهاد K_IC',
-            'معدل نمو الشروخ بقانون باريس (Paris Law da/dN) لتحديد موعد الانهيار المتوقع تحت أحمال الإجهاد الدوري',
+            'معدل نمو الشقوق بقانون باريس (Paris Law da/dN) لتحديد موعد الانهيار المتوقع تحت أحمال الإجهاد الدوري',
             'التحقيق في الانهيارات الميدانية الكارثية (Root Cause Failure Analysis) وفحص الميكروسكوب الإلكتروني الماسح SEM'
           ],
           topicsEn: [
@@ -402,24 +402,24 @@ export const conventionalNdtDiscipline: EngineeringDiscipline = {
       ),
       keyFormulas: [
         {
-          nameAr: 'معامل شدة الإجهاد عند قمة الشرخ (Stress Intensity Factor)',
+          nameAr: 'معامل شدة الإجهاد عند قمة الشقّ (Stress Intensity Factor)',
           nameEn: 'Mode I Stress Intensity Factor (K_I)',
           formula: 'K_I = Y × σ × √(π × a)',
-          descriptionAr: 'يحدد حالة الإجهاد عند قمة الشرخ ذو الطول (a) تحت إجهاد الشد (σ) ومعامل الشكل الهندسي (Y). إذا تجاوزت K_I قيمة K_IC يحدث الكسر الهش الفوري.',
+          descriptionAr: 'يحدد حالة الإجهاد عند قمة الشقّ ذي الطول (a) تحت إجهاد الشد (σ) ومعامل الشكل الهندسي (Y). إذا تجاوزت K_I قيمة K_IC يحدث الكسر الهش الفوري.',
           descriptionEn: 'Defines stress state at crack tip; catastrophic brittle fracture occurs instantly when K_I exceeds fracture toughness K_IC.'
         },
         {
-          nameAr: 'قانون باريس لنمو شروخ الإجهاد الدوري (Fatigue Crack Growth)',
+          nameAr: 'قانون باريس لنمو شقوق الإجهاد الدوري (Fatigue Crack Growth)',
           nameEn: 'Paris-Erdogan Crack Growth Law',
           formula: 'da / dN = C × (ΔK)^m',
-          descriptionAr: 'معدل زيادة طول الشرخ (da) لكل دورة تحميل (dN) يعتمد على مدى معامل شدة الإجهاد (ΔK) وثوابت المادة (C, m).',
+          descriptionAr: 'معدل زيادة طول الشقّ (da) لكل دورة تحميل (dN) يعتمد على مدى معامل شدة الإجهاد (ΔK) وثوابت المادة (C, m).',
           descriptionEn: 'Predicts crack extension per stress cycle (da/dN) as power function of cyclic stress intensity range (ΔK).'
         }
       ],
       practicalSkillsChecklist: [
         { skillAr: 'صياغة واعتماد ممارسة مكتوبة (Written Practice) كاملة لشركة تفتيش كبرى وفق CP-189 و SNT-TC-1A', skillEn: 'Author and stamp complete Corporate Written Practice satisfying CP-189 and SNT-TC-1A', importance: 'mandatory' },
         { skillAr: 'إعداد واعتماد إجراء فحص شامل بالموجات فوق الصوتية UT لأوعية الضغط طبقاً لـ ASME Sec V Art. 4', skillEn: 'Author and formally approve comprehensive UT procedure for pressure vessels per ASME Sec V Art. 4', importance: 'mandatory' },
-        { skillAr: 'حل نزاع تحكيمي بين تقرير فحص RT يوضح شقاً طولياً وتقرير UT يوضح نقص تغلغل جذري', skillEn: 'Arbitrate technical dispute reconciling conflicting RT film flaw vs angle-beam UT echodynamic signal', importance: 'mandatory' },
+        { skillAr: 'حل نزاع تحكيمي بين تقرير فحص RT يوضح شقاً طولياً وتقرير UT يوضح قصور اختراق جذري', skillEn: 'Arbitrate technical dispute reconciling conflicting RT film flaw vs angle-beam UT echodynamic signal', importance: 'mandatory' },
         { skillAr: 'وضع أسئلة امتحانات التأهيل التخصصي والعملي للمستوى الثاني وتدقيق العينات المشوبة بعيوب معلومة', skillEn: 'Formulate Specific and Practical qualification exams for Level II candidates using master flawed specimens', importance: 'mandatory' }
       ],
       referenceTextbooks: [

@@ -67,7 +67,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
         bodyEn:
           'Directly in front of the piezo crystal, constructive/destructive wavelet interference produces pressure peaks and nulls throughout the Fresnel zone N = D²f/(4v). Beyond N (far field), intensity decays smoothly as the beam spreads by sin(α)=1.22 λ/D. Quantitative amplitude sizing (DAC) is most reliable in the smooth far field.',
         pitfallAr:
-          'رفع التردد يحسّن القدرة التفصيلية بتصغير λ، لكنه يُطيل المنطقة القريبة N ويزيد التوهين السريع في المعادن خشنة الحبيبات مثل المسبوكات والستانلس الأوستنيتي.',
+          'رفع التردد يحسّن القدرة التفصيلية بتصغير λ، لكنه يُطيل المنطقة القريبة N ويزيد التوهين السريع في المعادن خشنة الحبيبات مثل المسبوكات والفولاذ الأوستنيتي المقاوم للصدأ.',
         pitfallEn:
           'Increasing frequency shrinks λ and boosts small-flaw resolution, yet elongates the near-field N and accelerates scattering attenuation in coarse-grained austenitic welds and castings.',
       },
@@ -75,7 +75,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
     workedExamples: [
       {
         id: 'ex_acad1_snell',
-        titleAr: 'مثال حسابي ١: تصميم زاوية إسفين البلكسيجلاس لإنتاج موجة قص بزاوية 60° في الفولاذ',
+        titleAr: 'مثال حسابي ١: تصميم زاوية إسفين الأكريليك (Perspex/PMMA) لإنتاج موجة قص بزاوية 60° في الفولاذ',
         titleEn: 'Worked Example 1: Calculating Acrylic Wedge Angle for a 60° Shear Beam in Steel',
         scenarioAr:
           'تحتاج لتوليد حزمة قص بزاوية انكسار θ₂ = 60° داخل فولاذ كربوني (v_s = 3240 m/s) باستخدام إسفين من الأكريليك سرعته الطولية v₁ = 2730 m/s.',
@@ -188,11 +188,11 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
         titleAr: '١. المغناطيسية الحديدية وتسرب الفيض عند العيب',
         titleEn: '1. Ferromagnetism, Hysteresis Loop & Flux Leakage Physics',
         bodyAr:
-          'في المعادن الحديدية (الكربونية والسبائك المنخفضة) تصطف النطاقات المغناطيسية مع المجال الخارجي لتمرير خطوط الفيض بنفاذية عالية. عند اعتراض شرخ سطحي عمودي لخطوط الفيض، تنخفض النفاذية فجأة داخل فجوة الهواء فيخرج الفيض متسرباً للسطح (MFL)، مما يجذب برادة الحديد مكونة مؤشراً خطياً واضحاً.',
+          'في المعادن الحديدية (الكربونية والسبائك المنخفضة) تصطف النطاقات المغناطيسية مع المجال الخارجي لتمرير خطوط الفيض بنفاذية عالية. عند اعتراض شقّ سطحي عمودي لخطوط الفيض، تنخفض النفاذية فجأة داخل فجوة الهواء فيخرج الفيض متسرباً للسطح (MFL)، مما يجذب برادة الحديد مكونة مؤشراً خطياً واضحاً.',
         bodyEn:
           'Ferromagnetic steels align internal magnetic domains under applied H-fields, channeling high flux density. A surface-breaking crack perpendicular to flux lines presents a low-permeability air gap, forcing magnetic flux to leak out above the surface where iron oxide particles bridge the poles into a visible indication.',
         pitfallAr:
-          'استخدام مغناطيس واحد في اتجاه واحد يفوّت الشروخ الموازية لخطوط الفيض؛ لذا تلزم المغنطة المتعامدة في اتجاهين (Two perpendicular directions ≥ 90°).',
+          'استخدام مغناطيس واحد في اتجاه واحد يفوّت الشقوق الموازية لخطوط الفيض؛ لذا تلزم المغنطة المتعامدة في اتجاهين (Two perpendicular directions ≥ 90°).',
         pitfallEn:
           'Magnetizing in only one direction misses linear flaws running parallel to flux lines; two orthogonal magnetizations (~90° apart) are mandatory.',
       },
@@ -200,7 +200,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
         titleAr: '٢. الخاصية الشعرية وقانون بير-لامبرت للأشعة',
         titleEn: '2. Capillary Kinetics in PT & Exponential Photon Attenuation in RT',
         bodyAr:
-          'تتغلغل السوائل النافذة داخل الشروخ دون مضخة بفضل التوتر السطحي وزاوية التبلل الصغيرة (cos θ > 0) حسب معادلة Jurin. أما في التصوير الإشعاعي فينخفض تيار الفوتونات أسياً عبر السماكة طبقاً لقانون I = I₀ e^(-μx)؛ وبكل طبقة نصف HVL تنخفض شدة الإشعاع إلى 50%، وبكل طبقة عشر TVL تنخفض إلى 10%.',
+          'تتغلغل السوائل النافذة داخل الشقوق دون مضخة بفضل التوتر السطحي وزاوية التبلل الصغيرة (cos θ > 0) حسب معادلة Jurin. أما في التصوير الإشعاعي فينخفض تيار الفوتونات أسياً عبر السماكة طبقاً لقانون I = I₀ e^(-μx)؛ وبكل طبقة نصف HVL تنخفض شدة الإشعاع إلى 50%، وبكل طبقة عشر TVL تنخفض إلى 10%.',
         bodyEn:
           'Penetrants climb spontaneously into fine cracks driven by high wetting (low contact angle θ) and surface tension via Jurin’s Law. In radiography, photon flux decays exponentially through thickness via I = I₀ e^(-μx): each Half-Value Layer (HVL) cuts intensity by 50%, while each Tenth-Value Layer (TVL) reduces dose rate by a factor of 10.',
       },
@@ -258,9 +258,9 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
       drills: [
         {
           id: 'drill_acad2_1',
-          titleAr: 'تدريب اختيار الطريقة: شروخ سطحية في وصلة لحام استانلس أوستنيتي 316L',
+          titleAr: 'تدريب اختيار الطريقة: شقوق سطحية في وصلة لحام من الفولاذ الأوستنيتي المقاوم للصدأ 316L',
           titleEn: 'Code Handling Drill: Method Selection on Austenitic 316L Stainless Weld',
-          scenarioAr: 'طُلب منك إجراء فحص سطحي لوصلة أنبوب عملية من الفولاذ المقاوم للصدأ 316L لاكتشاف شروخ التآكل الإجهادي السطحية.',
+          scenarioAr: 'طُلب منك إجراء فحص سطحي لوصلة أنبوب عملية من الفولاذ المقاوم للصدأ 316L لاكتشاف شقوق التآكل الإجهادي السطحية.',
           scenarioEn: 'You must surface-examine a process piping weld made of 316L austenitic stainless steel for surface-breaking SCC cracks.',
           dataReadout: 'Alloy: 316L Austenitic SS | Target: Open Surface Micro-Cracks',
           questionAr: 'ما الطريقة المطابقة لكود ASME Sec V لهذا الفحص السطحي؟',
@@ -289,7 +289,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
   mod_c_acad_vt: {
     quizId: 'vt-records-q1',
     technicalSummaryAr:
-      'تحويل المعاينة البصرية من ملاحظة وصفية عامة إلى قياس هندسي معاير بالمليمتر (Hi-Lo، القضم، ارتفاع التاج) مربوط مباشرة ببنود القبول في الكود.',
+      'تحويل المعاينة البصرية من ملاحظة وصفية عامة إلى قياس هندسي معاير بالمليمتر (Hi-Lo، التحزّز الحافي، ارتفاع التاج) مربوط مباشرة ببنود القبول في الكود.',
     technicalSummaryEn:
       'Transforming visual observation into calibrated millimeter weld geometry measurements (Hi-Lo, undercut, cap reinforcement) tied directly to code acceptance clauses.',
     reviewNoteAr: 'مراجعة فنية: معايير قياس اللحام البصري وفق ISO 17637 و ASME Sec V Art. 9 و AWS D1.1.',
@@ -299,11 +299,11 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
         titleAr: '١. الهندسة الخارجية للحام وأدوات القياس التخصصية',
         titleEn: '1. External Weld Profile Geometry & Calibrated Weld Gauges',
         bodyAr:
-          'لا يقبل المفتش المحترف عبارة «الشكل مقبول». تُقاس خمسة أبعاد أساسية بمقاييس Cambridge و Hi-Lo و Fillet Gauge: عدم الاستقامة (Internal/External Hi-Lo)، عمق القضم (Undercut)، ارتفاع التاج الزائد (Cap Reinforcement)، ساق اللحام الزاوي (Fillet Leg)، والتقعر أو الاختناق عند خط الانصهار (Toe Angle).',
+          'لا يقبل المفتش المحترف عبارة «الشكل مقبول». تُقاس خمسة أبعاد أساسية بمقاييس Cambridge و Hi-Lo و Fillet Gauge: عدم الاستقامة (Internal/External Hi-Lo)، عمق التحزّز الحافي (Undercut)، ارتفاع التاج الزائد (Cap Reinforcement)، ساق اللحام الزاوي (Fillet Leg)، والتقعر أو الاختناق عند خط الانصهار (Toe Angle).',
         bodyEn:
           'Inspectors never rely on subjective visual impressions. Calibrated Bridge Cam, Hi-Lo, and Fillet gauges quantify five dimensions: axial misalignment (Hi-Lo), undercut depth, crown reinforcement height, fillet leg/throat size, and smooth weld-toe transition angle.',
         pitfallAr:
-          'إهمال معايرة طرف إبرة مقياس عمق القضم يؤدي لخطأ 0.5–1.0 mm كافٍ لقبول شرخ مستقبلي أو رفض لحام سليم.',
+          'إهمال معايرة طرف إبرة مقياس عمق التحزّز الحافي يؤدي لخطأ 0.5–1.0 mm كافٍ لقبول شقّ مستقبلي أو رفض لحام سليم.',
         pitfallEn:
           'Measuring undercut with a worn or unzeroed Bridge Cam needle introduces 0.5–1.0 mm error, flipping borderline pass/reject rulings.',
       },
@@ -336,7 +336,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
       primaryCode: 'ASME Sec V Art. 9 / ISO 17637 / ASME B31.3 Table 341.3.2',
       codeRoleAr: 'تمييز شروط تنفيذ VT (إضاءة ≥ 1000 lux أو ≥ 500 lux وزاوية نظر ≥ 30° ومسافة ≤ 600 mm في Art. 9) عن جداول حدود الهندسة في كود الإنشاء.',
       codeRoleEn: 'Separating ASME Sec V Art. 9 execution conditions (illuminance, ≤600 mm distance, ≥30° angle) from construction-code geometry tolerance tables.',
-      editionNoteAr: 'ASME Sec V Art. 9 يضبط شروط الرؤية والإضاءة؛ اما مقدار المليمتر المسموح للقضم والزائد فيؤخذ من ASME B31.3 أو AWS D1.1.',
+      editionNoteAr: 'ASME Sec V Art. 9 يضبط شروط الرؤية والإضاءة؛ اما مقدار المليمتر المسموح للتحزّز الحافي وارتفاع التاج الزائد فيؤخذ من ASME B31.3 أو AWS D1.1.',
       editionNoteEn: 'ASME Sec V Art. 9 specifies lighting and visual access angles; exact millimeter tolerances come strictly from the governing construction code.',
       clauseGuide: [
         {
@@ -391,7 +391,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
         titleAr: '١. فيزياء الإبصار، التباين، وتجنب الانبهار الضوئي',
         titleEn: '1. Visual Acuity, Lighting Angles & Glare Elimination',
         bodyAr:
-          'رؤية شق شعري سطحي تعتمد على التباين بين ظل الشرخ والسطح المجاور. تسليط كشاف عمودي على معدن مصقول يسبب انعكاساً مبهرة (Glare) يخفي الشقوق، بينما الإضاءة الجانبية المائلة بزاوية 30°–45° تلقي ظلالاً دقيقة تكشف القضم والشروخ والخشونة بوضوح.',
+          'رؤية شق شعري سطحي تعتمد على التباين بين ظلّ الشقّ والسطح المجاور. تسليط كشاف عمودي على معدن مصقول يسبب انعكاساً مبهراً (Glare) يخفي الشقوق، بينما الإضاءة الجانبية المائلة بزاوية 30°–45° تلقي ظلالاً دقيقة تكشف التحزّز الحافي والشقوق والخشونة بوضوح.',
         bodyEn:
           'Detecting tight surface cracks depends on luminance contrast. Aiming a bright lamp perpendicular to brushed stainless steel creates blinding specular glare; oblique illumination at 30°–45° casts micro-shadows along undercut grooves and tight crack lips.',
         pitfallAr: 'فحص اللحام فوراً بعد التنظيف بفرشاة السلك دون التأكد من صلاحية فحص العين السنوي (Jaeger J1 / J2) يؤدي لفشل اعتماد التقرير أثناء المراجعة.',
@@ -401,7 +401,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
         titleAr: '٢. حدود مسؤولية فني المستوى الأول في الفحص البصري',
         titleEn: '2. Level I Authority & Escalation Discipline',
         bodyAr:
-          'يجهز فني المستوى الأول السطح، يتحقق من الإضاءة ≥ 500–1000 lux حسب الإجراء، يقيس الأبعاد، ويوثق الصور بمقياس مدرج ورقم الوصلة. إذا رصد مؤشراً غير مألوف أو اشتباه شرخ، يرفعه مباشرةً لمفتش المستوى الثاني ولا يوقع قبولاً نهائياً أبداً.',
+          'يجهز فني المستوى الأول السطح، يتحقق من الإضاءة ≥ 500–1000 lux حسب الإجراء، يقيس الأبعاد، ويوثق الصور بمقياس مدرج ورقم الوصلة. إذا رصد مؤشراً غير مألوف أو اشتباه شقّ، يرفعه مباشرةً لمفتش المستوى الثاني ولا يوقع قبولاً نهائياً أبداً.',
         bodyEn:
           'A Level I technician cleans welds, verifies lux requirements, gauges dimensions accurately, and captures scaled photographs. Any suspected linear or sharp discontinuity is escalated to Level II; Level I never issues final accept/reject dispositions.',
       },
@@ -412,7 +412,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
         titleAr: 'مثال تطبيقي: تحرير سجل قياس لـ 3 عيوب سطحية بـ Bridge Cam',
         titleEn: 'Worked Example: Documenting Weld Profile Metrics Without Issuing Final Judgment',
         scenarioAr:
-          'أثناء فحص الوصلة W-204 بسمك 16 mm سجل فني المستوى الأول قضم 0.6 mm بطول 18 mm عند الساعة 2، وتاج 3.4 mm، وإضاءة 1150 lux.',
+          'أثناء فحص الوصلة W-204 بسمك 16 mm سجل فني المستوى الأول تحزّزاً حافياً بعمق 0.6 mm بطول 18 mm عند الساعة 2، وتاجاً بارتفاع 3.4 mm، وإضاءة 1150 lux.',
         scenarioEn:
           'On 16 mm weld W-204, a Level I technician measures 0.6 mm deep undercut spanning 18 mm at 2 o’clock, 3.4 mm crown height, and 1150 lux.',
         stepsAr: [
@@ -486,7 +486,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
 
   mod_c_pt: {
     technicalSummaryAr:
-      'إتقان سلسلة خطوات السائل النافذ الست (التنظيف المسبق، التطبيق وزمن المكوث، إزالة الفائض، التجفيف، المظهر، والتقييم) مع التحكم في الحرارة والغسيل لمنع طمس العيوب.',
+      'إتقان سلسلة خطوات السائل النافذ الست (التنظيف المسبق، التطبيق وزمن المكوث، إزالة الفائض، التجفيف، المُظْهِر، والتقييم) مع التحكم في الحرارة والغسيل لمنع طمس العيوب.',
     technicalSummaryEn:
       'Mastering the 6-stage liquid penetrant sequence—surface pre-clean, dwell timing, controlled excess removal, developer kinetics, inspection lighting, and post-clean—without over-washing.',
     reviewNoteAr: 'مراجعة المستوى الأول: أزمنة المكوث المسموحة وحدود الحرارة (4°C – 52°C) وتجنب الغسيل المفرط وفق ASTM E165.',
@@ -496,11 +496,11 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
         titleAr: '١. كيمياء التنظيف المسبق ومنطقة الخطر عند إزالة الزائد',
         titleEn: '1. Pre-Cleaning Integrity & The Over-Removal Boundary',
         bodyAr:
-          'أي زيت أو صدأ أو طلاء أو طحن (Grinding Smear) يغلق فم الشرخ ويمنع دخول السائل النافذ نهائياً. وبعد انتهاء زمن المكوث (Dwell Time: غالباً 10–30 دقيقة)، تُعد مرحلة إزالة الفائض أدق لحظة: يُمنع رش المذيب مباشرة على سطح الفحص لأن المذيب يغسل النافذ من داخل الشرخ، بل يُرش المذيب على قطعة قماش نظيفة ويُمسح السطح مسحاً رقيقاً.',
+          'أي زيت أو صدأ أو طلاء أو طحن (Grinding Smear) يغلق فم الشقّ ويمنع دخول السائل النافذ نهائياً. وبعد انتهاء زمن المكوث (Dwell Time: غالباً 10–30 دقيقة)، تُعد مرحلة إزالة الفائض أدق لحظة: يُمنع رش المذيب مباشرة على سطح الفحص لأن المذيب يغسل النافذ من داخل الشقّ، بل يُرش المذيب على قطعة قماش نظيفة ويُمسح السطح مسحاً رقيقاً.',
         bodyEn:
           'Oil, rust, scale, or smeared metal plugs crack openings and defeats capillary ingress. After dwell (typically 10–30 min), excess removal is the single most error-prone step: never spray solvent directly onto the test piece (which leaches dye out of flaws); wipe gently with a solvent-dampened lint-free cloth.',
         pitfallAr:
-          'تغطية العيب بطبقة سميكة مبللة من المظهر (Developer) تُغرق المؤشر وتفقده التباين، بينما الطبقة الرقيقة البيضاء المتجانسة تسحب النافذ كبقعة حادة.',
+          'تغطية العيب بطبقة سميكة مبللة من المُظْهِر (Developer) تُغرق المؤشر وتفقده التباين، بينما الطبقة الرقيقة البيضاء المتجانسة تسحب النافذ كبقعة حادة.',
         pitfallEn:
           'Flooding excessive heavy wet developer blots out tiny indications; apply a light, uniform white dusting/spray mist and observe within the 10–60 min development window.',
       },
@@ -516,7 +516,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
           'A recently completed weld reads 65°C surface temperature prior to standard solvent-removable dye penetrant (qualified 4°C–52°C).',
         stepsAr: [
           'قارن حرارة السطح بالحد القياسي في ASME Sec V Art. 6 T-652 (من 4°C إلى 52°C).',
-          'عند 65°C تتبخر المكونات المتطايرة من النافذ سريعاً فيجف داخل الشروخ ويفشل في النزف داخل المظهر.',
+          'عند 65°C تتبخر المكونات المتطايرة من النافذ سريعاً فيجف داخل الشقوق ويفشل في النزف داخل المُظْهِر.',
           'أوقف التطبيق وانتظر تبريد القطعة طبيعياً تحت 50°C (أو استعمل نظام High-Temp معتمد بالاختبار المرجعي على Al comparator).',
         ],
         stepsEn: [
@@ -532,7 +532,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
       primaryCode: 'ASME Sec V Art. 6 / ASTM E165 / ISO 3452-1',
       codeRoleAr: 'التفرقة بين تأكيد جودة الإجراء على كتلة الألمنيوم المشقوقة (Comparator Block) عند الخروج عن حدود الحرارة، وبين قياس المؤشرات في زمن التطوير القانوني.',
       codeRoleEn: 'Applying ASME Sec V Art. 6 temperature rules, developer window timing, and rounded vs linear indication classification.',
-      editionNoteAr: 'راجع دائماً ورقة بيانات المنتج الكيميائية (SDS) وحدود الكبريت والهالوجينات عند العمل على الستانلس والنيكل والتيتانيوم.',
+      editionNoteAr: 'راجع دائماً ورقة بيانات المنتج الكيميائية (SDS) وحدود الكبريت والهالوجينات عند العمل على الفولاذ المقاوم للصدأ والنيكل والتيتانيوم.',
       editionNoteEn: 'Verify manufacturer batch certs for chloride, fluoride, and sulfur caps whenever inspecting stainless steel, nickel, or titanium.',
       clauseGuide: [
         {
@@ -548,7 +548,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
           codeName: 'Developing Window',
           titleAr: 'زمن التطوير والتفسير النهائي',
           titleEn: 'Developing Time & Observation',
-          ruleAr: 'يبدأ التفسير النهائي بعد مرور زمن لا يقل عن 10 دقائق ولا يتجاوز 60 دقيقة من جفاف المطور الرطب.',
+          ruleAr: 'يبدأ التفسير النهائي بعد مرور زمن لا يقل عن 10 دقائق ولا يتجاوز 60 دقيقة من جفاف المُظْهِر الرطب.',
           ruleEn: 'Final interpretation occurs not less than 10 minutes and not more than 60 minutes after wet non-aqueous developer dries.',
         },
       ],
@@ -557,15 +557,15 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
           id: 'drill_pt_1',
           titleAr: 'تدريب كود PT: خطأ رش المذيب مباشرة وتفسير البقعة بعد دقيقة واحدة',
           titleEn: 'Code Handling Drill: Direct Solvent Spray & Premature 1-Minute Reading',
-          scenarioAr: 'بعد 12 دقيقة مكوث، رش فنيٌّ المذيب مباشرة على سطح اللحام لتسريع التنظيف، ثم وضع المظهر وكتب «لا توجد عيوب» بعد دقيقتين فقط.',
+          scenarioAr: 'بعد 12 دقيقة مكوث، رش فنيٌّ المذيب مباشرة على سطح اللحام لتسريع التنظيف، ثم طبّق المُظْهِر وكتب «لا توجد عيوب» بعد دقيقتين فقط.',
           scenarioEn: 'After 12 min dwell, a technician sprays cleaner directly onto the weld to wipe faster, sprays developer, and declares "No Indications" 2 minutes later.',
           dataReadout: 'Dwell = 12 min | Removal = Direct Solvent Spray | Dev Time Read = 2 min',
           questionAr: 'ما هما الخطآن الجسيمان اللذان يُبطلان هذا الفحص وفق ASME V Art. 6؟',
           questionEn: 'Which two critical violations invalidate this PT result under ASME Sec V Article 6?',
           optionsAr: [
-            'رش المذيب مباشرة يغسل النافذ من الشروخ، وتفسير النتيجة عند دقيقتين يخالف الحد الأدنى الإلزامي (≥ 10 دقائق تطوير)',
+            'رش المذيب مباشرة يغسل النافذ من الشقوق، وتفسير النتيجة عند دقيقتين يخالف الحد الأدنى الإلزامي (≥ 10 دقائق تطوير)',
             'زمن المكوث 12 دقيقة طويل جداً ويجب ألا يتجاوز دقيقة',
-            'كان يجب استخدام بودرة الحديد فوق المظهر',
+            'كان يجب استخدام بودرة الحديد فوق المُظْهِر',
             'الفحص مقبول لأن الإزالة السريعة تزيد الحساسية',
           ],
           optionsEn: [
@@ -576,7 +576,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
           ],
           correctIndex: 0,
           governingClause: 'ASME Sec V Art. 6 T-673 & T-675',
-          explanationAr: 'كلا الخطأين يضيعان العيوب الحقيقية: رش المذيب يفرغ الشرخ، والقراءة قبل مرور 10 دقائق لا تمنح الشروخ الضيقة وقتاً كافياً للنزف.',
+          explanationAr: 'كلا الخطأين يضيعان العيوب الحقيقية: رش المذيب يفرغ الشقّ، والقراءة قبل مرور 10 دقائق لا تمنح الشقوق الضيقة وقتاً كافياً للنزف.',
           explanationEn: 'Flushing with direct solvent empties cracks, and premature reading before 10 min fails to capture slow capillary bleed-out from tight fatigue or fusion flaws.',
         },
       ],
@@ -585,7 +585,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
 
   mod_c_mt: {
     technicalSummaryAr:
-      'التمغنط الطولي والدائري، حساب شدة التيار عبر قاعدة L/D، التحكم في اتجاه خطوط الفيض لالتقاط الشروخ، والتحقق بمؤشر الحقل الكمي Pie/Burmah وإزالة المغنطة.',
+      'التمغنط الطولي والدائري، حساب شدة التيار عبر قاعدة L/D، التحكم في اتجاه خطوط الفيض لالتقاط الشقوق، والتحقق بمؤشر الحقل الكمي Pie/Burmah وإزالة المغنطة.',
     technicalSummaryEn:
       'Longitudinal and circular magnetization, L/D ampere calculations, multi-directional flux orientation, quantitative flux verification (Pie/Castrol strips), and AC demagnetization.',
     reviewNoteAr: 'مراجعة المستوى الأول: تيارات AC مقابل DC، التحقق بالـ Pie Gauge/QQI، وإزالة المغنطة وفق ASME V Art. 7.',
@@ -595,7 +595,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
         titleAr: '١. التمغنط الطولي والدائري واكتشاف اتجاه العيوب',
         titleEn: '1. Circular vs Longitudinal Fields & Orthogonal Sensitivity',
         bodyAr:
-          'التيار المباشر المار في القطعة (Head Shot) يولّد مجالاً دائرياً يلتف حول المحور فيكشف الشروخ الطولية؛ بينما مرور تيار داخل ملف (Coil Shot) أو وضع قطبي Yoke على السطح يولّد مجالاً طولياً بين القطبين فيكشف الشروخ العرضية المتعامدة مع خطوط الفيض. تتحقق أفضل حساسية عندما يتعامد العيب بـ 90° مع الفيض، وتقل جداً دون 45°.',
+          'التيار المباشر المار في القطعة (Head Shot) يولّد مجالاً دائرياً يلتف حول المحور فيكشف الشقوق الطولية؛ بينما مرور تيار داخل ملف (Coil Shot) أو وضع قطبي Yoke على السطح يولّد مجالاً طولياً بين القطبين فيكشف الشقوق العرضية المتعامدة مع خطوط الفيض. تتحقق أفضل حساسية عندما يتعامد العيب بـ 90° مع الفيض، وتقل جداً دون 45°.',
         bodyEn:
           'Passing current axially through a shaft (Head Shot) establishes a circular field revealing longitudinal cracks, whereas coil wrapping or a magnetic yoke produces a longitudinal field between poles revealing transverse cracks. Sensitivity peaks at 90° intersection and degrades sharply below 45°.',
         pitfallAr:
@@ -676,7 +676,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
           ],
           correctIndex: 0,
           governingClause: 'ASME Sec V Art. 7 T-762 & T-777.2',
-          explanationAr: 'تيار AC يشترط رفع ≥ 4.5 kg؛ والضوء الأبيض المسموح في الغرفة المظلمة ≤ 20 lux (2 fc) حتى لا تضيع ومضات الشروخ الدقيقة في الخلفية المضيئة.',
+          explanationAr: 'تيار AC يشترط رفع ≥ 4.5 kg؛ والضوء الأبيض المسموح في الغرفة المظلمة ≤ 20 lux (2 fc) حتى لا تضيع ومضات الشقوق الدقيقة في الخلفية المضيئة.',
           explanationEn: 'An AC yoke pulling < 4.5 kg under-magnetizes the weld, while 55 lux stray visible light (> 20 lux cap) destroys fluorescent indication contrast.',
         },
       ],
@@ -758,7 +758,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
             'فرق الحرارة 28°C يتجاوز ±14°C مما يغير سرعة الصوت بالإسفين، سرعة المسح 250 mm/s تفوق حد 150 mm/s، وغياب +6 dB كسب مسح',
             'درجة الحرارة 48°C مقبولة طالما يوجد جل اقتران',
             'السرعة 250 mm/s أسرع وأدق لأن الشاشة رقمية',
-            'لا حاجة لـ +6 dB إلا في الستانلس',
+            'لا حاجة لـ +6 dB إلا في الفولاذ الأوستنيتي المقاوم للصدأ',
           ],
           optionsEn: [
             'Temperature delta of 28°C exceeds the ±14°C limit (shifting wedge velocity/angle), 250 mm/s breaks the 150 mm/s ceiling, and mandatory +6 dB search gain was omitted',
@@ -787,11 +787,11 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
         titleAr: '١. التوازن بين التباين وجودة الصورة وعدم الوضوح الهندسي (Ug)',
         titleEn: '1. Balancing Contrast, Energy Selection & Geometric Unsharpness (Ug)',
         bodyAr:
-          'رفع طاقة الإشعاع (مثلاً من Se-75 أو X-ray إلى Co-60 على سماكة صغيرة 12 mm) يُسرّع الاختراق لكنه يدمّر التباين الفوتوغرافي؛ فتختفي المسامية الدقيقة والشروخ. كما يتحكم الحجم البؤري للمصدر f ومسافة المصدر للفيلم (SFD = d + t) في حدة الصورة عبر معادلة Ug = (f × t) / d.',
+          'رفع طاقة الإشعاع (مثلاً من Se-75 أو X-ray إلى Co-60 على سماكة صغيرة 12 mm) يُسرّع الاختراق لكنه يدمّر التباين الفوتوغرافي؛ فتختفي المسامية الدقيقة والشقوق. كما يتحكم الحجم البؤري للمصدر f ومسافة المصدر للفيلم (SFD = d + t) في حدة الصورة عبر معادلة Ug = (f × t) / d.',
         bodyEn:
           'Over-energetic sources (e.g., Co-60 on thin 12 mm steel) slash photoelectric contrast, washing out fine porosity and thin cracks. Equally critical is shadow penumbra sharpness, quantified by geometric unsharpness Ug = (f × t) / d where f is effective focal spot size and d is source-to-object distance.',
         pitfallAr:
-          'تقريب المصدر قريباً جداً من اللحام لتوفير الوقت يرفع Ug فوق الحد المسموح (0.51 mm للسماكات < 50 mm)، مما يطمس حواف الشروخ على الفيلم ويجعله مرفوضاً فنياً.',
+          'تقريب المصدر قريباً جداً من اللحام لتوفير الوقت يرفع Ug فوق الحد المسموح (0.51 mm للسماكات < 50 mm)، مما يطمس حواف الشقوق على الفيلم ويجعله مرفوضاً فنياً.',
         pitfallEn:
           'Moving the gamma source overly close to cut exposure time inflates Ug beyond the 0.51 mm cap (for t ≤ 50 mm), blurring crack boundaries and forcing a re-shoot.',
       },
@@ -856,7 +856,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
           questionEn: 'What decision is mandatory under ASME Section V Article 2?',
           optionsAr: [
             'رفض الفيلم وإعادة التصوير فوراً لسببين: الكثافة 1.55 دون الحد الأدنى لجاما (2.0)، وظهور حرف B فاتح يثبت إشعاعاً مرتداً مفرطاً يفسد تباين الصورة',
-            'قبول اللحام فوراً لأن الفيلم خالٍ من الشروخ',
+            'قبول اللحام فوراً لأن الفيلم خالٍ من الشقوق',
             'تعديل الكثافة حسابياً في التقرير فقط',
             'ظهور B فاتح يدل على جودة فحص ممتازة',
           ],
@@ -949,7 +949,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
           codeName: 'UT Weld Acceptance',
           titleAr: 'عتبات الرفض السعوي والطولي في أوعية الضغط',
           titleEn: 'Amplitude & Length Acceptance Rules',
-          ruleAr: 'أي عيب يتجاوز 100% DAC ويبلغ طوله > 6 mm (لـ t ≤ 19 mm) أو > t/3 (لـ 19 < t ≤ 57 mm) أو > 19 mm (لـ t > 57 mm) يكون مرفوضاً، وكذلك الشروخ بأي سعة.',
+          ruleAr: 'أي عيب يتجاوز 100% DAC ويبلغ طوله > 6 mm (لـ t ≤ 19 mm) أو > t/3 (لـ 19 < t ≤ 57 mm) أو > 19 mm (لـ t > 57 mm) يكون مرفوضاً، وكذلك الشقوق بأي سعة.',
           ruleEn: 'Discontinuities >100% DAC are rejectable if length exceeds 6 mm (t ≤ 19 mm), t/3 (19 < t ≤ 57 mm), or 19 mm (t > 57 mm)—and ALL planar cracks/LOF are rejected regardless of amplitude.',
         },
       ],
@@ -958,7 +958,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
           id: 'drill_c2_1',
           titleAr: 'تدريب ASME VIII Appendix 12: تقييم مؤشر UT في وعاء ضغط بسماكة 30 mm',
           titleEn: 'Code Handling Drill: ASME VIII App. 12 Disposition on a 30 mm Vessel Shell',
-          scenarioAr: 'أثناء فحص UT للحام وعاء ضغط بسماكة t = 30 mm (ضمن ASME VIII Div 1)، رصدت مؤشراً غير مستوٍ (يفسر كشائبة خبث وليست شرخاً) عند 125% DAC، وقست طوله بطريقة 6 dB Drop فكان 14 mm.',
+          scenarioAr: 'أثناء فحص UT للحام وعاء ضغط بسماكة t = 30 mm (ضمن ASME VIII Div 1)، رصدت مؤشراً غير مستوٍ (يفسر كشائبة خبث وليست شقّاً) عند 125% DAC، وقست طوله بطريقة 6 dB Drop فكان 14 mm.',
           scenarioEn: 'Inspecting a 30 mm ASME Sec VIII Div 1 shell weld by UT, a volumetric slag-like indication reaches 125% DAC and sizes at 14 mm length via 6 dB drop.',
           dataReadout: 't = 30 mm | Flaw: Volumetric Slag | Amp = 125% DAC | Length = 14 mm',
           questionAr: 'ما الحكم القانوني الصحيح وفق ASME Sec VIII Div 1 Mandatory Appendix 12؟',
@@ -1001,7 +1001,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
         bodyEn:
           'Mixing acceptance rules across construction codes is a costly inspector error: ASME B31.3 Table 341.3.2 varies strictly between Normal Fluid vs Severe Cyclic service; API 1104 Section 9 enforces specific ESI/ISI slag length rules and burn-through caps; ASME Sec VIII UW-51 ties slag limits directly to shell thickness t (1/4 in, t/3, 3/4 in).',
         pitfallAr:
-          'في فيلم RT لخط أنابيب API 1104 يقبل الكود أحياناً نقص تغلغل غير ممتد عند الجذر بشروط طول قصيرة (≤ 25 mm مثلاً)، بينما يرفضه ASME VIII UW-51 و AWS D1.1 نهائياً عند أي طول!',
+          'في فيلم RT لخط أنابيب API 1104 يقبل الكود أحياناً قصور اختراق جذري غير ممتد عند الجذر بشروط طول قصيرة (≤ 25 mm مثلاً)، بينما يرفضه ASME VIII UW-51 و AWS D1.1 نهائياً عند أي طول!',
         pitfallEn:
           'Under API 1104 Sec 9.3, minor isolated root IP can be acceptable within strict length limits (e.g. ≤ 25 mm), whereas ASME VIII UW-51 & B31.3 Severe Cyclic enforce zero tolerance.',
       },
@@ -1041,7 +1041,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
           codeName: 'Process Piping',
           titleAr: 'الفرق الحاد بين Normal و Severe Cyclic Service',
           titleEn: 'Normal Fluid vs Severe Cyclic Service',
-          ruleAr: 'الخدمة الدورية الحرجة (Severe Cyclic) تفرض رفضاً صفرياً لأي نقص اختراق أو عدم انصهار أو مسامية متجمعة لا ترفضها أحياناً الخدمة العادية.',
+          ruleAr: 'الخدمة الدورية الحرجة (Severe Cyclic) تفرض رفضاً صفرياً لأي قصور اختراق جذري أو قصور انصهار بيني أو مسامية متجمعة لا ترفضها أحياناً الخدمة العادية.',
           ruleEn: 'Severe Cyclic service drastically tightens root IP, undercut, and slag thresholds compared to Normal Fluid service—verify service class on the piping line list first.',
         },
         {
@@ -1049,7 +1049,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
           codeName: 'Vessel Radiography',
           titleAr: 'حساب حدود الخبث المتطاول في أوعية الضغط',
           titleEn: 'Slag Limits in 100% Radiographed Vessels',
-          ruleAr: 'أي شرخ أو منطقة عدم انصهار أو عدم اختراق مرفوض تماماً؛ والخبث المستطيل يُقبل فقط حتى 6 mm لسمك ≤ 19 mm، و t/3 لـ 19–57 mm، و 19 mm لأعلى من 57 mm.',
+          ruleAr: 'أي شقّ أو منطقة قصور انصهار بيني أو قصور اختراق جذري مرفوض تماماً؛ والخبث المستطيل يُقبل فقط حتى 6 mm لسمك ≤ 19 mm، و t/3 لـ 19–57 mm، و 19 mm لأعلى من 57 mm.',
           ruleEn: 'Cracks/LOF/IP carry zero tolerance; elongated slag is bounded at 6 mm (t ≤ 19 mm), t/3 (19 < t ≤ 57 mm), and 19 mm (t > 57 mm).',
         },
       ],
@@ -1058,13 +1058,13 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
           id: 'drill_c2_2',
           titleAr: 'تدريب كود B31.3: مقارنة حكم عيب واحد تحت فئتي خدمة مختلفتين',
           titleEn: 'Code Handling Drill: B31.3 Normal Fluid vs Severe Cyclic Service',
-          scenarioAr: 'في خط أنابيب بخار عادي (Normal Service) سماكته 14 mm ظهر نقص تغلغل جذري بطول 10 mm غير مكسور؛ بينما ظهر نقص تغلغل آخر 4 mm في خط ضاغط ترددي مصنَّف Severe Cyclic.',
+          scenarioAr: 'في خط أنابيب بخار عادي (Normal Service) سماكته 14 mm ظهر قصور اختراق جذري بطول 10 mm غير متواصل؛ بينما ظهر قصور اختراق جذري آخر بطول 4 mm في خط ضاغط ترددي مصنَّف Severe Cyclic.',
           scenarioEn: 'On a 14 mm Normal Service steam line, RT shows 10 mm intermittent root IP; on a reciprocating compressor branch tagged Severe Cyclic, RT shows 4 mm root IP.',
           dataReadout: 'Line A: Normal (10 mm IP) | Line B: Severe Cyclic (4 mm IP) | Code: B31.3',
           questionAr: 'ما الحكم الصحيح على الخطين طبقاً لجدول ASME B31.3 Table 341.3.2؟',
           questionEn: 'What is the correct dual disposition per ASME B31.3 Table 341.3.2?',
           optionsAr: [
-            'قبول الخط A فقط إذا بقي ضمن حد ≤ 38 mm لكل 150 mm لحام (ولم يكن تآكلياً خاصاً)، ورفض الخط B فوراً لأن Severe Cyclic يفرض صفراً مطلقاً على نقص التغلغل',
+            'قبول الخط A فقط إذا بقي ضمن حد ≤ 38 mm لكل 150 mm لحام (ولم يكن تآكلياً خاصاً)، ورفض الخط B فوراً لأن Severe Cyclic يفرض صفراً مطلقاً على قصور الاختراق الجذري',
             'رفض الخط A وقبول الخط B لأن 4 mm أصغر من 10 mm',
             'قبول الخطين معاً لأن كل شيء دون 12 mm مقبول',
             'رفض الخطين لأن ASME B31.3 يطابق AWS D1.1 دائماً',
@@ -1187,21 +1187,21 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
   mod_c3_2: {
     quizId: 'q_c3_2_pack',
     technicalSummaryAr:
-      'أعلى درجات التحكيم الهندسي: فض التعارض بين تقارير RT و UT، تطبيق معادلات ميكانيكا الكسر LEFM و قانون باريس لتقييم عمر الشرخ، وإعداد تقارير الفشل الميتالورجي RCFA.',
+      'أعلى درجات التحكيم الهندسي: فض التعارض بين تقارير RT و UT، تطبيق معادلات ميكانيكا الكسر LEFM و قانون باريس لتقييم عمر الشقّ، وإعداد تقارير الفشل الميتالورجي RCFA.',
     technicalSummaryEn:
       'Peak engineering arbitration: reconciling RT vs UT inspection conflicts, applying LEFM fracture toughness (K_IC) and Paris Law cyclic crack propagation models, and leading metallurgical RCFA investigations.',
     reviewNoteAr: 'مراجعة المستوى الثالث: التحكيم الميداني وميكانيكا الكسر وفق API 579 / BS 7910 و ASTM E399.',
     reviewNoteEn: 'Level III review: Conflict arbitration, LEFM fracture calculations, and RCFA governance.',
     explanationSections: [
       {
-        titleAr: '١. حل النزاع التحكيمي بين UT و RT في الشروخ المستوية',
+        titleAr: '١. حل النزاع التحكيمي بين UT و RT في الشقوق المستوية',
         titleEn: '1. Arbitrating Divergent Results Between UT and RT',
         bodyAr:
-          'من الطبيعي ألا تتطابق نتائج RT و UT تماماً؛ فالمسامية الكروية وخبث التنجستن أوضح بكثير في RT بينما قد تعطي صدىً خافتاً في UT، وعلى النقيض تماماً فإن الشروخ المستوية الضيقة المائلة على طول شطفة اللحام (Bevel LOF أو Fatigue Cracks) تختفي في فيلم RT إذا لم يُصوَّب الشعاع موازياً تماماً لسطح الشرخ، في حين يلتقطها مسبار UT الزاوي أو PAUT بقوة فائقة لأنها تعكس الصوت عمودياً كمرآة.',
+          'من الطبيعي ألا تتطابق نتائج RT و UT تماماً؛ فالمسامية الكروية وخبث التنجستن أوضح بكثير في RT بينما قد تعطي صدىً خافتاً في UT، وعلى النقيض تماماً فإن الشقوق المستوية الضيقة المائلة على طول شطفة اللحام (Bevel LOF أو Fatigue Cracks) تختفي في فيلم RT إذا لم يُصوَّب الشعاع موازياً تماماً لسطح الشقّ، في حين يلتقطها مسبار UT الزاوي أو PAUT بقوة فائقة لأنها تعكس الصوت عمودياً كمرآة.',
         bodyEn:
           'RT and UT excel at complementary flaw geometries: RT clearly images volumetric slag and spherical porosity, whereas tight planar lack-of-fusion along weld bevels or transverse cracks oriented off-axis to the gamma beam frequently drop invisible on radiographs while bouncing massive specular echoes back to angle-beam UT/PAUT.',
         pitfallAr:
-          'إلغاء نتيجة UT أو PAUT بمجرد أن «فيلم RT نظيف» خطأ هندسي فادح أدى تاريخياً لانفجارات أنابيب وأوعية ضغط بسبب شروخ LOF مائلة.',
+          'إلغاء نتيجة UT أو PAUT بمجرد أن «فيلم RT نظيف» خطأ هندسي فادح أدى تاريخياً لانفجارات أنابيب وأوعية ضغط بسبب شقوق قصور الانصهار البيني (LOF) المائلة.',
         pitfallEn:
           'Overruling a crisp UT/PAUT planar echo simply because "the RT film looks clean" is an engineering fallacy that ignores radiographic beam-alignment physics.',
       },
@@ -1209,10 +1209,10 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
     workedExamples: [
       {
         id: 'ex_c3_2_lefm',
-        titleAr: 'مثال حسابي استشاري: حساب الطول الحرج للشرخ (a_c) قبل الانهيار الهش في وعاء ضغط',
+        titleAr: 'مثال حسابي استشاري: حساب الطول الحرج للشقّ (a_c) قبل الانهيار الهش في وعاء ضغط',
         titleEn: 'Worked Example: Calculating Critical Crack Size (a_c) Using LEFM',
         scenarioAr:
-          'فولاذ وعاء ضغط يمتلك متانة كسر K_IC = 85 MPa√m، ويعمل عند إجهاد شد تصميمي σ = 250 MPa لشرخ سطحي بعامل هندسي Y = 1.12. احسب عمق الشرخ الحرج a_c الذي يحدث عنده الانفجار الهش الفوري.',
+          'فولاذ وعاء ضغط يمتلك متانة كسر K_IC = 85 MPa√m، ويعمل عند إجهاد شد تصميمي σ = 250 MPa لشقّ سطحي بعامل هندسي Y = 1.12. احسب عمق الشقّ الحرج a_c الذي يحدث عنده الانفجار الهش الفوري.',
         scenarioEn:
           'A pressure vessel steel exhibits fracture toughness K_IC = 85 MPa√m under hoop tensile stress σ = 250 MPa with surface flaw geometry factor Y = 1.12. Compute critical crack depth a_c.',
         formula: 'K_IC = Y × σ × √(π × a_c)   ⇒   a_c = (1 / π) × (K_IC / (Y × σ))²',
@@ -1226,7 +1226,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
           'Ratio K_IC / (Y × σ) = 85 / 280 = 0.3036 √m.',
           'Square and divide by π: a_c = (0.3036)² / 3.1416 = 0.0293 m = 29.3 mm.',
         ],
-        conclusionAr: 'إذا وصل عمق الشرخ إلى 29.3 mm سيقع الانهيار الهش الفوري دون تحذير. يُضاف عامل أمان لإيقاف الشرخ عند أقل من a_c/2 ويُبرمج فحص دوري بحساب قانون باريس.',
+        conclusionAr: 'إذا وصل عمق الشقّ إلى 29.3 mm سيقع الانهيار الهش الفوري دون تحذير. يُضاف عامل أمان لإيقاف الشقّ عند أقل من a_c/2 ويُبرمج فحص دوري بحساب قانون باريس.',
         conclusionEn: 'Brittle fracture occurs instantaneously at 29.3 mm crack depth; schedule TOFD/PAUT intervals with conservative safety factor well below a_c.',
       },
     ],
@@ -1249,7 +1249,7 @@ export const CONVENTIONAL_TEACHING_PATCHES: Record<string, ModuleTeachingPatch> 
       drills: [
         {
           id: 'drill_c3_2',
-          titleAr: 'تدريب تحكيمي Level III: نزاع بين فيلم RT سليم ومسبار PAUT يرصد شرخ شطفة',
+          titleAr: 'تدريب تحكيمي Level III: نزاع بين فيلم RT سليم ومسبار PAUT يرصد شقّ شطفة',
           titleEn: 'Code Handling Drill: Arbitrating Clean RT Film vs Crisp PAUT Bevel Indication',
           scenarioAr: 'في وصلة شطفة مفردة بزاوية 35° بسماكة 45 mm، أظهر فيلم RT الخالي من الشوائب صورة نظيفة تماماً، بينما رصد مسح PAUT مشفر إشارة مستمرة بطول 32 mm على جدار الشطفة بزاوية توافق 35° (Bevel LOF). يطلب المقاول اعتماد تقرير RT وإلغاء PAUT.',
           scenarioEn: 'On a 45 mm thick single-V 35° weld, RT film is spotless, while encoded PAUT logs a 32 mm planar indication riding the 35° bevel face. The contractor demands accepting the RT result.',

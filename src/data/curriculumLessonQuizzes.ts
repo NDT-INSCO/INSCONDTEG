@@ -225,14 +225,14 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
         'During root-pass visual inspection of high-pressure piping, which discontinuity is critical under cyclic service?'
       ),
       options: [
-        bt('عدم تغلغل الجذر (Incomplete Root Penetration) وعدم الانصهار على حافة الجذر', 'Incomplete root penetration and lack of root fusion'),
+        bt('قصور الاختراق الجذري (Incomplete Root Penetration) وقصور الانصهار على حافة الجذر', 'Incomplete root penetration and lack of root fusion'),
         bt('تموجات منتظمة ناعمة على وجه الدرزة', 'Smooth uniform ripples across the weld face'),
         bt('تغير لوني طفيف خارج منطقة اللحام بـ 100 مم', 'Slight mill-scale tint 100 mm away from the weld'),
-        bt('وجود رقم تعريف اللحام مكتوباً بماركر منخفض الكلوريد', 'Low-chloride marker weld ID stencil'),
+        bt('وجود رقم تعريف اللحام مكتوباً بقلم تحديد منخفض الكلوريد', 'Low-chloride marker weld ID stencil'),
       ],
       correctIndex: 0,
       explanation: bt(
-        'نقص التغلغل وعدم الانصهار في الجذر يعملان كمُركِّز إجهاد حاد (Sharp Notch) يقلل المقطع الفعال ويطلق شروخ الكلال والتآكل.',
+        'قصور الاختراق الجذري وقصور الانصهار يعملان كمُركِّز إجهاد حاد (Sharp Notch) يقلل المقطع الفعال ويطلق شقوق الكلال والتآكل.',
         'Incomplete penetration and root lack of fusion create sharp planar stress risers at the bore, severely degrading fatigue life and pressure integrity.'
       ),
     },
@@ -292,7 +292,7 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
       ],
       correctIndex: 1,
       explanation: bt(
-        'يعمل PT بخاصية الأنابيب الشعرية (Capillary Action)؛ فإذا كان العيب تحت السطح أو مسدوداً بالدهان أو الزيت أو الطحن البلاستيكي فلن يدخله السائل المخترق.',
+        'يعمل PT بخاصية الأنابيب الشعرية (Capillary Action)؛ فإذا كان العيب تحت السطح أو مسدوداً بالطلاء أو الزيت أو التجليخ اللدن (Smearing) فلن يدخله السائل المخترق.',
         'PT relies on capillary action drawing penetrant into surface-breaking cavities; subsurface flaws or openings smeared shut by heavy grinding/contaminants cannot be detected.'
       ),
     },
@@ -330,7 +330,7 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
       ],
       correctIndex: 0,
       explanation: bt(
-        'الكلوريدات والكبريت يسببان التشقق التآكلي الإجهادي (Chloride Stress Corrosion Cracking) في الستانلس ستيل، لذا تشترط الأكواد شهادات تحليل لكل تشغيلة.',
+        'الكلوريدات والكبريت يسببان التشقق التآكلي الإجهادي (Chloride Stress Corrosion Cracking) في الفولاذ المقاوم للصدأ الأوستنيتي، لذا تشترط الأكواد شهادات تحليل لكل تشغيلة.',
         'Residual halogens and sulfur induce intergranular corrosion and chloride stress-corrosion cracking in austenitic alloys; ASME Sec V Art. 6 mandates batch contaminant certification.'
       ),
     },
@@ -379,7 +379,7 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
       id: 'q_cmt_3',
       codeReference: 'ASME Sec V Art. 7',
       question: bt(
-        'لماذا يُفضل التيار المتردد (AC) مع الجسيمات الفلورية الرطبة عند البحث عن شروخ الكلال السطحية الدقيقة أثناء الخدمة؟',
+        'لماذا يُفضل التيار المتردد (AC) مع الجسيمات الفلورية الرطبة عند البحث عن شقوق الكلال السطحية الدقيقة أثناء الخدمة؟',
         'Why is AC magnetization with wet fluorescent particles preferred for detecting tight in-service surface fatigue cracks?'
       ),
       options: [
@@ -521,18 +521,18 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
       id: 'q_c21_1',
       codeReference: 'ASME VIII Div. 1 UW-51 / B31.3',
       question: bt(
-        'عند تفسير فيلم إشعاعي أو فحص UT مستوى ثانٍ وفق ASME VIII Div. 1 (UW-51)، ما حكم وجود شق (Crack) أو عدم انصهار (Lack of Fusion) مهما كان طوله؟',
+        'عند تفسير فيلم إشعاعي أو فحص UT مستوى ثانٍ وفق ASME VIII Div. 1 (UW-51)، ما حكم وجود شقّ (Crack) أو قصور انصهار بيني (Lack of Fusion) مهما كان طوله؟',
         'When evaluating welds to ASME Section VIII Div. 1 UW-51, what is the disposition of any crack, lack of fusion, or incomplete penetration?'
       ),
       options: [
         bt('مقبول إذا كان طوله أقل من 6 مم', 'Acceptable provided length is under 6 mm'),
         bt('مرفوض قطعياً أياً كان طوله لأنه عيب مستوٍ حاد الأطراف', 'Unacceptable (Reject) regardless of length due to planar stress concentration'),
         bt('يُقبل بشرط زيادة كثافة الفيلم إلى 3.5', 'Acceptable if film density exceeds 3.5'),
-        bt('يُترك لتقدير اللحام دون توثيق', 'Left to welder discretion without NCR'),
+        bt('يُترك لتقدير اللحّام دون توثيق', 'Left to welder discretion without NCR'),
       ],
       correctIndex: 1,
       explanation: bt(
-        'الأكواد الإنشائية مثل ASME VIII UW-51 و B31.3 ترفض أي شق أو عدم انصهار أو نقص تغلغل في الفحص الكامل بغض النظر عن الطول، بينما تُقيّم المسامية وخبث اللحام وفق حدود الطول والسماكة.',
+        'الأكواد الإنشائية مثل ASME VIII UW-51 و B31.3 ترفض أي شقّ أو قصور انصهار بيني أو قصور اختراق جذري في الفحص الكامل بغض النظر عن الطول، بينما تُقيّم المسامية وخبث اللحام وفق حدود الطول والسماكة.',
         'Under ASME VIII UW-51 full radiography/UT acceptance criteria, planar discontinuities (cracks, lack of fusion, incomplete penetration) are unacceptable regardless of length.'
       ),
     },
@@ -623,14 +623,14 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
         'Why do critical pressure-vessel codes pair a surface method (MT/PT) with a volumetric method (UT/RT) on thick-wall joints?'
       ),
       options: [
-        bt('لأن UT يعاني من منطقة ميتة قريبة من السطح وRT ضعيف الحساسية للشروخ السطحية الضيقة المائلة، بينما MT/PT عالية الحساسية للسطح ولا تكشف الحجم الداخلي', 'UT has near-surface dead zones and RT can miss tight misoriented surface cracks, whereas MT/PT excel at surface-breaking flaws but cannot inspect internal volume'),
+        bt('لأن UT يعاني من منطقة ميتة قريبة من السطح وRT ضعيف الحساسية للشقوق السطحية الضيقة المائلة، بينما MT/PT عالية الحساسية للسطح ولا تكشف الحجم الداخلي', 'UT has near-surface dead zones and RT can miss tight misoriented surface cracks, whereas MT/PT excel at surface-breaking flaws but cannot inspect internal volume'),
         bt('لمضاعفة تكلفة الفحص دون سبب فيزيائي', 'Solely to duplicate paperwork without physical benefit'),
         bt('لأن MT تزيل الخبث الداخلي قبل التصوير الإشعاعي', 'Because MT removes internal slag inclusions prior to radiography'),
         bt('لأن PT تقيس السماكة المتبقية بدقة 0.01 مم', 'Because PT measures remaining wall thickness to 0.01 mm'),
       ],
       correctIndex: 0,
       explanation: bt(
-        'لكل طريقة حدود فيزيائية؛ الجمع بين MT/PT للسطح و UT/RT للحجم يغلق مناطق العمى الهندسية ويحقق أعلى احتمالية كشف (POD) عبر كامل المقطع.',
+        'لكل طريقة حدود فيزيائية؛ الجمع بين MT/PT للسطح و UT/RT للحجم يغلق نطاقات التغطية المفقودة (المناطق الميتة) هندسياً ويحقق أعلى احتمالية كشف (POD) عبر كامل المقطع.',
         'Every NDT method has physical blind spots: pairing surface (MT/PT) with volumetric (UT/RT) eliminates near-surface dead zones and orientation blind spots across the entire weld cross-section.'
       ),
     },
@@ -803,7 +803,7 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
         'What key physical limitation of standalone TOFD motivates combining TOFD + PAUT on heavy-wall welds?'
       ),
       options: [
-        bt('وجود منطقة عمياء قريبة من سطح المسح تحت الموجة الجانبية (Lateral Wave Dead Zone) وأخرى قرب الجدار الخلفي يغطيها PAUT بكفاءة', 'Near-surface lateral-wave dead zone (~3–5 mm) and back-wall dead zone, which multi-group PAUT covers reliably'),
+        bt('وجود نطاق غير مغطّى (منطقة ميتة) قريباً من سطح المسح تحت الموجة الجانبية (Lateral Wave Dead Zone) وآخر قرب الجدار الخلفي يغطيهما PAUT بكفاءة', 'Near-surface lateral-wave dead zone (~3–5 mm) and back-wall dead zone, which multi-group PAUT covers reliably'),
         bt('عدم قدرة TOFD على العمل على الفولاذ الكربوني إطلاقاً', 'Inability of TOFD longitudinal waves to propagate in carbon steel'),
         bt('عدم إمكانية حفظ بيانات المسح المشفرة رقمياً', 'Inability to record encoded B-scan data files'),
         bt('أن TOFD تكشف المسامية السطحية فقط ولا ترى الشقوق الداخلية', 'TOFD only detects surface pinholes and misses embedded cracks'),
@@ -885,7 +885,7 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
         'Under ASME Section IX, what is the exact relationship between a Procedure Qualification Record (PQR) and a Welding Procedure Specification (WPS)?'
       ),
       options: [
-        bt('يوثق PQR القيم الفعلية المسجلة أثناء لحام كوبون الاختبار ونتائج الاختبارات الميكانيكية المعمليّة، وتُكتب WPS استناداً إليه ضمن النطاقات المؤهلة للمتغيرات الأساسية', 'The PQR records actual welding parameters used on the test coupon and certified mechanical test results, supporting one or more WPSs within qualified essential-variable ranges'),
+        bt('يوثق PQR القيم الفعلية المسجلة أثناء لحام عينة الاختبار المعيارية (Test Coupon) ونتائج الاختبارات الميكانيكية المعمليّة، وتُكتب WPS استناداً إليه ضمن النطاقات المؤهلة للمتغيرات الأساسية', 'The PQR records actual welding parameters used on the test coupon and certified mechanical test results, supporting one or more WPSs within qualified essential-variable ranges'),
         bt('تُعطى PQR للحام في الموقع كتعليمات تشغيل يومية بدلاً من WPS', 'Welders work directly from the PQR without a WPS'),
         bt('يمكن تعديل نتائج اختبار الشد في PQR مكتبياً لتوسيع النطاق', 'Mechanical tensile values on a PQR can be edited without re-welding'),
         bt('لا حاجة لإجراء اختبارات ثني أو شد لتأهيل WPS إنشائية', 'Destructive tensile/bend tests are optional for groove-weld PQR'),
@@ -930,7 +930,7 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
       ],
       correctIndex: 0,
       explanation: bt(
-        'يمتص غلاف الفلكس القاعدي الرطوبة الجوية بسرعة فتتفكك في قوس اللحام إلى هيدروجين ذري ينتشر في منطقة HAZ مسبباً شروخ تحت الخرزة (Underbead Cracking).',
+        'يمتص غلاف الفلكس القاعدي الرطوبة الجوية بسرعة فتتفكك في قوس اللحام إلى هيدروجين ذري ينتشر في منطقة HAZ مسبباً شقوقاً تحت الخرزة (Underbead Cracking).',
         'Basic low-hydrogen flux coatings are hygroscopic; absorbed moisture dissociates in the arc into diffusible atomic hydrogen, triggering delayed HAZ cold cracking.'
       ),
     },
@@ -948,7 +948,7 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
         bt('حرارة التسخين المسبق وحرارة ما بين التمريرات (Interpass Temp)، ونظافة التمريرات البينية، والتيار/الجهد/سرعة التقدم لكل تمريرة', 'Preheat & interpass temperatures, inter-run slag cleaning, root purge oxygen ppm, and per-pass V/I/travel speed'),
         bt('وجود اسم الشركة مطبوعاً على اللوحة الاسمية الخارجية', 'Presence of vessel nameplate stamping'),
         bt('طول الأنبوب الإجمالي بالمتر', 'Overall spool length in meters'),
-        bt('لون الدهان النهائي الخارجي', 'Final topcoat RAL color'),
+        bt('لون الطلاء النهائي الخارجي', 'Final topcoat RAL color'),
       ],
       correctIndex: 0,
       explanation: bt(
@@ -960,18 +960,18 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
       id: 'q_weld2_2',
       codeReference: 'ASME B31.3 / Stainless Back-Purging',
       question: bt(
-        'ما سبب تكوّن الأكسدة الخشنة الشبيهة بالسكر المحروق (Sugaring / Root Oxidation) على جذر لحام أنابيب الستانلس ستيل بعملية GTAW؟',
+        'ما سبب تكوّن الأكسدة الخشنة الشبيهة بالسكر المحروق (Sugaring / Root Oxidation) على جذر لحام أنابيب الفولاذ المقاوم للصدأ بعملية GTAW؟',
         'What causes severe internal root oxidation ("sugaring") during GTAW root welding of austenitic stainless steel piping?'
       ),
       options: [
         bt('غياب أو عدم كفاية التطهير الخلفي بغاز خامل (Argon Back-Purge) وتجاوز نسبة الأكسجين المتبقي داخل الأنبوب أثناء انصهار الجذر', 'Inadequate internal inert argon back-purging allowing atmospheric oxygen to react with molten chromium at the root'),
         bt('انخفاض تردد فحص الأشعة السينية لاحقاً', 'Using low-kV X-ray inspection afterward'),
         bt('استخدام غاز أرجون بنقاوة 99.999%', 'Using ultra-high-purity 99.999% argon shielding'),
-        bt('تنظيف الوصلة بفرشاة مخصصة من الستانلس ستيل', 'Brushing with a dedicated stainless steel wire brush'),
+        bt('تنظيف الوصلة بفرشاة مخصصة من الفولاذ المقاوم للصدأ', 'Brushing with a dedicated stainless steel wire brush'),
       ],
       correctIndex: 0,
       explanation: bt(
-        'يتفاعل الكروم المنصهر في الستانلس ستيل مع الأكسجين الجوي فوق ~300°C مستنزفاً طبقة الخمول المقاومة للتآكل؛ يلزم تطهير خلفي بالأرجون ومراقبة الأكسجين بـ Purge Monitor.',
+        'يتفاعل الكروم المنصهر في الفولاذ المقاوم للصدأ مع الأكسجين الجوي فوق ~300°C مستنزفاً طبقة الخمول المقاومة للتآكل؛ يلزم تطهير خلفي بالأرجون ومراقبة الأكسجين بـ Purge Monitor.',
         'Molten chromium oxidizes rapidly in air, depleting the passive Cr₂O₃ film and forming porous root "sugaring" that invites pitting corrosion; inert argon purging monitored with an O₂ analyzer prevents it.'
       ),
     },
@@ -1192,7 +1192,7 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
       ],
       correctIndex: 0,
       explanation: bt(
-        'تحت العزل التالف تتجمع المياه المطرية أو المتكاثفة؛ وفي نطاق -12°C إلى 175°C يبقى الماء سائلاً دافئاً وغنياً بالأكسجين والأملاح فيضاعف سرعة تآكل الكربون والـ ESCC في الستانلس ستيل.',
+        'تحت العزل التالف تتجمع المياه المطرية أو المتكاثفة؛ وفي نطاق -12°C إلى 175°C يبقى الماء سائلاً دافئاً وغنياً بالأكسجين والأملاح فيضاعف سرعة تآكل الفولاذ الكربوني والتشقق التآكلي الإجهادي الخارجي (ESCC) في الفولاذ الأوستنيتي المقاوم للصدأ.',
         'Water ingress trapped beneath damaged jacketing in the -12°C to 175°C range creates a warm poultice cell causing aggressive localized carbon-steel wall loss and external chloride SCC on austenitic stainless.'
       ),
     },
@@ -1241,7 +1241,7 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
       id: 'q_coat1_1',
       codeReference: 'ISO 8501-1 / SSPC-SP 10 (NACE No. 2)',
       question: bt(
-        'ماذا تعني درجة نظافة السطح بالسفع الكاشط (Sa 2½ / Near-White Metal Blast Cleaning) وفق ISO 8501-1 و SSPC-SP 10 قبل تطبيق طلاء البطانات الغزيرة؟',
+        'ماذا تعني درجة نظافة السطح بالسفع الكاشط (Sa 2½ / Near-White Metal Blast Cleaning) وفق ISO 8501-1 و SSPC-SP 10 قبل تطبيق أنظمة التبطين والطلاء الواقي السميك؟',
         'What surface cleanliness condition defines Sa 2½ (SSPC-SP 10 / NACE No. 2 Near-White Metal Blast) prior to heavy-duty tank lining?'
       ),
       options: [
@@ -1301,13 +1301,13 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
       id: 'q_coat2_1',
       codeReference: 'SSPC-PA 2 / Dry Film Thickness',
       question: bt(
-        'وفقا لمعيار SSPC-PA 2 لقياس سماكة الفلم الجاف (DFT) على الهياكل الفولاذية، كيف تتم معايرة/التحقق من مقياس DFT الإلكتروني في الموقع؟',
+        'وفقا لمعيار SSPC-PA 2 لقياس سماكة الغشاء الجاف (DFT) على الهياكل الفولاذية، كيف تتم معايرة/التحقق من مقياس DFT الإلكتروني في الموقع؟',
         'Under SSPC-PA 2, how must an electronic Dry Film Thickness (DFT) gauge be verified before measuring coated steel?'
       ),
       options: [
         bt('التحقق من دقة القراءة باستخدام شرائح معايرة بلاستيكية معتمدة السمك (Certified Shims) قريبة من سماكة الطلاء المستهدفة مع ضبط خشونة المعدن الأساسي (Base Metal Reading)', 'Verify gauge accuracy on certified plastic shims bracketing the target DFT and account for the blasted Base Metal Reading (BMR)'),
         bt('تصفير الجهاز على قطعة خشب أو خرسانة', 'Zero the magnetic probe on concrete or wood'),
-        bt('قياس سماكة الطلاء الرطب فقط واعتبارها مساوية للجاف بنسبة 100% لجميع الدهانات المذيبة', 'Assume Wet Film Thickness equals DFT regardless of volume solids'),
+        bt('قياس سماكة الطلاء الرطب فقط واعتبارها مساوية للجاف بنسبة 100% لجميع الطلاءات المذيبة', 'Assume Wet Film Thickness equals DFT regardless of volume solids'),
         bt('حك الطلاء بمسمار معدني وتقدير العمق بالعين', 'Scratch the coating with a nail and estimate visually'),
       ],
       correctIndex: 0,
@@ -1320,7 +1320,7 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
       id: 'q_coat2_2',
       codeReference: 'NACE SP0188 / Holiday Detection',
       question: bt(
-        'متى يُستخدم جهاز كشف الثقوب منخفض الجهد بالإسفنجة الرطبة (Low-Voltage Wet Sponge ~67.5V–90V) بدلاً من الشرارة عالية الجهد (High-Voltage Spark Tester)؟',
+        'متى يُستخدم جهاز كشف الثقوب منخفض الجهد بالإسفنجة الرطبة (Low-Voltage Wet Sponge ~67.5V–90V) بدلاً من كاشف المسام بالتفريغ الكهربائي عالي الجهد (High-Voltage Holiday Detector)؟',
         'Per NACE SP0188, when is a low-voltage wet-sponge holiday detector (67.5–90 V DC) used instead of a high-voltage spark tester?'
       ),
       options: [
@@ -1444,14 +1444,14 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
         'Before signing a Pre-Hydrotest Readiness Certificate on a newly fabricated process piping system, what must QC verify?'
       ),
       options: [
-        bt('استكمال وقبول جميع لحامات الخط وفحوصات NDT و PWHT و PMI وإغلاق ملاحظات الفئة A والتحقق من صلاحية صمام التنفيس ومقاييس الضغط المعايرة ونوعية ماء الاختبار (محتوى الكلوريد للستانلس)', '100% completion and acceptance of weld map, NDT, PWHT, PMI, Category-A punch items, calibrated gauges/relief valve, and low-chloride water quality for stainless steel'),
+        bt('استكمال وقبول جميع لحامات الخط وفحوصات NDT و PWHT و PMI وإغلاق ملاحظات الفئة A والتحقق من صلاحية صمام التنفيس ومقاييس الضغط المعايرة ونوعية ماء الاختبار (محتوى الكلوريد للفولاذ المقاوم للصدأ)', '100% completion and acceptance of weld map, NDT, PWHT, PMI, Category-A punch items, calibrated gauges/relief valve, and low-chloride water quality for stainless steel'),
         bt('تغطية جميع اللحامات غير المفحوصة بالعزل الحراري الكامل قبل رفع الضغط', 'Insulating all uninspected welds so leaks stay hidden'),
         bt('استخدام مقياس ضغط واحد غير معاير بمدى يساوي 10 أضعاف ضغط الاختبار', 'Using a single uncalibrated gauge rated at 10× test pressure'),
         bt('تأجيل فحص الأشعة السينية إلى ما بعد تشغيل الغاز الهيدروكربوني', 'Deferring radiography until live hydrocarbon start-up'),
       ],
       correctIndex: 0,
       explanation: bt(
-        'ملف الجاهزية قبل الاختبار الهيدروستاتيكي (Test Pack Turnover) يضمن اكتمال كافة الفحوصات الحجمية والسطحية والحرارية وحماية الستانلس ستيل من الكلوريدات (< 50 ppm) ومعايرة مقاييس الضغط (1.5× إلى 4× ضغط الاختبار).',
+        'ملف الجاهزية قبل الاختبار الهيدروستاتيكي (Test Pack Turnover) يضمن اكتمال كافة الفحوصات الحجمية والسطحية والحرارية وحماية الفولاذ المقاوم للصدأ من الكلوريدات (< 50 ppm) ومعايرة مقاييس الضغط (1.5× إلى 4× ضغط الاختبار).',
         'Hydrotest pack release requires complete weld/NDT/PWHT/PMI reconciliation, Category-A punch closure, calibrated pressure gauges (full scale 1.5×–4× test pressure), and chloride-controlled test water.'
       ),
     },
@@ -1463,7 +1463,7 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
         'When a contractor’s weekly radiographic/UT weld reject rate spikes above contractual thresholds (e.g., > 5%), what QA/QC escalation applies?'
       ),
       options: [
-        bt('تطبيق قواعد الفحص الإضافي المتدرج (Penalty / Tracer Shots وفق B31.3)، تحليل عيوب كل لحام (مسامية أم نقص انصهار)، وإعادة تأهيل أو إيقاف اللحامين المتسببين مع مراجعة تحكم الموقع', 'Enforce progressive tracer/penalty examinations per ASME B31.3, stratify defect types by welder ID, and retrain/revoke qualification of non-performing welders while auditing site consumables/WPS adherence'),
+        bt('تطبيق قواعد الفحص الإضافي المتدرج (Penalty / Tracer Shots وفق B31.3)، تحليل عيوب كل لحّام (مسامية أم قصور انصهار بيني)، وإعادة تأهيل أو إيقاف اللحامين المتسببين مع مراجعة تحكم الموقع', 'Enforce progressive tracer/penalty examinations per ASME B31.3, stratify defect types by welder ID, and retrain/revoke qualification of non-performing welders while auditing site consumables/WPS adherence'),
         bt('خفض نسبة الفحص العشوائي من 10% إلى 1% لتحسين الرقم في التقرير', 'Reduce random radiography from 10% to 1% to hide defects'),
         bt('قبول اللحامات المعيبة استثنائياً لتسليم المشروع في موعده', 'Accept planar cracks to protect milestone dates'),
         bt('تغيير اسم المشروع في قاعدة البيانات', 'Reset weld numbering back to W-01'),
@@ -1511,7 +1511,7 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
       ],
       correctIndex: 0,
       explanation: bt(
-        'يتحكم العمق الأقصى (d) والطول المحوري الممتد في اتجاه إجهاد الطوق (Hoop Stress) في احتمالية الانتفاخ والتمزق، مما يحدد معامل الأمان أو الحاجة لتخفيض ضغط التشغيل (MAOP Reduction) أو وضع قميص إصلاح.',
+        'يتحكم العمق الأقصى (d) والطول المحوري الممتد في اتجاه إجهاد الطوق (Hoop Stress) في احتمالية الانتفاخ والتمزق، مما يحدد معامل الأمان أو الحاجة لتخفيض ضغط التشغيل (MAOP Reduction) أو تركيب طوق إصلاح.',
         'Axial corrosion length (perpendicular to hoop stress) and peak depth ratio (d/t) govern radial bulging and burst capacity in B31G/RSTRENG, dictating safe operating pressure or composite/sleeve repair.'
       ),
     },
@@ -1583,7 +1583,7 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
         'When inspecting offshore container lifting padeyes and primary load-bearing welds under DNV-ST-E271 (2.7-1) / ISO 10855, what NDT sequence is critical?'
       ),
       options: [
-        bt('الفحص البصري الدقيق للتشوه والتآكل متبوعاً بفحص سطحي عالي الحساسية (MT أو PT حسب المعدن) قبل وبعد اختبار التحميل الإثباتي عند الاقتضاء لكشف شروخ الكلال عند جذور عروات الرفع', 'Close visual inspection for hole ovality/deformation paired with 100% MT/PT of padeye-to-frame welds (including post-proof-load NDT where applicable) to catch toe fatigue cracks'),
+        bt('الفحص البصري الدقيق للتشوه والتآكل متبوعاً بفحص سطحي عالي الحساسية (MT أو PT حسب المعدن) قبل وبعد اختبار التحميل الإثباتي عند الاقتضاء لكشف شقوق الكلال عند جذور عروات الرفع', 'Close visual inspection for hole ovality/deformation paired with 100% MT/PT of padeye-to-frame welds (including post-proof-load NDT where applicable) to catch toe fatigue cracks'),
         bt('قياس سماكة الطلاء على سقف الحاوية الخشبي فقط', 'Measuring paint gloss on the container roof center panel only'),
         bt('الاكتفاء بقراءة رقم اللوحة المعدنية عن بعد', 'Reading the data plate number from 10 meters away'),
         bt('تسخين عروة الرفع إلى 900°C في الموقع قبل الرفع', 'Torch-heating lifting shackles to red heat prior to lifting'),

@@ -21,7 +21,7 @@ const PWHT_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
         bodyEn:
           'PWHT relaxes yield-level tensile residual stresses locked by weld solidification shrinkage and tempers hard untempered HAZ martensite below the lower critical transformation temperature (Ac1), preserving toughness and preventing H₂S/caustic cracking.',
         pitfallAr:
-          'الخلط بين حرارة السخان السيراميكي وحرارة جدار المعدن أو بدء احتساب زمن النقع قبل وصول أبرد ترموكبل لحد النقع الأدنى يفسد الدورة تماماً.',
+          'الخلط بين حرارة السخان السيراميكي وحرارة جدار المعدن أو بدء احتساب زمن النقع قبل وصول أبرد مزدوجة حرارية (Thermocouple) لحد النقع الأدنى يفسد الدورة تماماً.',
         pitfallEn:
           'Counting soak hold time before the coldest pipe thermocouple reaches minimum soak temperature—or letting the ceramic heater temperature overshoot Ac1—invalidates the cycle.',
       },
@@ -157,18 +157,18 @@ const PWHT_L1_PATCHES: Record<string, ModuleTeachingPatch> = {
       drills: [
         {
           id: 'drill_pwht_2',
-          titleAr: 'تدريب API RP 578: اختبار PMI بعد الطحن vs وجود قشرة أكسيد على كوع P11',
+          titleAr: 'تدريب API RP 578: اختبار PMI بعد الطحن vs وجود قشرة أكسيد على مِرْفَق أنبوبي (Elbow) من سبيكة P11',
           titleEn: 'Code Handling Drill: Unclean Surface During XRF PMI Alloy Check',
-          scenarioAr: 'قرأ فني جهاز XRF PMI على سطح كوع قديم عليه قشرة دهان زنك أوكسيد خفيفة: Mo = 0.01% و Cr = 0.08% (المطلوب لسبيكة P11: 1.0–1.5% Cr و 0.44–0.65% Mo).',
+          scenarioAr: 'قرأ فني جهاز XRF PMI على سطح مِرْفَق أنبوبي قديم عليه قشرة طلاء أوكسيد الزنك خفيفة: Mo = 0.01% و Cr = 0.08% (المطلوب لسبيكة P11: 1.0–1.5% Cr و 0.44–0.65% Mo).',
           scenarioEn: 'An XRF PMI reading taken through thin zinc-silicate primer/oxide scale on a supposed P11 elbow reports 0.08% Cr, 0.01% Mo, and 18% Zn.',
           dataReadout: 'Expected Alloy: P11 (1.25Cr-0.5Mo) | Measured: 0.08% Cr, 18% Zn (Coated)',
-          questionAr: 'ما الخطوة الصحيحة قبل إعلان الكوع مخلوطاً (Mixed Alloy NCR)؟',
+          questionAr: 'ما الخطوة الصحيحة قبل إعلان المِرْفَق الأنبوبي مخلوطاً (Mixed Alloy NCR)؟',
           questionEn: 'What action must the inspector take before rejecting the fitting as mixed carbon steel?',
           optionsAr: [
             'تنظيف بقعة صغيرة لمعدن لامع نظيف تماماً بالمبرد/الجلخ وإعادة القياس (لأن أشعة XRF تخترق ميكرونات فقط فطلاء الزنك يحجب إشارة Cr/Mo الحقيقية)، فإن بقي Cr < 1% يُرفض فوراً',
-            'قبول الكوع دون إعادة فحص بناءً على شهادة المورد الورقية',
+            'قبول المِرْفَق دون إعادة فحص بناءً على شهادة المورد الورقية',
             'تحويل المواصفة إلى فولاذ كربوني',
-            'إلغاء الحاجة لفحص PMI لجميع الكيعان',
+            'إلغاء الحاجة لفحص PMI لجميع المَرافِق الأنبوبية',
           ],
           optionsEn: [
             'Grind a localized spot to bright bare metal and re-shoot XRF (soft X-rays only probe microns, so Zn primer attenuates Cr/Mo); if still <1% Cr, quarantine as rogue alloy NCR',
@@ -203,7 +203,7 @@ export const pwhtLevels: CurriculumLevel[] = [
     internationalCerts: ['ASNT / Industry PWHT Level I'],
     applicableCodes: ['ASME VIII', 'ASME B31.3', 'NACE SP0472'],
     responsibilitiesAr: [
-      'مراقبة الترموكبلات والمنحنيات الحرارية أثناء الدورة',
+      'مراقبة المزدوجات الحرارية والمنحنيات الحرارية أثناء الدورة',
       'توثيق مخططات التسخين والنقع والتبريد واجتياز فحص الصلادة والـ PMI',
     ],
     responsibilitiesEn: [
@@ -247,7 +247,7 @@ export const pwhtLevels: CurriculumLevel[] = [
           topicsAr: [
             'حدود الصلادة القصوى بعد PWHT للوقاية من التشقق الهيدروجيني وخدمة الغاز الحامضي NACE MR0175 (≤ 22 HRC / 248 HV)',
             'اختبارات الصلادة المحمولة (UCI & Leeb Rebound) وتحضير سطح القياس في المعدن الأساسي والـ HAZ واللحام',
-            'التحقق الإيجابي من هوية السبائك (PMI) بتقنية XRF و OES لمنع خلط مواسير الكربون بالكروم-موليبدينوم',
+            'التحقق الإيجابي من هوية السبائك (PMI) بتقنية XRF و OES لمنع خلط أنابيب الفولاذ الكربوني بأنابيب الكروم-موليبدينوم',
           ],
           topicsEn: [
             'Post-PWHT hardness limits for sour service H2S SSC prevention per NACE MR0175 / ISO 15156 (≤ 22 HRC / 248 HV)',
@@ -288,7 +288,7 @@ export const pwhtLevels: CurriculumLevel[] = [
     nameEn: 'PWHT & Metallurgy Specialist Level 2',
     academicStageAr: 'تصميم النطاقات الحرارية WRC-452، سبائك الكروم-موليبدينوم و P91، وتقييم الإجهاد والحبيبات',
     academicStageEn: 'WRC-452 Local PWHT Band Design, Cr-Mo / Grade 91 Metallurgy & Replication Verification',
-    targetRoleAr: 'تحديد عرض نطاقات التسخين والعزل على الفوهات والفلانشات، حساب بارامتر Hollomon-Jaffe، وإدارة معالجات الصيانة الموقعية',
+    targetRoleAr: 'تحديد عرض نطاقات التسخين والعزل على الفوهات وشِفاه التوصيل (Flanges)، حساب بارامتر Hollomon-Jaffe، وإدارة معالجات الصيانة الموقعية',
     targetRoleEn: 'Calculate local soak/heated/gradient bands per AWS D10.10 & WRC-452, verify Grade 91 Ni+Mn Ac1 windows, and direct metallurgical replication',
     prerequisitesAr: 'اعتماد PWHT Level 1 وخبرة ميدانية ≥ 18 شهراً',
     prerequisitesEn: 'PWHT Level 1 with ≥ 18 months refinery/power plant heat treatment experience',
@@ -297,7 +297,7 @@ export const pwhtLevels: CurriculumLevel[] = [
     internationalCerts: ['Certified PWHT Specialist L2', 'Metallographic Field Replication Analyst'],
     applicableCodes: ['AWS D10.10', 'WRC Bulletin 452', 'ASME Sec VIII Div. 1/2', 'ASME Sec II-D'],
     responsibilitiesAr: [
-      'حساب عرض نطاق النقع (SB) ونطاق التسخين (HB) ونطاق التدرج العازل (GB) للمواسير السميكة والفوهات',
+      'حساب عرض نطاق النقع (SB) ونطاق التسخين (HB) ونطاق التدرج العازل (GB) للأنابيب السميكة والفوهات',
       'التحقق من بارامتر Hollomon-Jaffe للتطبيع (Larson-Miller / Temper Parameter) في دورات المصنع والورشة',
       'ضبط معالجة سبائك P91 وفق تركيب النيكل والمنجنيز لتفادي تجاوز Ac1 وتدمير مقاومة الزحف',
     ],
@@ -315,7 +315,7 @@ export const pwhtLevels: CurriculumLevel[] = [
         topicsAr: [
           'حساب نطاق النقع SB ونطاق التسخين HB = SB + 4√(Rt) والحد من الانبعاج الموضعي للأنبوب (Thermal Radial Bending)',
           'تأثير عناصر النيكل والمنجنيز (Ni + Mn) في خفض درجة Ac1 لسبائك Grade 91 (حد ASME ≤ 1.50%)',
-          'إدارة خطأ التسخين الموضعي عند تلاقي صمام سميك مع ماسورة رقيقة (Heat-Sink Control Zones)',
+          'إدارة خطأ التسخين الموضعي عند تلاقي صمام سميك مع أنبوب رقيق الجدار (Heat-Sink Control Zones)',
         ],
         topicsEn: [
           'Sizing Soak Band, Heated Band HB = SB + 4√(Rt), and Gradient Insulation Band per AWS D10.10 / WRC-452',
@@ -374,7 +374,7 @@ export const pwhtLevels: CurriculumLevel[] = [
           primaryCode: 'AWS D10.10 Table 1 / WRC Bulletin 452 & ASME B31.3 Table 331.1.1',
           codeRoleAr: 'تطبيق صيغ أبعاد النطاقات الحرارية وعدد المزدوجات المحيطية (أعلى/أسفل/جوانب) لمنع ظاهرة المدخنة الحرارية (Chimney Effect).',
           codeRoleEn: 'Specifying circumferential thermocouple locations (12, 3, 6, 9 o’clock) to detect natural convection stratification.',
-          editionNoteAr: 'في الأنابيب الأفقية ترتفع الحرارة لأعلى الماسورة (12 o’clock) وتبرد القاع (6 o’clock)؛ لذلك تفرض AWS D10.10 تحكم منطقتين مستقلتين Top/Bottom للقطر > NPS 12.',
+          editionNoteAr: 'في الأنابيب الأفقية ترتفع الحرارة لأعلى الأنبوب (الساعة 12) ويبرد القاع (الساعة 6)؛ لذلك تفرض AWS D10.10 تحكم منطقتين مستقلتين Top/Bottom للقطر > NPS 12.',
           editionNoteEn: 'Horizontal pipes exhibit strong top-to-bottom convection stratification; AWS D10.10 mandates multi-zone independent top/bottom control on larger diameters.',
           clauseGuide: [
             {
@@ -382,7 +382,7 @@ export const pwhtLevels: CurriculumLevel[] = [
               codeName: 'Multi-Zone Thermocouples',
               titleAr: 'التوزيع المحيطي للتحكم في ظاهرة ارتفاع الهواء الساخن',
               titleEn: 'Circumferential Zone Splitting Against Convection Bias',
-              ruleAr: 'في المواسير الأفقية الكبيرة تُقسم السخانات إلى مناطق تحكم مستقلة أعلى/أسفل ومزدوجات في مواضع الساعة 12 و 6 للسيطرة على فرق الحرارة.',
+              ruleAr: 'في الأنابيب الأفقية الكبيرة تُقسم السخانات إلى مناطق تحكم مستقلة أعلى/أسفل ومزدوجات في مواضع الساعة 12 و 6 للسيطرة على فرق الحرارة.',
               ruleEn: 'Large horizontal pipes require split top/bottom heater control zones with monitored 12 and 6 o’clock thermocouples.',
             },
           ],
@@ -392,15 +392,15 @@ export const pwhtLevels: CurriculumLevel[] = [
               titleAr: 'تدريب WRC-452 / AWS D10.10: توصيل دائرة تحكم واحدة لأنبوب أفقي قطره 24 بوصة',
               titleEn: 'Code Handling Drill: Single-Zone Control Risk on Horizontal NPS 24 Pipe',
               scenarioAr:
-                'قام فني في الموقع بتركيب سخانين حول محيط ماسورة أفقية قطرها 24 بوصة مربوطين بقناة تحكم واحدة وترموكبل تحكم وحيد عند الساعة 12 (الأعلى).',
+                'قام فني في الموقع بتركيب سخانين حول محيط أنبوب أفقي قطره 24 بوصة مربوطين بقناة تحكم واحدة ومزدوجة تحكم حراري وحيدة عند الساعة 12 (الأعلى).',
               scenarioEn:
                 'A crew wires all circumferential pads on a horizontal NPS 24 pipe into a SINGLE control channel driven solely by one thermocouple at 12 o’clock (top).',
               dataReadout: 'Pipe: NPS 24 Horizontal | Control Zones: 1 | Control TC: 12 o’clock Only',
               questionAr: 'ما المشكلة الحتمية التي ستحدث أثناء النقع وما التعديل الواجب؟',
               questionEn: 'What thermal defect will occur at 6 o’clock, and what setup fix is mandatory?',
               optionsAr: [
-                'الحمل الحراري الداخلي يرفع حرارة أعلى الماسورة عند 12 o’clock فيفصل المتحكم السخانات قبل أن يصل القاع 6 o’clock لحرارة النقع ← يلزم تقسيم التحكم لمنطقتين مستقلتين (أعلى/أسفل) وسد فتحات التيار الهوائي بالداخل',
-                'سيكون قاع الماسورة أسخن بمقدار 100°C من الأعلى',
+                'الحمل الحراري الداخلي يرفع حرارة أعلى الأنبوب عند الساعة 12 فيفصل المتحكم السخانات قبل أن يصل القاع عند الساعة 6 لحرارة النقع ← يلزم تقسيم التحكم لمنطقتين مستقلتين (أعلى/أسفل) وسد فتحات التيار الهوائي بالداخل',
+                'سيكون قاع الأنبوب أسخن بمقدار 100°C من الأعلى',
                 'الإعداد صحيح ولا يحتاج أي تعديل',
                 'يكفي مضاعفة زمن التبريد بالهواء فقط',
               ],
@@ -494,7 +494,7 @@ export const pwhtLevels: CurriculumLevel[] = [
               codeName: 'Simulated Coupon Rule',
               titleAr: 'قاعدة الـ 80% للزمن التراكمي على الوعاء',
               titleEn: 'The 80% Cumulative Soak Rule',
-              ruleAr: 'يجب أن يخضع كوبون الاختبار المعمل على الأقل لـ 80% من إجمالي زمن النقع الفعلي الذي سيتعرض له الوعاء أثناء التصنيع والإصلاح.',
+              ruleAr: 'يجب أن تخضع عينة الاختبار المعيارية المعملية (Test Coupon) على الأقل لـ 80% من إجمالي زمن النقع الفعلي الذي سيتعرض له الوعاء أثناء التصنيع والإصلاح.',
               ruleEn: 'Test coupons shall receive at least 80% of the total aggregate PWHT time at temperature experienced by the production vessel.',
             },
           ],
@@ -511,7 +511,7 @@ export const pwhtLevels: CurriculumLevel[] = [
               questionAr: 'ما الإجراء الإلزامي طبقاً لـ ASME Sec VIII UCS-85 قبل تنفيذ دورة PWHT الإصلاحية؟',
               questionEn: 'What action is mandatory under ASME VIII UCS-85 prior to the repair PWHT?',
               optionsAr: [
-                'تأهيل كوبون اختبار ميكانيكي جديد (شد + صدم) يتعرض للمدة التراكمية الجديدة (5.5 ساعات وأكثر) لإثبات بقاء الخواص الميكانيكية أعلى من الحد الأدنى قبل تسخين الوعاء',
+                'تأهيل عينة اختبار ميكانيكي معيارية جديدة (شد + صدم) تتعرض للمدة التراكمية الجديدة (5.5 ساعات وأكثر) لإثبات بقاء الخواص الميكانيكية أعلى من الحد الأدنى قبل تسخين الوعاء',
                 'تنفيذ المعالجة فوراً طالما فرق الزمن ساعة ونصف فقط',
                 'خفض درجة النقع 100°C وإبقاء نفس المدة بدون إعادة حساب',
                 'إجراء اختبار صلادة فقط بديلاً عن اختبار الصدم Charpy',
@@ -617,7 +617,7 @@ export const pwhtLevels: CurriculumLevel[] = [
             titleAr: 'مثال حسابي: ضبط نسب الدخل الحراري في إجراء Temper Bead من 3 طبقات (QW-290)',
             titleEn: 'Worked Example: Checking QW-290 Heat-Input Window Across 3 Temper-Bead Layers',
             scenarioAr:
-              'صُمم كوبون PQR وفق ASME QW-290 بدخل حراري للطبقة الأولى 0.70 kJ/mm، والثانية 1.15 kJ/mm، والثالثة 1.25 kJ/mm. أي خطأ ميداني يكسر قاعدة التطبيع؟',
+              'صُممت عينة الاختبار المعيارية PQR وفق ASME QW-290 بدخل حراري للطبقة الأولى 0.70 kJ/mm، والثانية 1.15 kJ/mm، والثالثة 1.25 kJ/mm. أي خطأ ميداني يكسر قاعدة التطبيع؟',
             scenarioEn:
               'A qualified QW-290 PQR specifies Layer 1 = 0.70 kJ/mm, Layer 2 = 1.15 kJ/mm, Layer 3 = 1.25 kJ/mm. Evaluate if field crew welds Layer 1 at 1.20 kJ/mm and Layer 2 at 0.80 kJ/mm.',
             stepsAr: [
@@ -636,7 +636,7 @@ export const pwhtLevels: CurriculumLevel[] = [
           primaryCode: 'ASME Sec IX QW-290 & NBIC Part 3 Section 2.5.3',
           codeRoleAr: 'إدارة المتغيرات الإضافية في QW-290 مثل تداخل الخرزات، ترتيب الإيداع، وتنظيف أو طحن حافة الطبقة النهائية.',
           codeRoleEn: 'Auditing QW-290 supplementary essentials: bead overlap, progression, and final sacrificial temper layer grinding.',
-          editionNoteAr: 'تطبيق QW-290 يتطلب إزالة الخرزة السطحية التضحوية (Sacrificial Layer) إن لم تمر فوق إصبع التلاقي مع المعدن الأساسي.',
+          editionNoteAr: 'تطبيق QW-290 يتطلب إزالة الخرزة السطحية المُضحّاة (Sacrificial Layer) إن لم تمر فوق حافة التلاقي (Weld Toe) مع المعدن الأساسي.',
           editionNoteEn: 'QW-290 requires strict control of weld-toe buttering so the final cap pass never contacts un-tempered parent steel directly.',
           clauseGuide: [
             {
@@ -705,7 +705,7 @@ export const pwhtLevels: CurriculumLevel[] = [
           'Design forensic recovery & re-normalizing/tempering protocols when PWHT accidents exceed Ac1',
         ],
         technicalSummaryAr:
-          'قيادة التحقيقات الجنائية الميتالورجية وحماية المفاعلات عالية الضغط من التشقق البين-حبيبي وتقصف التشغيل طويل الأمد.',
+          'قيادة التحقيقات الهندسية المتقدّمة في أسباب الفشل الميتالورجي وحماية المفاعلات عالية الضغط من التشقق البين-حبيبي وتقصف التشغيل طويل الأمد.',
         technicalSummaryEn:
           'Leading metallurgical failure forensics and protecting heavy-wall hydroprocessing reactors against intergranular cracking.',
         reviewNoteAr: 'مراجعة المستوى الثالث: معادلات API RP 934-A للفسفور/الانتيمون والـ Step Cooling.',

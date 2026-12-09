@@ -1,4 +1,5 @@
 import { AGENT_MODELS } from '../../src/ai/agentsContract.js';
+import { resolveAiProvider } from '../../src/ai/brain/index.js';
 import { streamTutorText, type TutorAiClient } from '../../src/ai/transport.js';
 import type { FactoryRequest, FactorySnapshot } from '../../src/admin/factory.js';
 
@@ -19,6 +20,9 @@ const SYSTEM = [
 
 /** Server-only recommender. Same Gemini transport as the existing agents, no tool declarations. */
 export function createFactoryDrafter(env: NodeJS.ProcessEnv): FactoryDrafter | null {
+  // Admin Factory model drafting is an optional remote capability. A stale key
+  // must not activate it while the platform is running local-only.
+  if (resolveAiProvider(env) === 'local') return null;
   const apiKey = (env.GEMINI_API_KEY?.trim() || env.API_KEY?.trim());
   if (!apiKey) return null;
   const model = env.FACTORY_AI_MODEL?.trim() || AGENT_MODELS.primary;

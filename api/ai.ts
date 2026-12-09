@@ -75,10 +75,8 @@ const chatGuard = (req: Request, res: Response, lang: 'ar' | 'en'): boolean => {
     res.status(429).json({ error: { code: 'rate_limited', message: lang === 'ar' ? 'تم تجاوز حد الطلبات؛ حاول بعد دقيقة.' : 'Rate limit reached; retry in one minute.' } });
     return false;
   } else bucket.count += 1;
-  if (!chatAi) {
-    res.status(503).json({ error: { code: 'not_configured', message: lang === 'ar' ? 'خدمة البحث والتوليد غير مهيأة على الخادم.' : 'The server-side Gemini service is not configured.' } });
-    return false;
-  }
+  // The shared stream router handles supported text tasks locally when no
+  // external model is enabled; do not fail before it can use the local brain.
   return true;
 };
 // ChatGPT's stream router is mounted before the generic AI router. Apply CORS first so

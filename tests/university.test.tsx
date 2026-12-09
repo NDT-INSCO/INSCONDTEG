@@ -32,6 +32,8 @@ const { SEED_KNOWLEDGE, organizeKnowledgeRecords, mergeKnowledgeRecords, normali
         recordCompleteness, buildLabTeachingPack, filterKnowledgeRecords, knowledgeStats } = knowledge;
 const { UNIVERSITY_DEPARTMENTS, UNIVERSITY_AGENTS, UNIVERSITY_COLLECTORS, UNIVERSITY_NEURAL_CELLS,
         UNIVERSITY_CENTRAL_AGENTS, PLATFORM_AGENT_TARGETS, UNIVERSITY_ACADEMIC_PATHWAYS } = university;
+const pathwayProgressStore = await import('../src/utils/universityAcademicProgress');
+
 
 /* --------------------------------- catalog -------------------------------- */
 
@@ -72,6 +74,54 @@ test('the university exposes six ordered academic pathways with traceable outcom
   assert.ok(UNIVERSITY_ACADEMIC_PATHWAYS.every(pathway =>
     pathway.boundaryAr.length > 25 && pathway.boundaryEn.length > 25
   ));
+});
+
+test('pathway progress enforces prerequisites, unlocks the next stage, and cascades resets', () => {
+  const { getUniversityPathwayProgress, updateUniversityPathwayCompletion } = pathwayProgressStore;
+  let completed: string[] = [];
+  let view = getUniversityPathwayProgress(completed);
+  assert.equal(view.percent, 0);
+  assert.equal(view.items.find(item => item.pathway.id === 'foundation')?.status, 'available');
+  assert.equal(view.items.find(item => item.pathway.id === 'technician-i')?.status, 'locked');
+
+  completed = updateUniversityPathwayCompletion('technician-ii', true, completed);
+  assert.deepEqual(completed, [], 'a locked stage cannot be self-marked complete');
+  completed = updateUniversityPathwayCompletion('foundation', true, completed);
+  view = getUniversityPathwayProgress(completed);
+  assert.equal(view.items.find(item => item.pathway.id === 'technician-i')?.status, 'available');
+  assert.equal(view.nextAvailableId, 'technician-i');
+
+  completed = updateUniversityPathwayCompletion('technician-i', true, completed);
+  completed = updateUniversityPathwayCompletion('technician-ii', true, completed);
+  completed = updateUniversityPathwayCompletion('technician-iii', true, completed);
+  completed = updateUniversityPathwayCompletion('research-specialist', true, completed);
+  assert.deepEqual(completed, ['foundation', 'technician-i', 'technician-ii', 'technician-iii', 'research-specialist']);
+
+  completed = updateUniversityPathwayCompletion('foundation', false, completed);
+  assert.deepEqual(completed, [], 'removing a prerequisite must clear dependent self-reported completions');
+});
+
+test('saved pathway progress is sanitised and storage failures never crash the university', () => {
+  const { normalizeUniversityPathwayProgress, readUniversityPathwayProgress, writeUniversityPathwayProgress, UNIVERSITY_PATHWAY_PROGRESS_KEY } = pathwayProgressStore;
+  assert.deepEqual(normalizeUniversityPathwayProgress([
+    'technician-i', 'technician-ii', 'not-a-stage', 'foundation', 'foundation'
+  ]), ['foundation', 'technician-i', 'technician-ii']);
+
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+  };
+  assert.equal(writeUniversityPathwayProgress(['foundation', 'technician-i'], storage), true);
+  assert.deepEqual(readUniversityPathwayProgress(storage), ['foundation', 'technician-i']);
+  assert.ok(JSON.parse(values.get(UNIVERSITY_PATHWAY_PROGRESS_KEY)!).version === 1);
+
+  const brokenStorage = {
+    getItem: () => { throw new Error('storage denied'); },
+    setItem: () => { throw new Error('quota exceeded'); },
+  };
+  assert.deepEqual(readUniversityPathwayProgress(brokenStorage), []);
+  assert.equal(writeUniversityPathwayProgress(['foundation'], brokenStorage), false);
 });
 
 test('every specialisation has exactly two internet collectors and one neural cell', () => {

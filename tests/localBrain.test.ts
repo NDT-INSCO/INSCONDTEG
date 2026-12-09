@@ -146,7 +146,7 @@ test('local inference stays isolated while explicit public research retrieves sc
   assert.match(researchText, /"model":"insco-local-1"/);
   assert.match(researchText, /Crossref NDT inspection research record/);
   assert.match(researchText, /OpenAlex materials engineering research record/);
-  assert.match(researchText, /https:\\/\\/doi\\.org\\/10\\.1234\\/insco\\.ndt\\.2026\\.001/);
+  assert.match(researchText, /https:\/\/doi\.org\/10\.1234\/insco\.ndt\.2026\.001/);
   assert.equal(outbound.length, 2, 'only the two fixed scholarly indexes may be queried');
 
   const copilot = await post('/api/ai/agent/user-copilot', {

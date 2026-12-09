@@ -13,7 +13,7 @@ import book_ae_lt from './ndeTextbooks/book-ae-lt.js';
 import book_api_integrity from './ndeTextbooks/book-api-integrity.js';
 import book_coating_qaqc from './ndeTextbooks/book-coating-qaqc.js';
 
-export type { BookPage, NdtTextbook, NdtTextbookManifestEntry } from './ndeTextbookTypes';
+export type { BookPage, NdtTextbook, NdtTextbookManifestEntry } from './ndeTextbookTypes.js';
 
 /** Compatibility export for exhaustive tests; application readers use the manifest and lazy loader. */
 export const NDT_TEXTBOOKS: NdtTextbook[] = [book_ut, book_pt, book_mt, book_rt, book_et, book_vt, book_materials, book_intro, book_paut_tofd, book_welding_codes, book_ae_lt, book_api_integrity, book_coating_qaqc];

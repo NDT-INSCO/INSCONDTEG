@@ -10,6 +10,7 @@ on:
       - 'server/university/**'
       - 'server/ai/gateway.ts'
       - 'tests/localBrain.test.ts'
+      - 'tests/aiUi.test.tsx'
       - 'tests/webResearchGateway.test.ts'
       - 'tests/agentBrain.test.ts'
       - 'tests/capabilityRegistry.test.ts'

@@ -106,6 +106,17 @@ test('every AI surface answers with the outside world cut off', async () => {
   assert.match(tutorText, /"type":"delta"/);
   assert.match(tutorText, /"selfAwareness":/);
 
+  // Even a query that explicitly asks for current research must not trigger the
+  // Crossref/OpenAlex fallback in the local-only runtime.
+  const research = await post('/api/ai/tutor', {
+    messages: [{ role: 'user', content: 'ابحث عن أحدث دراسة علمية في NDT باستخدام المصطلح QWERTYZX' }],
+    language: 'ar',
+  });
+  assert.equal(research.status, 200);
+  const researchText = await research.text();
+  assert.match(researchText, /"model":"insco-local-1"/);
+  assert.match(researchText, /not_configured|not available|غير متاح|غير مهيأ/);
+
   const copilot = await post('/api/ai/agent/user-copilot', {
     message: 'ما الفرق بين PAUT و TOFD؟',
     language: 'ar',

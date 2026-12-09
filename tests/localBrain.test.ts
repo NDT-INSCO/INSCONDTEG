@@ -171,6 +171,23 @@ test('every AI surface answers with the outside world cut off', async () => {
   assert.match(streamingText, /PAUT/);
   assert.match(streamingText, /insco-local-1/);
 
+  const liveWorkspaceSearch = await post('/api/ai/agent/chatgpt-stream', {
+    message: 'Find the latest NDT standard updates',
+    language: 'en',
+    mode: 'web_search',
+  });
+  assert.equal(liveWorkspaceSearch.status, 503);
+  assert.equal((await liveWorkspaceSearch.json() as { error?: { code?: string } }).error?.code, 'external_search_disabled');
+
+  const visionWorkspace = await post('/api/ai/agent/chatgpt-stream', {
+    message: 'Analyse this radiograph',
+    language: 'en',
+    mode: 'vision_ndt',
+    attachments: [{ id: 'image-1', name: 'film.png', mimeType: 'image/png', kind: 'image', sizeBytes: 8, dataBase64: 'aGVsbG8=' }],
+  });
+  assert.equal(visionWorkspace.status, 503);
+  assert.equal((await visionWorkspace.json() as { error?: { code?: string } }).error?.code, 'local_capability_unavailable');
+
   const webSearch = await post('/api/ai/research/search', { query: 'PAUT latest research' });
   assert.equal(webSearch.status, 503);
   assert.equal((await webSearch.json() as { error?: { code?: string }; localOnly?: boolean }).error?.code, 'external_search_disabled');

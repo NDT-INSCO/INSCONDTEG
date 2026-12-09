@@ -91,6 +91,7 @@ export function createAiSelfAwareness(input: AiSelfAwarenessInput): AiSelfAwaren
     limitations: [
       'not-conscious; does not self-train, rewrite its own weights, or change its own code',
       'local knowledge grows when reviewed INSCO corpus material is added and re-indexed; this is not neural fine-tuning',
+      'learner feedback applies a small bounded ranking adjustment to public citation IDs only; it never changes source facts or trains neural weights',
       'configured integrations are not proof of live provider health',
       'engineering and code-acceptance decisions require qualified human review',
       'private Drive passages must not be sent to external providers',

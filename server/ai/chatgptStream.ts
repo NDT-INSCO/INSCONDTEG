@@ -229,7 +229,7 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
   }
   const input = parsed.value;
   if (!guardAgentPreconditions(req, res, input.language)) return;
-  if (!ai || resolveAiProvider(process.env) === 'local') {
+  if (!ai) {
     const isAr = input.language === 'ar';
     const localUnsupportedReason =
       input.webSearchEnabled || input.mode === 'web_search' || input.mode === 'deep_research'

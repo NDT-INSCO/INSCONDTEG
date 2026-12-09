@@ -262,16 +262,22 @@ export function parseEdb(raw: string): { document: EdbDocument | null; result: E
   return result.valid ? { document: parsed as EdbDocument, result } : { document: null, result };
 }
 
-/** Deterministic serialisation (sorted object keys) used for checksums and file output. */
+/** Deterministic JSON serialisation (sorted keys, JSON-compatible undefined handling). */
 export function stableStringify(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  const isOmittedJsonValue = (item: unknown) =>
+    item === undefined || typeof item === 'function' || typeof item === 'symbol';
+
+  if (Array.isArray(value)) {
+    return `[${value.map(item => isOmittedJsonValue(item) ? 'null' : stableStringify(item)).join(',')}]`;
+  }
   if (isObject(value)) {
     return `{${Object.keys(value)
+      .filter(key => !isOmittedJsonValue(value[key]))
       .sort()
       .map(key => `${JSON.stringify(key)}:${stableStringify(value[key])}`)
       .join(',')}}`;
   }
-  return JSON.stringify(value);
+  return JSON.stringify(value) ?? 'null';
 }
 
 export function countQuizzes(document: EdbDocument): number {

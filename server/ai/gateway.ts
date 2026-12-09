@@ -11,8 +11,10 @@
  * `edbRoot` is passed in rather than derived: the directory that holds `edb/` is
  * `public` in development and `dist` on the deployed build.
  *
- * Nothing here is faked. Without a key the routes answer with their documented
- * `no_key` failure instead of inventing an answer.
+ * The default deployment is local-only: the bundled INSCO corpus, retrieval and rules
+ * answer supported questions without a provider key. Unsupported questions are declined
+ * rather than improvised. Remote providers are inaccessible unless an operator explicitly
+ * enables AI_EXTERNAL_ENABLED and selects a remote provider.
  */
 import express from 'express';
 import type { Request, Response } from 'express';

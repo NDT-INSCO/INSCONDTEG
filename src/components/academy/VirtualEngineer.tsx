@@ -293,11 +293,21 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     citation.researchProvider === 'crossref' || citation.researchProvider === 'openalex'
   );
   const asmePageRequested = /asme\.org\/codes-standards/i.test(`${lastQuestion.current} ${pageContext.url}`);
+  const externalPageRequested = /https?:\/\//i.test(lastQuestion.current) || /external webpage/i.test(pageContext.contentType);
+  const weldingPage = /(?:WPS|PQR|weld(?:ing)?|لحام|تأهيل إجراءات)/i.test(`${pageContext.title} ${pageContext.heading}`);
   const suggestionsForQuestion = asmePageRequested
     ? (isAr
         ? ['ما الفرق بين الكود والمعيار؟', 'كيف أبحث عن معيار ASME محدد؟', 'كيف أختار الإصدار المعتمد للمشروع؟']
         : ['What is the difference between a code and a standard?', 'How do I find a specific ASME standard?', 'How do I choose the project governing edition?'])
-    : suggestions[isAr ? 'ar' : 'en'];
+    : externalPageRequested
+      ? (isAr
+          ? ['لخص أهم النقاط في الصفحة', 'اشرح المصطلحات الأساسية', 'كيف أطبق ما تعرضه الصفحة؟']
+          : ['Summarize the key points on this page', 'Explain the important terms', 'How can I apply this page in practice?'])
+      : weldingPage
+        ? (isAr
+            ? ['اشرح الفرق بين WPS وPQR', 'ما المتغيرات الجوهرية في ASME IX؟', 'كيف أراجع سجل تأهيل إجراء اللحام؟']
+            : ['Explain the difference between WPS and PQR', 'What are the essential variables in ASME IX?', 'How do I review a welding procedure qualification record?'])
+        : suggestions[isAr ? 'ar' : 'en'];
   const boardQuery = `${lastQuestion.current} ${pageContext.heading}`;
   const showNdtBoard = /(?:\bUT\b|\bPAUT\b|\bTOFD\b|\bDAC\b|A[\s-]?Scan|ultrasonic|ultrasound|موجات فوق صوتية|الموجات فوق الصوتية|فحص بالموجات)/i.test(boardQuery);
   const showSimulatorAction = /(?:\bUT\b|\bPAUT\b|\bTOFD\b|\bRT\b|\bMT\b|\bPT\b|\bVT\b|\bET\b|\bDAC\b|A[\s-]?Scan|ultrasonic|radiograph|فحص بالموجات|أشعة|جسيمات مغناطيسية|سوائل متغلغلة)/i.test(lastQuestion.current);
@@ -316,7 +326,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
         <button type="button" onClick={() => setExpanded(v => !v)} aria-label={isAr ? 'تصغير' : 'Minimize'}><Minimize2 size={17}/></button>
         <button type="button" onClick={handleClose} aria-label={isAr ? 'إغلاق' : 'Close'}><X size={18}/></button></header>
       {expanded && <div className="ve-body">
-        <div className="ve-welcome"><Sparkles size={17}/><p>{isAr ? 'أهلاً بك! اسألني عن محتوى الدرس، وسأستخدم مدرس INSCO ومكتبته المتاحة للإجابة.' : 'Welcome! Ask about the lesson and I’ll use the INSCO tutor and its available library.'}</p></div>
+        <div className="ve-welcome"><Sparkles size={17}/><p>{isAr ? 'أهلاً بك! اسألني عن محتوى الدرس أو أرسل رابط صفحة عامة لقراءتها وشرح محتواها.' : 'Welcome! Ask about the lesson or paste a public webpage link for me to read and explain.'}</p></div>
         <div className="ve-page-context" aria-live="polite">
           <div><strong>{isAr ? 'أنت الآن في:' : 'You are viewing:'}</strong> {pageContext.heading || pageContext.title}</div>
           <small>{pageContext.contentType} · {pageContext.url}</small>
@@ -356,7 +366,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
         {status && !status.configured && status.reason !== 'unreachable' && <small className="ve-disclaimer">{isAr ? 'الرد من مكتبة إنسكو التعليمية عند عدم توفر نموذج خارجي.' : 'The INSCO learning library may answer when no external model is configured.'}</small>}
         <div className="ve-chips">{suggestionsForQuestion.map(item => <button key={item} type="button" disabled={loading} onClick={() => void ask(item)}>{item}</button>)}</div>
         {answer && <div className="ve-answer"><strong>{isAr ? 'شرح المهندس' : 'Engineer explanation'}</strong><p>{answer}</p>
-          {answerMeta?.source && <small className="ve-disclaimer">{sourceLabel(answerMeta.source)}{answerMeta.kind === 'library' ? (isAr ? ' · إجابة مستخرجة من المكتبة' : ' · library-composed answer') : ''}</small>}
+          {answerMeta?.source && <small className="ve-disclaimer">{answerMeta.kind === 'page' ? (isAr ? 'قراءة مباشرة للصفحة الخارجية' : 'Direct webpage reading') : sourceLabel(answerMeta.source)}{answerMeta.kind === 'library' ? (isAr ? ' · إجابة مستخرجة من المكتبة' : ' · library-composed answer') : ''}</small>}
           {directPageCitations.length > 0 && <div className="ve-citations ve-direct-page-citations" data-testid="ve-direct-page-citations">
             <strong>{isAr ? 'الصفحة الخارجية التي قرأها المهندس' : 'External page read by the engineer'}</strong>
             {directPageCitations.slice(0, 1).map(citation => <span key={citation.id}>

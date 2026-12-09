@@ -1776,7 +1776,13 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
         {/* Sub-Tab 7: Veo Video Generator */}
         {/* Sub-Tab 7: جامعة إنسكو الروبوتية — The Robotic University */}
         {activeSubTab === 'university' && (
-          <InscoUniversity language={language} />
+          <InscoUniversity
+            language={language}
+            onOpenTextbook={(bookId, pageNumber) => {
+              setTextbookTarget({ bookId, pageNumber });
+              setActiveSubTab('textbooks');
+            }}
+          />
         )}
 
         {activeSubTab === 'video_gen' && (

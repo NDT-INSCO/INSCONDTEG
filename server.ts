@@ -114,6 +114,9 @@ const MODEL_CHAIN: string[] = [
 const DAILY_BUDGET = Math.max(1, parseInt(process.env.TUTOR_DAILY_LIMIT || '300', 10));
 const PER_MINUTE = Math.max(1, parseInt(process.env.TUTOR_RATE_PER_MINUTE || '10', 10));
 const PER_DAY = Math.max(1, parseInt(process.env.TUTOR_RATE_PER_DAY || '200', 10));
+// Local retrieval spends no provider quota; retain only an abuse ceiling.
+const LOCAL_PER_MINUTE = Math.max(PER_MINUTE, parseInt(process.env.LOCAL_RATE_PER_MINUTE || '45', 10));
+const LOCAL_PER_DAY = Math.max(PER_DAY, parseInt(process.env.LOCAL_RATE_PER_DAY || '5000', 10));
 const REQUEST_TIMEOUT_MS = Math.max(5000, parseInt(process.env.TUTOR_TIMEOUT_MS || '45000', 10));
 // `interactions` is Google's current primary interface (2026). `legacy` keeps the
 // old models.generateContentStream path for an old key/project. `auto` tries the
@@ -157,7 +160,7 @@ function todayKey(): string {
 
 type LimitResult = { allowed: true } | { allowed: false; failure: TutorFailure };
 
-function takeToken(ip: string): LimitResult {
+function takeToken(ip: string, externalCall = !LOCAL_ONLY): LimitResult {
   const now = Date.now();
   const dayKey = todayKey();
   if (dayKey !== globalDayStart) {
@@ -165,11 +168,8 @@ function takeToken(ip: string): LimitResult {
     globalCount = 0;
     buckets.clear();
   }
-  if (globalCount >= DAILY_BUDGET) {
-    return {
-      allowed: false,
-      failure: { code: 'budget_exhausted', message: 'Daily tutor budget reached' },
-    };
+  if (externalCall && globalCount >= DAILY_BUDGET) {
+    return { allowed: false, failure: { code: 'budget_exhausted', message: 'Daily tutor budget reached' } };
   }
   const bucket = buckets.get(ip) ?? { minuteStart: now, minuteCount: 0, dayStart: now, dayCount: 0 };
   if (now - bucket.minuteStart >= 60_000) {
@@ -180,24 +180,20 @@ function takeToken(ip: string): LimitResult {
     bucket.dayStart = now;
     bucket.dayCount = 0;
   }
-  if (bucket.minuteCount >= PER_MINUTE) {
+  const perMinute = externalCall ? PER_MINUTE : LOCAL_PER_MINUTE;
+  const perDay = externalCall ? PER_DAY : LOCAL_PER_DAY;
+  if (bucket.minuteCount >= perMinute) {
     buckets.set(ip, bucket);
-    return {
-      allowed: false,
-      failure: { code: 'rate_limited', message: 'Too many requests this minute', retryAfterSeconds: 60 },
-    };
+    return { allowed: false, failure: { code: 'rate_limited', message: 'Too many requests this minute', retryAfterSeconds: 60 } };
   }
-  if (bucket.dayCount >= PER_DAY) {
+  if (bucket.dayCount >= perDay) {
     buckets.set(ip, bucket);
-    return {
-      allowed: false,
-      failure: { code: 'rate_limited', message: 'Daily limit for this client', retryAfterSeconds: 3600 },
-    };
+    return { allowed: false, failure: { code: 'rate_limited', message: 'Daily limit for this client', retryAfterSeconds: 3600 } };
   }
   bucket.minuteCount += 1;
   bucket.dayCount += 1;
   buckets.set(ip, bucket);
-  globalCount += 1;
+  if (externalCall) globalCount += 1;
   return { allowed: true };
 }
 

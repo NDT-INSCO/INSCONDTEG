@@ -244,7 +244,11 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
             ? (isAr
               ? 'تدقيق الإجابات التوليدي المتسلسل غير متاح محليًا بعد. أستطيع البحث عن السؤال في مكتبة INSCO وعرض المراجع ذات الصلة فقط.'
               : 'Generative chain-of-verification is not available in the local engine yet. I can retrieve relevant INSCO library passages for the original question only.')
-            : '';
+            : input.mode === 'canvas'
+              ? (isAr
+                ? 'إنشاء مستندات Canvas تفاعلية غير متاح في المحرك المحلي الحالي. يمكنني البحث في مراجع INSCO أو إعداد مسودة منشور محليًا.'
+                : 'Interactive Canvas document generation is not available in the current local engine. I can search INSCO references or prepare a local community-post draft.')
+              : '';
 
     if (localUnsupportedReason) {
       res.status(503).json({
@@ -279,6 +283,19 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
 
     const startedLocal = Date.now();
     const localAnswer = answerCopilot(parsedLocal.value);
+    if (input.mode === 'code_analyst' && localAnswer.kind !== 'library' && localAnswer.kind !== 'editorial') {
+      res.status(503).json({
+        error: {
+          code: 'local_code_generation_unavailable',
+          message: isAr
+            ? 'المحرك المحلي يستطيع استرجاع المراجع الهندسية وصياغة المسودات المحددة، لكنه لا يملك بعد نموذجًا محليًا لتوليد كود عام أو تشغيله.'
+            : 'The local engine can retrieve engineering references and prepare bounded drafts, but it does not yet include a local model for general code generation or execution.',
+        },
+        external: false,
+        localOnly: true,
+      });
+      return;
+    }
     const localCitations = localAnswer.citations ?? [];
     res.status(200);
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');

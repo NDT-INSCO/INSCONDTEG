@@ -236,9 +236,16 @@ export function isPublicIpAddress(address: string): boolean {
     return !blocked.some(([network, prefix]) => inIpv4Range(value, network, prefix));
   }
   if (family === 6) {
-    const first = Number.parseInt(address.split(':')[0] || '0', 16);
-    // Global unicast only (2000::/3); exclude documentation and other special-use blocks.
-    return (first & 0xe000) === 0x2000 && !/^2001:db8:/i.test(address);
+    const parts = address.toLowerCase().split(':');
+    const first = Number.parseInt(parts[0] || '0', 16);
+    const second = Number.parseInt(parts[1] || '0', 16);
+    // Global unicast only (2000::/3); reject documentation, transition and special-use ranges.
+    const reserved2001 = first === 0x2001 && second <= 0x01ff;
+    return (first & 0xe000) === 0x2000 &&
+      !reserved2001 &&
+      !/^2001:db8:/i.test(address) &&
+      !/^2002:/i.test(address) &&
+      !/^3fff:/i.test(address);
   }
   return false;
 }

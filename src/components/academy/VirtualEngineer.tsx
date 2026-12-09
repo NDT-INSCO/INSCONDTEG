@@ -4,6 +4,7 @@ import { VirtualEngineer3D } from './VirtualEngineer3D';
 import { VirtualEngineerClassroomBoard } from './VirtualEngineerClassroomBoard';
 import type { Language } from '../../types';
 import { fetchTutorStatus, streamTutor, submitLocalTutorFeedback, type LocalTutorFeedbackRating } from '../../ai/client';
+import { navigateToCompanionCourse, navigateToCompanionTextbook } from '../../utils/labLessonBridge';
 import {
   failureMessage,
   TutorCitation,
@@ -363,9 +364,21 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
           {otherCitations.length > 0 && <div className="ve-citations">
             <strong>{isAr ? 'مراجع إنسكو والبحث البديل' : 'INSCO and alternative research sources'}</strong>
             {otherCitations.slice(0, 8).map((citation, index) => <span key={citation.id || index}>
-              {citation.url && citation.sourceType === 'web-search' ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a> : citation.title[isAr ? 'ar' : 'en']}
+              {citation.url && citation.sourceType !== 'private-drive'
+                ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a>
+                : citation.title[isAr ? 'ar' : 'en']}
               {citation.researchProvider && <small> · {researchProviderLabel(citation.researchProvider)}</small>}
               {citation.reviewed === false && !citation.researchProvider && <small> · {isAr ? 'مادة تعليمية غير مراجعة' : 'Unreviewed learning material'}</small>}
+              {citation.kind === 'textbook' && citation.sourceType !== 'private-drive' && citation.bookId && <button
+                type="button"
+                data-testid="ve-open-book-citation"
+                onClick={() => navigateToCompanionTextbook(citation.bookId, citation.pageNumber || 1, () => onOpenHash('#encyclopedia'))}
+              >{isAr ? 'افتح الصفحة في الكتاب' : 'Open page in book'} · {citation.pageNumber || 1}</button>}
+              {(citation.kind === 'course' || citation.kind === 'lesson') && citation.sourceType !== 'private-drive' && (citation.courseId || citation.bookId) && <button
+                type="button"
+                data-testid="ve-open-course-citation"
+                onClick={() => navigateToCompanionCourse(citation.courseId || citation.bookId, () => onOpenHash('#courses'))}
+              >{isAr ? 'افتح المقرر' : 'Open course'}</button>}
             </span>)}
           </div>}
           {researchPlatformLinks.length > 0 && <div className="ve-citations" data-testid="ve-research-platform-links">

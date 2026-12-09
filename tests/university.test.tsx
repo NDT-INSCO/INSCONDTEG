@@ -316,8 +316,15 @@ test('the university halls render in Arabic and switch tabs', async () => {
   const tablist = ui.getByRole('tablist', { name: 'أجنحة الجامعة' });
   assert.equal(within(tablist).getAllByRole('tab').length, 7);
   // Academic pathways expose both the NDE-Ed core and INSCO advanced tracks.
+  window.localStorage.removeItem('insco_university_pathway_progress_v1');
   fireEvent.click(within(tablist).getByRole('tab', { name: /المسارات الأكاديمية/ }));
   assert.ok(ui.getByText(/منظومة المقررات الهندسية الكاملة/));
+  assert.equal(ui.getByTestId('university-pathway-progress-count').textContent?.trim(), '0 / 6 · 0%');
+  assert.equal((ui.getByTestId('university-pathway-toggle-technician-i') as HTMLButtonElement).disabled, true);
+  fireEvent.click(ui.getByTestId('university-pathway-toggle-foundation'));
+  assert.equal(ui.getByTestId('university-pathway-progress-count').textContent?.trim(), '1 / 6 · 17%');
+  assert.equal((ui.getByTestId('university-pathway-toggle-technician-i') as HTMLButtonElement).disabled, false);
+  assert.ok(window.localStorage.getItem('insco_university_pathway_progress_v1'));
   assert.ok(ui.getByText(/علوم NDE-Ed الأساسية/));
   assert.ok(ui.getByText(/المقررات المتقدمة والهندسية/));
 

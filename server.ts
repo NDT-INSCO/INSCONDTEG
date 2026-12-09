@@ -41,6 +41,9 @@ import { answerCopilot, answerSiteManager, answerCommunity, copilotSearchQuery }
 import { searchPrivateKnowledge } from './server/ai/privateKnowledge.js';
 import { universityKnowledgeHits, formatUniversityHits } from './server/university/agentsKnowledge.js';
 import { buildIndex, searchLibrary, type SearchHit } from './src/ai/search.js';
+import { getCorpus } from './src/ai/corpus.js';
+import { LocalLearningStore } from './server/ai/localLearning.js';
+import { BRAIN_MODEL, resolveAiProvider } from './src/ai/brain/index.js';
 import { composeSelfAnswer } from './src/ai/selfAnswer.js';
 import { isModelMissing, streamTutorText, TutorAiClient, TutorTransportMode } from './src/ai/transport.js';
 import { buildTutorLibrary, type TutorLibrary } from './server/tutor/library.js';
@@ -96,7 +99,14 @@ if (trustedProxies) app.set('trust proxy', trustedProxies);
 /* configuration                                                       */
 /* ------------------------------------------------------------------ */
 
-const API_KEY = (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim();
+const AI_PROVIDER = resolveAiProvider(process.env);
+const EXTERNAL_AI_ENABLED = AI_PROVIDER !== 'local';
+const LOCAL_ONLY = AI_PROVIDER === 'local';
+const API_KEY = EXTERNAL_AI_ENABLED
+  ? (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim()
+  : '';
+const localLearning = new LocalLearningStore();
+const localFeedbackDocumentIds = new Set(getCorpus().map(document => document.id));
 const MODEL_CHAIN: string[] = [
   (process.env.TUTOR_MODEL || '').trim() || TUTOR_MODELS.primary,
   ...TUTOR_MODELS.fallbacks,
@@ -104,6 +114,9 @@ const MODEL_CHAIN: string[] = [
 const DAILY_BUDGET = Math.max(1, parseInt(process.env.TUTOR_DAILY_LIMIT || '300', 10));
 const PER_MINUTE = Math.max(1, parseInt(process.env.TUTOR_RATE_PER_MINUTE || '10', 10));
 const PER_DAY = Math.max(1, parseInt(process.env.TUTOR_RATE_PER_DAY || '200', 10));
+// Local retrieval spends no provider quota; retain only an abuse ceiling.
+const LOCAL_PER_MINUTE = Math.max(PER_MINUTE, parseInt(process.env.LOCAL_RATE_PER_MINUTE || '45', 10));
+const LOCAL_PER_DAY = Math.max(PER_DAY, parseInt(process.env.LOCAL_RATE_PER_DAY || '5000', 10));
 const REQUEST_TIMEOUT_MS = Math.max(5000, parseInt(process.env.TUTOR_TIMEOUT_MS || '45000', 10));
 // `interactions` is Google's current primary interface (2026). `legacy` keeps the
 // old models.generateContentStream path for an old key/project. `auto` tries the
@@ -147,7 +160,7 @@ function todayKey(): string {
 
 type LimitResult = { allowed: true } | { allowed: false; failure: TutorFailure };
 
-function takeToken(ip: string): LimitResult {
+function takeToken(ip: string, externalCall = !LOCAL_ONLY): LimitResult {
   const now = Date.now();
   const dayKey = todayKey();
   if (dayKey !== globalDayStart) {
@@ -155,11 +168,8 @@ function takeToken(ip: string): LimitResult {
     globalCount = 0;
     buckets.clear();
   }
-  if (globalCount >= DAILY_BUDGET) {
-    return {
-      allowed: false,
-      failure: { code: 'budget_exhausted', message: 'Daily tutor budget reached' },
-    };
+  if (externalCall && globalCount >= DAILY_BUDGET) {
+    return { allowed: false, failure: { code: 'budget_exhausted', message: 'Daily tutor budget reached' } };
   }
   const bucket = buckets.get(ip) ?? { minuteStart: now, minuteCount: 0, dayStart: now, dayCount: 0 };
   if (now - bucket.minuteStart >= 60_000) {
@@ -170,24 +180,20 @@ function takeToken(ip: string): LimitResult {
     bucket.dayStart = now;
     bucket.dayCount = 0;
   }
-  if (bucket.minuteCount >= PER_MINUTE) {
+  const perMinute = externalCall ? PER_MINUTE : LOCAL_PER_MINUTE;
+  const perDay = externalCall ? PER_DAY : LOCAL_PER_DAY;
+  if (bucket.minuteCount >= perMinute) {
     buckets.set(ip, bucket);
-    return {
-      allowed: false,
-      failure: { code: 'rate_limited', message: 'Too many requests this minute', retryAfterSeconds: 60 },
-    };
+    return { allowed: false, failure: { code: 'rate_limited', message: 'Too many requests this minute', retryAfterSeconds: 60 } };
   }
-  if (bucket.dayCount >= PER_DAY) {
+  if (bucket.dayCount >= perDay) {
     buckets.set(ip, bucket);
-    return {
-      allowed: false,
-      failure: { code: 'rate_limited', message: 'Daily limit for this client', retryAfterSeconds: 3600 },
-    };
+    return { allowed: false, failure: { code: 'rate_limited', message: 'Daily limit for this client', retryAfterSeconds: 3600 } };
   }
   bucket.minuteCount += 1;
   bucket.dayCount += 1;
   buckets.set(ip, bucket);
-  globalCount += 1;
+  if (externalCall) globalCount += 1;
   return { allowed: true };
 }
 
@@ -322,18 +328,58 @@ app.use(express.json({ limit: '6mb' }));
  * ------------------------------------------------------------------------ */
 const UNIVERSITY_RATE = Math.max(1, parseInt(process.env.UNIVERSITY_RATE_PER_MINUTE || '10', 10));
 app.use('/api/university', createUniversityRouter({
-  apiKey: process.env.GEMINI_API_KEY || process.env.API_KEY || '',
+  apiKey: EXTERNAL_AI_ENABLED ? (process.env.GEMINI_API_KEY || process.env.API_KEY || '') : '',
   model: (process.env.UNIVERSITY_MODEL || '').trim() || undefined,
   ratePerMinute: UNIVERSITY_RATE,
 }));
 
+app.post(TUTOR_ENDPOINTS.feedback, (req: Request, res: Response) => {
+  const body = req.body && typeof req.body === 'object' ? req.body as Record<string, unknown> : {};
+  const rating = body.rating;
+  const citationIds = Array.isArray(body.citationIds)
+    ? body.citationIds.filter((id): id is string => typeof id === 'string')
+    : [];
+  const feedbackId = typeof body.feedbackId === 'string' ? body.feedbackId : '';
+  if (rating !== 'helpful' && rating !== 'not_helpful') {
+    res.status(400).json({ error: { code: 'invalid_feedback', message: 'Choose helpful or not_helpful.' } });
+    return;
+  }
+  const limit = takeToken(req.ip || req.socket.remoteAddress || 'unknown');
+  if (!limit.allowed) {
+    if (limit.failure.code === 'rate_limited' && limit.failure.retryAfterSeconds) {
+      res.setHeader('Retry-After', String(limit.failure.retryAfterSeconds));
+    }
+    res.status(429).json({ error: { code: limit.failure.code, message: failureMessage(limit.failure.code, 'en') } });
+    return;
+  }
+  const result = localLearning.record({
+    rating,
+    citationIds,
+    feedbackId,
+    allowedDocumentIds: localFeedbackDocumentIds,
+  });
+  res.setHeader('Cache-Control', 'no-store');
+  if (!result.accepted) {
+    res.status(400).json({ error: { code: 'invalid_feedback', message: 'Feedback must reference known public INSCO library citations.' } });
+    return;
+  }
+  res.status(202).json({ accepted: true, duplicate: result.duplicate, appliedTo: result.appliedTo, persistence: result.persistence });
+});
+
 app.get(TUTOR_ENDPOINTS.status, async (_req: Request, res: Response) => {
   const library = await loadAiLibrary();
+  const localReady = LOCAL_ONLY && library.documents > 0;
+  const configured = localReady || Boolean(ai);
   const status: TutorStatus = {
-    configured: Boolean(ai),
-    reason: ai ? 'ok' : clientInitError ? 'client_init_failed' : 'no_key',
-    model: MODEL_CHAIN[0],
-    deepModel: TUTOR_MODELS.deep,
+    configured,
+    reason: configured ? 'ok' : clientInitError ? 'client_init_failed' : 'no_corpus',
+    provider: AI_PROVIDER,
+    external: !LOCAL_ONLY,
+    localFirst: LOCAL_ONLY,
+    fallbackAvailable: EXTERNAL_AI_ENABLED && Boolean(ai),
+    brain: { model: BRAIN_MODEL, documents: library.documents },
+    model: LOCAL_ONLY ? BRAIN_MODEL : MODEL_CHAIN[0],
+    deepModel: LOCAL_ONLY ? BRAIN_MODEL : TUTOR_MODELS.deep,
     limits: TUTOR_LIMITS,
     retrieval: {
       documents: library.documents,
@@ -341,7 +387,8 @@ app.get(TUTOR_ENDPOINTS.status, async (_req: Request, res: Response) => {
       source: library.source,
       ...(library.reviewedDocuments > 0 ? { reviewed: library.reviewedDocuments } : {}),
     },
-    transport: API_MODE,
+    transport: LOCAL_ONLY ? 'local' : API_MODE,
+    learning: localLearning.stats(),
   };
   res.setHeader('Cache-Control', 'no-store');
   res.json(status);
@@ -390,7 +437,8 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
   // records plus clearly-labelled live ones — never blended into "site-library".
   const universityHits = await universityKnowledgeHits(question, { role: 'tutor', limit: 3 });
   const universityById = new Map(universityHits.map(hit => [hit.document.id, hit]));
-  const hits = [...publicHits, ...privateHits, ...universityHits].sort((a, b) => b.score - a.score).slice(0, TUTOR_LIMITS.passages);
+  const learnedPublicHits = localLearning.rankHits([...publicHits, ...universityHits]);
+  const hits = [...learnedPublicHits, ...privateHits].sort((a, b) => b.score - a.score).slice(0, TUTOR_LIMITS.passages);
   const inContextUniversity = hits.filter(hit => universityById.has(hit.document.id)).length;
   const citations = hits.map(hit => {
     const university = universityById.get(hit.document.id);
@@ -477,7 +525,10 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
         : emptyLibrary
           ? 'The site library has no matching material. Consult the academy references or a qualified specialist.'
           : 'No passage in the academy material matches this question. Rephrase it with a more specific term.';
-      const meta: TutorMeta = { model: null, citations: [], retrieved: 0, confident: false, elapsedMs: 0, source: payload.source };
+      const meta: TutorMeta = {
+        model: BRAIN_MODEL, citations: [], retrieved: 0, confident: false, elapsedMs: 0,
+        source: payload.source, provider: 'local',
+      };
       res.setHeader('Cache-Control', 'no-store');
       if (!streaming) { res.json({ text: message, content: message, meta }); return; }
       res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -485,12 +536,13 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
       return;
     }
     const meta: TutorMeta = {
-      model: null,
+      model: BRAIN_MODEL,
       citations: payload.citations,
       retrieved: payload.citations.length,
       confident: payload.confident,
       elapsedMs: 0,
       source: payload.source,
+      provider: 'local',
       kind: 'library',
       steps: selfAnswer.steps,
     };
@@ -652,16 +704,8 @@ function guardAgentPreconditions(req: Request, res: Response, lang: 'ar' | 'en')
     return false;
   }
 
-  if (!ai) {
-    res.status(STATUS_CODE.not_configured).json({
-      error: {
-        code: 'not_configured',
-        message: failureMessage('not_configured', lang),
-        detail: 'Set GEMINI_API_KEY on the server hosting /api/ai/agent/*.',
-      },
-    });
-    return false;
-  }
+  // The shared stream router supplies the deterministic local copilot when no
+  // external model is available. Do not turn a missing key into an early 503 here.
   return true;
 }
 

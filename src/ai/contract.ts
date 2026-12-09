@@ -366,6 +366,14 @@ export interface TutorStatus {
   localFirst?: boolean;
   /** Whether a usable external provider key is present for fallback (not proof it is valid). */
   fallbackAvailable?: boolean;
+  /** Aggregate local feedback adaptation; no learner text or account data is stored. */
+  learning?: {
+    feedbackVotes: number;
+    documentsAdjusted: number;
+    helpfulVotes: number;
+    notHelpfulVotes: number;
+    persistence: 'filesystem' | 'memory-only';
+  };
   /** The local engine's identity and the number of passages it can quote. */
   brain?: { model: string; documents: number };
   /** Why it is off, when it is off. Shown to the reader verbatim. */
@@ -422,6 +430,8 @@ export interface TutorStatus {
 export const TUTOR_ENDPOINTS = {
   status: '/api/ai/status',
   tutor: '/api/ai/tutor',
+  feedback: '/api/ai/feedback',
+  learningStatus: '/api/ai/learning/status',
   /** Old path kept alive so a cached browser bundle does not 404 mid-session. */
   legacyTutor: '/api/ai/educational-tutor',
 } as const;

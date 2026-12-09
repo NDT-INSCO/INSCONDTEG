@@ -65,3 +65,12 @@
 .ve-context-actions button:disabled{opacity:.5;cursor:not-allowed}
 .ve-context-actions button:focus-visible{outline:2px solid #f5c96b;outline-offset:2px}
 .ve-google-search-suggestions{display:grid;gap:7px;margin-top:10px;padding:9px;border:1px solid #355578;border-radius:12px;background:#0b172a}.ve-google-search-suggestions strong{font-size:11px;color:#a5d8ff}.ve-google-search-suggestions iframe{display:block;width:100%;height:82px;border:0;background:transparent;overflow:hidden}.ve-google-citations{border-color:#43638d}
+/* Local learning feedback: citations only; no prompt or answer text is submitted. */
+.ve-feedback{display:grid;gap:7px;margin-top:10px;padding:9px 10px;border:1px solid #365578;border-radius:10px;background:#0d1d31;color:#dceafa;font-size:11px}
+.ve-feedback>span{font-weight:700}
+.ve-feedback>div{display:flex;flex-wrap:wrap;gap:7px}
+.ve-feedback button{display:inline-flex;align-items:center;gap:6px;border:1px solid #46627f;border-radius:8px;background:#18344f;color:#e7f4ff;padding:6px 9px;font:inherit;font-size:10px;font-weight:700;cursor:pointer}
+.ve-feedback button[aria-pressed="true"]{border-color:#38a6a2;background:#104c50;color:#dcfffc}
+.ve-feedback button:disabled{opacity:.55;cursor:default}
+.ve-feedback small{color:#a9c5d8;line-height:1.5}
+.ve-feedback button:focus-visible{outline:2px solid #f5c96b;outline-offset:2px}

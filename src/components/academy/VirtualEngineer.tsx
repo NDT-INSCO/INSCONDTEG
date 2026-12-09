@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bot, MessageCircle, Minimize2, Send, Sparkles, X } from 'lucide-react';
+import { Bot, MessageCircle, Minimize2, Send, Sparkles, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { VirtualEngineer3D } from './VirtualEngineer3D';
 import { VirtualEngineerClassroomBoard } from './VirtualEngineerClassroomBoard';
 import type { Language } from '../../types';
-import { fetchTutorStatus, streamTutor } from '../../ai/client';
+import { fetchTutorStatus, streamTutor, submitLocalTutorFeedback, type LocalTutorFeedbackRating } from '../../ai/client';
+import { navigateToCompanionCourse, navigateToCompanionTextbook } from '../../utils/labLessonBridge';
 import {
   failureMessage,
   TutorCitation,
@@ -73,6 +74,9 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const [googleSearchSuggestionHtml, setGoogleSearchSuggestionHtml] = useState<string | null>(null);
   const [failure, setFailure] = useState<TutorFailure | null>(null);
   const [answerMeta, setAnswerMeta] = useState<Pick<TutorMeta, 'kind' | 'source' | 'provider'> | null>(null);
+  const [feedbackVote, setFeedbackVote] = useState<LocalTutorFeedbackRating | null>(null);
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
+  const [feedbackMessage, setFeedbackMessage] = useState('');
   const history = useRef<TutorMessage[]>([]);
   const abortRef = useRef<AbortController | null>(null);
   const answerRef = useRef('');
@@ -135,6 +139,9 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     setGoogleSearchSuggestionHtml(null);
     setFailure(null);
     setAnswerMeta(null);
+    setFeedbackVote(null);
+    setFeedbackBusy(false);
+    setFeedbackMessage('');
     setLoading(true);
 
     const controller = new AbortController();
@@ -215,6 +222,31 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     setSessionEnded(true);
   };
 
+
+  const submitFeedback = async (rating: LocalTutorFeedbackRating) => {
+    if (feedbackBusy || feedbackVote || answerMeta?.provider !== 'local') return;
+    const citationIds = [...new Set(citations
+      .filter(citation => citation.kind !== 'web' && citation.sourceType === 'site-library')
+      .map(citation => citation.id)
+      .filter(Boolean))].slice(0, 8);
+    if (!citationIds.length) return;
+
+    setFeedbackBusy(true);
+    const feedbackId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `ve-feedback-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const result = await submitLocalTutorFeedback({ rating, citationIds, feedbackId });
+    if (result.accepted) {
+      setFeedbackVote(rating);
+      setFeedbackMessage(result.persistence === 'filesystem'
+        ? (isAr ? 'شكرًا لتقييمك؛ سيساعد في تحسين ترتيب مراجع إنسكو.' : 'Thanks. Your rating will help improve INSCO source ranking.')
+        : (isAr ? 'شكرًا؛ تم تطبيق تقييمك داخل جلسة الخادم الحالية فقط، لأن التخزين الدائم غير متاح.' : 'Thanks. Your rating was applied in this server session; durable storage is unavailable.'));
+    } else {
+      setFeedbackMessage(isAr ? 'تعذر حفظ التقييم الآن. لم يتم إرسال سؤالك أو إجابتك.' : 'Could not save the rating. Your question and answer were not sent.');
+    }
+    setFeedbackBusy(false);
+  };
+
   const continueExplanation = () => {
     void ask(isAr ? 'كمّل من النقطة التي انتهيت عندها، واشرح الجزء التالي فقط ثم انتظر اختياري.' : 'Continue from where you stopped. Explain only the next part, then wait for my choice.');
   };
@@ -250,6 +282,20 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     };
     return labels[isAr ? 'ar' : 'en'][provider];
   };
+  // Show direct platform search links beside returned paper/DOI citations. The query is
+  // only the learner's own question; no page text, conversation history, or private docs.
+  const researchQuery = (lessonTopic.current || lastQuestion.current).trim();
+  const hasScholarlyResults = citations.some(citation =>
+    citation.researchProvider === 'crossref' || citation.researchProvider === 'openalex'
+  );
+  const researchPlatformLinks = hasScholarlyResults && researchQuery.length >= 3
+    ? [
+        { label: 'Google Scholar', url: `https://scholar.google.com/scholar?q=${encodeURIComponent(researchQuery)}` },
+        { label: 'Semantic Scholar', url: `https://www.semanticscholar.org/search?q=${encodeURIComponent(researchQuery)}` },
+        { label: 'OpenAlex', url: `https://openalex.org/works?search=${encodeURIComponent(researchQuery)}` },
+        { label: 'Crossref', url: `https://search.crossref.org/?q=${encodeURIComponent(researchQuery)}` },
+      ]
+    : [];
 
   return <div className="ve-root" dir={isAr ? 'rtl' : 'ltr'}>
     {open && <section className="ve-panel" aria-label={isAr ? 'المهندس الافتراضي' : 'Virtual Engineer'}>
@@ -318,10 +364,36 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
           {otherCitations.length > 0 && <div className="ve-citations">
             <strong>{isAr ? 'مراجع إنسكو والبحث البديل' : 'INSCO and alternative research sources'}</strong>
             {otherCitations.slice(0, 8).map((citation, index) => <span key={citation.id || index}>
-              {citation.url && citation.sourceType === 'web-search' ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a> : citation.title[isAr ? 'ar' : 'en']}
+              {citation.url && citation.sourceType !== 'private-drive'
+                ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a>
+                : citation.title[isAr ? 'ar' : 'en']}
               {citation.researchProvider && <small> · {researchProviderLabel(citation.researchProvider)}</small>}
               {citation.reviewed === false && !citation.researchProvider && <small> · {isAr ? 'مادة تعليمية غير مراجعة' : 'Unreviewed learning material'}</small>}
+              {citation.kind === 'textbook' && citation.sourceType !== 'private-drive' && citation.bookId && <button
+                type="button"
+                data-testid="ve-open-book-citation"
+                onClick={() => navigateToCompanionTextbook(citation.bookId, citation.pageNumber || 1)}
+              >{isAr ? 'افتح الصفحة في الكتاب' : 'Open page in book'} · {citation.pageNumber || 1}</button>}
+              {(citation.kind === 'course' || citation.kind === 'lesson') && citation.sourceType !== 'private-drive' && (citation.courseId || citation.bookId) && <button
+                type="button"
+                data-testid="ve-open-course-citation"
+                onClick={() => navigateToCompanionCourse(citation.courseId || citation.bookId)}
+              >{isAr ? 'افتح المقرر' : 'Open course'}</button>}
             </span>)}
+          </div>}
+          {researchPlatformLinks.length > 0 && <div className="ve-citations" data-testid="ve-research-platform-links">
+            <strong>{isAr ? 'ابحث عن دراسات إضافية على المنصات العلمية' : 'Search for more studies on research platforms'}</strong>
+            {researchPlatformLinks.map(link => <span key={link.label}>
+              <a href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>
+            </span>)}
+          </div>}
+          {answerMeta?.provider === 'local' && citations.some(citation => citation.kind !== 'web' && citation.sourceType === 'site-library') && <div className="ve-feedback" data-testid="ve-local-feedback">
+            <span>{isAr ? 'هل ساعدك الشرح؟' : 'Was this explanation helpful?'}</span>
+            <div>
+              <button type="button" data-testid="ve-feedback-helpful" disabled={feedbackBusy || Boolean(feedbackVote)} aria-pressed={feedbackVote === 'helpful'} onClick={() => void submitFeedback('helpful')}><ThumbsUp size={14}/>{isAr ? 'مفيد' : 'Helpful'}</button>
+              <button type="button" data-testid="ve-feedback-not-helpful" disabled={feedbackBusy || Boolean(feedbackVote)} aria-pressed={feedbackVote === 'not_helpful'} onClick={() => void submitFeedback('not_helpful')}><ThumbsDown size={14}/>{isAr ? 'غير مفيد' : 'Not helpful'}</button>
+            </div>
+            {feedbackMessage && <small role="status">{feedbackMessage}</small>}
           </div>}
         </div>}
         {answer && !loading && <div className="ve-next-actions" aria-label={isAr ? 'اختيارات المتعلم' : 'Learner choices'}>

@@ -1,5 +1,6 @@
 import express, { type Request, type Response } from 'express';
 import { GoogleGenAI, Type } from '@google/genai';
+import { resolveAiProvider } from '../../src/ai/brain/index.js';
 
 export const RT_FILM_ANALYZE_ENDPOINT = '/api/ai/rt-film-analyze';
 export const RT_FILM_VISION_MODEL = 'gemini-4-hydrogen';
@@ -139,14 +140,19 @@ export function createRtFilmAnalyzeRouter(options: RtFilmAnalyzeRouterOptions): 
 
     const input = parsed.value;
     if (!options.ai) {
+      const localOnly = resolveAiProvider(process.env) === 'local';
       res.status(503).json({
         error: {
-          code: 'not_configured',
-          message:
-            input.language === 'ar'
-              ? 'مفتاح GEMINI_API_KEY غير مهيأ على الخادم لتشغيل تصنيف الفيلم بالذكاء الاصطناعي.'
-              : 'GEMINI_API_KEY is not configured on the server for AI film classification.',
+          code: localOnly ? 'local_vision_unavailable' : 'not_configured',
+          message: localOnly
+            ? input.language === 'ar'
+              ? 'محرك INSCO المحلي لا يتضمن بعد نموذج رؤية لتحليل أفلام RT. لم يتم إرسال الصورة إلى أي خدمة خارجية.'
+              : 'The INSCO local engine does not yet include an RT-film vision model. The image was not sent to any external service.'
+            : input.language === 'ar'
+              ? 'لا توجد خدمة رؤية مهيأة لهذا الطلب؛ لم يتم تحليل الفيلم.'
+              : 'No vision service is configured for this request; the film was not analysed.',
         },
+        external: false,
       });
       return;
     }

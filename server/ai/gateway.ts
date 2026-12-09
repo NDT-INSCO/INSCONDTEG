@@ -11,8 +11,10 @@
  * `edbRoot` is passed in rather than derived: the directory that holds `edb/` is
  * `public` in development and `dist` on the deployed build.
  *
- * Nothing here is faked. Without a key the routes answer with their documented
- * `no_key` failure instead of inventing an answer.
+ * The default deployment is local-only: the bundled INSCO corpus, retrieval and rules
+ * answer supported questions without a provider key. Unsupported questions are declined
+ * rather than improvised. Remote providers are inaccessible unless an operator explicitly
+ * enables AI_EXTERNAL_ENABLED and selects a remote provider.
  */
 import express from 'express';
 import type { Request, Response } from 'express';
@@ -48,6 +50,8 @@ import {
   UpstreamSignal,
 } from '../../src/ai/contract.js';
 import { buildIndex, searchLibrary, type SearchHit } from '../../src/ai/search.js';
+import { getCorpus } from '../../src/ai/corpus.js';
+import { LocalLearningStore } from './localLearning.js';
 import { composeSelfAnswer } from '../../src/ai/selfAnswer.js';
 import { learnedMemory } from './learnedMemory.js';
 import { universityKnowledgeHits, formatUniversityHits, isUniversityArchiveAvailable } from '../university/agentsKnowledge.js';
@@ -102,7 +106,8 @@ import {
  * so a model or transport change cannot apply to one host only.
  */
 export function readAiEnv(env: NodeJS.ProcessEnv) {
-  const apiKey = (env.GEMINI_API_KEY || env.API_KEY || '').trim();
+  const externalEnabled = resolveAiProvider(env) !== 'local';
+  const apiKey = externalEnabled ? (env.GEMINI_API_KEY || env.API_KEY || '').trim() : '';
   const model = (env.TUTOR_MODEL || '').trim() || TUTOR_MODELS.primary;
   return {
     apiKey,
@@ -137,6 +142,10 @@ export function createAiGateway(edbRoot: string): express.Router {
   let aiLibraryPromise: Promise<TutorLibrary> | null = null;
   let reviewedDocuments = 0;
   let libraryFailure = '';
+  const localLearning = new LocalLearningStore();
+  // Only public, bundled INSCO corpus IDs can receive feedback. Private Drive IDs,
+  // web URLs and arbitrary client-provided identifiers are never recorded.
+  const feedbackDocumentIds = new Set(getCorpus().map(document => document.id));
 
   /**
    * The reviewed corpus if it has anything, the academy corpus if it does not, and
@@ -177,15 +186,19 @@ export function createAiGateway(edbRoot: string): express.Router {
       provider: AI_PROVIDER,
       localDocuments: library.documents,
       source: library.source,
-      geminiConfigured: Boolean(ai),
-      googleSearchGroundingConfigured: Boolean(ai),
-      manusFallbackConfigured: manusFallbackEnabled,
-      braveSearchConfigured: Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
+      geminiConfigured: EXTERNAL_AI_ENABLED && Boolean(ai),
+      googleSearchGroundingConfigured: EXTERNAL_AI_ENABLED && Boolean(ai),
+      manusFallbackConfigured: EXTERNAL_AI_ENABLED && manusFallbackEnabled,
+      braveSearchConfigured: EXTERNAL_AI_ENABLED && Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
       universityArchiveAvailable: await isUniversityArchiveAvailable(),
     });
   }
 
-const API_KEY = (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim();
+const AI_PROVIDER = resolveAiProvider(process.env);
+const EXTERNAL_AI_ENABLED = AI_PROVIDER !== 'local';
+const API_KEY = EXTERNAL_AI_ENABLED
+  ? (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim()
+  : '';
 const MODEL_CHAIN: string[] = [
   (process.env.TUTOR_MODEL || '').trim() || TUTOR_MODELS.primary,
   ...TUTOR_MODELS.fallbacks,
@@ -232,15 +245,14 @@ const ai: GoogleGenAI | null = API_KEY
  * Gemini client: "Manus is off" must be a fact `/api/ai/status` can state rather than a
  * crash at boot.
  */
-const manus: ManusClient = createManusClient(process.env);
+const manus: ManusClient = createManusClient(EXTERNAL_AI_ENABLED ? process.env : {});
 
-/** Local-first is the default; external credentials are only a fallback in `auto` mode. */
-const AI_PROVIDER = resolveAiProvider(process.env);
+/** External inference can run only after the explicit AI_EXTERNAL_ENABLED opt-in. */
 const LOCAL_FIRST = AI_PROVIDER === 'local' || AI_PROVIDER === 'auto';
 const LOCAL_ONLY = AI_PROVIDER === 'local';
 const taskReceipts = createManusTaskReceipts(process.env);
 const manusFallbackEnabled = manus.configured && manus.autoFallback;
-const externalReady = !LOCAL_ONLY && (Boolean(ai) || manusFallbackEnabled);
+const externalReady = EXTERNAL_AI_ENABLED && !LOCAL_ONLY && (Boolean(ai) || manusFallbackEnabled);
 
 /* ------------------------------------------------------------------ */
 /* rate limiting + budget                                              */
@@ -772,25 +784,52 @@ router.get('/api/ai/selftest', async (req: Request, res: Response) => {
 });
 
 router.post(AGENT_ENDPOINTS.webSearch, async (req: Request, res: Response) => {
-  const limit = takeToken(req.ip || req.socket.remoteAddress || 'unknown');
-  if (!limit.allowed) {
-    if (limit.failure.retryAfterSeconds) res.setHeader('Retry-After', String(limit.failure.retryAfterSeconds));
-    res.status(429).json({ error: { code: 'rate_limited', message: 'Web search rate limit reached.' } });
-    return;
-  }
-
   const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
   if (query.length < 3 || query.length > 500) {
     res.status(400).json({ error: { code: 'invalid_query', message: 'Provide a search query between 3 and 500 characters.' } });
     return;
   }
+  const limit = takeToken(req.ip || req.socket.remoteAddress || 'unknown', !LOCAL_ONLY);
+  if (!limit.allowed) {
+    if (limit.failure.retryAfterSeconds) res.setHeader('Retry-After', String(limit.failure.retryAfterSeconds));
+    res.status(429).json({ error: { code: 'rate_limited', message: 'Research rate limit reached.' } });
+    return;
+  }
 
   res.setHeader('Cache-Control', 'no-store');
+  const maxResults = typeof req.body?.maxResults === 'number' ? req.body.maxResults : 5;
+  // Crossref/OpenAlex are public scholarly metadata indexes; they do not invoke a model,
+  // require Gemini credentials, or receive chat history/private library passages.
+  const scholarlyPromise = searchScholarlyResearch(query, { maxResults: Math.min(4, maxResults), timeoutMs: 4500 });
+  const braveConfigured = EXTERNAL_AI_ENABLED && Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim());
+  const bravePromise = braveConfigured
+    ? searchPublicWeb(query, { maxResults: Math.min(5, maxResults), timeoutMs: 6500 })
+        .then(result => result.sources)
+        .catch(() => [] as WebSearchSource[])
+    : Promise.resolve([] as WebSearchSource[]);
+
   try {
-    const result = await searchPublicWeb(query, {
-      maxResults: typeof req.body?.maxResults === 'number' ? req.body.maxResults : 5,
+    const [scholarly, brave] = await Promise.all([scholarlyPromise, bravePromise]);
+    const seen = new Set<string>();
+    const sources = [...brave, ...scholarly.sources].filter(source => {
+      const key = source.url.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0, 8);
+    res.json({
+      provider: brave.length ? (scholarly.sources.length ? 'mixed' : 'brave') : 'scholarly',
+      providers: [
+        ...(brave.length ? ['brave'] : []),
+        ...scholarly.providers,
+      ],
+      sources,
+      elapsedMs: scholarly.elapsedMs,
+      external: sources.length > 0,
+      externalResearch: true,
+      externalInference: false,
+      localOnly: LOCAL_ONLY,
     });
-    res.json({ ...result, external: true });
   } catch (error) {
     if (error instanceof WebSearchError) {
       const status = error.code === 'not_configured' ? 503
@@ -799,7 +838,7 @@ router.post(AGENT_ENDPOINTS.webSearch, async (req: Request, res: Response) => {
       res.status(status).json({ error: { code: error.code, message: error.message }, external: false });
       return;
     }
-    res.status(502).json({ error: { code: 'provider_error', message: 'Web search is temporarily unavailable.' }, external: false });
+    res.status(502).json({ error: { code: 'provider_error', message: 'Scholarly research is temporarily unavailable.' }, external: false });
   }
 });
 
@@ -821,14 +860,14 @@ router.get(TUTOR_ENDPOINTS.status, async (_req: Request, res: Response) => {
       provider: AI_PROVIDER,
       localDocuments: library.documents,
       source: library.source,
-      geminiConfigured: Boolean(ai),
-      googleSearchGroundingConfigured: Boolean(ai),
-      manusFallbackConfigured: manusFallbackEnabled,
-      braveSearchConfigured: Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
+      geminiConfigured: EXTERNAL_AI_ENABLED && Boolean(ai),
+      googleSearchGroundingConfigured: EXTERNAL_AI_ENABLED && Boolean(ai),
+      manusFallbackConfigured: EXTERNAL_AI_ENABLED && manusFallbackEnabled,
+      braveSearchConfigured: EXTERNAL_AI_ENABLED && Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
       universityArchiveAvailable: await isUniversityArchiveAvailable(),
     }),
-    model: MODEL_CHAIN[0],
-    deepModel: TUTOR_MODELS.deep,
+    model: LOCAL_ONLY ? BRAIN_MODEL : MODEL_CHAIN[0],
+    deepModel: LOCAL_ONLY ? BRAIN_MODEL : TUTOR_MODELS.deep,
     limits: TUTOR_LIMITS,
     retrieval: {
       documents: library.documents,
@@ -839,7 +878,8 @@ router.get(TUTOR_ENDPOINTS.status, async (_req: Request, res: Response) => {
       ...(reviewedDocuments > 0 ? { reviewed: reviewedDocuments } : {}),
       ...(libraryFailure ? { error: libraryFailure } : {}),
     },
-    transport: API_MODE,
+    transport: LOCAL_ONLY ? 'local' : API_MODE,
+    learning: localLearning.stats(),
     ...(API_KEY ? { keyShape: { length: API_KEY.length, looksLikeAiStudioKey: /^(AIza[0-9A-Za-z_-]{30,}|AQ\.[0-9A-Za-z_.-]{20,})$/.test(API_KEY) } } : {}),
     ...(lastUpstream ? { lastUpstream } : {}),
     manus: {
@@ -852,6 +892,53 @@ router.get(TUTOR_ENDPOINTS.status, async (_req: Request, res: Response) => {
   };
   res.setHeader('Cache-Control', 'no-store');
   res.json(status);
+});
+
+router.post('/api/ai/feedback', express.json({ limit: '4kb' }), (req: Request, res: Response) => {
+  const limit = takeToken(req.ip || req.socket.remoteAddress || 'unknown');
+  if (!limit.allowed) {
+    if (limit.failure.retryAfterSeconds) res.setHeader('Retry-After', String(limit.failure.retryAfterSeconds));
+    res.status(429).json({ error: { code: 'rate_limited', message: 'Feedback rate limit reached.' } });
+    return;
+  }
+
+  const body = req.body && typeof req.body === 'object' ? req.body as Record<string, unknown> : {};
+  const rating = body.rating;
+  const citationIds = Array.isArray(body.citationIds)
+    ? body.citationIds.filter((id): id is string => typeof id === 'string')
+    : [];
+  const feedbackId = typeof body.feedbackId === 'string' ? body.feedbackId : '';
+  if (rating !== 'helpful' && rating !== 'not_helpful') {
+    res.status(400).json({ error: { code: 'invalid_feedback', message: 'Choose helpful or not_helpful.' } });
+    return;
+  }
+  const result = localLearning.record({
+    rating,
+    citationIds,
+    feedbackId,
+    allowedDocumentIds: feedbackDocumentIds,
+  });
+
+  res.setHeader('Cache-Control', 'no-store');
+  if (!result.accepted) {
+    res.status(400).json({ error: { code: 'invalid_feedback', message: 'Feedback must reference known public INSCO library citations.' } });
+    return;
+  }
+  res.status(202).json({
+    accepted: true,
+    duplicate: result.duplicate,
+    appliedTo: result.appliedTo,
+    persistence: result.persistence,
+  });
+});
+
+/**
+ * Anonymous, source-only feedback loop. The endpoint receives citation IDs and a vote;
+ * it never receives or stores the question, answer, account, IP, attachment or private text.
+ */
+router.get('/api/ai/learning/status', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(localLearning.stats());
 });
 
 /** A compact, secret-free runtime self-model for every connected AI surface. */
@@ -1126,8 +1213,11 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
       // Never send private library passages or assembled conversation context to public search.
       webResearchStatus = 'skipped_private_content';
     } else {
-      const braveConfigured = Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()) && !LOCAL_ONLY;
-      const googleConfigured = Boolean(ai && !LOCAL_ONLY);
+      // Public scholarly metadata is independent from external model inference. In local-only
+      // mode Crossref/OpenAlex may still be queried for bibliographic records and original links.
+      // Only Google/Brave inference/search integrations require the explicit external opt-in.
+      const braveConfigured = EXTERNAL_AI_ENABLED && Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim());
+      const googleConfigured = EXTERNAL_AI_ENABLED && Boolean(ai);
       if (googleConfigured) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 7000);
@@ -1191,7 +1281,10 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
     }
   }
 
-  const hits = [...publicHits, ...privateHits, ...universityHits]
+  // Anonymous feedback modestly adjusts the order of public local passages. It does
+  // not add facts, change the confidence gate, or affect private Drive records.
+  const learnedPublicHits = localLearning.rankHits([...publicHits, ...universityHits]);
+  const hits = [...learnedPublicHits, ...privateHits]
     .sort((a, b) => b.score - a.score)
     .slice(0, TUTOR_LIMITS.passages);
   const inContextUniversity = hits.filter(hit => universityById.has(hit.document.id)).length;
@@ -1447,11 +1540,28 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
     (payload.webSources.length > 0 || payload.googleGroundingCitations.length > 0) &&
     (LOCAL_ONLY || !externalReady)
   ) {
-    sendLocalTutorAnswer(res, streaming, buildLocalResearchNotice(payload.webSources, payload.googleGroundingSummary, payload.googleGroundingCitations, 'complete', payload.language), {
+    // A local answer may be grounded in INSCO material while the same response also
+    // supplies current scholarly discovery links. Do not make either source disappear.
+    const local = payload.confident
+      ? composeTutorAnswer({
+          question: payload.question,
+          hits: payload.hits,
+          language: payload.language,
+          mode: payload.mode as 'explain' | 'compare' | 'code' | 'practice',
+        })
+      : null;
+    const research = buildLocalResearchNotice(
+      payload.webSources,
+      payload.googleGroundingSummary,
+      payload.googleGroundingCitations,
+      'complete',
+      payload.language
+    );
+    sendLocalTutorAnswer(res, streaming, [local?.text, research].filter(Boolean).join('\n\n'), {
       model: BRAIN_MODEL,
       citations: payload.citations,
       retrieved: payload.citations.length,
-      confident: payload.confident,
+      confident: Boolean(local),
       elapsedMs: 0,
       source: payload.source,
       provider: 'local',

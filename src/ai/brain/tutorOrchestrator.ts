@@ -124,7 +124,7 @@ function needsLiveResearch(question: string, intent: TutorLearningIntent): boole
   if (RESEARCH_CUES.test(question)) return true;
   // A code or standard question is not automatically a web search. Search when
   // the user asks for its current edition, revision or a recent formal update.
-  return intent === 'standards' && /(?:latest|current|edition|revision|addenda|آخر|أحدث|حالي|إصدار|تعديل)/i.test(question);
+  return intent === 'standards' || /(?:latest|current|edition|revision|addenda|آخر|أحدث|حالي|إصدار|تعديل)/i.test(question);
 }
 
 export function buildTutorLearningPlan(messages: TutorConversationMessage[]): TutorLearningPlan {

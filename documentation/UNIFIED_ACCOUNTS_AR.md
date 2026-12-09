@@ -31,12 +31,12 @@
 
 ## تهيئة الإنتاج (تُنفَّذ من مسؤول المشروع)
 
-1. في [طرق الدخول لمشروع Firebase](https://console.firebase.google.com/project/ai-studio-applet-webapp-18922/authentication/providers) فعّل **Email/Password** واضغط **Save**. لا تحتاج إلى **Email link**. أبقِ Google أو الهاتف إن كانا معدَّين. تحقق من سماح إنشاء الحسابات، ومن `ndt-insco.github.io` في **Authorized domains**. لم يغيّر هذا الفرع أي إعدادات خدمة حية.
+1. في [طرق الدخول لمشروع Firebase](https://console.firebase.google.com/project/gen-lang-client-0684748032/authentication/providers) فعّل **Email/Password** واضغط **Save**. لا تحتاج إلى **Email link**. أبقِ Google أو الهاتف إن كانا معدَّين. تحقق من سماح إنشاء الحسابات، ومن `ndt-insco.github.io` في **Authorized domains**. لم يغيّر هذا الفرع أي إعدادات خدمة حية.
 2. اختبر القواعد الجديدة على محاكي Firebase قبل النشر: `npm ci` ثم `npm run lint:rules` و`npm run test:account-rules:emulator` (Java 21 وإنترنت لجلب المحاكي الرسمي). لا يستخدم الاختبار حسابات الإنتاج. يوجد فحص `account-privacy` مستقل في GitHub Actions.
 3. انشر **القواعد فقط** على قاعدة البيانات المسماة `ai-studio-inscointeractive-2ab74c2d-acdd-4fa3-a16b-53ea46221179`، لا قاعدة `(default)`. راجع `firebase.json` من Git وتحقق من صلاحية حساب مسؤول المشروع ومراجعة سياسة IAM. الأمر لمسؤول مُسجّل الدخول محليًا عبر Firebase CLI:
 
    ```bash
-   firebase deploy --only firestore:rules --project ai-studio-applet-webapp-18922 --config firebase.json
+   firebase deploy --only firestore:rules --project gen-lang-client-0684748032 --config firebase.json
    ```
 
    تُنشر القواعد قبل واجهة Pages في نافذة نشر واحدة؛ واجهة الإدارة القديمة لن تتمكن من عرض قائمة الحسابات بعد تشديد القواعد. لا يتطلب هذا نقل حسابات أو تغيير معرّفاتها.

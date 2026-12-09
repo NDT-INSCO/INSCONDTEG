@@ -54,6 +54,7 @@ import {
   recordNdeEdQuiz,
   resetNdeEdProgress,
   toggleLessonComplete,
+  getLessonPrerequisiteStatus,
 } from '../../utils/ndeEdProgress';
 import { loadEdbIndex, textOf } from '../../utils/edbLibrary';
 import { getNdeEdLessonQuizPack } from '../../data/curriculumLessonQuizzes';
@@ -89,7 +90,16 @@ function disciplineName(id: string, language: Language): string {
 }
 
 const ALL_COURSES: NdeEdCourse[] = [...NDE_ED_COURSES, ...ADVANCED_NDE_COURSES];
+const ALL_LESSONS_BY_ID = new Map(ALL_COURSES.flatMap(course => course.lessons).map(lesson => [lesson.id, lesson]));
 const NDE_ED_COURSE_IDS = new Set(NDE_ED_COURSES.map(c => c.id));
+
+function prerequisiteLabels(lessonId: string, state: NdeEdProgressState, language: Language): string[] {
+  const status = getLessonPrerequisiteStatus(lessonId, state);
+  return [...status.missing, ...status.unresolved].map(id => {
+    const prerequisite = ALL_LESSONS_BY_ID.get(id);
+    return prerequisite ? textOf(prerequisite.title, language) : id;
+  });
+}
 const ALL_LESSONS_COUNT = NDE_ED_LESSONS.length + ADVANCED_NDE_LESSONS.length;
 const ALL_SOURCES_COUNT = NDE_ED_SOURCES.length + ADVANCED_COURSE_SOURCES.length;
 const ALL_TOTAL_MINUTES = NDE_ED_TOTAL_MINUTES + ADVANCED_NDE_LESSONS.reduce((sum, l) => sum + l.minutes, 0);
@@ -187,14 +197,19 @@ const LessonRow: React.FC<{
   language: Language;
   completed: boolean;
   quizCorrect: boolean;
+  prerequisiteAvailable: boolean;
+  prerequisiteLabels: string[];
   onOpen: () => void;
-}> = ({ lesson, index, language, completed, quizCorrect, onOpen }) => {
+}> = ({ lesson, index, language, completed, quizCorrect, prerequisiteAvailable, prerequisiteLabels, onOpen }) => {
   const isAr = language === 'ar';
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="w-full flex items-start gap-3 rounded-xl border border-[#29315b] bg-[#0b0d1e] p-3 text-start hover:border-amber-400/60 transition"
+      disabled={!prerequisiteAvailable}
+      aria-disabled={!prerequisiteAvailable}
+      title={!prerequisiteAvailable ? (isAr ? 'أكمل المتطلبات السابقة أولاً' : 'Complete the prerequisites first') : undefined}
+      className={`w-full flex items-start gap-3 rounded-xl border border-[#29315b] bg-[#0b0d1e] p-3 text-start transition ${prerequisiteAvailable ? 'hover:border-amber-400/60' : 'cursor-not-allowed border-amber-500/30 opacity-75'}`}
     >
       <span className="mt-0.5 shrink-0">
         {completed ? <CheckCircle2 className="w-5 h-5 text-emerald-400" aria-label={isAr ? 'مكتمل' : 'Complete'} /> : <Circle className="w-5 h-5 text-slate-600" aria-hidden="true" />}
@@ -203,10 +218,16 @@ const LessonRow: React.FC<{
         <span className="flex items-center gap-2 text-[10px] text-slate-500">
           <span className="font-mono">{String(index + 1).padStart(2, '0')}</span>
           <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{lesson.minutes} {isAr ? 'دقيقة' : 'min'}</span>
+          {!prerequisiteAvailable && <span className="font-bold text-amber-300">{isAr ? '• مقفل' : '• Locked'}</span>}
           {quizCorrect && <span className="text-emerald-400">{isAr ? '• فحص الفهم صحيح' : '• check correct'}</span>}
         </span>
         <span className="block text-sm font-bold text-slate-100 mt-1">{textOf(lesson.title, language)}</span>
         <span className="block text-[11px] text-slate-400 mt-1 leading-5">{textOf(lesson.summary, language)}</span>
+        {prerequisiteLabels.length > 0 && (
+          <span className="block text-[10px] text-amber-200/90 mt-2 leading-5">
+            <strong>{isAr ? 'المتطلبات السابقة: ' : 'Prerequisites: '}</strong>{prerequisiteLabels.join(' • ')}
+          </span>
+        )}
       </span>
       <ChevronRight className={`w-4 h-4 text-slate-500 shrink-0 mt-1 ${isAr ? 'rotate-180' : ''}`} />
     </button>
@@ -403,6 +424,44 @@ export const NdeEdCourseCatalog: React.FC<NdeEdCourseCatalogProps> = ({
   const update = (next: NdeEdProgressState) => setState(next);
 
   if (lesson) {
+    const prerequisiteStatus = getLessonPrerequisiteStatus(lesson.id, state);
+    if (!prerequisiteStatus.available && !state.completedLessons.includes(lesson.id)) {
+      const missingIds = [...prerequisiteStatus.missing, ...prerequisiteStatus.unresolved];
+      const missingLabels = prerequisiteLabels(lesson.id, state, language);
+      const prerequisiteCourseIds = [...new Set(missingIds
+        .map(id => ALL_COURSES.find(item => item.lessons.some(candidate => candidate.id === id))?.id)
+        .filter((id): id is string => Boolean(id)))];
+      return (
+        <section role="alert" className="space-y-4 rounded-2xl border border-amber-500/40 bg-[#10132b] p-5">
+          <div className="flex items-center gap-2 text-amber-300">
+            <ShieldAlert className="w-5 h-5" />
+            <h2 className="text-lg font-black">{isAr ? 'هذا الدرس مقفول مؤقتاً' : 'This lesson is locked'}</h2>
+          </div>
+          <p className="text-sm leading-7 text-slate-300">
+            {isAr
+              ? 'لازم تكمل الدروس التأسيسية المرتبطة قبل فتح هذا الدرس، حتى يظل ترتيب التعلم واضحاً.'
+              : 'Complete the linked foundation lessons before opening this lesson so the learning sequence remains clear.'}
+          </p>
+          <p className="text-xs leading-6 text-amber-100">
+            <strong>{isAr ? 'Prerequisites: ' : 'Prerequisites: '}</strong>{missingLabels.join(' • ')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {prerequisiteCourseIds.map(id => {
+              const prerequisiteCourse = ALL_COURSES.find(item => item.id === id);
+              if (!prerequisiteCourse) return null;
+              return (
+                <button key={id} type="button" onClick={() => { setLessonId(null); setCourseId(id); }} className="rounded-lg border border-cyan-400/40 px-3 py-2 text-xs text-cyan-200 hover:bg-cyan-400/10">
+                  {isAr ? 'افتح مقرر المتطلب: ' : 'Open prerequisite course: '}{textOf(prerequisiteCourse.title, language)}
+                </button>
+              );
+            })}
+            <button type="button" onClick={() => setLessonId(null)} className="rounded-lg border border-[#343d65] px-3 py-2 text-xs text-slate-200">
+              {isAr ? 'العودة إلى قائمة المقرر' : 'Back to course lessons'}
+            </button>
+          </div>
+        </section>
+      );
+    }
     return (
       <LessonPlayer
         lesson={lesson}
@@ -504,17 +563,24 @@ export const NdeEdCourseCatalog: React.FC<NdeEdCourseCatalogProps> = ({
                 <h3 className="text-sm font-black text-white flex items-center gap-2"><ListChecks className="w-4 h-4 text-amber-400" />{isAr ? 'الدروس' : 'Lessons'}</h3>
                 <span className="text-[10px] text-slate-500">{progress.completed}/{progress.total}</span>
               </div>
-              {course.lessons.map((item, index) => (
-                <LessonRow
-                  key={item.id}
-                  lesson={item}
-                  index={index}
-                  language={language}
-                  completed={state.completedLessons.includes(item.id)}
-                  quizCorrect={Boolean(state.quizAnswers[item.id]?.correct)}
-                  onOpen={() => setLessonId(item.id)}
-                />
-              ))}
+              {course.lessons.map((item, index) => {
+                const prerequisiteStatus = getLessonPrerequisiteStatus(item.id, state);
+                const completed = state.completedLessons.includes(item.id);
+                const canOpen = prerequisiteStatus.available || completed;
+                return (
+                  <LessonRow
+                    key={item.id}
+                    lesson={item}
+                    index={index}
+                    language={language}
+                    completed={completed}
+                    quizCorrect={Boolean(state.quizAnswers[item.id]?.correct)}
+                    prerequisiteAvailable={canOpen}
+                    prerequisiteLabels={canOpen ? [] : prerequisiteLabels(item.id, state, language)}
+                    onOpen={() => setLessonId(item.id)}
+                  />
+                );
+              })}
             </section>
           </div>
 

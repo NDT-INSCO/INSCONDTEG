@@ -1096,21 +1096,59 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
   const universityById = new Map(universityHits.map(hit => [hit.document.id, hit]));
 
   let webSources: WebSearchSource[] = [];
+  let googleGroundingSummary = '';
+  let googleGroundingCitations: AgentCitation[] = [];
   let webResearchStatus: TutorPayload['webResearchStatus'] = 'not_requested';
   if (learningPlan.shouldUseLiveResearch) {
     if (privateHits.length > 0) {
       // Never send private library passages or assembled conversation context to public search.
       webResearchStatus = 'skipped_private_content';
     } else {
-      try {
-        const result = await searchPublicWeb(learningPlan.researchQuery, { maxResults: 4, timeoutMs: 6500 });
-        webSources = result.sources;
-        webResearchStatus = 'complete';
-      } catch (error) {
-        webResearchStatus = error instanceof WebSearchError && error.code === 'not_configured'
-          ? 'not_configured'
-          : 'failed';
-      }
+      const braveConfigured = Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim());
+      const googleConfigured = Boolean(ai && !LOCAL_ONLY);
+      const braveTask = braveConfigured
+        ? searchPublicWeb(learningPlan.researchQuery, { maxResults: 4, timeoutMs: 6500 })
+            .then(result => ({ sources: result.sources }))
+            .catch(() => ({ sources: [] as WebSearchSource[] }))
+        : Promise.resolve({ sources: [] as WebSearchSource[] });
+      const googleTask = googleConfigured
+        ? (async () => {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 7000);
+            try {
+              const grounded = await ai!.models.generateContent({
+                model: MODEL_CHAIN[0],
+                contents: buildGoogleGroundingPrompt(learningPlan.researchQuery, request.language),
+                config: {
+                  tools: [{ googleSearch: {} }] as never,
+                  maxOutputTokens: 850,
+                  abortSignal: controller.signal,
+                },
+              });
+              const citations = extractGoogleGroundingCitations(grounded, 6);
+              const summary = (grounded.text || '').trim().slice(0, 5200);
+              return summary && citations.length > 0
+                ? { summary, citations }
+                : { summary: '', citations: [] as AgentCitation[] };
+            } catch (error) {
+              if (!controller.signal.aborted) {
+                console.warn('[ai] tutor Google grounding unavailable:', sanitiseUpstreamDetail(error));
+              }
+              return { summary: '', citations: [] as AgentCitation[] };
+            } finally {
+              clearTimeout(timer);
+            }
+          })()
+        : Promise.resolve({ summary: '', citations: [] as AgentCitation[] });
+
+      const [brave, google] = await Promise.all([braveTask, googleTask]);
+      webSources = brave.sources;
+      googleGroundingSummary = google.summary;
+      googleGroundingCitations = google.citations;
+      const hasResearchEvidence = webSources.length > 0 || googleGroundingCitations.length > 0;
+      webResearchStatus = hasResearchEvidence
+        ? 'complete'
+        : (!braveConfigured && !googleConfigured ? 'not_configured' : 'failed');
     }
   }
 
@@ -1130,7 +1168,7 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
     };
   });
   const webCitations: TutorCitation[] = webSources.map((source, index) => ({
-    id: 'web-search-' + (index + 1),
+    id: 'brave-search-' + (index + 1),
     kind: 'web',
     title: { ar: source.title, en: source.title },
     bookId: 'web-search',
@@ -1139,7 +1177,20 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
     sourceType: 'web-search',
     url: source.url,
   }));
-  const citations = [...libraryCitations, ...webCitations];
+  const seenWebUrls = new Set(webCitations.map(citation => citation.url));
+  const googleTutorCitations: TutorCitation[] = googleGroundingCitations
+    .filter(citation => Boolean(citation.url) && !seenWebUrls.has(citation.url))
+    .map(citation => ({
+      id: citation.id,
+      kind: 'web',
+      title: { ar: citation.title, en: citation.title },
+      bookId: 'google-search-grounding',
+      score: 0,
+      reviewed: false,
+      sourceType: 'web-search',
+      url: citation.url,
+    }));
+  const citations = [...libraryCitations, ...webCitations, ...googleTutorCitations];
 
   const source: TutorPayload['source'] = privateHits.length
     ? ((publicHits.length + inContextUniversity) > 0 ? 'mixed' : 'private-drive')
@@ -1175,9 +1226,10 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
         page.nearbyText ? 'Nearby lesson text: ' + page.nearbyText : '',
       ].filter(Boolean).join('\n')
     : '';
-  const webBlock = buildWebResearchBlock(webSources, request.language);
-  const webUnavailable = learningPlan.shouldUseLiveResearch && webSources.length === 0
-    ? buildLocalResearchNotice([], webResearchStatus, request.language)
+  const hasWebEvidence = webSources.length > 0 || googleGroundingCitations.length > 0;
+  const webBlock = buildWebResearchBlock(webSources, googleGroundingSummary, googleGroundingCitations, request.language);
+  const webUnavailable = learningPlan.shouldUseLiveResearch && !hasWebEvidence
+    ? buildLocalResearchNotice([], '', [], webResearchStatus, request.language)
     : '';
   const questionBlock = (request.language === 'ar' ? 'السؤال المقصود: ' : 'Resolved learner question: ') + question;
   const prompt = [
@@ -1206,6 +1258,8 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
     system: SYSTEM[request.language] + '\n\n' + behavior + '\n\n' + hint,
     source,
     webSources,
+    googleGroundingSummary,
+    googleGroundingCitations,
     webResearchStatus,
     documents: library.documents + privateHits.length,
   };

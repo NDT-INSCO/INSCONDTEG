@@ -82,6 +82,14 @@ test('every address resolves to one portal and comes back unchanged', () => {
       },
     },
     {
+      hash: '#academy/disciplines/ndt_advanced/exams',
+      check: route => {
+        assert.equal(route.page, 'discipline');
+        assert.equal((route as { disciplineId: string }).disciplineId, 'ndt_advanced');
+        assert.equal((route as { area?: string }).area, 'exams');
+      },
+    },
+    {
       hash: '#academy/practice',
       check: route => {
         assert.equal(route.page, 'section');

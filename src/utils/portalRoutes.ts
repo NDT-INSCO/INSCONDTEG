@@ -319,10 +319,12 @@ export type CompanyRoute =
   | { portal: 'company'; page: 'detail'; detail: CompanyDetailId; anchor: string }
   | { portal: 'company'; page: 'demo'; anchor?: CompanyDemoAnchor; legacyAnchor?: true };
 
+export type DisciplineArea = 'study' | 'books' | 'labs' | 'exams';
+
 export type AcademyRoute =
   | { portal: 'academy'; page: 'hub' }
   | { portal: 'academy'; page: 'disciplines' }
-  | { portal: 'academy'; page: 'discipline'; disciplineId: string }
+  | { portal: 'academy'; page: 'discipline'; disciplineId: string; area?: DisciplineArea }
   | {
       portal: 'academy';
       page: 'section';
@@ -401,7 +403,12 @@ export function parseRoute(hash: string): Route {
     if (parts[1] === 'disciplines') {
       const requested = raw.split('/').filter(Boolean)[2];
       if (requested && DISCIPLINE_SLUG.test(requested)) {
-        return { portal: 'academy', page: 'discipline', disciplineId: requested };
+        const requestedArea = parts[3];
+        const area: DisciplineArea | undefined =
+          requestedArea === 'books' || requestedArea === 'labs' || requestedArea === 'exams'
+            ? requestedArea
+            : requestedArea === 'study' ? 'study' : undefined;
+        return { portal: 'academy', page: 'discipline', disciplineId: requested, ...(area ? { area } : {}) };
       }
       return { portal: 'academy', page: 'disciplines' };
     }
@@ -456,7 +463,7 @@ export function routeToHash(route: Route): string {
   }
   if (route.page === 'hub') return '#academy';
   if (route.page === 'disciplines') return '#academy/disciplines';
-  if (route.page === 'discipline') return `#academy/disciplines/${route.disciplineId}`;
+  if (route.page === 'discipline') return `#academy/disciplines/${route.disciplineId}${route.area && route.area !== 'study' ? `/${route.area}` : ''}`;
   return route.tab
     ? `#academy/${route.section}/${route.tab}`
     : `#academy/${route.section}`;
@@ -476,8 +483,8 @@ export function isClientRoute(route: Route): route is ClientRoute {
   return route.portal === 'client';
 }
 
-export function disciplineHash(disciplineId: string): string {
-  return `#academy/disciplines/${disciplineId}`;
+export function disciplineHash(disciplineId: string, area?: DisciplineArea): string {
+  return `#academy/disciplines/${disciplineId}${area && area !== 'study' ? `/${area}` : ''}`;
 }
 
 export function academySectionHash(

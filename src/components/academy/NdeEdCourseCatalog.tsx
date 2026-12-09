@@ -58,6 +58,7 @@ import {
 import { loadEdbIndex, textOf } from '../../utils/edbLibrary';
 import { getNdeEdLessonQuizPack } from '../../data/curriculumLessonQuizzes';
 import { PostLessonQuizPanel } from './PostLessonQuizPanel';
+import { QuizDistractorDiscussion } from './QuizDistractorDiscussion';
 import { InteractiveBookExperiment } from './InteractiveBookExperiment';
 import { getNdeEdLessonExperimentId, getNdeEdLessonTopicFocus } from '../../data/lessonSimulatorMap';
 
@@ -294,10 +295,24 @@ const AssessmentView: React.FC<{
               ))}
             </div>
             {submitted && (
-              <p className="text-[11px] leading-6 text-slate-300">
-                <span className="font-bold text-amber-300">{isAr ? 'التفسير: ' : 'Explanation: '}</span>
-                {textOf(question.explanation, language)}
-              </p>
+              <div className="space-y-2.5">
+                <p className="text-[11px] leading-6 text-slate-300">
+                  <span className="font-bold text-amber-300">{isAr ? 'التفسير: ' : 'Explanation: '}</span>
+                  {textOf(question.explanation, language)}
+                </p>
+                <QuizDistractorDiscussion
+                  language={language}
+                  question={textOf(question.question, language)}
+                  options={question.options.map((opt) => textOf(opt, language))}
+                  selectedIndex={selected}
+                  correctIndex={question.answer}
+                  explanation={textOf(question.explanation, language)}
+                  optionFeedback={question.optionFeedback?.map((fb) => textOf(fb, language))}
+                  mistakeSim={question.mistakeSim}
+                  disciplineId={course.code}
+                  lessonId={item.lessonId}
+                />
+              </div>
             )}
           </section>
         );
@@ -901,9 +916,21 @@ const LessonPlayer: React.FC<LessonPlayerProps> = ({
         {!checked ? (
           <button type="button" disabled={selected === undefined} onClick={checkAnswer} className="rounded-lg bg-amber-500 px-3 py-2 text-xs font-black text-slate-950 disabled:opacity-40">{isAr ? 'تحقق من الإجابة' : 'Check answer'}</button>
         ) : (
-          <div role="status" className="space-y-2">
+          <div role="status" className="space-y-3">
             <p className={`text-xs font-bold ${saved?.correct ? 'text-emerald-300' : 'text-amber-300'}`}>{saved?.correct ? (isAr ? 'إجابة صحيحة' : 'Correct') : (isAr ? 'راجع الفكرة وحاول مرة أخرى' : 'Review the idea and try again')}</p>
             <p className="text-xs text-slate-300 leading-6">{textOf(lesson.quiz.explanation, language)}</p>
+            <QuizDistractorDiscussion
+              language={language}
+              question={textOf(lesson.quiz.question, language)}
+              options={lesson.quiz.options.map((opt) => textOf(opt, language))}
+              selectedIndex={selected}
+              correctIndex={lesson.quiz.answer}
+              explanation={textOf(lesson.quiz.explanation, language)}
+              optionFeedback={lesson.quiz.optionFeedback?.map((fb) => textOf(fb, language))}
+              mistakeSim={lesson.quiz.mistakeSim}
+              disciplineId={course.code}
+              lessonId={lesson.id}
+            />
             <button type="button" onClick={() => { setChecked(false); setSelected(undefined); }} className="text-xs text-amber-400 underline">{isAr ? 'إعادة المحاولة' : 'Try again'}</button>
           </div>
         )}

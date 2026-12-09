@@ -16,6 +16,15 @@ export interface NdeEdSource {
   historical?: boolean;
 }
 
+export interface MistakeSimSpec {
+  experimentId: string;
+  topicFocus?: string;
+  preset?: Record<string, number | string | boolean>;
+  promptAr?: string;
+  promptEn?: string;
+  mistakeLabel?: { ar: string; en: string };
+}
+
 export interface NdeEdQuiz {
   id: string;
   question: NdeEdText;
@@ -23,10 +32,12 @@ export interface NdeEdQuiz {
   answer: number;
   explanation: NdeEdText;
   /** Optional assessment classification for audit/governance. */
-  category?: 'knowledge' | 'understanding' | 'application' | 'critical_thinking';
+  category?: 'knowledge' | 'understanding' | 'application' | 'critical_thinking' | 'recall' | 'analysis';
   difficulty?: 'easy' | 'medium' | 'hard';
-  /** Why each incorrect option is wrong (same order as options). */
+  /** Why each option is right or wrong (same order as options). */
   optionFeedback?: NdeEdText[];
+  /** Optional interactive simulator preset illustrating the misconception. */
+  mistakeSim?: MistakeSimSpec;
   /** Reference/source note for the question rationale. */
   referenceNote?: NdeEdText;
   /** Review status for the question itself. */

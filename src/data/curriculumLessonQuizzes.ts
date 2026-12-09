@@ -1,5 +1,5 @@
 import { ENGINEERING_DISCIPLINES } from './academyCurriculum';
-import { NdeEdCourse, NdeEdLesson } from './ndeEd';
+import { MistakeSimSpec, NdeEdCourse, NdeEdLesson } from './ndeEd';
 import { KnowledgeLesson } from './academyKnowledge';
 import { ADVANCED_MODULE_QUIZZES_PART1 } from './curriculum/enrichment/advancedModuleQuizzesPart1';
 import { ADVANCED_MODULE_QUIZZES_PART2 } from './curriculum/enrichment/advancedModuleQuizzesPart2';
@@ -18,6 +18,8 @@ export interface LessonQuizQuestion {
   correctIndex: number;
   explanation: BilingualQuizText;
   codeReference: string;
+  optionFeedback?: BilingualQuizText[];
+  mistakeSim?: MistakeSimSpec;
 }
 
 export interface LessonQuizPack {
@@ -1654,20 +1656,75 @@ const DISCIPLINE_DEFAULT_MODULE: Record<string, string> = {
   asset_integrity_rope: 'mod_integrity_1',
 };
 
+const KNOWLEDGE_LESSON_DEFAULT_MODULE: Record<string, string> = {
+  measurement: 'mod_c_acad_1',
+  waves: 'mod_c_acad_1',
+  vt: 'mod_c_vt',
+  vt_geometry: 'mod_c_acad_vt',
+  pt: 'mod_c_pt',
+  mt: 'mod_c_mt',
+  ut: 'mod_c_ut',
+  rt: 'mod_c_rt',
+  et: 'mod_adv_et',
+  paut: 'mod_adv_2_paut',
+  tofd: 'mod_adv_ut',
+  materials: 'mod_pwht_1',
+  wps: 'mod_weld_1',
+  heat: 'mod_weld_2',
+  pwht: 'mod_pwht_2',
+  corrosion: 'mod_coat_1',
+  coating: 'mod_coat_2',
+  'remaining-life': 'mod_api_1',
+  rbi: 'mod_integrity_2_rbi',
+  quality: 'mod_qaqc_1',
+  safety: 'mod_c_acad_2',
+  qualification: 'mod_qaqc_3_qms',
+  lt: 'mod_adv_ae_lt',
+  ae: 'mod_adv_ae_lt',
+};
+
 export function getNdeEdLessonQuizPack(course: NdeEdCourse, lesson: NdeEdLesson): LessonQuizPack {
   const questions: LessonQuizQuestion[] = [];
+  const seenIds = new Set<string>();
+  const seenPrompts = new Set<string>();
+
+  const pushUnique = (q: LessonQuizQuestion) => {
+    const promptKey = q.question.en.trim().toLowerCase();
+    if (seenIds.has(q.id) || seenPrompts.has(promptKey)) return;
+    seenIds.add(q.id);
+    seenPrompts.add(promptKey);
+    questions.push(q);
+  };
 
   // 1. Primary lesson question
-  questions.push({
+  pushUnique({
     id: `${lesson.id}_q1`,
     codeReference: course.standards.slice(0, 2).join(' · ') || course.code,
     question: { ar: lesson.quiz.question.ar, en: lesson.quiz.question.en },
     options: lesson.quiz.options.map((opt) => ({ ar: opt.ar, en: opt.en })),
     correctIndex: lesson.quiz.answer,
     explanation: { ar: lesson.quiz.explanation.ar, en: lesson.quiz.explanation.en },
+    optionFeedback: lesson.quiz.optionFeedback?.map((fb) => ({ ar: fb.ar, en: fb.en })),
+    mistakeSim: lesson.quiz.mistakeSim,
   });
 
-  // 2. Linked curriculum module questions (up to 2)
+  // 2. Lesson-authored quizBank questions (up to 2) — strictly on-topic to prevent adjacent-lesson leakage
+  if (Array.isArray(lesson.quizBank)) {
+    for (const bq of lesson.quizBank.slice(0, 2)) {
+      pushUnique({
+        id: bq.id,
+        codeReference: course.standards.slice(0, 2).join(' · ') || course.code,
+        question: { ar: bq.question.ar, en: bq.question.en },
+        options: bq.options.map((opt) => ({ ar: opt.ar, en: opt.en })),
+        correctIndex: bq.answer,
+        explanation: { ar: bq.explanation.ar, en: bq.explanation.en },
+        optionFeedback: bq.optionFeedback?.map((fb) => ({ ar: fb.ar, en: fb.en })),
+        mistakeSim: bq.mistakeSim,
+      });
+    }
+  }
+
+  // 3. Linked curriculum module questions (top up to 4 questions on the exact lesson module)
   const linkedModuleId = lesson.curriculum?.moduleId;
   const fallbackModuleId = DISCIPLINE_DEFAULT_MODULE[course.disciplineId] || 'mod_c_ut';
   const linkedQuestions =
@@ -1675,25 +1732,9 @@ export function getNdeEdLessonQuizPack(course: NdeEdCourse, lesson: NdeEdLesson)
     MODULE_QUESTIONS_BANK[fallbackModuleId] ||
     MODULE_QUESTIONS_BANK.mod_c_ut;
 
-  for (const lq of linkedQuestions.slice(0, 2)) {
-    questions.push(lq);
-  }
-
-  // 3. One reinforcement question from the adjacent lesson in the same course so each lesson has a 4-question pack
-  const lessonIndex = course.lessons.findIndex((item) => item.id === lesson.id);
-  const peerLesson =
-    course.lessons[(lessonIndex + 1) % course.lessons.length] ||
-    course.lessons[0];
-
-  if (peerLesson && peerLesson.id !== lesson.id) {
-    questions.push({
-      id: `${lesson.id}_peer_${peerLesson.id}`,
-      codeReference: `${course.code} · Cross-Topic Check`,
-      question: { ar: peerLesson.quiz.question.ar, en: peerLesson.quiz.question.en },
-      options: peerLesson.quiz.options.map((opt) => ({ ar: opt.ar, en: opt.en })),
-      correctIndex: peerLesson.quiz.answer,
-      explanation: { ar: peerLesson.quiz.explanation.ar, en: peerLesson.quiz.explanation.en },
-    });
+  for (const lq of linkedQuestions) {
+    if (questions.length >= 4) break;
+    pushUnique(lq);
   }
 
   return {
@@ -1722,12 +1763,17 @@ export function getKnowledgeLessonQuizPack(lesson: KnowledgeLesson): LessonQuizP
       options: lesson.options.map((opt) => ({ ar: opt.ar, en: opt.en })),
       correctIndex: lesson.answer,
       explanation: { ar: lesson.explanation.ar, en: lesson.explanation.en },
+      optionFeedback: lesson.optionFeedback?.map((fb) => ({ ar: fb.ar, en: fb.en })),
+      mistakeSim: lesson.mistakeSim,
     },
   ];
 
-  const fallbackModId = DISCIPLINE_DEFAULT_MODULE[lesson.discipline] || 'mod_c_acad_1';
-  const extraQuestions = MODULE_QUESTIONS_BANK[fallbackModId] || MODULE_QUESTIONS_BANK.mod_c_acad_1;
-  for (const eq of extraQuestions.slice(0, 2)) {
+  const targetModId =
+    KNOWLEDGE_LESSON_DEFAULT_MODULE[lesson.id] ||
+    DISCIPLINE_DEFAULT_MODULE[lesson.discipline] ||
+    'mod_c_acad_1';
+  const extraQuestions = MODULE_QUESTIONS_BANK[targetModId] || MODULE_QUESTIONS_BANK.mod_c_acad_1;
+  for (const eq of extraQuestions.slice(0, 3)) {
     questions.push(eq);
   }
 
@@ -1738,7 +1784,7 @@ export function getKnowledgeLessonQuizPack(lesson: KnowledgeLesson): LessonQuizP
     sourceKind: 'knowledge_lesson',
     disciplineId: lesson.discipline,
     levelId: 'academic',
-    moduleId: fallbackModId,
+    moduleId: targetModId,
     title: { ar: lesson.title.ar, en: lesson.title.en },
     subtitle: {
       ar: disc ? `مكتبة المعرفة التأسيسية · ${disc.titleAr}` : 'مكتبة المعرفة التأسيسية',

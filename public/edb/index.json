@@ -28,8 +28,8 @@
         "ISO 17640",
         "API 1104"
       ],
-      "checksum": "4dbe0a697cec8e58a088b89fe474e835f90f2e22a23fe3eda43ad964e59e3db3",
-      "bytes": 39951
+      "checksum": "066685ddfc18620890eccd55e3677e123716eb36efda1ed9e1e78badd88c91b9",
+      "bytes": 44501
     },
     {
       "id": "edb-book-pt",
@@ -55,8 +55,8 @@
         "ISO 3452",
         "AWS D1.1"
       ],
-      "checksum": "b83cf3dc8ca734ea78b5876dba0842f9ee7270d181c14268e9db76446be953db",
-      "bytes": 31623
+      "checksum": "35443aec61f6449f9c2bfe59431e6a13f1d012fadcab5a29713b9467de49bb62",
+      "bytes": 35331
     },
     {
       "id": "edb-book-mt",
@@ -82,8 +82,8 @@
         "AWS D1.1",
         "API 1104"
       ],
-      "checksum": "9defd1c508dd8f1e2ee27340180482d6c1f209489f3b44528bf96769a8c16ac2",
-      "bytes": 32884
+      "checksum": "45faf9413a13aad5b812a3170df99d70773e07df6192b05a4d33fb87dd126f64",
+      "bytes": 36824
     },
     {
       "id": "edb-book-rt",
@@ -109,8 +109,8 @@
         "ISO 17636",
         "ASTM E1032"
       ],
-      "checksum": "d433f44ed57abe7f9c310455cf46b5e3e8eaa2b0c9943efb8bdcd30455426d16",
-      "bytes": 35940
+      "checksum": "89b6508a9382af775a96364989225f45ff7f6faf19e879ee6dc68413b3150ee3",
+      "bytes": 39952
     },
     {
       "id": "edb-book-et",
@@ -136,8 +136,8 @@
         "ISO 15549",
         "ASME Sec XI"
       ],
-      "checksum": "f65643bf9472ef176f530e0fd6fcedc73efacd337bda3cf88e1612d2ea53741e",
-      "bytes": 35187
+      "checksum": "d5681a4b7199781fc7f5f863c866c72f3083731f9eccd04783a24ea500bebc7c",
+      "bytes": 39413
     },
     {
       "id": "edb-book-vt",
@@ -163,8 +163,8 @@
         "API 570",
         "AWS D1.1"
       ],
-      "checksum": "869993ae3db6decae67e6b9aef0c93aafe430b74af82c20be94f7e8f9e4556bc",
-      "bytes": 32804
+      "checksum": "d8588b4260c0d7384f45357d6b9aaaca59809b84283e64960c0732325b36e8ef",
+      "bytes": 36967
     },
     {
       "id": "edb-book-materials",
@@ -190,8 +190,8 @@
         "API 579 FFS",
         "NACE MR0175"
       ],
-      "checksum": "8664e064ed2e70c4ca867c881e8dd08418f50b42c53324b917ce828c4d9bb414",
-      "bytes": 34647
+      "checksum": "032b8a086447db0ed42ef433f3c0a589e32e95ff0224de7b8162179cdd9df50a",
+      "bytes": 40114
     },
     {
       "id": "edb-book-intro",
@@ -217,8 +217,8 @@
         "ASME Sec V",
         "API 579 FFS"
       ],
-      "checksum": "38a01e192a775275628423b9c54c47ac3b9aaadcfb3528a69e2610fc8000abbf",
-      "bytes": 38696
+      "checksum": "5388617f950790764de6cb8c6dc10f16069678b2c85d7e66f35659dbb9898b05",
+      "bytes": 44247
     },
     {
       "id": "edb-book-paut-tofd",
@@ -244,8 +244,8 @@
         "ISO 10863",
         "API 1104 App A"
       ],
-      "checksum": "74b85af5dc410fb8d28b1d62ed23aff289c1139672e2406f136e9c145c7a6a4a",
-      "bytes": 37800
+      "checksum": "5d5ba54d86072688f3cbc38d09a7b9eab7f1bea2bcea79ec949ef3242d2d201c",
+      "bytes": 42405
     },
     {
       "id": "edb-book-welding-codes",
@@ -271,8 +271,8 @@
         "ASME Sec IX",
         "API 579-1/ASME FFS-1"
       ],
-      "checksum": "943456f7b3bf54ef93d846482444f780036524d4fe5d5275f7da5aea30c2101a",
-      "bytes": 39163
+      "checksum": "ae30fe873a39666b19e640db927c2d979e514e33f3681345faf39bc8be383a28",
+      "bytes": 43845
     },
     {
       "id": "edb-book-ae-lt",
@@ -298,8 +298,8 @@
         "ASTM E1316",
         "ASTM E499"
       ],
-      "checksum": "fc012604d7ec23388b750439cd3c73b3866a4442d5ad6fe506807ae0f7d7bea5",
-      "bytes": 40960
+      "checksum": "243887cf4fba476930afad3c5eee752da28f8273d08ee0fd38c1ec66783ff3b9",
+      "bytes": 45372
     },
     {
       "id": "edb-book-api-integrity",
@@ -326,8 +326,8 @@
         "API RP 580",
         "API 579-1"
       ],
-      "checksum": "e8f77daded1162366437784ef3b02c1d498b81c6545ba6abd01887933daf47ca",
-      "bytes": 35050
+      "checksum": "6629217285a55153e3ea404726abcf95270813410583382f41b72efb4e7a9aa3",
+      "bytes": 39566
     },
     {
       "id": "edb-book-coating-qaqc",
@@ -355,8 +355,8 @@
         "ISO/IEC 17025",
         "ISO 9712"
       ],
-      "checksum": "903f0be98a31502488dad62c6da5cd16847ecbe65230365726c559f95d592847",
-      "bytes": 37718
+      "checksum": "4cef51b3a233245acea495c071aa735bbc43e65ad7274fb01d7a1ac38a2f7f44",
+      "bytes": 38866
     },
     {
       "id": "edb-course-nde-physics",

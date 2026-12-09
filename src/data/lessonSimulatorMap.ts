@@ -150,41 +150,109 @@ export const NDE_ED_LESSON_SIMULATOR_MAP: Record<string, BookExperimentId> = {
 };
 
 export const KNOWLEDGE_LESSON_FOCUS_MAP: Record<string, string> = {
+  measurement: 'accuracy_repeatability',
+  waves: 'impedance_mismatch',
+  vt: 'optics_distance_angle',
+  vt_geometry: 'hi_lo_undercut',
   pt: 'capillary',
   mt: 'flux_angle',
+  ut: 'critical_angles',
   rt: 'shielding',
   et: 'skin_depth',
+  paut: 'focal_laws',
+  tofd: 'tofd_timing',
+  materials: 'phase_diagram',
+  wps: 'wps_pqr_scope',
+  heat: 'heat_input',
+  pwht: 'soak_curve',
+  corrosion: 'remaining_life',
   coating: 'dewpoint',
+  'remaining-life': 'remaining_life',
   rbi: 'rbi_matrix',
+  quality: 'itp_gates',
   safety: 'alara',
   qualification: 'qual',
+  lt: 'flow_regimes',
+  ae: 'kaiser_felicity',
 };
 
 export const NDE_ED_LESSON_FOCUS_MAP: Record<string, string> = {
-  'phy-capillary': 'capillary',
+  // Physics (5)
+  'phy-waves': 'wave_modes',
+  'phy-impedance': 'impedance_mismatch',
   'phy-magnetism': 'flux_angle',
   'phy-radiation': 'shielding',
+  'phy-capillary': 'capillary',
+  // Visual Testing (4)
+  'vt-perception': 'optics_distance_angle',
+  'vt-weld-geometry': 'hi_lo_undercut',
+  'vt-lighting-surface': 'lighting_lux',
+  'vt-records': 'itp_gates',
+  // Liquid Penetrant (5)
   'pt-principles': 'capillary',
   'pt-materials': 'capillary',
   'pt-control': 'process_cycle',
   'pt-application': 'process_cycle',
+  'pt-interpretation': 'code_comparison',
+  // Magnetic Particle (5)
   'mt-principles': 'flux_angle',
   'mt-magnetization': 'ac_dc_yoke',
+  'mt-media': 'flux_angle',
   'mt-equipment': 'ac_dc_yoke',
+  'mt-interpretation': 'code_comparison',
+  // Ultrasonic Testing (6)
+  'ut-principles': 'near_field_spread',
+  'ut-beam': 'critical_angles',
+  'ut-presentation': 's_scan_coverage',
+  'ut-calibration': 'accuracy_repeatability',
+  'ut-welds': 'asme_viii',
+  'ut-advanced': 'tofd_sizing',
+  // Radiographic Testing (5)
   'rt-physics': 'shielding',
   'rt-imaging': 'ug_iqi',
   'rt-technique': 'ug_iqi',
+  'rt-interpretation': 'film_density',
   'rt-safety': 'alara',
+  // Eddy Current (5)
   'et-principles': 'skin_depth',
   'et-probes': 'bobbin',
   'et-impedance': 'phase_liftoff',
   'et-applications': 'crack_orientation',
   'et-advanced': 'multifreq_mix',
+  // PAUT & TOFD (4)
+  'adv-paut-laws': 'focal_laws',
+  'adv-paut-fmc': 'fmc_tfm',
+  'adv-tofd-diffraction': 'tofd_timing',
+  'adv-tofd-deadzone': 'tofd_deadzone',
+  // AE / LT / IRT / Guided Waves (4)
+  'adv-ae-kaiser': 'kaiser_felicity',
+  'adv-ae-tdoa': 'tdoa_location',
+  'adv-lt-hmsld': 'flow_regimes',
+  'adv-irt-guided': 'emissivity_wien',
+  // Welding Engineering & WPS/PQR (4)
+  'weld-processes': 'heat_input',
+  'weld-wps-pqr': 'wps_pqr_scope',
+  'weld-heat-input': 'heat_input',
+  'weld-aws-acceptance': 'aws_d1_1',
+  // PWHT & Metallurgy (4)
+  'pwht-phase-diagram': 'phase_diagram',
+  'pwht-thermal-cycles': 'soak_curve',
+  'pwht-crmo-p91': 'p91_martensite',
+  'pwht-hardness-pmi': 'ferrite_pmi',
+  // API Integrity & FFS (4)
+  'api-tmin-life': 'remaining_life',
+  'api-damage-571': 'api_damage_571',
   'api-tank-653': 'rbi_matrix',
   'api-rbi-ffs': 'ffs_rsf',
+  // Coating & Corrosion (4)
   'coat-electrochem': 'corrosion_cell',
   'coat-dewpoint-blast': 'dewpoint',
+  'coat-dft-sspc': 'wft_dft',
   'coat-holiday-testing': 'holiday',
+  // QA/QC, Metrology & Safety (4)
+  'qaqc-itp-mtr': 'itp_gates',
+  'qaqc-lab-pod': 'pod_uncertainty',
+  'qaqc-ncr-capa': 'ncr_capa',
   'qaqc-safety-irata': 'qual',
 };
 

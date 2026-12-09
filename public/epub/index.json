@@ -22,8 +22,8 @@
         "ar",
         "en"
       ],
-      "bytes": 33963,
-      "checksum": "2d96bb91eb38cbf3a0b20d7022d021de0e159fa9ac096aefe6ddf5f73d3bc607",
+      "bytes": 37074,
+      "checksum": "90fc5fdc147ef747de6757b2b33027aebadd301ce1ff82b686ab49c44197f547",
       "untranslated": 3,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -45,8 +45,8 @@
         "ar",
         "en"
       ],
-      "bytes": 29267,
-      "checksum": "1fe97b3ac8ceba961392cab63a3fe6d926b7a9fd3a25c83c2ed8924d9f771072",
+      "bytes": 30896,
+      "checksum": "ff8b2cf2e77541cd6f58725a054da7ab99ac7d8ea72d7bbf512f491858c423dd",
       "untranslated": 5,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -68,8 +68,8 @@
         "ar",
         "en"
       ],
-      "bytes": 29840,
-      "checksum": "c955dc1a8fb805e9588d53541f788d92a8726d08d2313e260ea1bcc65e8acb80",
+      "bytes": 31538,
+      "checksum": "5462edec134fe40db01716b752c65d53a6c3619d7c1fa37e4377c8a6c932f66d",
       "untranslated": 8,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -91,8 +91,8 @@
         "ar",
         "en"
       ],
-      "bytes": 30509,
-      "checksum": "6f7bd83b6df9850783d8ff596dd22420a5876d4943f7459ae267edb6eb28ce87",
+      "bytes": 32853,
+      "checksum": "3004b49769d18610a36374c496f3a999ce37b1eef06fcc098032dac64f0e7c69",
       "untranslated": 47,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -114,8 +114,8 @@
         "ar",
         "en"
       ],
-      "bytes": 31298,
-      "checksum": "1073e9117ea18b5cd74697b9455ec1451d680762fba846d217878942aa4f6751",
+      "bytes": 33156,
+      "checksum": "22a1db2fb84cc88a3efb8bb0ab4acf70cfa922793d480d91e2e9e659f8f58fbd",
       "untranslated": 27,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -137,8 +137,8 @@
         "ar",
         "en"
       ],
-      "bytes": 29087,
-      "checksum": "89b26ed3bb5c9109bfd8e0bd0616596d9d93e8a32131fca0f07790c567eed3c7",
+      "bytes": 31369,
+      "checksum": "581b9e1d4da68f3243446a9b3ba2a2bbe0f75412904f35cc62485b71fc6bbc47",
       "untranslated": 42,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -160,8 +160,8 @@
         "ar",
         "en"
       ],
-      "bytes": 30594,
-      "checksum": "49fd085cf243e8d3db8b52592266b2c70ba742ff48805be3e040f9a54210e4f4",
+      "bytes": 33610,
+      "checksum": "5a1b2159b0235ee1065fcc5bf091b1eb655204c20fb9e209f16b42fe51344535",
       "untranslated": 26,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -183,9 +183,9 @@
         "ar",
         "en"
       ],
-      "bytes": 32249,
-      "checksum": "6bd687e2b6c78083755d4671d9a5705cbec6eb83fc054e424e5b0db3a5b54ee7",
-      "untranslated": 35,
+      "bytes": 34680,
+      "checksum": "edd68690b0e2f65c14f903a0d92cb9127b691593a6d67a5faddaf0db99238a5b",
+      "untranslated": 43,
       "modified": "2026-10-21T00:00:00Z"
     },
     {
@@ -206,8 +206,8 @@
         "ar",
         "en"
       ],
-      "bytes": 32110,
-      "checksum": "1b18e7b3cd95d04c37c772c057481600e6e7ab301f9276b43373feb561f6173c",
+      "bytes": 34466,
+      "checksum": "5c19bce72fc4e160c97122f1196423380823019a5b045d7bc73830e2c922b414",
       "untranslated": 8,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -229,9 +229,9 @@
         "ar",
         "en"
       ],
-      "bytes": 32165,
-      "checksum": "8afe2e5da4d26091ad869757e1caf802cff98748a8cdfcf5c3c3c3073838e612",
-      "untranslated": 1,
+      "bytes": 34828,
+      "checksum": "048cb233c4857e6b50beaf776d1bccfcb0a4c13a97ecc995c59c1ca850a40f58",
+      "untranslated": 2,
       "modified": "2026-10-21T00:00:00Z"
     },
     {
@@ -252,8 +252,8 @@
         "ar",
         "en"
       ],
-      "bytes": 33705,
-      "checksum": "bc8493881f991bdfce0c798418040a5361bebf1f362d0540868ab729632b68ef",
+      "bytes": 35878,
+      "checksum": "737aff0432d4370b04a85ebc54bcac004a6421a4213d92428ba012e5995abfd0",
       "untranslated": 7,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -275,8 +275,8 @@
         "ar",
         "en"
       ],
-      "bytes": 31746,
-      "checksum": "3f499152d57110c5867e2f9bc5e6a3ab75546ee20302699f7452a440a9c715b5",
+      "bytes": 33823,
+      "checksum": "d7d15b469a4f3bb64132483ae4fce071bb237b4f926e54ec4c472c59e063ed79",
       "untranslated": 0,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -298,9 +298,9 @@
         "ar",
         "en"
       ],
-      "bytes": 34348,
-      "checksum": "224862b36d64d677d5a1f00dd32a1d6162468590601544c61c2736e0122c618d",
-      "untranslated": 0,
+      "bytes": 34842,
+      "checksum": "6d05d9449034c311d3987fd6748cb35479d4589d3b12d610db0c934b0d2e0100",
+      "untranslated": 1,
       "modified": "2026-10-21T00:00:00Z"
     },
     {

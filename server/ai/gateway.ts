@@ -1094,8 +1094,10 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
 
   // Use the resolved question + page terms for retrieval, not the full page prompt.
   const publicHits = library.retrieve(retrievalQuery, LOCAL_FIRST ? LOCAL_PASSAGES : undefined);
-  const privateHits = await privateKnowledgeHits(retrievalQuery, idToken);
-  const universityHits = await universityKnowledgeHits(retrievalQuery, { role: 'tutor', limit: 3 });
+  const [privateHits, universityHits] = await Promise.all([
+    privateKnowledgeHits(retrievalQuery, idToken),
+    universityKnowledgeHits(retrievalQuery, { role: 'tutor', limit: 3 }),
+  ]);
   const universityById = new Map(universityHits.map(hit => [hit.document.id, hit]));
   // If all public INSCO/University retrievals miss a substantive question, try
   // external discovery automatically. Never do this when private Drive produced hits.

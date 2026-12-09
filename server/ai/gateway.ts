@@ -52,7 +52,7 @@ import { composeSelfAnswer } from '../../src/ai/selfAnswer.js';
 import { learnedMemory } from './learnedMemory.js';
 import { universityKnowledgeHits, formatUniversityHits, isUniversityArchiveAvailable } from '../university/agentsKnowledge.js';
 import { searchPrivateKnowledge } from './privateKnowledge.js';
-import { searchPublicWeb, WebSearchError, type WebSearchSource } from './webResearch.js';
+import { searchPublicWeb, type WebSearchSource } from './webResearch.js';
 import { buildTutorLearningPlan, buildTutorBehaviorInstruction, type TutorLearningPlan } from '../../src/ai/brain/tutorOrchestrator.js';
 import { createChatGptStreamRouter } from './chatgptStream.js';
 import { createRtFilmAnalyzeRouter } from './rtFilmAnalyzeRouter.js';
@@ -1104,7 +1104,7 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
       // Never send private library passages or assembled conversation context to public search.
       webResearchStatus = 'skipped_private_content';
     } else {
-      const braveConfigured = Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim());
+      const braveConfigured = Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()) && !LOCAL_ONLY;
       const googleConfigured = Boolean(ai && !LOCAL_ONLY);
       const braveTask = braveConfigured
         ? searchPublicWeb(learningPlan.researchQuery, { maxResults: 4, timeoutMs: 6500 })
@@ -1344,7 +1344,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
       privatePassages: payload.hits.filter(hit => hit.document.id.startsWith('drive:')).length,
     });
     const researchNotice = payload.learningPlan.shouldUseLiveResearch
-      ? '\n\n' + buildLocalResearchNotice([], payload.webResearchStatus, payload.language)
+      ? '\n\n' + buildLocalResearchNotice([], '', [], payload.webResearchStatus, payload.language)
       : '';
     if (local) {
       sendLocalTutorAnswer(res, streaming, local.text + researchNotice, {
@@ -1364,7 +1364,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
 
   // If the learner explicitly asked for current research, do not quietly answer from
   // old training material when the live search was unavailable or returned nothing.
-  if (payload.learningPlan.shouldUseLiveResearch && payload.webSources.length === 0) {
+  if (payload.learningPlan.shouldUseLiveResearch && payload.webSources.length === 0 && payload.googleGroundingCitations.length === 0) {
     const local = payload.confident
       ? composeTutorAnswer({
           question: payload.question,
@@ -1373,7 +1373,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
           mode: payload.mode as 'explain' | 'compare' | 'code' | 'practice',
         })
       : null;
-    const notice = buildLocalResearchNotice([], payload.webResearchStatus, payload.language);
+    const notice = buildLocalResearchNotice([], '', [], payload.webResearchStatus, payload.language);
     const text = local ? local.text + '\n\n' + notice : notice;
     sendLocalTutorAnswer(res, streaming, text, {
       model: BRAIN_MODEL,
@@ -1392,10 +1392,10 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
   // honestly. The local engine must not pretend it has read the full web pages.
   if (
     payload.learningPlan.shouldUseLiveResearch &&
-    payload.webSources.length > 0 &&
+    (payload.webSources.length > 0 || payload.googleGroundingCitations.length > 0) &&
     (LOCAL_ONLY || !externalReady)
   ) {
-    sendLocalTutorAnswer(res, streaming, buildLocalResearchNotice(payload.webSources, 'complete', payload.language), {
+    sendLocalTutorAnswer(res, streaming, buildLocalResearchNotice(payload.webSources, payload.googleGroundingSummary, payload.googleGroundingCitations, 'complete', payload.language), {
       model: BRAIN_MODEL,
       citations: payload.citations,
       retrieved: payload.citations.length,

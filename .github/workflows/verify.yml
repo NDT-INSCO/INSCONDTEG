@@ -47,6 +47,21 @@ jobs:
       - name: EDB library is up to date
         run: npm run edb:check
 
+      # Keep a generated diagnostic artifact even when the committed EDB check
+      # detects stale books. This does not change the check result or make it pass.
+      - name: Generate EDB files for stale-library repair
+        if: always()
+        run: npm run edb:build
+
+      - name: Upload generated EDB files for stale-library repair
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-edb-library
+          path: public/edb/
+          if-no-files-found: error
+          retention-days: 3
+
       - name: Production build
         run: |
           # GitHub exposes unset variables as empty strings. Leave optional

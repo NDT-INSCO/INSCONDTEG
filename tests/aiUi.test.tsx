@@ -265,7 +265,7 @@ test('tutor citations open their exact textbook page or university course', asyn
 
     fireEvent.click(ui.container.querySelector('[data-testid="ve-open-book-citation"]')!);
     assert.deepEqual(bridgeEvents.at(-1), { type: 'textbookTarget', bookId: 'book-ut', pageNumber: 7 });
-    assert.equal(window.location.hash, '#academy/learn/encyclopedia');
+    assert.equal(window.location.hash, '#academy/learn/textbooks');
 
     fireEvent.click(ui.container.querySelector('[data-testid="ve-open-course-citation"]')!);
     assert.deepEqual(bridgeEvents.at(-1), { type: 'courseTarget', courseId: 'course-nde-vt' });

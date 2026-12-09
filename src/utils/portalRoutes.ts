@@ -22,7 +22,7 @@
  * the service-family list, so the app shell can import it without pulling the
  * academy library into the first payload.
  */
-import { isAcademyTab, type AcademyTab } from '../academyTabs';
+import { isAcademyTab, readAcademyTab, type AcademyTab } from '../academyTabs';
 import {
   readServiceFamilyHash,
   serviceFamilyHash,
@@ -95,7 +95,7 @@ export type AcademySectionId = (typeof ACADEMY_SECTIONS)[number];
  */
 export const ACADEMY_SECTION_TABS: Record<AcademySectionId, readonly AcademyTab[]> = {
   choose: ['paths', 'curriculum', 'courses', 'methods'],
-  learn: ['encyclopedia', 'knowledge', 'edb', 'flashcards', 'standards'],
+  learn: ['textbooks', 'knowledge', 'edb', 'flashcards', 'standards'],
   practice: [
     'sim_labs_rt',
     'sim_labs_ar',
@@ -120,7 +120,7 @@ export const ACADEMY_SECTION_TABS: Record<AcademySectionId, readonly AcademyTab[
 
 export const ACADEMY_SECTION_DEFAULT_TAB: Record<AcademySectionId, AcademyTab> = {
   choose: 'paths',
-  learn: 'encyclopedia',
+  learn: 'textbooks',
   practice: 'sim_labs_rt',
   test: 'quiz',
   progress: 'completion_map',
@@ -408,7 +408,7 @@ export function parseRoute(hash: string): Route {
 
     if (isAcademySectionId(parts[1])) {
       const tabCandidate = parts[2];
-      const tab = tabCandidate && isAcademyTab(tabCandidate) ? tabCandidate : undefined;
+      const tab = tabCandidate ? readAcademyTab(`#${tabCandidate}`) : undefined;
       return { portal: 'academy', page: 'section', section: parts[1], tab };
     }
 
@@ -416,12 +416,15 @@ export function parseRoute(hash: string): Route {
   }
 
   // A bare tab (the legacy scheme) is still the canonical academy deep link.
-  if (isAcademyTab(raw)) {
+  // `readAcademyTab` also resolves tabs that were folded into another one, so an
+  // old `#encyclopedia` bookmark opens the textbooks page instead of the home page.
+  const bareTab = readAcademyTab(raw);
+  if (bareTab) {
     return {
       portal: 'academy',
       page: 'section',
-      section: academySectionOfTab(raw),
-      tab: raw,
+      section: academySectionOfTab(bareTab),
+      tab: bareTab,
     };
   }
 

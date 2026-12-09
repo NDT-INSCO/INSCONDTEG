@@ -100,7 +100,7 @@ export const MobileNavDrawer: React.FC<MobileNavDrawerProps> = ({
 
   const academyLinks: DrawerLink[] = [
     { labelAr: 'مسارات التعلم', labelEn: 'Learning paths', action: academy('paths') },
-    { labelAr: 'المكتبة والمراجع', labelEn: 'Library & references', action: academy('encyclopedia') },
+    { labelAr: 'المكتبة والمراجع', labelEn: 'Library & references', action: academy('textbooks') },
     { labelAr: 'معامل المحاكاة', labelEn: 'Simulation labs', action: academy('sim_labs_rt') },
     { labelAr: 'الاختبارات والتقييم', labelEn: 'Exams & assessment', action: academy('quiz') },
     { labelAr: 'متابعة الإنجاز', labelEn: 'Progress tracking', action: academy('completion_map') },

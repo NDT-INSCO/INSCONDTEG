@@ -7,7 +7,7 @@
  * payload just to read a list of strings.
  */
 export const ACADEMY_TABS = [
-  'knowledge', 'encyclopedia', 'curriculum', 'courses', 'paths', 'edb',
+  'knowledge', 'textbooks', 'curriculum', 'courses', 'paths', 'edb',
   'flashcards', 'workshops', 'defects', 'pwht_curve', 'methods', 'standards',
   'quiz', 'ask_ai', 'video_gen', 'certificates', 'practical', 'leaderboard',
   'completion_map', 'roadmap', 'certification_center', 'exam_simulation', 'paut_controller',
@@ -20,8 +20,18 @@ export function isAcademyTab(value: string): value is AcademyTab {
   return (ACADEMY_TABS as readonly string[]).includes(value);
 }
 
-/** `#courses` → `'courses'`; anything else → `undefined`. */
+/**
+ * Tabs that were folded into another tab. The academy merged its separate
+ * encyclopedia section into the books, so `#encyclopedia` now opens the
+ * textbooks page — an old bookmark must never land on a blank section.
+ */
+const RETIRED_TABS: Record<string, AcademyTab> = {
+  encyclopedia: 'textbooks',
+};
+
+/** `#courses` → `'courses'`; a retired tab → its successor; anything else → `undefined`. */
 export function readAcademyTab(hash: string): AcademyTab | undefined {
   const candidate = hash.replace(/^#/, '').trim();
-  return isAcademyTab(candidate) ? candidate : undefined;
+  if (isAcademyTab(candidate)) return candidate;
+  return RETIRED_TABS[candidate];
 }

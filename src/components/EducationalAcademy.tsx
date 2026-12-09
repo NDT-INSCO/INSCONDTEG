@@ -153,7 +153,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
 }) => {
   const isAr = language === 'ar';
   const sectionTabs = section ? ACADEMY_SECTION_TABS[section] : undefined;
-  const defaultTab = section ? ACADEMY_SECTION_DEFAULT_TAB[section] : 'encyclopedia';
+  const defaultTab = section ? ACADEMY_SECTION_DEFAULT_TAB[section] : 'textbooks';
   const clampToSection = (tab: SubTab): SubTab =>
     sectionTabs && !sectionTabs.includes(tab) ? defaultTab : tab;
 
@@ -240,7 +240,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
       const pendingBook = consumePendingTextbookTarget();
       if (pendingBook) {
         setTextbookTarget(pendingBook);
-        setActiveSubTab('encyclopedia');
+        setActiveSubTab('textbooks');
       }
       const pendingCourse = consumePendingCourseTarget();
       if (pendingCourse) {
@@ -255,7 +255,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
       if (detail?.type === 'textbookTarget' && detail.bookId) {
         consumePendingTextbookTarget();
         setTextbookTarget({ bookId: detail.bookId, pageNumber: detail.pageNumber || 1 });
-        setActiveSubTab('encyclopedia');
+        setActiveSubTab('textbooks');
       } else if (detail?.type === 'courseTarget' && detail.courseId) {
         consumePendingCourseTarget();
         setCourseTarget(detail.courseId);
@@ -503,7 +503,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
   const driveLibrary = useDriveAcademyLibrary();
   const isLearnContext =
     section === 'learn' ||
-    activeSubTab === 'encyclopedia' ||
+    activeSubTab === 'textbooks' ||
     activeSubTab === 'knowledge' ||
     activeSubTab === 'edb' ||
     activeSubTab === 'flashcards' ||
@@ -660,7 +660,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
             }}
             onOpenTextbook={(bookId, pageNumber) => {
               setTextbookTarget({ bookId, pageNumber });
-              setActiveSubTab('encyclopedia');
+              setActiveSubTab('textbooks');
               window.scrollTo({ top: 320, behavior: 'smooth' });
             }}
             onOpenLab={() => {
@@ -813,7 +813,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               practiceKey="paut_controller"
               onOpenTextbook={(bookId, pageNumber) => {
                 setTextbookTarget({ bookId, pageNumber });
-                setActiveSubTab('encyclopedia');
+                setActiveSubTab('textbooks');
                 window.scrollTo({ top: 320, behavior: 'smooth' });
               }}
               onOpenDiscipline={(disciplineId) => handleNavigateToCurriculumModule(disciplineId, 0)}
@@ -830,7 +830,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               practiceKey="weld_simulator"
               onOpenTextbook={(bookId, pageNumber) => {
                 setTextbookTarget({ bookId, pageNumber });
-                setActiveSubTab('encyclopedia');
+                setActiveSubTab('textbooks');
                 window.scrollTo({ top: 320, behavior: 'smooth' });
               }}
               onOpenDiscipline={(disciplineId) => handleNavigateToCurriculumModule(disciplineId, 0)}
@@ -848,7 +848,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               practiceKey="dac_builder"
               onOpenTextbook={(bookId, pageNumber) => {
                 setTextbookTarget({ bookId, pageNumber });
-                setActiveSubTab('encyclopedia');
+                setActiveSubTab('textbooks');
                 window.scrollTo({ top: 320, behavior: 'smooth' });
               }}
               onOpenDiscipline={(disciplineId) => handleNavigateToCurriculumModule(disciplineId, 0)}
@@ -865,7 +865,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               practiceKey="v1_v2_calibration"
               onOpenTextbook={(bookId, pageNumber) => {
                 setTextbookTarget({ bookId, pageNumber });
-                setActiveSubTab('encyclopedia');
+                setActiveSubTab('textbooks');
                 window.scrollTo({ top: 320, behavior: 'smooth' });
               }}
               onOpenDiscipline={(disciplineId) => handleNavigateToCurriculumModule(disciplineId, 0)}
@@ -885,7 +885,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               practiceKey="rt_lab"
               onOpenTextbook={(bookId, pageNumber) => {
                 setTextbookTarget({ bookId, pageNumber });
-                setActiveSubTab('encyclopedia');
+                setActiveSubTab('textbooks');
                 window.scrollTo({ top: 320, behavior: 'smooth' });
               }}
               onOpenDiscipline={(disciplineId) => handleNavigateToCurriculumModule(disciplineId, 0)}
@@ -903,7 +903,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               practiceKey="rt_techniques"
               onOpenTextbook={(bookId, pageNumber) => {
                 setTextbookTarget({ bookId, pageNumber });
-                setActiveSubTab('encyclopedia');
+                setActiveSubTab('textbooks');
                 window.scrollTo({ top: 320, behavior: 'smooth' });
               }}
               onOpenDiscipline={(disciplineId) => handleNavigateToCurriculumModule(disciplineId, 0)}
@@ -936,7 +936,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               practiceKey="defects"
               onOpenTextbook={(bookId, pageNumber) => {
                 setTextbookTarget({ bookId, pageNumber });
-                setActiveSubTab('encyclopedia');
+                setActiveSubTab('textbooks');
                 window.scrollTo({ top: 320, behavior: 'smooth' });
               }}
               onOpenDiscipline={(disciplineId) => handleNavigateToCurriculumModule(disciplineId, 0)}
@@ -1191,7 +1191,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               practiceKey="pwht_curve"
               onOpenTextbook={(bookId, pageNumber) => {
                 setTextbookTarget({ bookId, pageNumber });
-                setActiveSubTab('encyclopedia');
+                setActiveSubTab('textbooks');
                 window.scrollTo({ top: 320, behavior: 'smooth' });
               }}
               onOpenDiscipline={(disciplineId) => handleNavigateToCurriculumModule(disciplineId, 0)}
@@ -1537,8 +1537,8 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
           />
         )}
 
-        {/* Sub-Tab 0: NDE Academic Encyclopedia & Formula Lab */}
-        {activeSubTab === 'encyclopedia' && (
+        {/* Sub-Tab 0: Textbooks & the original INSCO appendices inside them */}
+        {activeSubTab === 'textbooks' && (
           <NdeEncyclopediaView
             language={language}
             initialBookId={textbookTarget?.bookId}

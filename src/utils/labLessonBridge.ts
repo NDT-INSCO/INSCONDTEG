@@ -157,6 +157,6 @@ export function navigateToCompanionTextbook(
     return;
   }
   if (typeof window !== 'undefined') {
-    window.location.hash = '#academy/learn/encyclopedia';
+    window.location.hash = '#academy/learn/textbooks';
   }
 }

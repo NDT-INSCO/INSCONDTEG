@@ -327,19 +327,19 @@ function buildGlobalSearchIndex(): GlobalSearchItem[] {
       destination: { type: 'academy', subTab: 'paut_controller' },
     },
     {
-      id: 'academy-encyclopedia',
+      id: 'academy-textbooks',
       category: 'academy',
       code: 'TEXTBOOKS',
       title: {
-        ar: 'الكتب الدراسية التفاعلية وموسوعة NDT الهندسية',
-        en: 'Interactive NDT Textbooks & Engineering Encyclopedia',
+        ar: 'الكتب الدراسية التفاعلية وملاحق إنسكو الأصلية',
+        en: 'Interactive NDT Textbooks & INSCO Original Appendices',
       },
       subtitle: {
-        ar: 'مراجع علمية كاملة بتقليب الصفحات ومعامل حسابات فيزياء الفحص',
-        en: 'Full flipbook textbooks, formulas & NDE physics calculators',
+        ar: 'مراجع كاملة بتقليب الصفحات، ودروس ومعادلات وأطلس عيوب كملاحق أصلية داخل الكتب',
+        en: 'Full flipbook textbooks with original INSCO appendices: lessons, formulas and the defect atlas',
       },
       keywords: ['encyclopedia', 'textbooks', 'books', 'formulas', 'موسوعه', 'كتب دراسيه', 'مراجع'],
-      destination: { type: 'academy', subTab: 'encyclopedia' },
+      destination: { type: 'academy', subTab: 'textbooks' },
     },
     {
       id: 'academy-curriculum',
@@ -591,7 +591,7 @@ function buildGlobalSearchIndex(): GlobalSearchItem[] {
         en: book.subtitleEn,
       },
       keywords: ['textbook', 'book', 'كتاب', book.id, book.discipline, book.edition],
-      destination: { type: 'academy', subTab: 'encyclopedia' },
+      destination: { type: 'academy', subTab: 'textbooks' },
     });
   }
 

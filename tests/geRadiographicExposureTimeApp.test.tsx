@@ -57,6 +57,7 @@ const { render, fireEvent, cleanup, screen, waitFor } = await import('@testing-l
 const {
   GeRadiographicExposureTimeApp,
   GE_PB_PHOTOELECTRON_PATHS_STORAGE_KEY,
+  GE_PB_GHOST_TRAIL_VISIBLE_STORAGE_KEY,
   GE_PB_GHOST_TRAIL_LENGTH_STORAGE_KEY,
   getPbGhostTrailAnimationConfig,
   computePbGhostTrailEndpoint,
@@ -72,8 +73,17 @@ const {
   computeUnitConversionDistribution,
   GE_INDUSTRY_PRESETS,
   GE_PRESET_COMPLEXITIES,
+  GE_PRESET_SEARCH_STORAGE_KEY,
+  readPresetSearchQueryFromStorage,
+  GE_CATEGORY_SORT_STORAGE_KEY,
+  readCategorySortOrderFromStorage,
   GE_CUSTOM_PRESETS_STORAGE_KEY,
+  GE_CUSTOM_PRESET_CATEGORIES_STORAGE_KEY,
+  GE_CUSTOM_PRESET_CATEGORIES,
+  sortPresetCategories,
+  sortCustomUserPresets,
   readCustomUserPresetsFromStorage,
+  readCustomPresetCategoriesFromStorage,
   buildCustomPresetsJson,
   GE_CROSS_SECTION_BASE_WIDTH,
   GE_CROSS_SECTION_BASE_HEIGHT,
@@ -93,7 +103,10 @@ afterEach(() => {
   cleanup();
   localStorage.removeItem(GE_PB_PHOTOELECTRON_PATHS_STORAGE_KEY);
   localStorage.removeItem(GE_PB_GHOST_TRAIL_LENGTH_STORAGE_KEY);
+  localStorage.removeItem(GE_PRESET_SEARCH_STORAGE_KEY);
+  localStorage.removeItem(GE_CATEGORY_SORT_STORAGE_KEY);
   localStorage.removeItem(GE_CUSTOM_PRESETS_STORAGE_KEY);
+  localStorage.removeItem(GE_CUSTOM_PRESET_CATEGORIES_STORAGE_KEY);
 });
 
 test('calculateIsotopeDecay accurately computes radioactive decay for Ir-192 and Se-75', () => {
@@ -2292,6 +2305,65 @@ test('GeRadiographicExposureTimeApp toggles photoelectron ghost trail length dyn
   const propSession = render(<GeRadiographicExposureTimeApp language="en" initialPbGhostTrailLength="short" />);
   assert.equal(propSession.getByTestId('ge-pb-ghost-trail-length-short').getAttribute('aria-pressed'), 'true');
   assert.equal(propSession.getByTestId('ge-pb-photoelectron-paths').getAttribute('data-ghost-trail-length'), 'short');
+});
+
+test('GeRadiographicExposureTimeApp toggles Ghost Trail visibility ON/OFF while preserving Pb photoelectron vectors and supporting Short/Medium/Long durations', async () => {
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const visBtn = ui.getByTestId('ge-pb-ghost-trail-visibility-toggle') as HTMLButtonElement;
+  const toggleGroup = ui.getByTestId('ge-pb-ghost-trail-length-toggle');
+  const pathsGroup = ui.getByTestId('ge-pb-photoelectron-paths');
+
+  assert.equal(visBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(toggleGroup.getAttribute('data-ghost-trail-visible'), 'true');
+  assert.equal(pathsGroup.getAttribute('data-ghost-trail-enabled'), 'true');
+  assert.equal(pathsGroup.querySelectorAll('line[data-ghost-trail]').length, 20);
+
+  // Toggle Ghost Trail visibility OFF -> collapses ghost trail lines while keeping primary Pb photoelectron vectors
+  fireEvent.click(visBtn);
+  assert.equal(visBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(toggleGroup.getAttribute('data-ghost-trail-visible'), 'false');
+  assert.equal(pathsGroup.getAttribute('data-ghost-trail-enabled'), 'false');
+  assert.equal(localStorage.getItem(GE_PB_GHOST_TRAIL_VISIBLE_STORAGE_KEY), 'false');
+  assert.equal(ui.getByTestId('ge-pb-ghost-trail-reach-badge').textContent?.trim(), 'OFF');
+
+  await new Promise((resolve) => setTimeout(resolve, 350));
+  assert.equal(pathsGroup.querySelectorAll('line[data-ghost-trail]').length, 0);
+  assert.equal(pathsGroup.querySelectorAll('line[data-vector-origin]').length, 10);
+
+  // Selecting 'Long' persistence duration automatically re-enables Ghost Trail visibility with 'long' config
+  fireEvent.click(ui.getByTestId('ge-pb-ghost-trail-length-long'));
+  assert.equal(visBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(pathsGroup.getAttribute('data-ghost-trail-enabled'), 'true');
+  assert.equal(pathsGroup.getAttribute('data-ghost-trail-length'), 'long');
+  assert.equal(localStorage.getItem(GE_PB_GHOST_TRAIL_VISIBLE_STORAGE_KEY), 'true');
+  assert.equal(pathsGroup.querySelectorAll('line[data-ghost-trail]').length, 20);
+
+  // Reset restores Ghost Trail visibility ON and medium duration
+  fireEvent.click(visBtn);
+  assert.equal(visBtn.getAttribute('aria-pressed'), 'false');
+  fireEvent.click(ui.getByTestId('ge-reset-all-inputs-btn'));
+  assert.equal(visBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(pathsGroup.getAttribute('data-ghost-trail-enabled'), 'true');
+  assert.equal(pathsGroup.getAttribute('data-ghost-trail-length'), 'medium');
+  ui.unmount();
+
+  // Explicit initialPbGhostTrailVisible=false overrides stored preference on mount
+  const hiddenPropSession = render(
+    <GeRadiographicExposureTimeApp language="ar" initialPbGhostTrailVisible={false} />
+  );
+  assert.equal(
+    hiddenPropSession.getByTestId('ge-pb-ghost-trail-visibility-toggle').getAttribute('aria-pressed'),
+    'false'
+  );
+  assert.equal(
+    hiddenPropSession.getByTestId('ge-pb-photoelectron-paths').getAttribute('data-ghost-trail-enabled'),
+    'false'
+  );
+  assert.equal(
+    hiddenPropSession.getByTestId('ge-pb-photoelectron-paths').querySelectorAll('line[data-ghost-trail]').length,
+    0
+  );
 });
 
 test('GeRadiographicExposureTimeApp real-time 4D isotope decay playback slider visualizes activity decay and updates calculated exposure times automatically', async () => {
@@ -4528,6 +4600,650 @@ test('Characteristic Curves D3 chart and Isotope Decay chart in #ge-exposure-cal
     document.body.appendChild = origAppendChild;
   }
 });
+
+test('GeRadiographicExposureTimeApp supports Space to start/pause timer and Arrow keys to increment/decrement material thickness', () => {
+  localStorage.removeItem('ge_app_unit_system');
+  const ui = render(<GeRadiographicExposureTimeApp language="en" initialThicknessMm={12.0} initialSfdCm={70} />);
+
+  const appRoot = ui.getByTestId('ge-exposure-calculator-app');
+  const thicknessInput = ui.getByTestId('ge-thickness-number-input') as HTMLInputElement;
+  assert.equal(thicknessInput.value, '12');
+
+  // 1. Space on app root starts the exposure timer, then pauses it
+  assert.ok(ui.getByTestId('ge-timer-start-btn'));
+  fireEvent.keyDown(appRoot, { key: ' ', code: 'Space' });
+  assert.ok(ui.getByTestId('ge-timer-pause-btn'), 'Space must start the exposure timer');
+  assert.ok(ui.getByTestId('ge-shortcut-feedback').textContent?.includes('Exposure Started'));
+
+  fireEvent.keyDown(appRoot, { key: ' ', code: 'Space' });
+  assert.ok(ui.getByTestId('ge-timer-start-btn'), 'Second Space press must pause the exposure timer');
+  assert.ok(ui.getByTestId('ge-shortcut-feedback').textContent?.includes('Timer Paused'));
+
+  // 2. R resets the timer
+  fireEvent.keyDown(appRoot, { key: 'r' });
+  assert.ok(ui.getByTestId('ge-shortcut-feedback').textContent?.includes('Timer Reset'));
+
+  // 3. ArrowUp / ArrowRight increment and ArrowDown / ArrowLeft decrement material thickness (Metric ±0.5 mm, Shift = ±2.0 mm)
+  fireEvent.keyDown(appRoot, { key: 'ArrowUp' });
+  assert.equal((ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value, '12.5');
+
+  fireEvent.keyDown(appRoot, { key: 'ArrowRight', shiftKey: true });
+  assert.equal((ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value, '14.5');
+
+  fireEvent.keyDown(appRoot, { key: 'ArrowDown' });
+  assert.equal((ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value, '14');
+
+  fireEvent.keyDown(appRoot, { key: 'ArrowLeft', shiftKey: true });
+  assert.equal((ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value, '12');
+
+  // 4. ArrowUp / ArrowDown directly on the thickness number input also step thickness cleanly
+  fireEvent.keyDown(thicknessInput, { key: 'ArrowUp' });
+  assert.equal((ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value, '12.5');
+  fireEvent.keyDown(thicknessInput, { key: 'ArrowDown' });
+  assert.equal((ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value, '12');
+
+  // 5. Space inside thickness number input must NOT hijack typing or toggle timer
+  fireEvent.keyDown(thicknessInput, { key: ' ', code: 'Space' });
+  assert.ok(ui.getByTestId('ge-timer-start-btn'), 'Space inside number input must not start timer');
+
+  // 6. Toggle Imperial via 'U' shortcut and verify ArrowUp steps by 0.025 in
+  fireEvent.keyDown(appRoot, { key: 'u' });
+  const impInput = ui.getByTestId('ge-thickness-imperial-input') as HTMLInputElement;
+  assert.equal(impInput.value, '0.472');
+  fireEvent.keyDown(impInput, { key: 'ArrowUp' });
+  assert.equal((ui.getByTestId('ge-thickness-imperial-input') as HTMLInputElement).value, '0.497');
+
+  // 7. Toggle Keyboard Shortcuts Legend with '?' (verify '/' listed) and close with 'Escape'
+  assert.equal(ui.queryByTestId('ge-keyboard-shortcuts-panel'), null);
+  fireEvent.keyDown(appRoot, { key: '?' });
+  assert.ok(ui.getByTestId('ge-keyboard-shortcuts-panel'));
+  assert.ok(ui.getByTestId('ge-keyboard-shortcuts-panel').textContent?.includes('Focus preset search input'));
+  fireEvent.keyDown(appRoot, { key: 'Escape' });
+  assert.equal(ui.queryByTestId('ge-keyboard-shortcuts-panel'), null);
+
+  // 8. Pressing '/' focuses the preset search input, and does NOT steal focus while typing in another text input
+  const searchInput = ui.getByTestId('ge-preset-search-input') as HTMLInputElement;
+  const newCatInput = ui.getByTestId('ge-new-category-name-input') as HTMLInputElement;
+  assert.ok(ui.getByTestId('ge-preset-search-shortcut-badge'));
+  newCatInput.focus();
+  fireEvent.keyDown(newCatInput, { key: '/' });
+  assert.equal(document.activeElement, newCatInput, 'Pressing / inside a text input must not jump focus away');
+
+  appRoot.focus();
+  fireEvent.keyDown(appRoot, { key: '/' });
+  assert.equal(document.activeElement, searchInput, 'Pressing / must focus ge-preset-search-input');
+  assert.ok(ui.getByTestId('ge-shortcut-feedback').textContent?.includes('Preset Search Focused'));
+
+  // 9. Inline shortcut hints exist in both EN and AR
+  assert.ok(ui.getByTestId('ge-timer-shortcut-hint'));
+  assert.ok(ui.getByTestId('ge-thickness-shortcut-hint'));
+  cleanup();
+
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok(uiAr.getByTestId('ge-keyboard-shortcuts-toggle').textContent?.includes('اختصارات'));
+  fireEvent.click(uiAr.getByTestId('ge-keyboard-shortcuts-toggle'));
+  assert.ok(uiAr.getByTestId('ge-keyboard-shortcuts-panel').textContent?.includes('اختصارات لوحة المفاتيح'));
+  assert.ok(uiAr.getByTestId('ge-keyboard-shortcuts-panel').textContent?.includes('التركيز على حقل البحث في النماذج'));
+});
+
+test('Users can create, rename, filter, export, and delete custom exposure preset categories beyond defaults', () => {
+  localStorage.removeItem(GE_CUSTOM_PRESETS_STORAGE_KEY);
+  localStorage.removeItem(GE_CUSTOM_PRESET_CATEGORIES_STORAGE_KEY);
+
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  assert.ok(ui.getByTestId('ge-custom-categories-manager'));
+  assert.equal(ui.getByTestId('ge-custom-categories-count').textContent, '0');
+  assert.ok(ui.getByTestId('ge-create-category-btn').textContent?.includes('Add New Category'));
+  assert.ok(ui.getByTestId('ge-create-category-form').textContent?.includes('Color Tag:'));
+  const colorGrid = ui.getByTestId('ge-new-category-color-grid');
+  assert.ok(colorGrid.className.includes('grid'));
+  for (const label of ['Amber', 'Sky', 'Emerald', 'Violet', 'Rose']) {
+    assert.ok(colorGrid.textContent?.includes(label));
+  }
+
+  // 1. Validation: empty and duplicate default category name rejected
+  fireEvent.click(ui.getByTestId('ge-create-category-btn'));
+  assert.equal(ui.getByTestId('ge-category-feedback').getAttribute('role'), 'alert');
+
+  const newCatInput = ui.getByTestId('ge-new-category-name-input') as HTMLInputElement;
+  fireEvent.change(newCatInput, { target: { value: 'Pipe' } });
+  fireEvent.click(ui.getByTestId('ge-create-category-btn'));
+  assert.ok(ui.getByTestId('ge-category-feedback').textContent?.includes('already exists'));
+
+  // 2. Create a custom category ("Offshore Risers", violet badge) via color swatch grid
+  fireEvent.click(ui.getByTestId('ge-new-category-color-violet'));
+  assert.equal(
+    ui.getByTestId('ge-new-category-color-violet').getAttribute('aria-pressed'),
+    'true'
+  );
+  assert.equal(
+    ui.getByTestId('ge-new-category-badge-preview').getAttribute('data-category-color'),
+    'violet'
+  );
+  fireEvent.change(newCatInput, { target: { value: 'Offshore Risers' } });
+  assert.ok(ui.getByTestId('ge-new-category-badge-preview').textContent?.includes('Offshore Risers'));
+  fireEvent.click(ui.getByTestId('ge-create-category-btn'));
+
+  assert.equal(ui.getByTestId('ge-custom-categories-count').textContent, '1');
+  const savedCats = readCustomPresetCategoriesFromStorage();
+  assert.equal(savedCats.length, 1);
+  const riserCat = savedCats[0];
+  assert.equal(riserCat.labelEn, 'Offshore Risers');
+  assert.equal(riserCat.color, 'violet');
+
+  // New category is automatically selected in the Save Preset category dropdown
+  const categorySelect = ui.getByTestId('ge-custom-preset-category-select') as HTMLSelectElement;
+  assert.equal(categorySelect.value, riserCat.id);
+
+  // 3. Save multiple presets assigned to the new custom category and verify color badge applies to all
+  fireEvent.change(ui.getByTestId('ge-custom-preset-name-input'), {
+    target: { value: 'Riser Weld 24in' },
+  });
+  fireEvent.click(ui.getByTestId('ge-custom-preset-save-btn'));
+
+  fireEvent.change(ui.getByTestId('ge-custom-preset-name-input'), {
+    target: { value: 'Riser Flange 16in' },
+  });
+  fireEvent.click(ui.getByTestId('ge-custom-preset-save-btn'));
+
+  const storedPresets = readCustomUserPresetsFromStorage();
+  const savedPreset = storedPresets.find((p) => p.name === 'Riser Weld 24in')!;
+  const savedPreset2 = storedPresets.find((p) => p.name === 'Riser Flange 16in')!;
+  assert.ok(savedPreset);
+  assert.ok(savedPreset2);
+  assert.equal(savedPreset.category, riserCat.id);
+  assert.equal(savedPreset2.category, riserCat.id);
+
+  const badge1 = ui.getByTestId(`ge-custom-preset-category-badge-${savedPreset.id}`);
+  const badge2 = ui.getByTestId(`ge-custom-preset-category-badge-${savedPreset2.id}`);
+  assert.equal(badge1.textContent, 'Offshore Risers');
+  assert.equal(badge2.textContent, 'Offshore Risers');
+  assert.equal(badge1.getAttribute('data-category-color'), 'violet');
+  assert.equal(badge2.getAttribute('data-category-color'), 'violet');
+  assert.ok(badge1.className.includes('bg-violet-500/15'));
+  assert.ok(badge2.className.includes('bg-violet-500/15'));
+  assert.equal(ui.getByTestId(`ge-custom-category-count-${riserCat.id}`).textContent, '2');
+
+  // 4. Filter presets using manager chip & JSON export preserves customCategories
+  fireEvent.click(ui.getByTestId(`ge-custom-category-filter-btn-${riserCat.id}`));
+  assert.ok(ui.queryByTestId(`ge-custom-preset-item-${savedPreset.id}`));
+  assert.ok(ui.queryByTestId(`ge-custom-preset-item-${savedPreset2.id}`));
+
+  const exported = JSON.parse(buildCustomPresetsJson(storedPresets, '2026-12-04T16:30:00.000Z'));
+  assert.equal(exported.presets[0].category, riserCat.id);
+  assert.equal(exported.customCategories?.[0]?.labelEn, 'Offshore Risers');
+
+  // 5. Remount persists both the custom category and the categorized preset
+  cleanup();
+  const uiRemounted = render(<GeRadiographicExposureTimeApp language="en" />);
+  assert.equal(uiRemounted.getByTestId('ge-custom-categories-count').textContent, '1');
+  assert.equal(
+    uiRemounted.getByTestId(`ge-custom-preset-category-badge-${savedPreset.id}`).textContent,
+    'Offshore Risers'
+  );
+
+  // 6. Rename custom category inline
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-category-rename-${riserCat.id}`));
+  fireEvent.change(uiRemounted.getByTestId(`ge-custom-category-rename-input-${riserCat.id}`), {
+    target: { value: 'Subsea Risers' },
+  });
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-category-rename-confirm-${riserCat.id}`));
+  assert.equal(
+    uiRemounted.getByTestId(`ge-custom-preset-category-badge-${savedPreset.id}`).textContent,
+    'Subsea Risers'
+  );
+
+  // 7. Delete custom category safely moves its presets to Other / General
+  fireEvent.click(uiRemounted.getByTestId(`ge-custom-category-delete-${riserCat.id}`));
+  assert.equal(uiRemounted.getByTestId('ge-custom-categories-count').textContent, '0');
+  assert.equal(
+    uiRemounted.getByTestId(`ge-custom-preset-category-badge-${savedPreset.id}`).textContent,
+    'Other / General'
+  );
+
+  // 8. Collapse/expand manager via toggle & quick-open button + Arabic RTL smoke check
+  fireEvent.click(uiRemounted.getByTestId('ge-manage-categories-toggle'));
+  assert.equal(uiRemounted.queryByTestId('ge-create-category-form'), null);
+  fireEvent.click(uiRemounted.getByTestId('ge-open-new-category-btn'));
+  assert.ok(uiRemounted.getByTestId('ge-create-category-form'));
+  cleanup();
+
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok(
+    uiAr.getByTestId('ge-custom-categories-manager').textContent?.includes('إدارة فئات النماذج المخصصة')
+  );
+  assert.ok(uiAr.getByTestId('ge-create-category-btn').textContent?.includes('إضافة فئة جديدة'));
+  assert.ok(uiAr.getByTestId('ge-create-category-form').textContent?.includes('لون الشارة:'));
+  cleanup();
+});
+
+test('Batch Export All Presets button: disabled when empty, exports all saved presets across categories even when filtered (EN & AR)', async () => {
+  localStorage.removeItem(GE_CUSTOM_PRESETS_STORAGE_KEY);
+  localStorage.removeItem(GE_CUSTOM_PRESET_CATEGORIES_STORAGE_KEY);
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  fireEvent.click(ui.getByTestId('ge-unit-toggle-metric'));
+
+  const batchBtn = ui.getByTestId('ge-custom-presets-batch-export-btn') as HTMLButtonElement;
+  assert.equal(batchBtn.disabled, true);
+  assert.ok(batchBtn.textContent?.includes('Batch Export All Presets'));
+  assert.equal(ui.queryByTestId('ge-custom-presets-batch-export-count'), null);
+
+  // Create a custom category
+  fireEvent.change(ui.getByTestId('ge-new-category-name-input'), {
+    target: { value: 'Subsea Flowlines' },
+  });
+  fireEvent.click(ui.getByTestId('ge-create-category-btn'));
+  const customCat = readCustomPresetCategoriesFromStorage()[0];
+  assert.ok(customCat);
+
+  // Save Preset 1 in the custom category
+  fireEvent.change(ui.getByTestId('ge-select-material'), { target: { value: 'stainless_steel' } });
+  fireEvent.change(ui.getByTestId('ge-thickness-number-input'), { target: { value: '22' } });
+  fireEvent.change(ui.getByTestId('ge-custom-preset-category-select'), {
+    target: { value: customCat.id },
+  });
+  fireEvent.change(ui.getByTestId('ge-custom-preset-name-input'), {
+    target: { value: 'Flowline Weld A' },
+  });
+  fireEvent.click(ui.getByTestId('ge-custom-preset-save-btn'));
+
+  // Save Preset 2 in a built-in category ('welds')
+  fireEvent.change(ui.getByTestId('ge-select-material'), { target: { value: 'carbon_steel' } });
+  fireEvent.change(ui.getByTestId('ge-thickness-number-input'), { target: { value: '14' } });
+  fireEvent.change(ui.getByTestId('ge-custom-preset-category-select'), {
+    target: { value: 'pipe' },
+  });
+  fireEvent.change(ui.getByTestId('ge-custom-preset-name-input'), {
+    target: { value: 'Pipe Butt Weld B' },
+  });
+  fireEvent.click(ui.getByTestId('ge-custom-preset-save-btn'));
+
+  assert.equal(batchBtn.disabled, false);
+  assert.equal(ui.getByTestId('ge-custom-presets-batch-export-count').textContent, '2');
+
+  // Filter down to only 'pipe' so Flowline Weld A is hidden in the list
+  fireEvent.change(ui.getByTestId('ge-custom-preset-filter-category-select'), {
+    target: { value: 'pipe' },
+  });
+
+  const origCreateObjectURL = globalThis.URL.createObjectURL;
+  const origRevokeObjectURL = globalThis.URL.revokeObjectURL;
+  const origCreateElement = document.createElement.bind(document);
+
+  let capturedBlob: Blob | null = null;
+  let downloadedFilename: string | null = null;
+  let revokedUrl: string | null = null;
+
+  globalThis.URL.createObjectURL = ((obj: Blob) => {
+    capturedBlob = obj;
+    return 'blob:mock-batch-export-json-url';
+  }) as any;
+  globalThis.URL.revokeObjectURL = ((url: string) => {
+    revokedUrl = url;
+  }) as any;
+
+  (document as any).createElement = (tagName: string, options?: any) => {
+    const el = origCreateElement(tagName, options);
+    if (tagName.toLowerCase() === 'a') {
+      const origSetAttr = el.setAttribute.bind(el);
+      el.setAttribute = (name: string, value: string) => {
+        if (name === 'download') {
+          downloadedFilename = value;
+        }
+        return origSetAttr(name, value);
+      };
+      el.click = () => {};
+    }
+    return el;
+  };
+
+  try {
+    fireEvent.click(batchBtn);
+    assert.match(
+      downloadedFilename ?? '',
+      /^ge-all-presets-batch-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.json$/
+    );
+    assert.ok(capturedBlob);
+    assert.equal(revokedUrl, 'blob:mock-batch-export-json-url');
+
+    const parsed = JSON.parse(await (capturedBlob as Blob).text());
+    assert.equal(parsed.schemaVersion, '1.0');
+    assert.equal(parsed.exportFormat, 'insco-ge-custom-presets-json');
+    assert.equal(parsed.presetCount, 2);
+    assert.equal(parsed.presets.length, 2);
+    assert.ok(parsed.presets.some((p: any) => p.name === 'Flowline Weld A' && p.category === customCat.id));
+    assert.ok(parsed.presets.some((p: any) => p.name === 'Pipe Butt Weld B' && p.category === 'pipe'));
+    assert.equal(parsed.customCategories?.length, 1);
+    assert.equal(parsed.customCategories?.[0]?.labelEn, 'Subsea Flowlines');
+
+    const feedback = ui.getByTestId('ge-custom-preset-feedback');
+    assert.equal(feedback.getAttribute('role'), 'status');
+    assert.ok(feedback.textContent?.includes('Batch exported all 2 saved presets'));
+
+    cleanup();
+    const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+    const arBatchBtn = uiAr.getByTestId('ge-custom-presets-batch-export-btn') as HTMLButtonElement;
+    assert.equal(arBatchBtn.disabled, false);
+    assert.ok(arBatchBtn.textContent?.includes('تصدير كل النماذج دفعة واحدة'));
+    fireEvent.click(arBatchBtn);
+    assert.ok(
+      uiAr.getByTestId('ge-custom-preset-feedback').textContent?.includes('تم تصدير جميع النماذج المحفوظة (2)')
+    );
+  } finally {
+    globalThis.URL.createObjectURL = origCreateObjectURL;
+    globalThis.URL.revokeObjectURL = origRevokeObjectURL;
+    (document as any).createElement = origCreateElement;
+  }
+
+  cleanup();
+});
+
+test('Persistent industry preset search filter: dynamically filters by name, source type, or category keywords and persists across remounts', () => {
+  localStorage.removeItem(GE_PRESET_SEARCH_STORAGE_KEY);
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+
+  const searchInput = ui.getByTestId('ge-preset-search-input') as HTMLInputElement;
+  assert.equal(searchInput.value, '');
+  assert.equal(ui.queryByTestId('ge-preset-search-match-count'), null);
+
+  // 1. Multi-token filter matching category + source type ('Pipe Ir-192')
+  fireEvent.change(searchInput, { target: { value: 'Pipe Ir-192' } });
+  assert.equal(readPresetSearchQueryFromStorage(), 'Pipe Ir-192');
+  assert.ok(ui.getByTestId('preset-pipe-2in'));
+  assert.ok(ui.getByTestId('preset-pipe-6in'));
+  assert.equal(ui.queryByTestId('preset-plate-se75'), null);
+  assert.equal(ui.queryByTestId('preset-vessel-co60'), null);
+  assert.ok(ui.getByTestId('ge-preset-search-match-count').textContent?.includes('2/5 matches'));
+
+  // 2. Category keyword filter ('Plate') across tabs
+  fireEvent.change(searchInput, { target: { value: 'Plate' } });
+  assert.ok(ui.getByTestId('preset-plate-se75'));
+  assert.equal(ui.queryByTestId('preset-pipe-2in'), null);
+  assert.ok(ui.getByTestId('ge-preset-search-match-count').textContent?.includes('1/5 match'));
+
+  // 3. Source type filter ('Co-60') persists across component remount
+  fireEvent.change(searchInput, { target: { value: 'Co-60' } });
+  assert.equal(localStorage.getItem(GE_PRESET_SEARCH_STORAGE_KEY), 'Co-60');
+  cleanup();
+
+  const uiRemounted = render(<GeRadiographicExposureTimeApp language="en" />);
+  const remountedSearch = uiRemounted.getByTestId('ge-preset-search-input') as HTMLInputElement;
+  assert.equal(remountedSearch.value, 'Co-60');
+  assert.ok(uiRemounted.getByTestId('preset-vessel-co60'));
+  assert.equal(uiRemounted.queryByTestId('preset-pipe-2in'), null);
+  assert.ok(uiRemounted.getByTestId('ge-preset-search-match-count').textContent?.includes('1/5 match'));
+
+  // 4. Clearing search removes persisted key from localStorage
+  fireEvent.click(uiRemounted.getByTestId('ge-preset-search-clear'));
+  assert.equal(remountedSearch.value, '');
+  assert.equal(localStorage.getItem(GE_PRESET_SEARCH_STORAGE_KEY), null);
+  assert.equal(uiRemounted.queryByTestId('ge-preset-search-match-count'), null);
+  cleanup();
+
+  // 5. Arabic category keyword search ('ألواح') dynamically updates matches and badge
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  const searchAr = uiAr.getByTestId('ge-preset-search-input') as HTMLInputElement;
+  fireEvent.change(searchAr, { target: { value: 'ألواح' } });
+  assert.ok(uiAr.getByTestId('preset-plate-se75'));
+  assert.equal(uiAr.queryByTestId('preset-pipe-2in'), null);
+  assert.ok(uiAr.getByTestId('ge-preset-search-match-count').textContent?.includes('1/5 مطابق'));
+  cleanup();
+});
+
+test('Category sorting dropdown orders categories by Name or Date Created and persists choice (EN & AR)', () => {
+  localStorage.removeItem(GE_CATEGORY_SORT_STORAGE_KEY);
+  localStorage.removeItem(GE_CUSTOM_PRESET_CATEGORIES_STORAGE_KEY);
+
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  const sortSelect = ui.getByTestId('ge-categories-sort-select') as HTMLSelectElement;
+  assert.equal(sortSelect.value, 'date_asc');
+
+  // Create two custom categories in reverse alphabetical order: Zebra first, Alpha second
+  const nameInput = ui.getByTestId('ge-new-category-name-input') as HTMLInputElement;
+  fireEvent.change(nameInput, { target: { value: 'Zebra Risers' } });
+  fireEvent.click(ui.getByTestId('ge-create-category-btn'));
+  fireEvent.change(nameInput, { target: { value: 'Alpha Pipelines' } });
+  fireEvent.click(ui.getByTestId('ge-create-category-btn'));
+
+  const getManagerIds = (root: ReturnType<typeof render>) =>
+    Array.from(root.getByTestId('ge-categories-manager-list').children).map((el) =>
+      el.getAttribute('data-testid')?.replace('ge-custom-category-item-', '')
+    );
+
+  const savedCats = readCustomPresetCategoriesFromStorage();
+  const zebraId = savedCats.find((c) => c.labelEn === 'Zebra Risers')!.id;
+  const alphaId = savedCats.find((c) => c.labelEn === 'Alpha Pipelines')!.id;
+
+  // 1. Default date_asc: built-ins first, then Zebra (older), then Alpha (newer)
+  const dateAscOrder = getManagerIds(ui);
+  assert.ok(dateAscOrder.indexOf(zebraId) < dateAscOrder.indexOf(alphaId));
+  assert.ok(dateAscOrder.indexOf('pipe') < dateAscOrder.indexOf(zebraId));
+
+  // 2. Date Created (Newest First): Alpha (newest) -> Zebra (older) -> built-ins
+  fireEvent.change(sortSelect, { target: { value: 'date_desc' } });
+  assert.equal(readCategorySortOrderFromStorage(), 'date_desc');
+  const dateDescOrder = getManagerIds(ui);
+  assert.equal(dateDescOrder[0], alphaId);
+  assert.equal(dateDescOrder[1], zebraId);
+
+  // 3. Name (A-Z): Alpha first, Zebra last
+  fireEvent.change(sortSelect, { target: { value: 'name_asc' } });
+  const nameAscOrder = getManagerIds(ui);
+  assert.equal(nameAscOrder[0], alphaId);
+  assert.equal(nameAscOrder[nameAscOrder.length - 1], zebraId);
+
+  // Save-preset dropdown options match sorted order too
+  const catDropdown = ui.getByTestId('ge-custom-preset-category-select') as HTMLSelectElement;
+  assert.equal(catDropdown.options[0].value, alphaId);
+  assert.equal(catDropdown.options[catDropdown.options.length - 1].value, zebraId);
+
+  // 4. Name (Z-A): Zebra first, Alpha last, persisted across remount
+  fireEvent.change(sortSelect, { target: { value: 'name_desc' } });
+  const nameDescOrder = getManagerIds(ui);
+  assert.equal(nameDescOrder[0], zebraId);
+  assert.equal(nameDescOrder[nameDescOrder.length - 1], alphaId);
+  cleanup();
+
+  const uiRemounted = render(<GeRadiographicExposureTimeApp language="en" />);
+  assert.equal((uiRemounted.getByTestId('ge-categories-sort-select') as HTMLSelectElement).value, 'name_desc');
+  const remountedOrder = getManagerIds(uiRemounted);
+  assert.equal(remountedOrder[0], zebraId);
+  assert.equal(remountedOrder[remountedOrder.length - 1], alphaId);
+  cleanup();
+
+  // 5. Arabic localization check
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  const arSort = uiAr.getByTestId('ge-categories-sort-select') as HTMLSelectElement;
+  const arTexts = Array.from(arSort.options).map((o) => o.textContent ?? '');
+  assert.ok(arTexts.some((t) => t.includes('الاسم')));
+  assert.ok(arTexts.some((t) => t.includes('تاريخ الإنشاء')));
+  assert.ok(arTexts.some((t) => t.includes('مستوى التعقيد')));
+  cleanup();
+});
+
+test('Sorting by Complexity (Basic to Advanced) updates sortPresetCategories and .ge-custom-preset-item-* layout elements reorder smoothly', () => {
+  localStorage.removeItem(GE_CATEGORY_SORT_STORAGE_KEY);
+  localStorage.removeItem(GE_CUSTOM_PRESETS_STORAGE_KEY);
+  localStorage.removeItem(GE_CUSTOM_PRESET_CATEGORIES_STORAGE_KEY);
+
+  // 1. Direct unit check on sortPresetCategories with complexity_asc
+  const customCategories = [
+    { id: 'cat-adv', labelEn: 'Heavy Co-60', labelAr: 'كوبالت ثقيل', isCustom: true, complexity: 'advanced' as const },
+    { id: 'cat-basic', labelEn: 'Thin Aluminum', labelAr: 'ألومنيوم رقيق', isCustom: true, complexity: 'basic' as const },
+  ];
+  const sortedCats = sortPresetCategories(
+    [...GE_CUSTOM_PRESET_CATEGORIES, ...customCategories],
+    'complexity_asc',
+    false
+  );
+  const idxOf = (id: string) => sortedCats.findIndex((c) => c.id === id);
+  // Basic categories (plate, xray, cat-basic) must come before mixed (pipe, other) and advanced (vessel, cat-adv)
+  assert.ok(idxOf('plate') < idxOf('pipe'));
+  assert.ok(idxOf('cat-basic') < idxOf('pipe'));
+  assert.ok(idxOf('xray') < idxOf('vessel'));
+  assert.ok(idxOf('pipe') < idxOf('vessel'));
+  assert.ok(idxOf('pipe') < idxOf('cat-adv'));
+
+  // 2. UI integration check: create presets of varying complexity/name/category and verify sort + .ge-custom-preset-item-* class + layout animation
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  fireEvent.click(ui.getByTestId('ge-unit-toggle-metric'));
+
+  const sortSelect = ui.getByTestId('ge-categories-sort-select') as HTMLSelectElement;
+  assert.ok(
+    Array.from(sortSelect.options).some(
+      (opt) => opt.value === 'complexity_asc' && opt.textContent?.includes('Complexity (Basic → Advanced)')
+    )
+  );
+
+  // Save an Advanced preset first (Co-60 vessel, 65mm -> Advanced) named 'Z-Vessel Co60'
+  fireEvent.click(ui.getByTestId('ge-preset-tab-vessel'));
+  fireEvent.click(ui.getByTestId('preset-vessel-co60'));
+  fireEvent.change(ui.getByTestId('ge-custom-preset-category-select'), { target: { value: 'vessel' } });
+  fireEvent.change(ui.getByTestId('ge-custom-preset-name-input'), { target: { value: 'Z-Vessel Co60' } });
+  fireEvent.click(ui.getByTestId('ge-custom-preset-save-btn'));
+
+  // Save a Basic preset second (Se-75 plate, 10mm -> Basic) named 'A-Plate Se75'
+  fireEvent.click(ui.getByTestId('ge-preset-tab-plate'));
+  fireEvent.click(ui.getByTestId('preset-plate-se75'));
+  fireEvent.change(ui.getByTestId('ge-custom-preset-category-select'), { target: { value: 'plate' } });
+  fireEvent.change(ui.getByTestId('ge-custom-preset-name-input'), { target: { value: 'A-Plate Se75' } });
+  fireEvent.click(ui.getByTestId('ge-custom-preset-save-btn'));
+
+  const stored = readCustomUserPresetsFromStorage();
+  const advPreset = stored.find((p) => p.name === 'Z-Vessel Co60')!;
+  const basicPreset = stored.find((p) => p.name === 'A-Plate Se75')!;
+  assert.ok(advPreset && basicPreset);
+
+  // Verify CSS selector .ge-custom-preset-item-* and Framer Motion layout flag
+  const advEl = ui.container.querySelector(`.ge-custom-preset-item-${advPreset.id}`);
+  const basicEl = ui.container.querySelector(`.ge-custom-preset-item-${basicPreset.id}`);
+  assert.ok(advEl, 'Expected .ge-custom-preset-item-* CSS class on preset item');
+  assert.ok(basicEl, 'Expected .ge-custom-preset-item-* CSS class on preset item');
+  assert.equal(advEl?.getAttribute('data-layout-animated'), 'true');
+  assert.equal(basicEl?.getAttribute('data-layout-animated'), 'true');
+
+  const getPresetOrder = () =>
+    Array.from(ui.container.querySelectorAll('[class*="ge-custom-preset-item-"]')).map((el) =>
+      el.getAttribute('data-testid')?.replace('ge-custom-preset-item-', '')
+    );
+
+  // Switch sort order to Complexity (Basic -> Advanced): Basic preset + Basic categories move ahead of Advanced
+  fireEvent.change(sortSelect, { target: { value: 'complexity_asc' } });
+  assert.equal(readCategorySortOrderFromStorage(), 'complexity_asc');
+  const complexityPresetOrder = getPresetOrder();
+  assert.equal(complexityPresetOrder[0], basicPreset.id);
+  assert.equal(complexityPresetOrder[1], advPreset.id);
+
+  const catIdsComplexity = Array.from(ui.getByTestId('ge-categories-manager-list').children).map((el) =>
+    el.getAttribute('data-testid')?.replace('ge-custom-category-item-', '')
+  );
+  assert.ok(catIdsComplexity.indexOf('plate') < catIdsComplexity.indexOf('vessel'));
+
+  // Switch sort order to Name (Z-A): Z-Vessel moves before A-Plate
+  fireEvent.change(sortSelect, { target: { value: 'name_desc' } });
+  const nameDescPresetOrder = getPresetOrder();
+  assert.equal(nameDescPresetOrder[0], advPreset.id);
+  assert.equal(nameDescPresetOrder[1], basicPreset.id);
+
+  // Filter list by category ('plate') -> only Basic preset remains
+  fireEvent.change(ui.getByTestId('ge-custom-preset-filter-category-select'), {
+    target: { value: 'plate' },
+  });
+  assert.deepEqual(getPresetOrder(), [basicPreset.id]);
+  cleanup();
+});
+
+test('D3 isotope decay curve in ge-isotope-decay-d3-chart smoothly transitions its path when initial activity Ci is updated', async () => {
+  const parseStartY = (dAttr: string) => {
+    const match = /^M[-+]?\d+(?:\.\d+)?,([-+]?\d+(?:\.\d+)?)/.exec(dAttr);
+    assert.ok(match, `Expected valid SVG M x,y path prefix, got: ${dAttr.slice(0, 40)}`);
+    return Number(match[1]);
+  };
+
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  const chartContainer = ui.getByTestId('ge-isotope-decay-d3-chart');
+  const curieInput = ui.getByTestId('ge-initial-curie-input') as HTMLInputElement;
+  const decayPath = ui.getByTestId('isotope-decay-path');
+
+  assert.ok(chartContainer.contains(decayPath), 'Expected decay path inside [data-testid="ge-isotope-decay-d3-chart"]');
+  assert.equal(curieInput.value, '45');
+
+  const initialD = decayPath.getAttribute('d') || '';
+  const initialStartY = parseStartY(initialD);
+  assert.ok(Math.abs(initialStartY - 202.5) < 0.5, `Expected initial 45 Ci start Y ~202.5, got ${initialStartY}`);
+
+  // Increase initial activity from 45 Ci to 120 Ci -> starts D3 path transition
+  fireEvent.change(curieInput, { target: { value: '120' } });
+  assert.equal(decayPath.getAttribute('data-transitioning'), 'true');
+
+  // Wait for smooth D3 attrTween transition to finish and settle at 120 Ci geometry
+  await waitFor(
+    () => {
+      assert.equal(decayPath.getAttribute('data-transitioning'), 'false');
+    },
+    { timeout: 2500 }
+  );
+
+  const highCiD = decayPath.getAttribute('d') || '';
+  const highCiStartY = parseStartY(highCiD);
+  assert.notEqual(highCiD, initialD);
+  assert.ok(
+    highCiStartY < initialStartY && Math.abs(highCiStartY - 120) < 0.5,
+    `Expected 120 Ci start Y ~120 (higher than ${initialStartY}), got ${highCiStartY}`
+  );
+
+  // Decrease initial activity from 120 Ci to 25 Ci -> smoothly transitions downward
+  fireEvent.change(curieInput, { target: { value: '25' } });
+  assert.equal(decayPath.getAttribute('data-transitioning'), 'true');
+
+  await waitFor(
+    () => {
+      assert.equal(decayPath.getAttribute('data-transitioning'), 'false');
+    },
+    { timeout: 2500 }
+  );
+
+  const lowCiD = decayPath.getAttribute('d') || '';
+  const lowCiStartY = parseStartY(lowCiD);
+  assert.ok(
+    lowCiStartY > initialStartY && Math.abs(lowCiStartY - 224.5) < 0.5,
+    `Expected 25 Ci start Y ~224.5 (lower than ${initialStartY}), got ${lowCiStartY}`
+  );
+  cleanup();
+
+  // Verify prefers-reduced-motion: reduce snaps synchronously without async transition timer
+  const origMatchMedia = window.matchMedia;
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes('prefers-reduced-motion'),
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false
+  })) as typeof window.matchMedia;
+
+  try {
+    const uiReduced = render(<GeRadiographicExposureTimeApp language="en" />);
+    const reducedPath = uiReduced.getByTestId('isotope-decay-path');
+    const reducedInput = uiReduced.getByTestId('ge-initial-curie-input') as HTMLInputElement;
+    const beforeReducedY = parseStartY(reducedPath.getAttribute('d') || '');
+
+    fireEvent.change(reducedInput, { target: { value: '160' } });
+    assert.equal(reducedPath.getAttribute('data-transitioning'), 'false');
+    const afterReducedY = parseStartY(reducedPath.getAttribute('d') || '');
+    assert.ok(afterReducedY < beforeReducedY && Math.abs(afterReducedY - 76) < 0.5);
+    cleanup();
+  } finally {
+    window.matchMedia = origMatchMedia;
+  }
+});
+
+
+
+
+
 
 
 

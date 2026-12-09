@@ -968,8 +968,15 @@ export const BookViewer: React.FC<BookViewerProps> = ({
         </div>
         {activeLearningPanel === 'lab' && currentPage.experimentId && (
           <div role="tabpanel" className="rounded-xl border border-slate-700/70 bg-[#10182b] p-3 sm:p-5">
-            <h4 className="text-sm font-bold text-amber-300 mb-4">{isAr ? 'المعمل الافتراضي المرتبط بالدرس' : 'Lesson virtual laboratory'}</h4>
-            <InteractiveBookExperiment experimentId={currentPage.experimentId} language={language} />
+            <h4 className="text-sm font-bold text-amber-300 mb-4">{isAr ? 'التوضيح التفاعلي لموضوع الصفحة' : 'Page-focused interactive illustration'}</h4>
+            <InteractiveBookExperiment
+              experimentId={currentPage.experimentId}
+              language={language}
+              scope="lesson"
+              topicFocus={currentPage.experimentFocus}
+              lessonTitleAr={currentPage.pageTitleAr}
+              lessonTitleEn={currentPage.pageTitleEn}
+            />
           </div>
         )}
         {activeLearningPanel === 'quiz' && (

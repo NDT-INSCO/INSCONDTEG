@@ -5,6 +5,7 @@
  *
  * Node & browser safe — zero DOM or Node imports.
  */
+import type { AiSelfAwareness } from './selfAwareness.js';
 
 export const AGENT_MODELS = {
   primary: 'gemini-3.5-flash-lite',
@@ -92,6 +93,7 @@ export interface UserCopilotResponse {
   kind?: AgentAnswerKind;
   citations?: AgentCitation[];
   reasoningSteps?: string[];
+  selfAwareness?: AiSelfAwareness;
   elapsedMs: number;
 }
 
@@ -248,6 +250,7 @@ export interface SiteManagerResponse {
   model: string | null;
   kind?: AgentAnswerKind;
   reasoningSteps?: string[];
+  selfAwareness?: AiSelfAwareness;
   elapsedMs: number;
 }
 
@@ -363,6 +366,7 @@ export interface CommunityAssistResponse {
   model: string | null;
   kind?: AgentAnswerKind;
   citations?: AgentCitation[];
+  selfAwareness?: AiSelfAwareness;
   elapsedMs: number;
 }
 
@@ -425,7 +429,12 @@ export type ChatGptTrainingPack =
   | 'film_diagnostics'
   | 'pwht_thermal'
   | 'software_architecture'
-  | 'executive_reports';
+  | 'executive_reports'
+  | 'materials_metallurgy'
+  | 'quality_systems'
+  | 'simulation_labs'
+  | 'learning_design'
+  | 'community_operations';
 
 export interface ChatGptFewShotExample {
   id: string;
@@ -522,6 +531,7 @@ export type ChatGptStreamEvent =
       elapsedMs: number;
       architectureUsed?: ChatGptReasoningArchitecture;
       libraryHitsCount?: number;
+      selfAwareness?: AiSelfAwareness;
     }
   | { type: 'error'; code: string; message: string };
 
@@ -559,6 +569,11 @@ const VALID_TRAINING_PACKS: ReadonlySet<string> = new Set([
   'pwht_thermal',
   'software_architecture',
   'executive_reports',
+  'materials_metallurgy',
+  'quality_systems',
+  'simulation_labs',
+  'learning_design',
+  'community_operations',
 ]);
 
 const ALLOWED_IMAGE_MIMES: ReadonlySet<string> = new Set([

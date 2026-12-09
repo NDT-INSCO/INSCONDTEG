@@ -7,10 +7,15 @@ import { ACADEMY_CASES } from '../../data/academyCases';
 import { AcademyDevelopmentRoadmap } from './AcademyDevelopmentRoadmap';
 import { getKnowledgeLessonQuizPack } from '../../data/curriculumLessonQuizzes';
 import { PostLessonQuizPanel } from './PostLessonQuizPanel';
+import { QuizDistractorDiscussion } from './QuizDistractorDiscussion';
 import { useDriveAcademyLibrary } from '../../utils/driveAcademyStore';
 import type { ImportedVocationalBookEntry } from '../../utils/driveAcademyImporter';
 import { InteractiveBookExperiment } from './InteractiveBookExperiment';
-import { ALL_LESSON_EXPERIMENT_IDS, getKnowledgeLessonExperimentId } from '../../data/lessonSimulatorMap';
+import {
+  ALL_LESSON_EXPERIMENT_IDS,
+  getKnowledgeLessonExperimentId,
+  getKnowledgeLessonTopicFocus,
+} from '../../data/lessonSimulatorMap';
 
 const STORAGE_KEY = 'insco_knowledge_read_v1';
 const normalize = (value: string) => value.toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي');
@@ -137,7 +142,14 @@ export function AcademyKnowledgeLibrary({ language, onCurriculum, onOpenLeaderbo
                       {block.label[language]}
                     </button>
                     {canInline && isOpen && (
-                      <InteractiveBookExperiment experimentId={block.experimentId} language={language} />
+                      <InteractiveBookExperiment
+                        experimentId={block.experimentId}
+                        language={language}
+                        scope="lesson"
+                        topicFocus={block.experimentFocus}
+                        lessonTitleAr={block.label.ar}
+                        lessonTitleEn={block.label.en}
+                      />
                     )}
                   </div>
                 );
@@ -153,15 +165,19 @@ export function AcademyKnowledgeLibrary({ language, onCurriculum, onOpenLeaderbo
       {selected.sections.map((section, i) => <section key={i}><h5 className="text-amber-300 font-bold mb-2">{section.heading[language]}</h5><p className="text-slate-200 text-sm sm:text-base leading-loose whitespace-pre-line">{section.body[language]}</p></section>)}
       <section className="rounded-xl bg-[#0b0d1e] border-s-4 border-emerald-400 p-4"><h5 className="text-emerald-300 font-bold mb-2">{isAr ? 'مثال تطبيقي' : 'Worked example'}</h5><p className="text-slate-200 leading-loose text-sm">{selected.example[language]}</p></section>
       <section data-testid="knowledge-lesson-simulator" className="space-y-2">
-        <h5 className="text-amber-300 font-bold text-sm">{isAr ? 'المحاكي التفاعلي للدرس' : 'Interactive lesson simulator'}</h5>
+        <h5 className="text-amber-300 font-bold text-sm">{isAr ? 'التوضيح التفاعلي لموضوع الدرس' : 'Lesson-focused interactive illustration'}</h5>
         <InteractiveBookExperiment
           experimentId={getKnowledgeLessonExperimentId(selected.id)}
           language={language}
+          scope="lesson"
+          topicFocus={getKnowledgeLessonTopicFocus(selected.id)}
+          lessonTitleAr={selected.title.ar}
+          lessonTitleEn={selected.title.en}
         />
       </section>
       <form onSubmit={e => { e.preventDefault(); if (choice !== null) setSubmitted(true); }} className="bg-[#0b0d1e] rounded-xl p-4 space-y-3">
         <fieldset><legend className="text-white font-bold mb-3">{isAr ? 'اختبر فهمك: ' : 'Check your understanding: '}{selected.question[language]}</legend><div className="space-y-2">{selected.options.map((option, i) => <label key={i} className="flex items-start gap-3 border border-[#29315b] rounded-lg p-3 text-sm text-slate-200 cursor-pointer"><input type="radio" name={`check-${selected.id}`} value={i} checked={choice === i} disabled={submitted} onChange={() => setChoice(i)} className="mt-1 accent-amber-500" />{option[language]}</label>)}</div></fieldset>
-        {!submitted ? <button type="submit" disabled={choice === null} className="bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-lg disabled:opacity-40">{isAr ? 'راجع الإجابة' : 'Check answer'}</button> : <div role="status" className="space-y-2"><p className={choice === selected.answer ? 'text-emerald-300' : 'text-amber-300'}>{choice === selected.answer ? (isAr ? 'إجابة صحيحة' : 'Correct') : (isAr ? 'راجع الفكرة وحاول مرة أخرى' : 'Review the concept and try again')}</p><p className="text-slate-300 text-sm leading-relaxed">{selected.explanation[language]}</p><p className="text-emerald-300 text-sm">{isAr ? 'الإجابة الصحيحة: ' : 'Correct answer: '}{selected.options[selected.answer][language]}</p><button type="button" onClick={() => { setChoice(null); setSubmitted(false); }} className="text-amber-400 underline text-sm">{isAr ? 'إعادة المحاولة' : 'Try again'}</button></div>}
+        {!submitted ? <button type="submit" disabled={choice === null} className="bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-lg disabled:opacity-40">{isAr ? 'راجع الإجابة' : 'Check answer'}</button> : <div role="status" className="space-y-3"><p className={choice === selected.answer ? 'text-emerald-300' : 'text-amber-300'}>{choice === selected.answer ? (isAr ? 'إجابة صحيحة' : 'Correct') : (isAr ? 'راجع الفكرة وحاول مرة أخرى' : 'Review the concept and try again')}</p><p className="text-slate-300 text-sm leading-relaxed">{selected.explanation[language]}</p><p className="text-emerald-300 text-sm">{isAr ? 'الإجابة الصحيحة: ' : 'Correct answer: '}{selected.options[selected.answer][language]}</p><QuizDistractorDiscussion language={language} question={selected.question[language]} options={selected.options.map(opt => opt[language])} selectedIndex={choice ?? undefined} correctIndex={selected.answer} explanation={selected.explanation[language]} optionFeedback={selected.optionFeedback?.map(fb => fb[language])} mistakeSim={selected.mistakeSim} disciplineId={selected.discipline} lessonId={selected.id} /><button type="button" onClick={() => { setChoice(null); setSubmitted(false); }} className="text-amber-400 underline text-sm">{isAr ? 'إعادة المحاولة' : 'Try again'}</button></div>}
       </form>
       <PostLessonQuizPanel pack={getKnowledgeLessonQuizPack(selected)} language={language} defaultCollapsed={true} onOpenLeaderboard={onOpenLeaderboard} />
       <section className="space-y-3"><h5 className="text-white font-bold">{isAr ? 'مراجع هذا الدرس للقراءة والتوسع' : 'Supporting reading for this lesson'}</h5>{sourceCards}</section>

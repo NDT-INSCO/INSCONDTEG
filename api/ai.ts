@@ -18,6 +18,7 @@ import { createAiGateway } from '../server/ai/gateway.js';
 import { createAiCorsMiddleware } from '../server/ai/cors.js';
 import { createChatGptStreamRouter } from '../server/ai/chatgptStream.js';
 import { buildTutorLibrary } from '../server/tutor/library.js';
+import { resolveAiProvider } from '../src/ai/brain/index.js';
 
 // The corpus is read from `edb/` at request time. `includeFiles` bundles `public/edb`,
 // and `dist` stays first for a local run of the built app. Nothing here guesses: when
@@ -43,7 +44,10 @@ app.use((_req, res, next) => {
 // The standalone server and Vercel expose the exact same ChatGPT stream handler. The
 // browser previously hit the gateway's generic 404 on this route, despite its UI and
 // server.ts implementation being present.
-const chatKey = (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim();
+const chatExternalEnabled = resolveAiProvider(process.env) !== 'local';
+const chatKey = chatExternalEnabled
+  ? (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim()
+  : '';
 let chatAi: GoogleGenAI | null = null;
 if (chatKey) {
   try {
@@ -71,10 +75,8 @@ const chatGuard = (req: Request, res: Response, lang: 'ar' | 'en'): boolean => {
     res.status(429).json({ error: { code: 'rate_limited', message: lang === 'ar' ? 'تم تجاوز حد الطلبات؛ حاول بعد دقيقة.' : 'Rate limit reached; retry in one minute.' } });
     return false;
   } else bucket.count += 1;
-  if (!chatAi) {
-    res.status(503).json({ error: { code: 'not_configured', message: lang === 'ar' ? 'خدمة البحث والتوليد غير مهيأة على الخادم.' : 'The server-side Gemini service is not configured.' } });
-    return false;
-  }
+  // The shared stream router handles supported text tasks locally when no
+  // external model is enabled; do not fail before it can use the local brain.
   return true;
 };
 // ChatGPT's stream router is mounted before the generic AI router. Apply CORS first so

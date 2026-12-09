@@ -10,6 +10,10 @@ import {
   ZoomOut,
   RotateCcw,
   Contrast,
+  Search,
+  Activity,
+  Sparkles,
+  Tag,
 } from 'lucide-react';
 import { Language } from '../../../types';
 import { useTheme } from '../../../utils/themeStore';
@@ -19,10 +23,19 @@ import {
   RtFilmClassSpec,
   AsmeIqiWireSelection,
   FilmDensityEvaluation,
+  RtDefectClassification,
   RT_DEFECT_LABELS,
 } from '../../../data/rtSimulationData';
+import {
+  analyzeRtFilmOverlay,
+  COMMON_WELD_DEFECT_LABELS,
+  CommonWeldDefectKey,
+  RtFilmAnalyzeSuggestion,
+  RtFilmAnnotationItem,
+} from '../../../ai/rtFilmAnalyzeClient';
+import { RtFilmAnnotationOverlayPanel } from './RtFilmAnnotationOverlayPanel';
 
-export type NegatoscopeTool = 'iris' | 'densitometer' | 'caliper' | 'pin';
+export type NegatoscopeTool = 'iris' | 'densitometer' | 'caliper' | 'pin' | 'annotate';
 
 export interface FilmPinMarker {
   id: string;
@@ -53,6 +66,7 @@ export interface RtNegatoscopeCanvasProps {
   showInstructorOverlay: boolean;
   onToggleInstructorOverlay: () => void;
   onMeasuredLengthChange?: (lengthMm: number) => void;
+  onAdoptDefectClassification?: (cls: RtDefectClassification) => void;
 }
 
 const CANVAS_W = 920;
@@ -95,6 +109,12 @@ function canvasToMm(
   };
 }
 
+function mapCommonDefectToRtClassification(key: CommonWeldDefectKey): RtDefectClassification {
+  if (key === 'root_concavity') return 'undercut';
+  if (key === 'burn_through') return 'incomplete_penetration';
+  return key;
+}
+
 export const RtNegatoscopeCanvas: React.FC<RtNegatoscopeCanvasProps> = ({
   language,
   specimen,
@@ -109,6 +129,7 @@ export const RtNegatoscopeCanvas: React.FC<RtNegatoscopeCanvasProps> = ({
   showInstructorOverlay,
   onToggleInstructorOverlay,
   onMeasuredLengthChange,
+  onAdoptDefectClassification,
 }) => {
   const isAr = language === 'ar';
   const { isLight } = useTheme();
@@ -118,6 +139,10 @@ export const RtNegatoscopeCanvas: React.FC<RtNegatoscopeCanvasProps> = ({
   const [luxPercent, setLuxPercent] = useState<number>(78);
   const [spotIris, setSpotIris] = useState<boolean>(false);
   const [invertPolarity, setInvertPolarity] = useState<boolean>(false);
+  const [contrastBoost, setContrastBoost] = useState<boolean>(false);
+  const [loupeActive, setLoupeActive] = useState<boolean>(false);
+  const [scanlineActive, setScanlineActive] = useState<boolean>(false);
+  const [scanlineXMm, setScanlineXMm] = useState<number>(60);
   const [zoomLevel, setZoomLevel] = useState<1 | 1.6 | 2.2>(1);
 
   const [cursorMm, setCursorMm] = useState<{
@@ -137,12 +162,56 @@ export const RtNegatoscopeCanvas: React.FC<RtNegatoscopeCanvasProps> = ({
   const [caliper, setCaliper] = useState<CaliperMeasurement | null>(null);
   const [isDraggingCaliper, setIsDraggingCaliper] = useState<boolean>(false);
 
-  // Reset annotations when specimen changes
+  // Interactive Weld Defect Annotation Overlay + AI Suggestion State
+  const [annotations, setAnnotations] = useState<RtFilmAnnotationItem[]>([]);
+  const [showAnnotationOverlay, setShowAnnotationOverlay] = useState<boolean>(true);
+  const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState<boolean>(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiSuggestion, setAiSuggestion] = useState<RtFilmAnalyzeSuggestion | null>(null);
+
+  // Reset annotations & AI suggestion when specimen changes
   useEffect(() => {
     setPins([]);
     setCaliper(null);
     setLoggedDensities([]);
+    setAnnotations([]);
+    setSelectedAnnotationId(null);
+    setAiSuggestion(null);
+    setAiError(null);
   }, [specimen.id]);
+
+  // Animated H&D Scanline Sweep loop (respecting prefers-reduced-motion)
+  useEffect(() => {
+    if (
+      !scanlineActive ||
+      typeof requestAnimationFrame !== 'function' ||
+      typeof cancelAnimationFrame !== 'function'
+    ) {
+      return;
+    }
+    const reduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+
+    let rafId = 0;
+    let lastTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const tick = (now: number) => {
+      const dt = Math.min(0.06, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+      setScanlineXMm((prev) => {
+        const next = prev + dt * 42;
+        return next > FILM_LENGTH_MM - 12 ? 12 : Number(next.toFixed(1));
+      });
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [scanlineActive]);
 
   // Compute exact local H&D optical density at any (xMm, yOffsetMm) on the radiograph
   const sampleOpticalDensityAt = useCallback(
@@ -212,12 +281,93 @@ export const RtNegatoscopeCanvas: React.FC<RtNegatoscopeCanvasProps> = ({
     return { cx, cy };
   };
 
+  const addAnnotationAt = useCallback(
+    (
+      xMm: number,
+      yOffsetMm: number,
+      defectType: CommonWeldDefectKey = 'porosity',
+      label = '',
+      source: 'user' | 'ai' = 'user'
+    ) => {
+      const localDensityHd = sampleOpticalDensityAt(xMm, yOffsetMm);
+      const id = `ann-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      setAnnotations((prev) => [
+        ...prev,
+        {
+          id,
+          xMm: Number(xMm.toFixed(1)),
+          yOffsetMm: Number(yOffsetMm.toFixed(1)),
+          defectType,
+          label,
+          localDensityHd,
+          source,
+        },
+      ]);
+      setShowAnnotationOverlay(true);
+      setSelectedAnnotationId(id);
+    },
+    [sampleOpticalDensityAt]
+  );
+
+  const handleRequestAiSuggestion = useCallback(async () => {
+    setAiLoading(true);
+    setAiError(null);
+    let filmImageBase64 = '';
+    try {
+      filmImageBase64 = canvasRef.current?.toDataURL('image/png') || '';
+    } catch {
+      filmImageBase64 = '';
+    }
+
+    try {
+      const result = await analyzeRtFilmOverlay({
+        language,
+        filmImageBase64,
+        techniqueCode: technique.shortCode,
+        wallThicknessMm: specimen.wallThicknessMm,
+        baseDensityHd: filmEval.weldMetalDensity,
+        probeXMm: cursorMm.xMm,
+        probeYMm: cursorMm.yOffsetMm,
+        probeDensityHd: cursorMm.density,
+        existingAnnotations: annotations.map((a) => ({
+          xMm: a.xMm,
+          yOffsetMm: a.yOffsetMm,
+          defectType: a.defectType,
+          label: a.label,
+        })),
+      });
+      setAiSuggestion(result);
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : isAr
+          ? 'تعذر الحصول على اقتراح من الذكاء الاصطناعي.'
+          : 'Failed to retrieve AI defect classification.';
+      setAiError(msg);
+    } finally {
+      setAiLoading(false);
+    }
+  }, [
+    annotations,
+    cursorMm.density,
+    cursorMm.xMm,
+    cursorMm.yOffsetMm,
+    filmEval.weldMetalDensity,
+    isAr,
+    language,
+    specimen.wallThicknessMm,
+    technique.shortCode,
+  ]);
+
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const { cx, cy } = getCanvasPoint(e);
     const { xMm, yOffsetMm } = canvasToMm(cx, cy);
     const density = sampleOpticalDensityAt(xMm, yOffsetMm);
 
-    if (activeTool === 'caliper') {
+    if (activeTool === 'annotate') {
+      addAnnotationAt(xMm, yOffsetMm, 'porosity', '', 'user');
+    } else if (activeTool === 'caliper') {
       setIsDraggingCaliper(true);
       setCaliper({
         startXMm: xMm,
@@ -297,12 +447,14 @@ export const RtNegatoscopeCanvas: React.FC<RtNegatoscopeCanvasProps> = ({
     ctx.scale(zoomLevel, zoomLevel);
     ctx.translate(-CANVAS_W / 2, -CANVAS_H / 2);
 
-    // Map H&D Optical Density + Illuminator Lux into realistic luminance [0..255]
-    // Higher H&D density = darker film; higher Negatoscope Lux = more transmitted light
+    // Map H&D Optical Density + Illuminator Lux + Contrast Boost into luminance [0..255]
     const densityToLum = (hd: number): number => {
+      const contrastCenter = filmEval.weldMetalDensity;
+      const effectiveHd = contrastBoost
+        ? clamp(contrastCenter + (hd - contrastCenter) * 1.48, 0.25, 4.95)
+        : hd;
       const luxBoost = (luxPercent / 75) * 1.15;
-      // Transmittance-inspired perceptual curve centered around 2.6 H&D
-      const raw = 242 * Math.exp(-0.78 * (hd / luxBoost));
+      const raw = 242 * Math.exp(-0.78 * (effectiveHd / luxBoost));
       const clamped = clamp(Math.round(raw), 6, 248);
       return invertPolarity ? 255 - clamped : clamped;
     };
@@ -676,7 +828,55 @@ export const RtNegatoscopeCanvas: React.FC<RtNegatoscopeCanvasProps> = ({
       ctx.restore();
     }
 
-    // 9. Collimated Darkroom Spot Iris Mask (Blocks peripheral glare around cursor)
+    // 9. Animated H&D Laser Scanline Sweep
+    if (scanlineActive) {
+      const scanX = mmToCanvasX(scanlineXMm);
+      const scanD = sampleOpticalDensityAt(scanlineXMm, 0);
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      ctx.moveTo(scanX, 32);
+      ctx.lineTo(scanX, CANVAS_H - 28);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#082f49';
+      ctx.fillRect(scanX - 42, 34, 84, 16);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = 'bold 9.5px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(`SCAN ${scanD} H&D`, scanX, 45);
+      ctx.restore();
+    }
+
+    // 10. Placed Weld Defect Annotations on Canvas
+    if (showAnnotationOverlay && annotations.length > 0) {
+      annotations.forEach((ann, idx) => {
+        const ax = mmToCanvasX(ann.xMm);
+        const ay = mmToCanvasY(ann.yOffsetMm);
+        const isSel = ann.id === selectedAnnotationId;
+        const badge = COMMON_WELD_DEFECT_LABELS[ann.defectType];
+        ctx.save();
+        ctx.strokeStyle = isSel ? '#22d3ee' : ann.source === 'ai' ? '#818cf8' : '#f59e0b';
+        ctx.lineWidth = isSel ? 2.4 : 1.7;
+        ctx.setLineDash([4, 2]);
+        ctx.beginPath();
+        ctx.arc(ax, ay, 13, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(ax - 34, ay - 29, 68, 15);
+        ctx.strokeRect(ax - 34, ay - 29, 68, 15);
+        ctx.fillStyle = isSel ? '#67e8f9' : '#fde68a';
+        ctx.font = 'bold 9.5px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`A${idx + 1} [${badge.code}]`, ax, ay - 18);
+        ctx.restore();
+      });
+    }
+
+    // 11. Collimated Darkroom Spot Iris Mask (Blocks peripheral glare around cursor)
     if (spotIris) {
       const spotX = mmToCanvasX(cursorMm.xMm);
       const spotY = mmToCanvasY(cursorMm.yOffsetMm);
@@ -689,6 +889,70 @@ export const RtNegatoscopeCanvas: React.FC<RtNegatoscopeCanvasProps> = ({
     }
 
     ctx.restore();
+
+    // 12. 2.6x Interactive Optical Magnifying Loupe Lens (Drawn after main transform)
+    if (loupeActive && typeof document !== 'undefined') {
+      try {
+        const off = document.createElement('canvas');
+        off.width = CANVAS_W;
+        off.height = CANVAS_H;
+        const offCtx = off.getContext('2d');
+        if (offCtx) {
+          offCtx.drawImage(canvas, 0, 0);
+          const rawSpotX =
+            (mmToCanvasX(cursorMm.xMm) - CANVAS_W / 2) * zoomLevel + CANVAS_W / 2;
+          const rawSpotY =
+            (mmToCanvasY(cursorMm.yOffsetMm) - CANVAS_H / 2) * zoomLevel + CANVAS_H / 2;
+          const radius = 58;
+          const mag = 2.6;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(rawSpotX, rawSpotY, radius, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.fillStyle = '#020617';
+          ctx.fillRect(rawSpotX - radius, rawSpotY - radius, radius * 2, radius * 2);
+          ctx.drawImage(
+            off,
+            rawSpotX - radius / mag,
+            rawSpotY - radius / mag,
+            (radius * 2) / mag,
+            (radius * 2) / mag,
+            rawSpotX - radius,
+            rawSpotY - radius,
+            radius * 2,
+            radius * 2
+          );
+          // Loupe reticle & readout
+          ctx.strokeStyle = 'rgba(34, 211, 238, 0.7)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(rawSpotX - 12, rawSpotY);
+          ctx.lineTo(rawSpotX + 12, rawSpotY);
+          ctx.moveTo(rawSpotX, rawSpotY - 12);
+          ctx.lineTo(rawSpotX, rawSpotY + 12);
+          ctx.stroke();
+          ctx.restore();
+
+          // Loupe outer ring bezel
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(rawSpotX, rawSpotY, radius, 0, Math.PI * 2);
+          ctx.strokeStyle = '#22d3ee';
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
+          ctx.fillStyle = '#082f49';
+          ctx.fillRect(rawSpotX - 40, rawSpotY + radius - 16, 80, 15);
+          ctx.fillStyle = '#67e8f9';
+          ctx.font = 'bold 9.5px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`2.6x · ${cursorMm.density} D`, rawSpotX, rawSpotY + radius - 5);
+          ctx.restore();
+        }
+      } catch {
+        // Safe no-op in headless/jsdom environments
+      }
+    }
   }, [
     specimen,
     technique,
@@ -702,11 +966,19 @@ export const RtNegatoscopeCanvas: React.FC<RtNegatoscopeCanvasProps> = ({
     luxPercent,
     spotIris,
     invertPolarity,
+    contrastBoost,
+    loupeActive,
+    scanlineActive,
+    scanlineXMm,
     zoomLevel,
     pins,
+    annotations,
+    showAnnotationOverlay,
+    selectedAnnotationId,
     caliper,
     cursorMm,
     showInstructorOverlay,
+    sampleOpticalDensityAt,
   ]);
 
   const shellClass = isLight
@@ -728,13 +1000,13 @@ export const RtNegatoscopeCanvas: React.FC<RtNegatoscopeCanvasProps> = ({
             type="button"
             data-testid="rt-tool-caliper"
             onClick={() => setActiveTool('caliper')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
               activeTool === 'caliper'
                 ? 'bg-cyan-600 text-white border-cyan-500'
                 : 'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            <Ruler className="w-3.5 h-3.5" aria-hidden="true" />
+            <Ruler className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{isAr ? 'مسطرة القياس (Caliper)' : 'Measure Caliper'}</span>
           </button>
 
@@ -742,13 +1014,13 @@ export const RtNegatoscopeCanvas: React.FC<RtNegatoscopeCanvasProps> = ({
             type="button"
             data-testid="rt-tool-densitometer"
             onClick={() => setActiveTool('densitometer')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
               activeTool === 'densitometer'
                 ? 'bg-cyan-600 text-white border-cyan-500'
                 : 'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
+            <Crosshair className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{isAr ? 'مسبار الكثافة (H&D)' : 'Densitometer'}</span>
           </button>
 
@@ -756,53 +1028,109 @@ export const RtNegatoscopeCanvas: React.FC<RtNegatoscopeCanvasProps> = ({
             type="button"
             data-testid="rt-tool-pin"
             onClick={() => setActiveTool('pin')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
               activeTool === 'pin'
                 ? 'bg-cyan-600 text-white border-cyan-500'
                 : 'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+            <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{isAr ? 'تحديد عيب (#Pin)' : 'Mark Indication'}</span>
           </button>
 
           <button
             type="button"
+            data-testid="rt-tool-annotate"
+            onClick={() => setActiveTool('annotate')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+              activeTool === 'annotate'
+                ? 'bg-indigo-600 text-white border-indigo-400 font-bold'
+                : 'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Tag className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{isAr ? 'تعليق وتصنيف (Annotate)' : 'Annotate Overlay'}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="rt-tool-loupe"
+            onClick={() => setLoupeActive(v => !v)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+              loupeActive
+                ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-bold'
+                : 'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Search className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{isAr ? 'عدسة مكبرة 2.6×' : '2.6× Optical Loupe'}</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="rt-tool-scanline"
+            onClick={() => setScanlineActive(v => !v)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+              scanlineActive
+                ? 'bg-sky-500 text-slate-950 border-sky-400 font-bold'
+                : 'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Activity className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{isAr ? 'مسح شعاع H&D' : 'H&D Sweep'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setSpotIris(v => !v)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
               spotIris
                 ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold'
                 : 'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            <Sun className="w-3.5 h-3.5" aria-hidden="true" />
+            <Sun className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{isAr ? 'قناع البؤرة (Spot Iris)' : 'Spot Iris Mask'}</span>
           </button>
         </div>
 
-        {/* Zoom, Polarity & Instructor Overlay */}
+        {/* Zoom, Polarity, Edge Contrast & Instructor Overlay */}
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() =>
               setZoomLevel(z => (z === 1 ? 1.6 : z === 1.6 ? 2.2 : 1))
             }
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             {zoomLevel < 2.2 ? (
-              <ZoomIn className="w-3.5 h-3.5" aria-hidden="true" />
+              <ZoomIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             ) : (
-              <ZoomOut className="w-3.5 h-3.5" aria-hidden="true" />
+              <ZoomOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             )}
             <span>{zoomLevel}x</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setInvertPolarity(v => !v)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+            data-testid="rt-tool-contrast"
+            onClick={() => setContrastBoost(v => !v)}
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+              contrastBoost
+                ? 'bg-emerald-500 text-slate-950 border-emerald-400 font-bold'
+                : 'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
           >
-            <Contrast className="w-3.5 h-3.5" aria-hidden="true" />
+            <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{isAr ? 'تعزيز التباين' : 'Edge Contrast'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setInvertPolarity(v => !v)}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            <Contrast className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{invertPolarity ? (isAr ? 'موجب' : 'Positive') : (isAr ? 'سالب أصلي' : 'Negative')}</span>
           </button>
 
@@ -810,16 +1138,16 @@ export const RtNegatoscopeCanvas: React.FC<RtNegatoscopeCanvasProps> = ({
             type="button"
             data-testid="rt-toggle-instructor-overlay"
             onClick={onToggleInstructorOverlay}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
               showInstructorOverlay
                 ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold'
                 : 'border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
             {showInstructorOverlay ? (
-              <EyeOff className="w-3.5 h-3.5" aria-hidden="true" />
+              <EyeOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             ) : (
-              <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+              <Eye className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             )}
             <span>
               {showInstructorOverlay
@@ -840,28 +1168,73 @@ export const RtNegatoscopeCanvas: React.FC<RtNegatoscopeCanvasProps> = ({
                 setCaliper(null);
                 setLoggedDensities([]);
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{isAr ? 'مسح العلامات' : 'Clear Marks'}</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* 2. High-Intensity LED Negatoscope Screen */}
+      {/* 2. High-Intensity LED Negatoscope Screen + Interactive Annotation Pins Overlay */}
       <div className="rounded-xl border-2 border-slate-800 bg-black p-2 sm:p-3 shadow-inner">
-        <canvas
-          ref={canvasRef}
-          width={CANVAS_W}
-          height={CANVAS_H}
-          data-testid="rt-negatoscope-canvas"
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseUp}
-          className="w-full h-auto block rounded-lg cursor-crosshair select-none"
-        />
+        <div className="relative w-full">
+          <canvas
+            ref={canvasRef}
+            width={CANVAS_W}
+            height={CANVAS_H}
+            data-testid="rt-negatoscope-canvas"
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onMouseLeave={handleMouseUp}
+            className="w-full h-auto block rounded-lg cursor-crosshair select-none"
+          />
+
+          {/* Interactive Accessible Annotation Callout Badges Positioned Directly Over Film */}
+          {showAnnotationOverlay && annotations.length > 0 && (
+            <div
+              data-testid="rt-film-canvas-overlay-layer"
+              className="absolute inset-0 pointer-events-none overflow-hidden rounded-lg"
+            >
+              {annotations.map((ann, idx) => {
+                const rawCx = mmToCanvasX(ann.xMm);
+                const rawCy = mmToCanvasY(ann.yOffsetMm);
+                const leftPct =
+                  (((rawCx - CANVAS_W / 2) * zoomLevel + CANVAS_W / 2) / CANVAS_W) * 100;
+                const topPct =
+                  (((rawCy - CANVAS_H / 2) * zoomLevel + CANVAS_H / 2) / CANVAS_H) * 100;
+                if (leftPct < 0 || leftPct > 100 || topPct < 0 || topPct > 100) return null;
+                const meta = COMMON_WELD_DEFECT_LABELS[ann.defectType];
+                const isSelected = selectedAnnotationId === ann.id;
+                return (
+                  <button
+                    key={ann.id}
+                    type="button"
+                    data-testid={`rt-film-overlay-pin-${idx}`}
+                    aria-label={
+                      isAr
+                        ? `تعليق A${idx + 1}: ${meta.ar} عند ${ann.xMm} مم`
+                        : `Annotation A${idx + 1}: ${meta.en} at ${ann.xMm} mm`
+                    }
+                    onClick={() =>
+                      setSelectedAnnotationId(isSelected ? null : ann.id)
+                    }
+                    style={{ left: `${leftPct}%`, top: `${topPct}%` }}
+                    className={`pointer-events-auto absolute -translate-x-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded-md border text-[10px] font-mono font-black shadow-md cursor-pointer transition ${
+                      isSelected
+                        ? 'bg-cyan-500 text-slate-950 border-white scale-110'
+                        : `${meta.colorClass} bg-slate-950/90`
+                    }`}
+                  >
+                    A{idx + 1} · {meta.code}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* 3. Live Illuminator Brightness Slider + Cursor Telemetry Strip */}
@@ -869,7 +1242,7 @@ export const RtNegatoscopeCanvas: React.FC<RtNegatoscopeCanvasProps> = ({
         <div className="md:col-span-5 flex items-center gap-3">
           <label
             htmlFor="rt-negatoscope-lux"
-            className="text-xs font-semibold whitespace-nowrap shrink-0"
+            className="text-xs font-semibold shrink-0"
           >
             {isAr
               ? `شدة إضاءة النيجاتوسكوب (${Math.round(luxPercent * 1150).toLocaleString()} Cd/m²):`
@@ -900,6 +1273,14 @@ export const RtNegatoscopeCanvas: React.FC<RtNegatoscopeCanvasProps> = ({
           <span>
             IQI: {filmEval.visibleWiresCount}/6 {isAr ? 'أسلاك واضحة' : 'wires visible'}
           </span>
+          {scanlineActive && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="font-bold text-sky-400">
+                Scan X={scanlineXMm}mm ({sampleOpticalDensityAt(scanlineXMm, 0)} D)
+              </span>
+            </>
+          )}
           {caliper && caliper.lengthMm > 0 && (
             <>
               <span aria-hidden="true">·</span>
@@ -924,6 +1305,55 @@ export const RtNegatoscopeCanvas: React.FC<RtNegatoscopeCanvasProps> = ({
           ))}
         </div>
       )}
+
+      {/* 4. Interactive Weld Defect Annotation Overlay & AI Classification Suggestion Panel */}
+      <RtFilmAnnotationOverlayPanel
+        language={language}
+        annotations={annotations}
+        showOverlay={showAnnotationOverlay}
+        isAnnotateModeActive={activeTool === 'annotate'}
+        selectedAnnotationId={selectedAnnotationId}
+        aiLoading={aiLoading}
+        aiError={aiError}
+        aiSuggestion={aiSuggestion}
+        onToggleShowOverlay={() => setShowAnnotationOverlay((v) => !v)}
+        onToggleAnnotateMode={() =>
+          setActiveTool((prev) => (prev === 'annotate' ? 'caliper' : 'annotate'))
+        }
+        onAddAnnotationAtProbe={() =>
+          addAnnotationAt(cursorMm.xMm, cursorMm.yOffsetMm, 'porosity', '', 'user')
+        }
+        onSelectAnnotation={setSelectedAnnotationId}
+        onUpdateAnnotation={(id, patch) =>
+          setAnnotations((prev) =>
+            prev.map((a) => (a.id === id ? { ...a, ...patch } : a))
+          )
+        }
+        onDeleteAnnotation={(id) => {
+          setAnnotations((prev) => prev.filter((a) => a.id !== id));
+          setSelectedAnnotationId((prev) => (prev === id ? null : prev));
+        }}
+        onClearAnnotations={() => {
+          setAnnotations([]);
+          setSelectedAnnotationId(null);
+        }}
+        onRequestAiSuggestion={handleRequestAiSuggestion}
+        onPinAiSuggestion={(sugg) => {
+          const shortNote = `[AI ${sugg.confidencePct}%] ${sugg.visualEvidence.slice(0, 72)}`;
+          addAnnotationAt(
+            sugg.suggestedCoordinates.xMm,
+            sugg.suggestedCoordinates.yOffsetMm,
+            sugg.suggestedDefectId,
+            shortNote,
+            'ai'
+          );
+        }}
+        onAdoptDefectClassification={
+          onAdoptDefectClassification
+            ? (key) => onAdoptDefectClassification(mapCommonDefectToRtClassification(key))
+            : undefined
+        }
+      />
     </div>
   );
 };

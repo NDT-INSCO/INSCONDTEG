@@ -1,4 +1,4 @@
-import { NdeEdCourse, NdeEdLesson, NdeEdSource, NdeEdText } from './types.js';
+import { MistakeSimSpec, NdeEdCourse, NdeEdLesson, NdeEdQuiz, NdeEdSource, NdeEdText } from './types.js';
 import { NDE_ED_SOURCES, NDE_ED_SOURCE_MAP } from './sources.js';
 import { physicsCourse } from './physics.js';
 import { vtCourse } from './vt.js';
@@ -77,4 +77,4 @@ export function disciplineCoverage() {
 }
 
 export { NDE_ED_SOURCES, NDE_ED_SOURCE_MAP };
-export type { NdeEdCourse, NdeEdLesson, NdeEdSource, NdeEdText };
+export type { MistakeSimSpec, NdeEdCourse, NdeEdLesson, NdeEdQuiz, NdeEdSource, NdeEdText };

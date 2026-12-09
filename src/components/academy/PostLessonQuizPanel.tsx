@@ -17,6 +17,7 @@ import {
   QuizAttemptOutcome,
   submitLessonQuizAttempt,
 } from '../../utils/lessonQuizStore';
+import { QuizDistractorDiscussion } from './QuizDistractorDiscussion';
 
 export interface PostLessonQuizPanelProps {
   pack: LessonQuizPack;
@@ -388,6 +389,19 @@ export const PostLessonQuizPanel: React.FC<PostLessonQuizPanelProps> = ({
                   <p className="text-xs text-slate-300 leading-relaxed pt-1 border-t border-[#1d2447]">
                     {isAr ? q.explanation.ar : q.explanation.en}
                   </p>
+                  <QuizDistractorDiscussion
+                    language={language}
+                    question={isAr ? q.question.ar : q.question.en}
+                    options={q.options.map((opt) => (isAr ? opt.ar : opt.en))}
+                    selectedIndex={userChoice}
+                    correctIndex={q.correctIndex}
+                    explanation={isAr ? q.explanation.ar : q.explanation.en}
+                    optionFeedback={q.optionFeedback?.map((fb) => (isAr ? fb.ar : fb.en))}
+                    codeReference={q.codeReference}
+                    mistakeSim={q.mistakeSim}
+                    disciplineId={pack.disciplineId}
+                    lessonId={pack.sourceKind === 'curriculum_module' ? undefined : pack.moduleId}
+                  />
                 </div>
               );
             })}
@@ -536,6 +550,21 @@ export const PostLessonQuizPanel: React.FC<PostLessonQuizPanelProps> = ({
                   <p className="text-slate-200 leading-relaxed">
                     {isAr ? currentQuestion.explanation.ar : currentQuestion.explanation.en}
                   </p>
+                  <QuizDistractorDiscussion
+                    language={language}
+                    question={isAr ? currentQuestion.question.ar : currentQuestion.question.en}
+                    options={currentQuestion.options.map((opt) => (isAr ? opt.ar : opt.en))}
+                    selectedIndex={currentSelected}
+                    correctIndex={currentQuestion.correctIndex}
+                    explanation={isAr ? currentQuestion.explanation.ar : currentQuestion.explanation.en}
+                    optionFeedback={currentQuestion.optionFeedback?.map((fb) =>
+                      isAr ? fb.ar : fb.en
+                    )}
+                    codeReference={currentQuestion.codeReference}
+                    mistakeSim={currentQuestion.mistakeSim}
+                    disciplineId={pack.disciplineId}
+                    lessonId={pack.sourceKind === 'curriculum_module' ? undefined : pack.moduleId}
+                  />
                 </div>
               )}
 

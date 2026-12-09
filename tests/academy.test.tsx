@@ -63,11 +63,11 @@ test('knowledge check requires selection, explains wrong answer and allows retry
   const ui = open();
   fireEvent.click(ui.getAllByRole('button', { name: /Measurement, units/ })[0]);
   assert.equal((ui.getByRole('button', { name: 'Check answer' }) as HTMLButtonElement).disabled, true);
-  fireEvent.click(ui.getByRole('radio', { name: 'Always' }));
+  fireEvent.click(ui.getByRole('radio', { name: 'Low repeatability and high accuracy because the display is stable' }));
   fireEvent.click(ui.getByRole('button', { name: 'Check answer' }));
   assert.ok(ui.getByText('Review the concept and try again'));
   fireEvent.click(ui.getByRole('button', { name: 'Try again' }));
-  fireEvent.click(ui.getByRole('radio', { name: 'No; a common bias may remain' }));
+  fireEvent.click(ui.getByRole('radio', { name: 'High repeatability with systematic bias (e.g., wrong velocity calibration)' }));
   fireEvent.click(ui.getByRole('button', { name: 'Check answer' }));
   assert.ok(ui.getByText('Correct'));
   fireEvent.click(ui.getByRole('button', { name: 'Next lesson →' }));

@@ -94,6 +94,18 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
   const [hoverDayOffset, setHoverDayOffset] = useState<number | null>(null);
   const [chartSavedConfirmed, setChartSavedConfirmed] = useState<boolean>(false);
   const decaySvgRef = useRef<SVGSVGElement | null>(null);
+  const linePathRef = useRef<SVGPathElement | null>(null);
+  const areaPathRef = useRef<SVGPathElement | null>(null);
+  const initialLinePathRef = useRef<string | null>(null);
+  const initialAreaPathRef = useRef<string | null>(null);
+  const renderedScreenPointsRef = useRef<Array<{ x: number; y: number }>>([]);
+  const prevCurveMetaRef = useRef<{
+    initialCi: number;
+    isotopeId: string;
+    isGamma: boolean;
+    domainMaxDays: number;
+    initialCalibrationDate: string;
+  } | null>(null);
   const saveChartTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -106,6 +118,10 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
 
   const safeInitialCi = Math.max(1, Number.isFinite(initialActivityCi) ? initialActivityCi : 45);
   const isGamma = isotope.category === 'gamma' && isotope.halfLifeDays > 0;
+  const yAxisMax = useMemo(() => {
+    if (!isGamma) return safeInitialCi;
+    return Math.max(200, Math.ceil(safeInitialCi / 50) * 50);
+  }, [isGamma, safeInitialCi]);
 
   const calibDateUtc = useMemo(
     () => parseIsoDateUtc(initialCalibrationDate),
@@ -179,9 +195,9 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
     () =>
       d3
         .scaleLinear()
-        .domain([0, safeInitialCi])
+        .domain([0, yAxisMax])
         .range([svgHeight - margin.bottom, margin.top]),
-    [safeInitialCi, svgHeight, margin.bottom, margin.top]
+    [yAxisMax, svgHeight, margin.bottom, margin.top]
   );
 
   // Sample points along the exponential decay curve
@@ -205,25 +221,176 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
     return pts;
   }, [calibDateUtc, domainMaxDays, isGamma, isotope.halfLifeDays, safeInitialCi]);
 
+  const targetScreenPoints = useMemo(
+    () =>
+      curvePoints.map((pt) => ({
+        x: xDayScale(pt.dayOffset),
+        y: yScale(pt.activityCi)
+      })),
+    [curvePoints, xDayScale, yScale]
+  );
+
+  const baselineY = yScale(0);
+
   // D3 Line & Area generators
   const linePath = useMemo(() => {
     const generator = d3
-      .line<DecayCurvePoint>()
-      .x((d) => xDayScale(d.dayOffset))
-      .y((d) => yScale(d.activityCi))
+      .line<{ x: number; y: number }>()
+      .x((d) => d.x)
+      .y((d) => d.y)
       .curve(d3.curveMonotoneX);
-    return generator(curvePoints) || '';
-  }, [curvePoints, xDayScale, yScale]);
+    return generator(targetScreenPoints) || '';
+  }, [targetScreenPoints]);
 
   const areaPath = useMemo(() => {
     const generator = d3
-      .area<DecayCurvePoint>()
-      .x((d) => xDayScale(d.dayOffset))
-      .y0(yScale(0))
-      .y1((d) => yScale(d.activityCi))
+      .area<{ x: number; y: number }>()
+      .x((d) => d.x)
+      .y0(baselineY)
+      .y1((d) => d.y)
       .curve(d3.curveMonotoneX);
-    return generator(curvePoints) || '';
-  }, [curvePoints, xDayScale, yScale]);
+    return generator(targetScreenPoints) || '';
+  }, [targetScreenPoints, baselineY]);
+
+  if (initialLinePathRef.current === null) {
+    initialLinePathRef.current = linePath;
+  }
+  if (initialAreaPathRef.current === null) {
+    initialAreaPathRef.current = areaPath;
+  }
+
+  // Smoothly animate D3 decay curve path & shaded area when initialActivityCi updates
+  useEffect(() => {
+    const lineEl = linePathRef.current;
+    const areaEl = areaPathRef.current;
+    if (!lineEl) return;
+
+    const nextMeta = {
+      initialCi: safeInitialCi,
+      isotopeId: isotope.id,
+      isGamma,
+      domainMaxDays,
+      initialCalibrationDate
+    };
+    const prevMeta = prevCurveMetaRef.current;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const isInitialCiUpdate =
+      prevMeta !== null &&
+      prevMeta.isotopeId === nextMeta.isotopeId &&
+      prevMeta.isGamma === nextMeta.isGamma &&
+      prevMeta.domainMaxDays === nextMeta.domainMaxDays &&
+      prevMeta.initialCalibrationDate === nextMeta.initialCalibrationDate &&
+      prevMeta.initialCi !== nextMeta.initialCi;
+
+    d3.select(lineEl).interrupt('decay-ci-transition');
+    if (areaEl) {
+      d3.select(areaEl).interrupt('decay-ci-transition');
+    }
+
+    if (
+      !isInitialCiUpdate ||
+      prefersReducedMotion ||
+      renderedScreenPointsRef.current.length !== targetScreenPoints.length
+    ) {
+      lineEl.setAttribute('d', linePath);
+      lineEl.setAttribute('data-transitioning', 'false');
+      if (areaEl) {
+        areaEl.setAttribute('d', areaPath);
+      }
+      renderedScreenPointsRef.current = targetScreenPoints;
+      prevCurveMetaRef.current = nextMeta;
+      return;
+    }
+
+    const fromPoints = renderedScreenPointsRef.current;
+    prevCurveMetaRef.current = nextMeta;
+
+    const lineGenerator = d3
+      .line<{ x: number; y: number }>()
+      .x((d) => d.x)
+      .y((d) => d.y)
+      .curve(d3.curveMonotoneX);
+    const areaGenerator = d3
+      .area<{ x: number; y: number }>()
+      .x((d) => d.x)
+      .y0(baselineY)
+      .y1((d) => d.y)
+      .curve(d3.curveMonotoneX);
+
+    lineEl.setAttribute('data-transitioning', 'true');
+
+    d3.select(lineEl)
+      .transition('decay-ci-transition')
+      .duration(420)
+      .ease(d3.easeCubicOut)
+      .attrTween('d', () => {
+        return (t: number) => {
+          const interpolated = targetScreenPoints.map((toPt, idx) => {
+            const fromPt = fromPoints[idx] ?? toPt;
+            return {
+              x: fromPt.x + (toPt.x - fromPt.x) * t,
+              y: fromPt.y + (toPt.y - fromPt.y) * t
+            };
+          });
+          renderedScreenPointsRef.current = interpolated;
+          return lineGenerator(interpolated) || '';
+        };
+      })
+      .on('end', () => {
+        renderedScreenPointsRef.current = targetScreenPoints;
+        lineEl.setAttribute('d', linePath);
+        lineEl.setAttribute('data-transitioning', 'false');
+      })
+      .on('interrupt', () => {
+        lineEl.setAttribute('data-transitioning', 'false');
+      });
+
+    if (areaEl) {
+      d3.select(areaEl)
+        .transition('decay-ci-transition')
+        .duration(420)
+        .ease(d3.easeCubicOut)
+        .attrTween('d', () => {
+          return (t: number) => {
+            const interpolated = targetScreenPoints.map((toPt, idx) => {
+              const fromPt = fromPoints[idx] ?? toPt;
+              return {
+                x: fromPt.x + (toPt.x - fromPt.x) * t,
+                y: fromPt.y + (toPt.y - fromPt.y) * t
+              };
+            });
+            return areaGenerator(interpolated) || '';
+          };
+        })
+        .on('end', () => {
+          areaEl.setAttribute('d', areaPath);
+        });
+    }
+
+    return () => {
+      if (linePathRef.current) {
+        d3.select(linePathRef.current).interrupt('decay-ci-transition');
+      }
+      if (areaPathRef.current) {
+        d3.select(areaPathRef.current).interrupt('decay-ci-transition');
+      }
+    };
+  }, [
+    targetScreenPoints,
+    linePath,
+    areaPath,
+    baselineY,
+    safeInitialCi,
+    isotope.id,
+    isGamma,
+    domainMaxDays,
+    initialCalibrationDate
+  ]);
 
   // Optional comparison curves for the other gamma isotopes on the same day domain
   const comparisonCurves = useMemo(() => {
@@ -422,10 +589,11 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
   };
 
   return (
-    <div
-      data-testid="isotope-decay-curve-card"
-      className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-5 sm:p-6 space-y-4"
-    >
+    <div data-testid="ge-isotope-decay-d3-chart">
+      <div
+        data-testid="isotope-decay-curve-card"
+        className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-5 sm:p-6 space-y-4"
+      >
       {/* Header Row */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
@@ -611,7 +779,7 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
             </linearGradient>
           </defs>
 
-          {/* Horizontal Gridlines + Left Y-Axis (Ci) + Right Y-Axis (%) */}
+          {/* Horizontal Gridlines + Left Y-Axis (Ci or %) */}
           {yTicks.map((tickVal) => {
             const yPos = yScale(tickVal);
             const pct = Math.round((tickVal / safeInitialCi) * 100);
@@ -634,21 +802,71 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
                   fontFamily="monospace"
                   fill="#94a3b8"
                 >
-                  {Number.isInteger(tickVal) ? tickVal : tickVal.toFixed(1)}
+                  {isGamma
+                    ? Number.isInteger(tickVal)
+                      ? tickVal
+                      : tickVal.toFixed(1)
+                    : `${pct}%`}
                 </text>
-                <text
-                  x={svgWidth - margin.right + 8}
-                  y={yPos + 3}
-                  textAnchor="start"
-                  fontSize="10"
-                  fontFamily="monospace"
-                  fill="#64748b"
-                >
-                  {pct}%
-                </text>
+                {!isGamma && (
+                  <text
+                    x={svgWidth - margin.right + 8}
+                    y={yPos + 3}
+                    textAnchor="start"
+                    fontSize="10"
+                    fontFamily="monospace"
+                    fill="#64748b"
+                  >
+                    {pct}%
+                  </text>
+                )}
               </g>
             );
           })}
+
+          {/* Right Y-Axis (Remaining % of A0 for Gamma) */}
+          {isGamma && (() => {
+            const pctLevels = [0, 0.25, 0.5, 0.75, 1];
+            const acceptedLabels: Array<{ pct: number; yPos: number }> = [];
+            for (const frac of [1, 0, 0.5, 0.25, 0.75]) {
+              if (!pctLevels.includes(frac)) continue;
+              const yPos = yScale(safeInitialCi * frac);
+              const collides = acceptedLabels.some((item) => Math.abs(item.yPos - yPos) < 13);
+              if (!collides) {
+                acceptedLabels.push({ pct: Math.round(frac * 100), yPos });
+              }
+            }
+            const a0Y = yScale(safeInitialCi);
+            return (
+              <g>
+                {safeInitialCi < yAxisMax && (
+                  <line
+                    x1={margin.left}
+                    x2={svgWidth - margin.right}
+                    y1={a0Y}
+                    y2={a0Y}
+                    stroke={activeColor}
+                    strokeOpacity={0.25}
+                    strokeDasharray="4 4"
+                    className="rt-beam-curve-transition"
+                  />
+                )}
+                {acceptedLabels.map((item) => (
+                  <text
+                    key={`pct-${item.pct}`}
+                    x={svgWidth - margin.right + 8}
+                    y={item.yPos + 3}
+                    textAnchor="start"
+                    fontSize="10"
+                    fontFamily="monospace"
+                    fill={item.pct === 100 ? activeColor : '#64748b'}
+                  >
+                    {item.pct}%
+                  </text>
+                ))}
+              </g>
+            );
+          })()}
 
           {/* Vertical Gridlines & X-Axis Date Ticks */}
           {xTicks.map((tick, idx) => (
@@ -750,20 +968,22 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
             </g>
           ))}
 
-          {/* Shaded Area under Primary Decay Curve */}
-          {areaPath && (
-            <path d={areaPath} fill="url(#ge-decay-area-grad)" className="rt-beam-curve-transition" />
-          )}
-
-          {/* Primary Isotope Decay Curve */}
+          {/* Shaded Area under Primary Decay Curve (animated via D3 attrTween) */}
           <path
+            ref={areaPathRef}
+            d={initialAreaPathRef.current || ''}
+            fill="url(#ge-decay-area-grad)"
+          />
+
+          {/* Primary Isotope Decay Curve (animated via D3 attrTween) */}
+          <path
+            ref={linePathRef}
             data-testid="isotope-decay-path"
-            d={linePath}
+            d={initialLinePathRef.current || ''}
             fill="none"
             stroke={activeColor}
             strokeWidth={2.5}
             strokeLinecap="round"
-            className="rt-beam-curve-transition"
           />
 
           {/* Half-Life Guide Lines & Dots */}
@@ -777,6 +997,7 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
                 stroke="#64748b"
                 strokeOpacity={0.38}
                 strokeDasharray="3 3"
+                className="rt-beam-curve-transition"
               />
               <circle
                 cx={m.x}
@@ -785,6 +1006,7 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
                 fill="#0f172a"
                 stroke="#94a3b8"
                 strokeWidth={1.5}
+                className="rt-beam-curve-transition"
               />
               <text
                 x={m.x}
@@ -793,6 +1015,7 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
                 fontSize="9.5"
                 fontFamily="monospace"
                 fill="#94a3b8"
+                className="rt-beam-curve-transition"
               >
                 {m.index}T½ ({m.percent}%)
               </text>
@@ -1003,6 +1226,7 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 };

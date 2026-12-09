@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -12,6 +12,7 @@ import {
   Sliders,
 } from 'lucide-react';
 import { Language } from '../../types';
+import { ET_ALLOYS, ET_MODERN_INSTRUMENTS } from '../../data/eddyCurrentEngine';
 
 export const EDDY_CURRENT_SUB_EXPERIMENT_IDS = [
   'exp-et-probes-liftoff',
@@ -51,38 +52,103 @@ export const EDDY_CURRENT_SUB_EXPERIMENT_TITLES: Record<
 interface EddyCurrentLessonSimulatorsProps {
   experimentId: EddyCurrentSubExperimentId;
   language: Language;
+  topicFocus?: string;
 }
 
 export const EddyCurrentLessonSimulators: React.FC<EddyCurrentLessonSimulatorsProps> = ({
   experimentId,
   language,
+  topicFocus,
 }) => {
   const isAr = language === 'ar';
 
   return (
-    <div data-testid={`simulator-${experimentId}`} className="space-y-5">
-      {experimentId === 'exp-et-probes-liftoff' && <ProbesAndLiftOffLab isAr={isAr} />}
+    <div className="space-y-5">
+      {experimentId === 'exp-et-probes-liftoff' && <ProbesAndLiftOffLab isAr={isAr} topicFocus={topicFocus} />}
       {experimentId === 'exp-et-impedance-phase' && <ImpedanceAndFilteringLab isAr={isAr} />}
-      {experimentId === 'exp-et-applications-crack-tube' && <ApplicationsCrackTubeLab isAr={isAr} />}
-      {experimentId === 'exp-et-advanced-multifreq-pec-rft' && <AdvancedMultiFreqPecRftLab isAr={isAr} />}
+      {experimentId === 'exp-et-applications-crack-tube' && <ApplicationsCrackTubeLab isAr={isAr} topicFocus={topicFocus} />}
+      {experimentId === 'exp-et-advanced-multifreq-pec-rft' && <AdvancedMultiFreqPecRftLab isAr={isAr} topicFocus={topicFocus} />}
     </div>
   );
 };
 
 /* ============================================================================
- * 1. ET PROBES, FILL FACTOR & LIFT-OFF LAB
+ * 1. ET PROBES, FILL FACTOR, ARRAY ARCH & LIFT-OFF LAB
  * ========================================================================== */
-type ProbeArch = 'absolute' | 'differential' | 'bobbin' | 'shielded_pancake';
+type ProbeArch =
+  | 'absolute'
+  | 'differential'
+  | 'bobbin'
+  | 'shielded_pancake'
+  | 'eca_array'
+  | 'teca_tangential';
 type ProbeFeature = 'local_crack' | 'gradual_thinning' | 'plate_edge' | 'coating_step';
 
-const ProbesAndLiftOffLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
-  const [probeType, setProbeType] = useState<ProbeArch>('differential');
+const PROBE_CONNECTOR_SPECS: Record<
+  ProbeArch,
+  { connector: string; channels: string; descAr: string; descEn: string }
+> = {
+  absolute: {
+    connector: 'Microdot / BNC Coax (2-Pin)',
+    channels: '1 Ch Abs',
+    descAr: 'توصيل محوري أحادي بممانعة متوازنة لقياس الموصلية %IACS أو سماكة الطلاء والتآكل التدريجي.',
+    descEn: 'Single coaxial balanced impedance line for %IACS conductivity, coating thickness, and gradual wall loss.',
+  },
+  differential: {
+    connector: '4-Pin / 19-Pin LEMO (Triax)',
+    channels: '2 Coils Diff',
+    descAr: 'ملفان متعاكسان داخل نفس الرأس يغذيان قنطرتين متوازنتين لإلغاء الحرارة والانزياح وإبراز الشروخ الحادة.',
+    descEn: 'Opposing dual windings cancel thermal drift & slow lift-off while amplifying sharp localized defects.',
+  },
+  bobbin: {
+    connector: '41-Pin Amphenol + SmartMUX™',
+    channels: 'Abs + Diff + f₁/f₂',
+    descAr: 'كابل سحب طويل (15–30 م) مع مضاعف SmartMUX لفحص 360° بالمبادلات الحرارية بمعدل حتى 2 م/ث.',
+    descEn: 'Long pusher-puller tether (15–30 m) routed via SmartMUX™ for 360° HX tube pulling up to 2 m/s.',
+  },
+  shielded_pancake: {
+    connector: '16-Pin LEMO Shielded Driver',
+    channels: '1–2 Ch Ferrite Shielded',
+    descAr: 'غلاف فيريت ومومي-ميتال يحصر الفيض المغناطيسي أسفل الرأس للفحص قرب الحواف وثقوب البراغي.',
+    descEn: 'Ferrite/Mu-metal shield confines eddy flux directly under the footprint for bolts & edge-adjacent flaws.',
+  },
+  eca_array: {
+    connector: '32/64-Ch Hypertronics + Encoder',
+    channels: '32–64 Multiplexed TR',
+    descAr: 'مصفوفة ملفات مرسِل-مستقبل (I-Flex® / DefHi®) مع إنكودر موضع لبناء خريطة C-Scan بمرور واحد.',
+    descEn: 'Multiplexed Transmit-Receive coils (I-Flex® / DefHi®) + quadrature encoder generating single-pass C-Scan.',
+  },
+  teca_tangential: {
+    connector: 'Reddy® LEMO Array + Liftoff Comp',
+    channels: 'TECA™ Tangential Array',
+    descAr: 'توصيل ملفات مماسية عمودية على السطح (Sharck™) تقيس طول وعمق شروخ اللحام الكربوني عبر الطلاء حتى 7 مم.',
+    descEn: 'Tangential coil pairs (Sharck™) quantify crack length & depth in painted carbon-steel welds up to 7 mm lift-off.',
+  },
+};
+
+const ProbesAndLiftOffLab: React.FC<{ isAr: boolean; topicFocus?: string }> = ({ isAr, topicFocus }) => {
+  const resolveFocusProbe = (f?: string): ProbeArch =>
+    f === 'bobbin'
+      ? 'bobbin'
+      : f === 'eca_array'
+      ? 'eca_array'
+      : f === 'shielded'
+      ? 'shielded_pancake'
+      : 'differential';
+
+  const [probeType, setProbeType] = useState<ProbeArch>(() => resolveFocusProbe(topicFocus));
+  useEffect(() => {
+    if (topicFocus) setProbeType(resolveFocusProbe(topicFocus));
+  }, [topicFocus]);
   const [liftOffMm, setLiftOffMm] = useState<number>(0.2);
   const [fillFactorPct, setFillFactorPct] = useState<number>(84);
   const [feature, setFeature] = useState<ProbeFeature>('local_crack');
 
   const metrics = useMemo(() => {
-    const gapCoupling = Math.exp(-liftOffMm / 0.65);
+    const gapCoupling =
+      probeType === 'teca_tangential'
+        ? Math.exp(-liftOffMm / 1.45)
+        : Math.exp(-liftOffMm / 0.65);
     const fillCoupling = probeType === 'bobbin' ? Math.pow(fillFactorPct / 100, 1.45) : 1;
     const couplingPct = Math.round(gapCoupling * fillCoupling * 100);
 
@@ -109,6 +175,22 @@ const ProbesAndLiftOffLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
           'التدريع بالفيريت يركز المجال المغناطيسي أسفل الملف مباشرةً، مما يرفع دقة كشف الشروخ الضيقة قرب الحواف.';
         explanationEn =
           'Ferrite shielding concentrates magnetic flux directly under the coil, sharpening detection of tight cracks near geometry changes.';
+      } else if (probeType === 'eca_array') {
+        signalGain = 0.96 * gapCoupling;
+        driftOrNoisePct = Math.round(7 + liftOffMm * 8);
+        verdictTone = liftOffMm > 1.4 ? 'amber' : 'emerald';
+        explanationAr =
+          'مصفوفة ECA (32–64 ملف T/R) تغطي عرض 50–100 مم بمرور واحد وتلغي عمى الاتجاهية عبر ملفات متعامدة المحاور.';
+        explanationEn =
+          'ECA Array (32–64 T/R coils) covers 50–100 mm swath per pass and eliminates orientation blindness via multi-topology coils.';
+      } else if (probeType === 'teca_tangential') {
+        signalGain = 0.94 * gapCoupling;
+        driftOrNoisePct = Math.round(9 + liftOffMm * 6);
+        verdictTone = 'emerald';
+        explanationAr =
+          'مجس TECA™ Sharck™ المماسي يقيس الشق في الفولاذ الكربوني المغناطيسي مع تعويض رفع آلي دون إزالة الطلاء!';
+        explanationEn =
+          'TECA™ Sharck™ tangential coils size cracks on magnetic carbon steel welds with automatic lift-off compensation—no paint stripping.';
       } else if (probeType === 'bobbin') {
         signalGain = 0.72 * fillCoupling * gapCoupling;
         driftOrNoisePct = Math.round(8 + (100 - fillFactorPct) * 1.1);
@@ -135,6 +217,14 @@ const ProbesAndLiftOffLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
           'المسبار المطلق هو الأنسب لقياس التآكل التدريجي وسماكة الجدار أو الموصلية لأنه يقارن بإشارة مرجعية ثابتة.';
         explanationEn =
           'Absolute mode excels at gradual wall thinning, conductivity, and thickness tracking because it measures against a fixed null reference.';
+      } else if (probeType === 'eca_array') {
+        signalGain = 0.88 * gapCoupling;
+        driftOrNoisePct = 11;
+        verdictTone = 'emerald';
+        explanationAr =
+          'مصفوفة ECA تسجّل ملفاً مطلقاً لكل قناة وترسم التآكل التدريجي على خريطة C-Scan ملونة بالكامل.';
+        explanationEn =
+          'ECA multiplexes absolute reference channels across the footprint, mapping gradual corrosion directly as a color C-Scan.';
       } else if (probeType === 'differential') {
         signalGain = 0.14 * gapCoupling;
         driftOrNoisePct = Math.round(15 + liftOffMm * 8);
@@ -153,14 +243,14 @@ const ProbesAndLiftOffLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
           'Partial sensitivity unless paired with an absolute reference channel; calibrate against a matching tapered wall-loss standard.';
       }
     } else if (feature === 'plate_edge') {
-      if (probeType === 'shielded_pancake') {
+      if (probeType === 'shielded_pancake' || probeType === 'eca_array') {
         signalGain = 0.28 * gapCoupling;
         driftOrNoisePct = 14;
         verdictTone = 'emerald';
         explanationAr =
-          'الغلاف المدرّع (Shielded) يحجب 75% من تسرب المجال عند حافة اللوح، مما يسمح بالفحص حتى مسافة ~2 ملم من الحافة.';
+          'التدريع بالفيريت أو توازن المصفوفة يحجب 75% من تسرب المجال عند حافة اللوح، مما يسمح بالفحص حتى ~2 ملم من الحافة.';
         explanationEn =
-          'Ferrite shielding suppresses ~75% of stray edge-effect distortion, letting you inspect reliably within ~2 mm of plate edges or bolt holes.';
+          'Ferrite shielding / balanced T-R array suppresses ~75% of stray edge-effect distortion, inspecting reliably within ~2 mm of edges.';
       } else {
         signalGain = 0.94 * gapCoupling;
         driftOrNoisePct = 82;
@@ -172,14 +262,18 @@ const ProbesAndLiftOffLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
       }
     } else {
       // coating_step
-      if (probeType === 'absolute') {
+      if (probeType === 'absolute' || probeType === 'teca_tangential') {
         signalGain = Math.min(0.96, 0.25 + liftOffMm * 0.45);
         driftOrNoisePct = 10;
         verdictTone = 'emerald';
         explanationAr =
-          'استغلال رفع الملف إيجابياً: المسبار المطلق المعاير على طلاء عازل يقيس سماكة الدهان/العازل بدقة دون تلامس.';
+          probeType === 'teca_tangential'
+            ? 'تقنية TECA™ تحافظ على استقرار إشارة الشرخ حتى مع تدرج الطلاء وتقرأ سماكة الطلاء كقناة مساعدة.'
+            : 'استغلال رفع الملف إيجابياً: المسبار المطلق المعاير على طلاء عازل يقيس سماكة الدهان/العازل بدقة دون تلامس.';
         explanationEn =
-          'Constructive Lift-Off: an absolute probe calibrated on non-conductive shims measures paint or coating thickness directly.';
+          probeType === 'teca_tangential'
+            ? 'TECA™ holds crack sizing stability across coating thickness steps while reporting lift-off thickness on an auxiliary channel.'
+            : 'Constructive Lift-Off: an absolute probe calibrated on non-conductive shims measures paint or coating thickness directly.';
       } else {
         signalGain = 0.35;
         driftOrNoisePct = 42;
@@ -234,6 +328,8 @@ const ProbesAndLiftOffLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
     { id: 'differential', ar: 'مسبار تفاضلي (Differential)', en: 'Differential Coil' },
     { id: 'bobbin', ar: 'ملف داخلي للأنابيب (Bobbin)', en: 'Internal Bobbin' },
     { id: 'shielded_pancake', ar: 'مسطح مدرّع (Shielded Pancake)', en: 'Shielded Pancake' },
+    { id: 'eca_array', ar: 'مصفوفة Eddyfi ECA (32–64ch)', en: 'Eddyfi ECA Array (32–64ch)' },
+    { id: 'teca_tangential', ar: 'TECA™ Sharck™ للحام الكربوني', en: 'TECA™ Sharck™ Carbon Weld' },
   ];
 
   const featureLabels: Array<{ id: ProbeFeature; ar: string; en: string }> = [
@@ -245,6 +341,7 @@ const ProbesAndLiftOffLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
 
   const gapPx = Math.round(liftOffMm * 14);
   const bobbinHeight = Math.round(18 + ((fillFactorPct - 50) / 45) * 20);
+  const connSpec = PROBE_CONNECTOR_SPECS[probeType];
 
   return (
     <div className="space-y-4">
@@ -265,6 +362,24 @@ const ProbesAndLiftOffLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
             {isAr ? item.ar : item.en}
           </button>
         ))}
+      </div>
+
+      {/* Hardware Connector & Channel Architecture Bar */}
+      <div
+        data-testid="et-probe-connector-bar"
+        className="rounded-xl bg-[#070b22] border border-[#1e2759] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]"
+      >
+        <div className="flex flex-wrap items-center gap-2 font-mono">
+          <span className="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 font-bold">
+            {connSpec.connector}
+          </span>
+          <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold">
+            {connSpec.channels}
+          </span>
+        </div>
+        <span className="text-slate-300 leading-snug">
+          {isAr ? connSpec.descAr : connSpec.descEn}
+        </span>
       </div>
 
       <div className="grid sm:grid-cols-3 gap-3">
@@ -414,6 +529,29 @@ const ProbesAndLiftOffLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
                     <rect x={135} y={40 - gapPx} width={20} height={42} rx={2} fill="#f59e0b" opacity={0.85} />
                     <rect x={165} y={40 - gapPx} width={20} height={42} rx={2} fill="#22d3ee" opacity={0.85} />
                   </>
+                ) : probeType === 'eca_array' ? (
+                  <g>
+                    <rect x={112} y={36 - gapPx} width={96} height={48} rx={4} fill="#0f172a" stroke="#38bdf8" strokeWidth={1.5} />
+                    {[0, 1, 2, 3, 4].map((idx) => (
+                      <rect
+                        key={idx}
+                        x={119 + idx * 17}
+                        y={52 - gapPx}
+                        width={12}
+                        height={28}
+                        rx={2}
+                        fill={idx % 2 === 0 ? '#f59e0b' : '#22d3ee'}
+                        opacity={0.9}
+                      />
+                    ))}
+                  </g>
+                ) : probeType === 'teca_tangential' ? (
+                  <g>
+                    <rect x={126} y={36 - gapPx} width={68} height={46} rx={4} fill="#0f172a" stroke="#34d399" strokeWidth={1.6} />
+                    {/* Horizontal tangential drive & sensing windings */}
+                    <rect x={132} y={56 - gapPx} width={56} height={10} rx={2} fill="#f59e0b" opacity={0.9} />
+                    <rect x={138} y={69 - gapPx} width={44} height={9} rx={2} fill="#34d399" opacity={0.9} />
+                  </g>
                 ) : (
                   <rect x={144} y={40 - gapPx} width={32} height={42} rx={2} fill="#f59e0b" opacity={0.85} />
                 )}
@@ -775,8 +913,20 @@ const ImpedanceAndFilteringLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
 type AppMode = 'crack_orientation' | 'tube_plugging' | 'metrology';
 type TubeIndication = 'support_baffle' | 'od_18' | 'id_32' | 'od_52' | 'axial_crack';
 
-const ApplicationsCrackTubeLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
-  const [mode, setMode] = useState<AppMode>('crack_orientation');
+const ApplicationsCrackTubeLab: React.FC<{ isAr: boolean; topicFocus?: string }> = ({ isAr, topicFocus }) => {
+  const lockedMode: AppMode | null =
+    topicFocus === 'crack_orientation'
+      ? 'crack_orientation'
+      : topicFocus === 'tube_plugging'
+      ? 'tube_plugging'
+      : topicFocus === 'metrology'
+      ? 'metrology'
+      : null;
+
+  const [mode, setMode] = useState<AppMode>(() => lockedMode ?? 'crack_orientation');
+  useEffect(() => {
+    if (lockedMode) setMode(lockedMode);
+  }, [lockedMode]);
   const [crackAngleDeg, setCrackAngleDeg] = useState<number>(15);
   const [crackDepthMm, setCrackDepthMm] = useState<number>(1.2);
   const [twoPassScan, setTwoPassScan] = useState<boolean>(false);
@@ -784,7 +934,7 @@ const ApplicationsCrackTubeLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
   const [tubeIndication, setTubeIndication] = useState<TubeIndication>('od_52');
   const [bundlePluggedPct, setBundlePluggedPct] = useState<number>(8);
 
-  const [alloyId, setAlloyId] = useState<'al2024' | 'al6061' | 'cu_etp' | 'ti64' | 'ss316'>('al2024');
+  const [alloyId, setAlloyId] = useState<string>('al_2024_t3');
   const [partTempC, setPartTempC] = useState<number>(38);
   const [paintUm, setPaintUm] = useState<number>(180);
   const [tempCompEnabled, setTempCompEnabled] = useState<boolean>(false);
@@ -813,18 +963,13 @@ const ApplicationsCrackTubeLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
   }, [tubeIndication, bundlePluggedPct]);
 
   const metrologySim = useMemo(() => {
-    const baseIacs: Record<typeof alloyId, number> = {
-      al2024: 32.5,
-      al6061: 43.0,
-      cu_etp: 100.0,
-      ti64: 1.0,
-      ss316: 2.3,
-    };
-    const nominal = baseIacs[alloyId];
+    const selectedAlloy = ET_ALLOYS.find((a) => a.id === alloyId) ?? ET_ALLOYS[0];
+    const nominal = selectedAlloy.conductivityIacs;
     const driftDelta = (partTempC - 20) * -0.0038 * nominal;
     const measuredIacs = tempCompEnabled ? nominal : Math.max(0.5, nominal + driftDelta);
     const estCoatingUm = Math.round(paintUm * (1 + (tempCompEnabled ? 0.01 : 0.04)));
     return {
+      selectedAlloy,
       nominal,
       measuredIacs: Math.round(measuredIacs * 100) / 100,
       estCoatingUm,
@@ -840,24 +985,26 @@ const ApplicationsCrackTubeLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        {modeTabs.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            data-testid={`et-app-mode-${item.id}`}
-            aria-pressed={mode === item.id}
-            onClick={() => setMode(item.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
-              mode === item.id
-                ? 'bg-amber-500 text-slate-950 border-amber-400'
-                : 'bg-[#0e1233] text-slate-200 border-[#29315b] hover:border-amber-400/50'
-            }`}
-          >
-            {isAr ? item.ar : item.en}
-          </button>
-        ))}
-      </div>
+      {!lockedMode && (
+        <div className="flex flex-wrap gap-2">
+          {modeTabs.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              data-testid={`et-app-mode-${item.id}`}
+              aria-pressed={mode === item.id}
+              onClick={() => setMode(item.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+                mode === item.id
+                  ? 'bg-amber-500 text-slate-950 border-amber-400'
+                  : 'bg-[#0e1233] text-slate-200 border-[#29315b] hover:border-amber-400/50'
+              }`}
+            >
+              {isAr ? item.ar : item.en}
+            </button>
+          ))}
+        </div>
+      )}
 
       {mode === 'crack_orientation' && (
         <div className="space-y-4">
@@ -1067,18 +1214,21 @@ const ApplicationsCrackTubeLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
         <div className="space-y-4">
           <div className="grid sm:grid-cols-4 gap-3">
             <div className="bg-[#0e1233] p-3 rounded-2xl border border-[#1e2759]">
-              <label htmlFor="et-app-alloy" className="text-xs font-bold text-slate-200 block mb-1">{isAr ? 'السبيكة / المعالجة:' : 'Alloy / Temper:'}</label>
+              <label htmlFor="et-app-alloy" className="text-xs font-bold text-slate-200 block mb-1">
+                {isAr ? 'المعدن / السبيكة (13 معدن هندسي):' : 'Engineering Metal (13 Alloys):'}
+              </label>
               <select
                 id="et-app-alloy"
+                data-testid="et-app-alloy-select"
                 value={alloyId}
-                onChange={(e) => setAlloyId(e.target.value as any)}
+                onChange={(e) => setAlloyId(e.target.value)}
                 className="w-full bg-[#090c22] border border-[#29315b] rounded-lg px-2 py-1.5 text-xs text-white"
               >
-                <option value="al2024">Al 2024-T3 (32.5% IACS)</option>
-                <option value="al6061">Al 6061-T6 (43.0% IACS)</option>
-                <option value="cu_etp">Cu-ETP (100% IACS)</option>
-                <option value="ti64">Ti-6Al-4V (1.0% IACS)</option>
-                <option value="ss316">316L SS (2.3% IACS)</option>
+                {ET_ALLOYS.map((al) => (
+                  <option key={al.id} value={al.id}>
+                    {isAr ? al.nameAr : al.nameEn} ({al.conductivityIacs}% IACS · μr={al.relativePermeability})
+                  </option>
+                ))}
               </select>
             </div>
             <div className="bg-[#0e1233] p-3 rounded-2xl border border-[#1e2759] space-y-1">
@@ -1145,6 +1295,30 @@ const ApplicationsCrackTubeLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
               <span className="text-xl font-black font-mono tabular-nums text-emerald-300">{metrologySim.tempErrorPct}%</span>
             </div>
           </div>
+
+          {/* Selected Metal Recommended Eddyfi Technique, Probe & Caution */}
+          <div
+            data-testid="et-app-metal-technique-card"
+            className="rounded-xl border border-cyan-500/35 bg-[#070b22] p-3.5 text-xs space-y-1.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono">
+              <span className="font-bold text-cyan-300">
+                {isAr
+                  ? `التقنية المعتمدة للمعدن: ${metrologySim.selectedAlloy.recommendedTechAr}`
+                  : `Recommended Tech: ${metrologySim.selectedAlloy.recommendedTechEn}`}
+              </span>
+              <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300">
+                μr={metrologySim.selectedAlloy.relativePermeability} · ρ={metrologySim.selectedAlloy.resistivityMicroOhmCm} μΩ·cm
+              </span>
+            </div>
+            <div className="text-slate-200">
+              <strong className="text-amber-300">{isAr ? 'المجس والتوصيل: ' : 'Probe & Hookup: '}</strong>
+              {isAr ? metrologySim.selectedAlloy.recommendedProbeAr : metrologySim.selectedAlloy.recommendedProbeEn}
+            </div>
+            <div className="text-slate-400">
+              {isAr ? metrologySim.selectedAlloy.pitfallNoteAr : metrologySim.selectedAlloy.pitfallNoteEn}
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -1152,21 +1326,45 @@ const ApplicationsCrackTubeLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
 };
 
 /* ============================================================================
- * 4. ADVANCED ET LAB: MULTI-FREQ MIXING, PEC, RFT & EXPLICIT LIMITS
+ * 4. ADVANCED ET LAB: MULTI-FREQ, PEC, RFT, EDDYFI ECA/TECA, NFT/MFL/IRIS & LIMITS
  * ========================================================================== */
-type AdvMode = 'multifreq_mix' | 'pec_cui' | 'rft_steel' | 'explicit_limits';
+type AdvMode =
+  | 'multifreq_mix'
+  | 'pec_cui'
+  | 'rft_steel'
+  | 'eddyfi_eca_teca'
+  | 'nft_mfl_iris'
+  | 'explicit_limits';
 
 const ET_EXPLICIT_LIMITS = [
   { id: 'conductive_only', ar: 'يقتصر على المواد الموصلة كهربائياً فقط (لا يصلح للـ PVC/الخرسانة).', en: 'Conductive materials only (inapplicable to plastics, ceramics, or concrete).' },
   { id: 'skin_depth_cap', ar: 'عمق الاختراق محدود بـ ~3δ مالم تُستخدم تقنيات PEC أو RFT.', en: 'Penetration depth is bounded by ~3δ unless PEC or RFT is applied.' },
-  { id: 'permeability_noise', ar: 'تغير النفاذية المغناطيسية μr في الفولاذ الكربوني يرفع الضوضاء ويتطلب تشبعاً مغناطيسياً أو RFT.', en: 'Permeability μr swings in carbon steel generate heavy noise without DC saturation or RFT.' },
-  { id: 'crack_orientation', ar: 'الشروخ الموازية لمسار التيار تعطي إشارة ضعيفة — يلزم مسح بمسارين متعامدين.', en: 'Cracks parallel to eddy streamlines produce weak signals — scan in two orthogonal passes.' },
+  { id: 'permeability_noise', ar: 'تغير النفاذية المغناطيسية μr في الفولاذ الكربوني يرفع الضوضاء ويتطلب تشبعاً مغناطيسياً أو RFT/TECA.', en: 'Permeability μr swings in carbon steel generate heavy noise without DC saturation, TECA™, or RFT.' },
+  { id: 'crack_orientation', ar: 'الشروخ الموازية لمسار التيار تعطي إشارة ضعيفة — يلزم مسح بمسارين متعامدين أو مصفوفة ECA.', en: 'Cracks parallel to eddy streamlines produce weak signals — scan in two orthogonal passes or use ECA array.' },
   { id: 'liftoff_geometry', ar: 'تغير الرفع والحواف وألواح الدعم يُحدث إشارات هندسية يجب عزلها بالطور أو المزج الترددي.', en: 'Lift-off, plate edges, and support plates create geometric signals requiring phase/mix separation.' },
   { id: 'ref_calibration', ar: 'زاوية الطور تُقدّر العمق نسبياً فقط وتستلزم معايرة كل 2–4 ساعات على كتلة مطابقة.', en: 'Phase lag estimates relative depth only; requires 2–4 hour verification on a matching reference standard.' },
 ] as const;
 
-const AdvancedMultiFreqPecRftLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
-  const [mode, setMode] = useState<AdvMode>('multifreq_mix');
+const AdvancedMultiFreqPecRftLab: React.FC<{ isAr: boolean; topicFocus?: string }> = ({ isAr, topicFocus }) => {
+  const lockedMode: AdvMode | null =
+    topicFocus === 'multifreq_mix'
+      ? 'multifreq_mix'
+      : topicFocus === 'pec_cui'
+      ? 'pec_cui'
+      : topicFocus === 'rft_steel'
+      ? 'rft_steel'
+      : topicFocus === 'eddyfi_eca_teca'
+      ? 'eddyfi_eca_teca'
+      : topicFocus === 'nft_mfl_iris'
+      ? 'nft_mfl_iris'
+      : topicFocus === 'explicit_limits'
+      ? 'explicit_limits'
+      : null;
+
+  const [mode, setMode] = useState<AdvMode>(() => lockedMode ?? 'multifreq_mix');
+  useEffect(() => {
+    if (lockedMode) setMode(lockedMode);
+  }, [lockedMode]);
   const [mixGain, setMixGain] = useState<number>(0.75);
   const [mixPhaseOffsetDeg, setMixPhaseOffsetDeg] = useState<number>(0);
 
@@ -1174,6 +1372,10 @@ const AdvancedMultiFreqPecRftLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
   const [pecWallMm, setPecWallMm] = useState<number>(8.5);
 
   const [rftSpacingD, setRftSpacingD] = useState<number>(2.5);
+  const [eddyfiTechMode, setEddyfiTechMode] = useState<'iflex_eca' | 'defhi_tube' | 'sharck_teca'>('sharck_teca');
+  const [coatingThicknessMm, setCoatingThicknessMm] = useState<number>(2.5);
+  const [tubeSteelTech, setTubeSteelTech] = useState<'nft_finfan' | 'mfl_array' | 'iris_ut'>('nft_finfan');
+
   const [checkedLimits, setCheckedLimits] = useState<Record<string, boolean>>({
     conductive_only: true,
     skin_depth_cap: true,
@@ -1247,29 +1449,33 @@ const AdvancedMultiFreqPecRftLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
     { id: 'multifreq_mix', ar: '1. المزج متعدد الترددات (Mix)', en: '1. Multi-Freq Mixing' },
     { id: 'pec_cui', ar: '2. التيار النبضي (PEC CUI)', en: '2. Pulsed ET (PEC)' },
     { id: 'rft_steel', ar: '3. الحقل البعيد (RFT)', en: '3. Remote Field (RFT)' },
-    { id: 'explicit_limits', ar: '4. الحدود الصريحة بالتقرير', en: '4. Explicit ET Limits' },
+    { id: 'eddyfi_eca_teca', ar: '4. مصفوفات Eddyfi (ECA & Sharck™)', en: '4. Eddyfi Arrays (ECA & Sharck™)' },
+    { id: 'nft_mfl_iris', ar: '5. NFT و MFL Array و IRIS UT', en: '5. NFT, MFL Array & IRIS UT' },
+    { id: 'explicit_limits', ar: '6. الحدود الصريحة والأجهزة', en: '6. Limits & Fleet' },
   ];
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        {modeTabs.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            data-testid={`et-adv-mode-${item.id}`}
-            aria-pressed={mode === item.id}
-            onClick={() => setMode(item.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
-              mode === item.id
-                ? 'bg-amber-500 text-slate-950 border-amber-400'
-                : 'bg-[#0e1233] text-slate-200 border-[#29315b] hover:border-amber-400/50'
-            }`}
-          >
-            {isAr ? item.ar : item.en}
-          </button>
-        ))}
-      </div>
+      {!lockedMode && (
+        <div className="flex flex-wrap gap-2">
+          {modeTabs.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              data-testid={`et-adv-mode-${item.id}`}
+              aria-pressed={mode === item.id}
+              onClick={() => setMode(item.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+                mode === item.id
+                  ? 'bg-amber-500 text-slate-950 border-amber-400'
+                  : 'bg-[#0e1233] text-slate-200 border-[#29315b] hover:border-amber-400/50'
+              }`}
+            >
+              {isAr ? item.ar : item.en}
+            </button>
+          ))}
+        </div>
+      )}
 
       {mode === 'multifreq_mix' && (
         <div className="space-y-4">
@@ -1461,6 +1667,127 @@ const AdvancedMultiFreqPecRftLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
         </div>
       )}
 
+      {mode === 'eddyfi_eca_teca' && (
+        <div data-testid="et-adv-eddyfi-arrays-panel" className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                { id: 'sharck_teca', ar: 'Sharck™ TECA (لحام كربوني عبر الطلاء)', en: 'Sharck™ TECA (Painted Carbon Weld)' },
+                { id: 'iflex_eca', ar: 'I-Flex® ECA (مصفوفة سطحية 32 قناة)', en: 'I-Flex® ECA (32-ch Surface Array)' },
+                { id: 'defhi_tube', ar: 'DefHi® ECA (أنابيب مبادلات 64 قناة)', en: 'DefHi® ECA (64-ch Tubing Array)' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                data-testid={`et-adv-eddyfi-sub-${opt.id}`}
+                onClick={() => setEddyfiTechMode(opt.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+                  eddyfiTechMode === opt.id
+                    ? 'bg-cyan-400 text-slate-950 border-cyan-300'
+                    : 'bg-[#0e1233] text-slate-200 border-[#29315b]'
+                }`}
+              >
+                {isAr ? opt.ar : opt.en}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <label htmlFor="et-adv-coat-mm" className="font-bold text-slate-200">
+                  {isAr ? 'سماكة الطلاء / الحاجز (Paint Lift-Off):' : 'Coating / Barrier Thickness:'}
+                </label>
+                <span className="font-mono tabular-nums text-amber-300 font-bold">{coatingThicknessMm.toFixed(1)} mm</span>
+              </div>
+              <input
+                id="et-adv-coat-mm"
+                type="range"
+                min={0}
+                max={6.0}
+                step={0.5}
+                value={coatingThicknessMm}
+                onChange={(e) => setCoatingThicknessMm(parseFloat(e.target.value) || 0)}
+                className="w-full accent-amber-400 cursor-pointer"
+              />
+            </div>
+
+            <div className="bg-[#070b22] border border-[#1e2759] rounded-2xl p-3.5 text-xs space-y-1">
+              <div className="font-mono text-cyan-300 font-bold">
+                {eddyfiTechMode === 'sharck_teca'
+                  ? 'Instrument: Eddyfi Reddy® + Magnifi® GO'
+                  : 'Instrument: Eddyfi Ectane® 3 + Magnifi® 5.x'}
+              </div>
+              <p className="text-slate-300 leading-5">
+                {eddyfiTechMode === 'sharck_teca'
+                  ? isAr
+                    ? `ملفات TECA المماسية تقيس شروخ قدم اللحام بالفولاذ الكربوني حتى سماكة طلاء ${coatingThicknessMm.toFixed(1)} مم مع كفاءة متبقية ${Math.max(45, Math.round(98 - coatingThicknessMm * 7))}% دون صنفرة.`
+                    : `Tangential TECA coils size carbon steel weld toe cracks through ${coatingThicknessMm.toFixed(1)} mm paint with ${Math.max(45, Math.round(98 - coatingThicknessMm * 7))}% sensitivity—zero coating removal.`
+                  : eddyfiTechMode === 'iflex_eca'
+                  ? isAr
+                    ? 'مصفوفة I-Flex® تتطابق مع الانحناءات وتنتج خريطة C-Scan بعرض 50 مم بسرعة تفوق مسبار القلم بـ 10 أضعاف.'
+                    : 'Flexible I-Flex® PCB conforms to curved plates/nozzles and records a 50 mm C-Scan swath 10x faster than pencil probes.'
+                  : isAr
+                    ? 'مسبار DefHi® يستبدل المجس الدوار MRPC بـ 64 قناة متزامنة ترصد الشروخ الطولية والمحيطية بمرور سحب واحد.'
+                    : 'DefHi® replaces mechanical MRPC rotation with 64 electronic channels capturing axial & circumferential cracks in a single pull.'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {mode === 'nft_mfl_iris' && (
+        <div data-testid="et-adv-nft-mfl-iris-panel" className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                { id: 'nft_finfan', ar: 'NFT (أنابيب زعانف Fin-Fan)', en: 'NFT (Fin-Fan Air Coolers)' },
+                { id: 'mfl_array', ar: 'MFL Array (أنابيب حديدية/دوبلكس)', en: 'MFL Array (Carbon/Duplex Tubes)' },
+                { id: 'iris_ut', ar: 'IRIS Rotary UT (القياس الدقيق ±0.1mm)', en: 'IRIS Rotary UT (±0.1mm Sizing)' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                data-testid={`et-adv-steel-sub-${opt.id}`}
+                onClick={() => setTubeSteelTech(opt.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+                  tubeSteelTech === opt.id
+                    ? 'bg-emerald-400 text-slate-950 border-emerald-300'
+                    : 'bg-[#0e1233] text-slate-200 border-[#29315b]'
+                }`}
+              >
+                {isAr ? opt.ar : opt.en}
+              </button>
+            ))}
+          </div>
+
+          <div className="rounded-xl border border-[#1e2759] bg-[#070b22] p-4 text-xs space-y-2">
+            <div className="font-mono font-bold text-amber-300">
+              {tubeSteelTech === 'nft_finfan'
+                ? 'Near-Field Testing (NFT) — Ectane® 3 + Magnifi® 5.x'
+                : tubeSteelTech === 'mfl_array'
+                ? 'Magnetic Flux Leakage (MFL) — Ectane® 3 + High-Bias Permanent/EM Probe'
+                : 'Internal Rotary Inspection System (IRIS UT) — Ectane® 3 + Water Turbine Mirror'}
+            </div>
+            <p className="text-slate-200 leading-6">
+              {tubeSteelTech === 'nft_finfan'
+                ? isAr
+                  ? 'فحص الحقل القريب (NFT): يقتصر اختراق المجال على السطح الداخلي (ID) فقط في أنابيب المبردات الهوائية المصنوعة من الفولاذ الكربوني، وبالتالي يتجاهل تماماً زعانف الألومنيوم الخارجية التي تُربك RFT التقليدي.'
+                  : 'Near-Field Testing (NFT) restricts flux penetration to the inner carbon-steel tube wall in fin-fan air coolers, completely ignoring external aluminum fins that confuse standard RFT.'
+                : tubeSteelTech === 'mfl_array'
+                ? isAr
+                  ? 'تسرب الفيض المغناطيسي (MFL): يُشبع الجدار المغناطيسي للفولاذ الكربوني أو Duplex 2205 فيتسرب الفيض عند الحفر والتآكل، ويسمح بفحص حتى 10 أضعاف سرعة RFT في الأنابيب النظيفة.'
+                  : 'MFL Array magnetically saturates carbon-steel and Duplex 2205 walls so pits leak flux to Hall/coil sensors—10x faster than RFT on unobstructed tubing.'
+                : isAr
+                  ? 'نظام IRIS بالموجات فوق الصوتية الدوارة: يستخدم توربين ماء يدور بمعدل 3000 RPM لقياس السماكة المتبقية وعمق كل نقرة OD/ID بدقة مطلقة ±0.1 ملم لتأكيد قرار السد أو عدمه.'
+                  : 'IRIS Rotary UT spins a 45° acoustic mirror in clean water to deliver true ±0.1 mm quantitative OD/ID wall profiles—the definitive verification step before plugging marginal tubes.'}
+            </p>
+          </div>
+        </div>
+      )}
+
       {mode === 'explicit_limits' && (
         <div className="space-y-3">
           <div className="grid sm:grid-cols-2 gap-2">
@@ -1501,6 +1828,27 @@ const AdvancedMultiFreqPecRftLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
                     .map((i) => (isAr ? i.ar : i.en))
                     .join(' ')}
             </p>
+          </div>
+
+          {/* Eddyfi & Partner Fleet Summary */}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1">
+            {ET_MODERN_INSTRUMENTS.map((inst) => (
+              <div
+                key={inst.id}
+                className="rounded-xl border border-[#1e2759] bg-[#070b22] p-2.5 text-[11px] space-y-1"
+              >
+                <div className="font-mono font-bold text-cyan-300 flex items-center justify-between gap-1">
+                  <span>{inst.brand} {inst.modelName}</span>
+                  <span className="text-amber-300">{inst.maxArrayChannels}</span>
+                </div>
+                <div className="text-sky-300 font-mono text-[10px]">
+                  {inst.softwareDisplayName} · {inst.connectorBadge}
+                </div>
+                <div className="text-slate-400 leading-snug">
+                  {isAr ? inst.fieldUseAr : inst.fieldUseEn}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

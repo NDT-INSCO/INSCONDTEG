@@ -1,7 +1,8 @@
 import { Language } from '../types';
 import { ENGINEERING_DISCIPLINES } from '../data/academyCurriculum';
+import { MistakeSimSpec } from '../data/ndeEd';
 
-export type ExamCertificationLevel = 'level1' | 'level2' | 'both';
+export type ExamCertificationLevel = 'level1' | 'level2' | 'both' | 'level3' | 'all';
 export type ExamMethod =
   | 'all'
   | 'UT'
@@ -218,7 +219,7 @@ export const EXAM_DIFFICULTY_TIERS: Record<ExamDifficultyLevel, ExamDifficultyCo
 
 export interface ExamQuestion {
   id: string;
-  level: 'level1' | 'level2';
+  level: 'level1' | 'level2' | 'level3';
   method:
     | 'UT'
     | 'RT'
@@ -241,6 +242,8 @@ export interface ExamQuestion {
   options: { ar: string[]; en: string[] };
   correctIndex: number;
   explanation: { ar: string; en: string };
+  optionFeedback?: { ar: string[]; en: string[] };
+  mistakeSim?: MistakeSimSpec;
   needsSmeReview?: boolean;
   reviewStatus?: 'draft' | 'needs_sme_review' | 'approved';
   reviewNote?: { ar: string; en: string };
@@ -2952,6 +2955,1706 @@ const MASTER_CURRICULUM_QUESTIONS: ExamQuestion[] = [
       ar: 'يمثل مؤشر a90/95 الحد الأعلى للثقة الإحصائية لحجم العيب الذي يضمن النظام كشفه باحتمال 90% وبثقة 95%، وهو حجر الزاوية في تصميم فترات التفتيش المبنية على تحمل التلف.',
       en: 'The a90/95 flaw size defines the crack size at which a given NDE procedure achieves 90% detection probability with 95% confidence—essential for Damage Tolerance inspection intervals.'
     }
+  },
+  // ===========================================================================
+  // EXPANDED VT BANK (6 Level 1 + 4 Level 2)
+  // ===========================================================================
+  {
+    id: 'l1_vt_02',
+    level: 'level1',
+    method: 'VT',
+    sourceModuleId: 'mod_c_vt',
+    sourceModuleName: { ar: 'الوحدة VT-1: الفحص البصري المباشر وغير المباشر', en: 'Module VT-1: Direct & Remote Visual Testing' },
+    codeReference: 'ASME Sec V Art. 9 (T-952)',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'وفقاً للمادة التاسعة من كود ASME Section V، ما الحد الأدنى لشدة الإضاءة والمسافة والزاوية في الفحص البصري المباشر؟',
+      en: 'Under ASME Section V Article 9 (T-952), what are the mandatory minimum light intensity, max eye distance, and min viewing angle for direct visual testing?'
+    },
+    options: {
+      ar: [
+        'إضاءة ≥ 1000 لوكس (100 fc)، مسافة ≤ 600 مم (24 بوصة)، وزاوية نظر ≥ 30° مع السطح',
+        'إضاءة ≥ 100 لوكس، مسافة ≤ 2000 مم، وزاوية نظر ≥ 10°',
+        'إضاءة ≥ 500 لوكس في الظل، ومسافة ثابتة 90 سم بزاوية 90° فقط',
+        'إضاءة ≥ 200 لوكس دون أي قيود على المسافة أو الزاوية'
+      ],
+      en: [
+        'Illumination ≥ 1000 Lux (100 fc), distance ≤ 600 mm (24 in), viewing angle ≥ 30°',
+        'Illumination ≥ 100 Lux, distance ≤ 2000 mm, viewing angle ≥ 10°',
+        'Illumination ≥ 500 Lux, fixed 90 cm distance at 90° strictly',
+        'Illumination ≥ 200 Lux with no distance or angle restriction'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'تضمن شروط ASME V T-952 (≥1000 لوكس، ≤600 مم، ≥30°) كفاية التباين وحساسية العين لالتقاط الشقوق السطحية الدقيقة.',
+      en: 'ASME V T-952 requires ≥1000 Lux (100 fc) at the surface, eye within 600 mm (24 in), and angle ≥30° to resolve fine surface cracks.'
+    },
+    optionFeedback: {
+      ar: [
+        'صحيح: الإضاءة 1000 لوكس ومسافة 600 مم وزاوية 30° هي حدود المواصفة المعيارية لـ ASME V.',
+        'خطأ: إضاءة 100 لوكس ومسافة 2 متر تفوتان أدق الشقوق السطحية وعيوب الجذر.',
+        'خطأ: 500 لوكس كافية للمناطق العامة فقط وليست 1000 لوكس للـ VT الدقيق.',
+        'خطأ: زاوية الرؤية الضحلة <30° تشوه الملامح الهندسية للسطح.'
+      ],
+      en: [
+        'Correct: ≥1000 Lux (100 fc), ≤600 mm (24 in), and ≥30° satisfy ASME V Art. 9 T-952.',
+        'Incorrect: 100 Lux at 2 meters falls well below ASME resolution sensitivity.',
+        'Incorrect: 500 Lux is half the ASME V minimum requirement.',
+        'Incorrect: shallow angles below 30° distort surface contours.'
+      ]
+    },
+    mistakeSim: {
+      experimentId: 'exp-vt-optics-lab',
+      topicFocus: 'optics_distance_angle',
+      preset: { distanceMm: 950, angleDeg: 18, lux: 400 },
+      mistakeLabel: { ar: 'الابتعاد أكثر من 600 مم مع إضاءة منخفضة 400 لوكس', en: 'Exceeding 600 mm at low 400 Lux lighting' }
+    }
+  },
+  {
+    id: 'l1_vt_03',
+    level: 'level1',
+    method: 'VT',
+    sourceModuleId: 'mod_c_acad_vt',
+    sourceModuleName: { ar: 'الوحدة VT-G: قياس هندسة اللحام والأدوات', en: 'Module VT-G: Weld Geometry & Visual Gauges' },
+    codeReference: 'AWS D1.1 / ASME Sec V Art. 9',
+    category: 'calibration_equipment',
+    question: {
+      ar: 'أي مقياس بصري مخصص لقياس عدم التسامت الداخلي والخارجي (Hi-Lo Misalignment) وزاوية الشطف وفجوة الجذر قبل اللحام؟',
+      en: 'Which weld inspection gauge is specifically designed to check internal Hi-Lo pipe alignment, bevel angle, and root gap prior to welding?'
+    },
+    options: {
+      ar: [
+        'مقياس هاي-لو (Hi-Lo Welding Gauge)',
+        'شريط Testex Replica Tape لقياس الخشونة',
+        'مقياس قوس فيليه البسيط (Fillet Gauge Leaf)',
+        'مصباح الأشعة فوق البنفسجية UV-A 365 nm'
+      ],
+      en: [
+        'Hi-Lo Welding Gauge (Single/Multi-Purpose)',
+        'Testex Replica Tape for blast anchor profile',
+        'Standard Fillet Weld Leaf Gauge alone',
+        '365 nm UV-A Blacklight lamp'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'مقياس Hi-Lo يتحقق من محاذاة الجدران الداخلية للأنابيب قبل اللحام لمنع تركيز الإجهادات وتشوه الجذر.',
+      en: 'The Hi-Lo gauge probes pipe wall mismatch through the root gap alongside bevel angle and root opening before fit-up sign-off.'
+    },
+    mistakeSim: {
+      experimentId: 'exp-vt-weld-geometry',
+      topicFocus: 'hi_lo_undercut',
+      preset: { hiLoMm: 2.5, undercutMm: 0.4 },
+      mistakeLabel: { ar: 'عدم فحص ترحيل الحواف Hi-Lo قبل بدء اللحام', en: 'Skipping Hi-Lo misalignment check before root pass' }
+    }
+  },
+  {
+    id: 'l1_vt_04',
+    level: 'level1',
+    method: 'VT',
+    sourceModuleId: 'mod_c_acad_vt',
+    sourceModuleName: { ar: 'الوحدة VT-G: قياس هندسة اللحام والأدوات', en: 'Module VT-G: Weld Geometry & Visual Gauges' },
+    codeReference: 'AWS D1.1 / Bridge Cam Gauge',
+    category: 'calibration_equipment',
+    question: {
+      ar: 'أي مقياس هندسي متعدد الوظائف يقيس عمق التحزّز الحافي (Undercut)، ارتفاع تاج اللحام، زاوية التحضير، وحلق لحام الزاوية (Fillet Throat) في آن واحد؟',
+      en: 'Which multi-function mechanical gauge directly measures undercut depth, weld crown reinforcement, bevel angle, and fillet weld throat thickness?'
+    },
+    options: {
+      ar: [
+        'مقياس بريدج كام (Bridge Cam Gauge)',
+        'مؤشر القوس المغناطيسي Pie Gauge',
+        'لوح التباين المرجعي ASME TAM Panel',
+        'أداة قياس شدة السطح الرطب WFT Comb'
+      ],
+      en: [
+        'Bridge Cam Welding Gauge',
+        'Octagonal MT Pie Field Indicator',
+        'PT Twin-Star TAM/PSM-5 Comparator Panel',
+        'Notched Wet Film Thickness (WFT) Comb'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'مقياس Bridge Cam هو الأداة الشاملة الأكثر انتشاراً في الفحص البصري للحامات لقياس عمق التحزّز والتاج وطول الساق والحلق.',
+      en: 'The Bridge Cam Gauge features a pivoting pointer and sliding scale capable of measuring undercut depth, crown height, fillet leg, and throat.'
+    }
+  },
+  {
+    id: 'l1_vt_05',
+    level: 'level1',
+    method: 'VT',
+    sourceModuleId: 'mod_c_vt',
+    sourceModuleName: { ar: 'الوحدة VT-1: الفحص البصري المباشر', en: 'Module VT-1: Direct & Indirect VT' },
+    codeReference: 'ASME Sec V Art. 9 / SNT-TC-1A',
+    category: 'duties_responsibility',
+    question: {
+      ar: 'ما الاختبار السنوي الإلزامي للتحقق من كفاءة البصر القريب للفاحص البصري وفق ASME Sec V و SNT-TC-1A؟',
+      en: 'What annual near-vision acuity test is mandatory for certified VT inspectors under ASME Sec V and SNT-TC-1A?'
+    },
+    options: {
+      ar: [
+        'قدرة قراءة مخطط ييجر Jaeger J1 (أو J2 حسب الممارسة/ISO 9712) في إحدى العينين أو كلتيهما عند المسافة القياسية مع تمييز الألوان',
+        'قراءة لوحة قياس المسافات البعيدة Snellen 20/100 من بعد 20 متراً فقط',
+        'اجتياز اختبار القيادة الليلي دون الحاجة لفحص قريب أو تمييز ألوان',
+        'فحص النظر مرة واحدة كل 10 سنوات عند التعيين الأول'
+      ],
+      en: [
+        'Annual Jaeger J1 (or J2 per written practice / ISO 9712) near-vision chart verification plus color-contrast perception',
+        'Distant Snellen 20/100 acuity at 20 meters only',
+        'Night-driving exam without near-vision or color check',
+        'One-time vision check every 10 years upon initial hiring'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'تتطلب جميع مواصفات الفحص البصري فحصاً سنوياً للبصر القريب (Jaeger J1/J2 على بعد ~30 سم) إلى جانب اختبار عمى الألوان Ishihara.',
+      en: 'Standards mandate annual Jaeger J1/J2 near-vision checks plus color perception verification for NDT/VT qualification.'
+    }
+  },
+  {
+    id: 'l1_vt_06',
+    level: 'level1',
+    method: 'VT',
+    sourceModuleId: 'mod_c_vt',
+    sourceModuleName: { ar: 'الوحدة VT-1: الفحص البصري غير المباشر', en: 'Module VT-1: Remote Visual Inspection' },
+    codeReference: 'ASME Sec V Art. 9 (T-953)',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'ما الشرط الأساسي لاعتماد استخدام المناظير الداخلية (Borescopes / Videoscopes) في الفحص البصري غير المباشر بدلاً من العين المجردة؟',
+      en: 'What qualification condition applies when substituting Remote Visual Testing (borescopes/videoscopes) for direct eye inspection per ASME V T-953?'
+    },
+    options: {
+      ar: [
+        'يجب أن يحقق النظام البصري قدرة تمييز (Resolution) لا تقل عن قدرة العين البشرية المباشرة وتُثبت بلوحة معايرة',
+        'يسمح باستخدام أي كاميرا هاتف دون التحقق من قدرتها على إظهار الشقوق الدقيقة',
+        'يلزم أن يكون طول الكابل 50 متراً على الأقل',
+        'لا تتطلب المناظير أي إضاءة داخل الأنابيب المظلمة'
+      ],
+      en: [
+        'Remote imaging must demonstrate visual resolution equivalent to direct eye inspection verified on a calibration target',
+        'Any consumer smartphone camera is accepted without verifying resolution on fine cracks',
+        'Cable length must always exceed 50 meters',
+        'Internal borescopes require no illumination inside dark pipes'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'تنص الفقرة T-953 على وجوب إثبات كفاءة منظومة التصوير غير المباشر لتضاهي دقة التمييز البصري المباشر (مثل اختبار خط بسمك 1/32 بوصة أو خيط معايرة).',
+      en: 'ASME V T-953 requires remote imaging systems to demonstrate equivalent visual resolution (typically verified via a 1/32 in black line or USAF target).'
+    }
+  },
+  {
+    id: 'l1_vt_07',
+    level: 'level1',
+    method: 'VT',
+    sourceModuleId: 'mod_c_acad_vt',
+    sourceModuleName: { ar: 'الوحدة VT-G: قياس هندسة اللحام', en: 'Module VT-G: Fillet Weld Sizing' },
+    codeReference: 'AWS D1.1 Sec 2 & 5',
+    category: 'flaw_sizing_evaluation',
+    question: {
+      ar: 'في لحام الزاوية المتساوي الساقين (Equal-Leg Fillet Weld) بطول ساق 10 مم، ما قيمة الحلق النظري (Theoretical Throat)؟',
+      en: 'For an equal-leg fillet weld with 10 mm leg size, what is the approximate Theoretical Throat thickness?'
+    },
+    options: {
+      ar: [
+        '7.07 مم (0.707 × طول الساق)',
+        '10.00 مم (يساوي طول الساق تماماً)',
+        '14.14 مم (1.414 × طول الساق)',
+        '5.00 مم (نصف طول الساق)'
+      ],
+      en: [
+        '7.07 mm (0.707 × leg size)',
+        '10.00 mm (equal to the full leg size)',
+        '14.14 mm (1.414 × leg size)',
+        '5.00 mm (half of the leg size)'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'الحلق النظري في المثلث القائم المتساوي الساقين = S × sin(45°) = 0.707 × 10 ≈ 7.07 مم، وهو المقطع الحرج الناقل لإجهادات القص.',
+      en: 'Theoretical throat = Leg × 0.707 = 10 × 0.707 ≈ 7.07 mm, representing the critical shear-resisting cross-section.'
+    },
+    mistakeSim: {
+      experimentId: 'exp-vt-weld-geometry',
+      topicFocus: 'fillet_throat',
+      preset: { filletLegMm: 10 },
+      mistakeLabel: { ar: 'الخلط بين طول ساق لحام الزاوية وحلق اللحام الفعلي', en: 'Confusing fillet weld leg size with throat thickness' }
+    }
+  },
+  {
+    id: 'l2_vt_02',
+    level: 'level2',
+    method: 'VT',
+    sourceModuleId: 'mod_c_vt',
+    sourceModuleName: { ar: 'الوحدة VT-2: التقييم البصري وفق الأكواد', en: 'Module VT-2: Code Acceptance & Visual Disposition' },
+    codeReference: 'AWS D1.1 Table 6.1 (Static/Cyclic)',
+    category: 'acceptance_criteria',
+    question: {
+      ar: 'وفق جدول القبول البصري AWS D1.1 Table 6.1 للحامات المنشآت المحملة دورياً (Cyclically Loaded Nontubular)، ما الحد الأقصى المسموح به للتحزّز الحافي (Undercut) عندما يمتد بشكل متعامد مع الإجهاد الأساسي؟',
+      en: 'Under AWS D1.1 Table 6.1 for Cyclically Loaded Structures, what is the maximum undercut depth permitted when the weld is transverse to primary tensile stress?'
+    },
+    options: {
+      ar: [
+        '0.25 مم (0.01 بوصة) كحد أقصى',
+        '2.0 مم في كل السماكات دون استثناء',
+        '5.0 مم بشرط عدم تجاوز طوله نصف اللحام',
+        'مسموح بلا حدود في حال عدم وجود شقوق'
+      ],
+      en: [
+        '0.25 mm (0.01 in) maximum undercut depth',
+        '2.0 mm in all thicknesses without exception',
+        '5.0 mm provided length stays below half the weld',
+        'Unlimited undercut allowed when cracks are absent'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'التحزّز الحافي المتعامد مع إجهاد الشد الدوري يشكّل نقطة تركيز إجهاد حادة (Notch)؛ لذا يشدد AWS D1.1 الحد الأقصى إلى 0.25 مم (0.01 in).',
+      en: 'Transverse undercut under cyclic loading acts as a fatigue notch; AWS D1.1 restricts undercut depth strictly to 0.01 in (0.25 mm).'
+    },
+    optionFeedback: {
+      ar: [
+        'صحيح: التحزّز المتعامد مع اتجاه الشد الدوري خطير جداً في إطلاق شقوق الكلال، فُيقيّد بـ 0.25 مم.',
+        'خطأ: حد 2.0 مم للتحزّز البسيط غير متاح للأعضاء الدورية المعرضة لإجهاد عمودي.',
+        'خطأ: عمق 5 مم ينقص المقطع الإنشائي ويطلق الكلال فوراً.',
+        'خطأ: التحكم بالتحزّز بند أصيل في جدول قبول AWS D1.1.'
+      ],
+      en: [
+        'Correct: transverse undercut initiates fatigue cracking and is limited to 0.01 in (0.25 mm).',
+        'Incorrect: 2 mm exceeds both static (1 mm) and cyclic (0.25 mm) transverse limits.',
+        'Incorrect: 5 mm is an extreme weld defect.',
+        'Incorrect: AWS D1.1 Table 6.1 enforces explicit undercut limits.'
+      ]
+    }
+  },
+  {
+    id: 'l2_vt_03',
+    level: 'level2',
+    method: 'VT',
+    sourceModuleId: 'mod_c_vt',
+    sourceModuleName: { ar: 'الوحدة VT-2: التقييم البصري وفق الأكواد', en: 'Module VT-2: Root Inspection & Corrosion' },
+    codeReference: 'API 1104 / AWS D1.1',
+    category: 'flaw_sizing_evaluation',
+    question: {
+      ar: 'كيف يفرق المفتش المؤهل بصرياً (أو بالمنظار الداخلي) بين "تقعر الجذر" (Root Concavity / Suckback) و"نقص الاختراق" (Incomplete Penetration) من داخل الأنبوب؟',
+      en: 'How does an inspector distinguish Root Concavity (suckback) from Incomplete Root Penetration (IP) during visual internal root inspection?'
+    },
+    options: {
+      ar: [
+        'تقعر الجذر يكون منصهراً بالكامل مع حافتي الشطف (حواف ناعمة مقوسة دون زوايا حادة)، بينما يُظهر نقص الاختراق حافة أرض الجذر الأصلية غير منصهرة وبخط حاد',
+        'نقص الاختراق يظهر على شكل بروز محدب فوق 5 مم دائماً',
+        'تقعر الجذر لا يحدث أبداً في لحام GTAW للجذر',
+        'كلاهما متطابق ولا يمكن تمييزهما إلا بتصوير الأشعة السينية'
+      ],
+      en: [
+        'Root concavity exhibits fully fused, smoothly curved bevel toes pulled inward, whereas IP leaves crisp unmelted original root-face lands',
+        'Incomplete penetration always protrudes convexly more than 5 mm',
+        'Root concavity never occurs in GTAW root passes',
+        'Both share identical unmelted square lands and cannot be differentiated visually'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'الانصهار الكامل لحواف التجهيز مع تراجع المعدن المنصهر يميز التقعر عن بقاء كتف الشطف الحاد غير منصهر في نقص الاختراق.',
+      en: 'Smooth fusion of both bevel root edges identifies concavity, while visible sharp unmelted land faces prove Incomplete Penetration.'
+    }
+  },
+  {
+    id: 'l2_vt_04',
+    level: 'level2',
+    method: 'VT',
+    sourceModuleId: 'mod_c_vt',
+    sourceModuleName: { ar: 'الوحدة VT-2: التقييم البصري للسبائك المقاومة', en: 'Module VT-2: Stainless Root Purge Verification' },
+    codeReference: 'AWS D18.2 / ASME B31.3',
+    category: 'acceptance_criteria',
+    question: {
+      ar: 'أثناء الفحص البصري لجذر أنبوب من الفولاذ المقاوم للصدأ الأوستنيتي 316L ملحوم بـ GTAW، ظهر على الجذر الداخلي طبقة رمادية سوداء متقشرة متأكسدة ("Sugaring"). ما السبب وما الإجراء؟',
+      en: 'During internal videoscope VT of a GTAW 316L stainless steel pipe root, heavy dark grey granular oxidation ("sugaring") is seen. What failed and what is the disposition?'
+    },
+    options: {
+      ar: [
+        'ضعف تطهير الجذر بالأرجون (Inadequate Back Purging) وارتفاع نسبة الأكسجين؛ يسبب فقدان الكروم ومقاومة التآكل ويُرفض حسب AWS D18.2',
+        'زيادة فائضة في غاز الأرجون أثناء اللحام؛ مقبول لأن الأكسدة تزيد صلادة الجذر',
+        'عدم استخدام تيار متردد AC أثناء لحام الستانلس ستيل؛ مقبول بعد التنظيف بالفرشاة الحديدية الكربونية',
+        'أثر طبيعي للحام الفولاذ المقاوم للصدأ في المصانع الغذائية والبتروكيماوية'
+      ],
+      en: [
+        'Inadequate argon back-purging allowed oxygen intrusion, causing chromium oxide coking/sugaring and corrosion loss; REJECT per AWS D18.2',
+        'Excess argon purge flow; ACCEPTABLE as oxides harden the root',
+        'Missing AC polarity on stainless; clean with carbon steel wire brush and pass',
+        'Normal appearance in sanitary and petrochemical 316L root welds'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'أكسدة جذر الستانلس ستيل عند حرارة اللحام تفقد المنطقة طبقة الأكسيد الخامل الغنية بالكروم؛ كما أن التنظيف بفرشاة كربونية يلوثه بالحديد الصدئ!',
+      en: 'Inadequate back purging causes chromium-depleted sugaring prone to rapid pitting; reject and re-purge (<0.01%–0.1% O2 per spec).'
+    }
+  },
+  {
+    id: 'l2_vt_05',
+    level: 'level2',
+    method: 'VT',
+    sourceModuleId: 'mod_c_vt',
+    sourceModuleName: { ar: 'الوحدة VT-2: التقييم البصري للمتآكلات', en: 'Module VT-2: Visual Pitting & Corrosion Assessment' },
+    codeReference: 'API 570 / ASME PCC-2',
+    category: 'flaw_sizing_evaluation',
+    question: {
+      ar: 'عند قياس عمق نقرة تآكل منفردة بمقياس العمق البصري (Pit Gauge) على جدار أنبوب بسمك اسمي 10 مم والحد الأدنى التصميمي t_min = 6.5 مم، قرأ المقياس عمق 4.0 مم. ما التقييم الهندسي؟',
+      en: 'Using a pit-depth gauge on a 10.0 mm nominal pipe with t_min = 6.5 mm, an isolated corrosion pit measures 4.0 mm deep. What is the engineering verdict?'
+    },
+    options: {
+      ar: [
+        'السماكة المتبقية = 6.0 مم (أقل من t_min = 6.5 مم)؛ يتطلب توثيقاً وتقييم صلاحية FFS وفق API 579 أو إصلاحاً هندسياً فوراً',
+        'مقبول تماماً ما دام عمق النقرة أقل من نصف السماكة الاسمية 5.0 مم',
+        'تُملأ النقرة بالمعجون الإيبوكسي ويُعاد الخط للعمل بدون حساب t_min',
+        'القياس البصري بالنقرة يعطي السماكة الكلية المتبقية مباشرة دون طرح'
+      ],
+      en: [
+        'Remaining wall = 6.0 mm (< t_min 6.5 mm); requires immediate API 579 FFS evaluation or engineered repair',
+        'Acceptable without review because pit depth < 50% of 10 mm wall',
+        'Fill pit with epoxy putty and return to service without t_min check',
+        'The pit gauge directly reads remaining wall thickness without subtraction'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'السمك المتبقي الفعلي = 10.0 − 4.0 = 6.0 مم وهو دون السماكة الدنيا التصميمية 6.5 مم؛ ما يستدعي تقييم تآكل محلي API 579 أو إصلاحاً.',
+      en: 'Remaining wall is 10.0 - 4.0 = 6.0 mm < 6.5 mm t_min, mandating FFS localized metal-loss assessment or repair.'
+    }
+  },
+  // ===========================================================================
+  // EXPANDED MT BANK (5 Level 1 + 5 Level 2)
+  // ===========================================================================
+  {
+    id: 'l1_mt_03',
+    level: 'level1',
+    method: 'MT',
+    sourceModuleId: 'mod_c_mt',
+    sourceModuleName: { ar: 'الوحدة MT-1: أساسيات المغنطة والتيار', en: 'Module MT-1: AC vs HWDC Magnetization' },
+    codeReference: 'ASME Sec V Art. 7 (T-773)',
+    category: 'principles_physics',
+    question: {
+      ar: 'ما السبب الفيزيائي في أن التيار المتردد (AC) يمنح أعلى حساسية للشقوق السطحية بينما يتفوق التيار المقوّم نصف موجياً (HWDC) في كشف العيوب تحت السطحية القريبة؟',
+      en: 'Why does Alternating Current (AC) deliver peak surface crack sensitivity while Half-Wave Rectified DC (HWDC) reaches deeper into subsurface discontinuities?'
+    },
+    options: {
+      ar: [
+        'بسبب الظاهرة الجلدية (Skin Effect) في AC التي تحصر الفيض بالسطح مع تحريك نابض للجسيمات، بينما ينفذ HWDC أعمق مع نبضات تغذي حركة البودرة',
+        'لأن التيار المتردد AC يمر في الألومنيوم والنحاس فقط',
+        'لأن HWDC يلغي المغنطة قبل استقرار الجسيمات',
+        'لأن AC يرفع درجة حرارة الفولاذ فوق نقطة كوري 770°C'
+      ],
+      en: [
+        'Skin Effect confines AC flux near the outer surface while pulsating particles; HWDC penetrates deeper while retaining pulsed particle mobility',
+        'AC magnetizes only aluminum and copper alloys',
+        'HWDC demagnetizes the part before particles settle',
+        'AC heats carbon steel above its 770°C Curie point'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'يتركز التيار المتردد AC (50/60 Hz) عند السطح بفعل الظاهرة الجلدية فيصبح الأفضل للشقوق السطحية، بينما يتغلغل HWDC تحت السطح ويحافظ على نبض يفيد المسحوق الجاف.',
+      en: 'Skin effect concentrates AC at the surface for maximum surface crack detection, while HWDC penetrates subsurface and gives pulsed powder mobility.'
+    },
+    mistakeSim: {
+      experimentId: 'exp-mt-flux-leakage',
+      topicFocus: 'ac_vs_dc',
+      preset: { currentType: 'AC', flawDepthMm: 3.5 },
+      mistakeLabel: { ar: 'استخدام تيار AC لمحاولة كشف عيب تحت السطح بعمق 3.5 مم', en: 'Using AC to hunt a 3.5 mm deep subsurface inclusion' }
+    }
+  },
+  {
+    id: 'l1_mt_04',
+    level: 'level1',
+    method: 'MT',
+    sourceModuleId: 'mod_c_mt',
+    sourceModuleName: { ar: 'الوحدة MT-1: طرق المغنطة وتحديد الاتجاه', en: 'Module MT-1: Field Direction & Prods/Central Conductor' },
+    codeReference: 'ASME Sec V Art. 7 (T-753 / T-754)',
+    category: 'principles_physics',
+    question: {
+      ar: 'للكشف عن شقوق طولية على الجدار الداخلي لأسطوانة معدنية مجوفة باستخدام موصل مركزي نحاسي (Central Conductor)، ما نوع المجال المتولد واتجاه الشقوق المكتشفة؟',
+      en: 'When passing high current through a copper Central Conductor threaded inside a hollow steel sleeve, what magnetic field geometry and crack orientation are inspected?'
+    },
+    options: {
+      ar: [
+        'يتولد مجال مغناطيسي دائري (Circular Field) حول المحيط؛ ويكشف الشقوق الطولية الموازية لمحور الأسطوانة في الجدار الداخلي والخارجي',
+        'يتولد مجال طولي (Longitudinal Field)؛ ويكشف الشقوق الدائرية المتعامدة مع المحور فقط',
+        'ينعدم الفيض في الجدار الداخلي ولا يظهر سوى شقوق الحواف',
+        'يُحدث مجالاً عشوائياً لا يتأثر باتجاه الشق'
+      ],
+      en: [
+        'A Circular Magnetic Field wraps around the wall, ideal for longitudinal cracks parallel to the cylinder axis on both ID and OD',
+        'A Longitudinal Field develops, detecting circumferential cracks only',
+        'Flux vanishes on the inside bore surface entirely',
+        'A non-directional field indifferent to crack angle'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'وفق قاعدة اليد اليمنى، يولّد التيار في الموصل المركزي فيضاً دائرياً متعامداً مع الشقوق الطولية داخل الجدار المجوف.',
+      en: 'Right-hand rule current through a central conductor creates circular circumferential flux perpendicular to longitudinal ID/OD flaws.'
+    }
+  },
+  {
+    id: 'l1_mt_05',
+    level: 'level1',
+    method: 'MT',
+    sourceModuleId: 'mod_c_mt',
+    sourceModuleName: { ar: 'الوحدة MT-1: المعايرة وتركيز الحمام', en: 'Module MT-1: Settling Volume & Ketos Check' },
+    codeReference: 'ASME Sec V Art. 7 (T-765)',
+    category: 'calibration_equipment',
+    question: {
+      ar: 'ما النطاق القياسي المعتمد لحجم الرواسب في اختبار الترسيب بأنبوب ASTM الكمثري (100 mL Centrifuge Tube) بعد 30–60 دقيقة لحمام الجسيمات الفلورية الرطبة؟',
+      en: 'What is the standard ASTM / ASME Sec V Art. 7 settling volume range in a 100 mL centrifuge tube for fluorescent wet magnetic particle suspension?'
+    },
+    options: {
+      ar: [
+        'من 0.1 إلى 0.4 مللتر (وللجسيمات غير الفلورية من 1.2 إلى 2.4 مللتر)',
+        'من 10 إلى 20 مللتر لأي حمام مغناطيسي',
+        'من 5.0 إلى 8.0 مللتر للفلورية و 0.05 مللتر لغير الفلورية',
+        'لا يُقاس التركيز لأن المسحوق يذوب كلياً في السائل الحامل'
+      ],
+      en: [
+        '0.1 to 0.4 mL for fluorescent baths (and 1.2 to 2.4 mL for visible non-fluorescent particles)',
+        '10 to 20 mL regardless of particle type',
+        '5.0 to 8.0 mL for fluorescent and 0.05 mL for visible particles',
+        'Concentration is never measured because powder dissolves completely'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'تركيز الجسيمات الفلورية في 100 مللتر يبلغ 0.1–0.4 mL (وغير الفلورية 1.2–2.4 mL)؛ زيادته تخفي الشقوق الدقيقة بالخلفية ونقصه يضعف الإشارة.',
+      en: 'Fluorescent baths settle to 0.1–0.4 mL per 100 mL (visible/non-fluorescent to 1.2–2.4 mL); excessive solids mask fine cracks.'
+    }
+  },
+  {
+    id: 'l1_mt_06',
+    level: 'level1',
+    method: 'MT',
+    sourceModuleId: 'mod_c_mt',
+    sourceModuleName: { ar: 'الوحدة MT-1: الإضاءة والتحقق', en: 'Module MT-1: UV-A & Lift Weight Check' },
+    codeReference: 'ASME Sec V Art. 7 (T-777.2 / T-762)',
+    category: 'calibration_equipment',
+    question: {
+      ar: 'وفق ASME Sec V Art. 7 للفحص الفلوري بالجسيمات المغناطيسية، ما الحد الأدنى لشدة الأشعة فوق البنفسجية UV-A عند سطح الفحص وما الحد الأقصى للضوء المرئي المحيط؟',
+      en: 'For fluorescent MT under ASME Sec V Art. 7, what are the minimum UV-A irradiance at the surface and maximum ambient white light?'
+    },
+    options: {
+      ar: [
+        'UV-A ≥ 1000 µW/cm² على السطح، وضوء أبيض محيط ≤ 20 لوكس (2 fc)',
+        'UV-A ≥ 100 µW/cm²، وضوء أبيض محيط ≤ 500 لوكس',
+        'UV-A ≥ 50 µW/cm² مع تشغيل إضاءة الورشة الكاملة 1000 لوكس',
+        'يكفي مصباح LED منزلي أزرق دون مقياس إشعاع'
+      ],
+      en: [
+        'UV-A irradiance ≥ 1000 µW/cm² at the surface, and ambient white light ≤ 20 Lux (2 fc)',
+        'UV-A ≥ 100 µW/cm² with ambient white light ≤ 500 Lux',
+        'UV-A ≥ 50 µW/cm² under full 1000 Lux shop overhead lighting',
+        'A household blue LED flashlight without a radiometer is sufficient'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'يتطلب الفحص الفلوري التزامن الصارم بين شدة UV-A لا تقل عن 1000 µW/cm² وتعتيم الغرفة ≤ 20 لوكس (بعد تأقلم العين في الظلام).',
+      en: 'Fluorescent MT requires ≥1000 µW/cm² UV-A intensity at the surface and darkened area white light ≤20 Lux (2 fc).'
+    }
+  },
+  {
+    id: 'l1_mt_07',
+    level: 'level1',
+    method: 'MT',
+    sourceModuleId: 'mod_c_mt',
+    sourceModuleName: { ar: 'الوحدة MT-1: سلامة الأقطاب والتشغيل', en: 'Module MT-1: Prod Contact & Yoke Lift' },
+    codeReference: 'ASME Sec V Art. 7 (T-762 / T-773)',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'ما وزن الرفع القياسي المطلوب التحقق منه دورياً لنير المغناطيس الكهربائي بالتيار المتردد (AC Yoke) عند أقصى مسافة تباعد لأرجل الاختبار؟',
+      en: 'What minimum dead-weight lifting power must an AC electromagnetic yoke demonstrate at maximum pole spacing per ASME Sec V Art. 7?'
+    },
+    options: {
+      ar: [
+        '4.5 كجم (10 أرطال) للتيار المتردد AC، و18.1 كجم (40 رطلاً) للتيار المستمر DC أو الدائم',
+        '0.5 كجم للتيار المتردد و 2.0 كجم للتيار المستمر',
+        '45 كجم لكلا النوعين AC و DC',
+        'يُختبر النير بالوزن فقط إذا انكسر سلك الكهرباء'
+      ],
+      en: [
+        '4.5 kg (10 lb) for AC yokes, and 18.1 kg (40 lb) for DC or permanent yokes',
+        '0.5 kg for AC and 2.0 kg for DC yokes',
+        '45 kg dead-weight for both AC and DC yokes',
+        'Weight lift testing is only required if the power cord breaks'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'تلزم الفقرة T-762.1 برفع ثقل معاير 10 lb (4.5 kg) لنير AC، و40 lb (18.1 kg) لنير DC قبل الاستخدام لضمان شدة فيض كافية.',
+      en: 'ASME T-762.1 mandates 10 lb (4.5 kg) lift for AC yokes and 40 lb (18.1 kg) for DC/permanent yokes at operating spacing.'
+    }
+  },
+  {
+    id: 'l2_mt_01',
+    level: 'level2',
+    method: 'MT',
+    sourceModuleId: 'mod_c2_1',
+    sourceModuleName: { ar: 'الوحدة MT-2: القواعد المتقدمة للمغنطة', en: 'Module MT-2: Quantitative MT Field Rules' },
+    codeReference: 'ASME Sec V Art. 7 (T-752)',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'لقطعة فولاذية اسطوانية طولها L = 300 مم وقطرها D = 50 مم (أي نسبة L/D = 6) توضع داخل ملف مغنطة طولي (Coil)، كم الأمبير-لفة (Ampere-Turns) التقديري وفق قاعدة NI = 45,000 / (L/D)؟',
+      en: 'A cylindrical steel shaft (L = 300 mm, D = 50 mm; L/D = 6) sits inside a low-fill-factor coil. Calculate required Ampere-Turns (NI) using ASME guideline NI ≈ 45,000 / (L/D).'
+    },
+    options: {
+      ar: [
+        '7,500 أمبير-لفة (45,000 ÷ 6)، وبملف ذي 5 لفات نضبط التيار على 1,500 أمبير',
+        '270,000 أمبير-لفة بضرب 45,000 × 6',
+        '1,250 أمبير-لفة فقط لكل الأطوال والأقطار',
+        '500 أمبير-لفة مهما كانت نسبة L/D'
+      ],
+      en: [
+        '7,500 Ampere-Turns (45,000 / 6), giving 1,500 A current for a 5-turn coil',
+        '270,000 Ampere-Turns by multiplying 45,000 × 6',
+        '1,250 Ampere-Turns regardless of shaft geometry',
+        '500 Ampere-Turns for every L/D ratio'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'تطبيق NI = 45,000 / (L/D) يعطي 45,000 / 6 = 7,500 Ampere-Turns؛ بقسمتها على 5 لفات يصبح تيار الملف المطلوب 1,500 A.',
+      en: 'NI = 45,000 / 6 = 7,500 Ampere-Turns; with a 5-turn coil, instrument amperage is set to 7,500 / 5 = 1,500 A.'
+    }
+  },
+  {
+    id: 'l2_mt_02',
+    level: 'level2',
+    method: 'MT',
+    sourceModuleId: 'mod_c2_1',
+    sourceModuleName: { ar: 'الوحدة MT-2: مؤشرات شدة الفيض والاتجاه', en: 'Module MT-2: QQI & Pie Gauge Verification' },
+    codeReference: 'ASME Sec V Art. 7 (T-764)',
+    category: 'calibration_equipment',
+    question: {
+      ar: 'لماذا يُفضّل استخدام رقائق QQI (Quantitative Quality Indicators) الملصقة بشريط لاصق مباشر مقارنة بمؤشر Pie Gauge عند معايرة اتجاه وقوة الفيض على أشكال معقدة في الفحص بالطريقة المستمرة؟',
+      en: 'Why do thin notched QQI shims outperform an octagonal Pie Gauge when validating field direction and adequate strength on complex welded shapes?'
+    },
+    options: {
+      ar: [
+        'لأن QQI تلتصق مباشرة بسطح القطعة بسمك فولاذي موحّد فتحمل الدائرة والشقوق الهندسية المتعامدة وتتحقق من الكفاية الفعلية للمغنطة والاتجاه',
+        'لأن Pie Gauge يستخدم فقط في فحص الألومنيوم غير المغناطيسي',
+        'لأن QQI تقيس السماكة المتبقية للتآكل بالملليمتر',
+        'لأن Pie Gauge يحرق سطح الفولاذ بشرارة كهربائية'
+      ],
+      en: [
+        'QQI shims conform tightly to curved/complex welds, proving both magnetic field vector orientation and adequate flux density simultaneously',
+        'Pie Gauges work only on non-magnetic aluminum alloys',
+        'QQIs measure remaining corrosion wall thickness directly',
+        'Pie Gauges induce destructive arc burns at weld toes'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'رقائق QQI تتحقق من كفاية شدة المجال واتجاهه معاً عند استخدام الطريقة الرطبة المستمرة باللف أو الأقطاب، بينما يثبت Pie Gauge الاتجاه بصورة رئيسية على السطوح المستوية بالمسحوق الجاف.',
+      en: 'Conformal QQI shims verify both adequate tangential field magnitude and orientation across contoured welds, whereas rigid Pie Gauges indicate field direction only on flat surfaces.'
+    }
+  },
+  {
+    id: 'l2_mt_03',
+    level: 'level2',
+    method: 'MT',
+    sourceModuleId: 'mod_c2_1',
+    sourceModuleName: { ar: 'الوحدة MT-2: حلقة كيتوس وإزالة المغنطة', en: 'Module MT-2: Ketos Ring & Demagnetization' },
+    codeReference: 'ASME Sec V Art. 7 / ASTM E1444',
+    category: 'calibration_equipment',
+    question: {
+      ar: 'عند إزالة المغنطة المتبقية (Demagnetization) بعد فحص مكونات ستخضع لاحقاً للحام أو معالجة آلية أو في الطيران، ما القيمة القصوى المقبولة عادة على مقياس الفيض المتبقي (Gaussmeter)؟',
+      en: 'Following MT inspection of parts destined for welding or precision machining/aerospace, what maximum residual magnetic field limit is typically enforced by Gaussmeter?'
+    },
+    options: {
+      ar: [
+        '≤ 2 إلى 3 جاوس (±2–3 Gauss) لمنع ظاهرة انحراف القوس الكهربائي (Arc Blow) أثناء اللحام أو التصاق الرايش',
+        '≤ 50 جاوس لا تؤثر على قوس اللحام TIG',
+        '≤ 150 جاوس مسموح بها دائماً عند تجهيز اللحام',
+        'لا حاجة لإزالة المغنطة أبداً بعد مغنطة DC الحلقية'
+      ],
+      en: [
+        '≤ 2 to 3 Gauss (±2–3 G) to prevent welding arc blow and magnetic chip/swarf retention',
+        '≤ 50 Gauss has zero effect on TIG welding arcs',
+        '≤ 150 Gauss is always acceptable for weld prep',
+        'Demagnetization is never needed after circular DC magnetization'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'المغناطيسية المتبقية فوق ~3 جاوس تحرف قوس اللحام (Arc Blow) وتجذب برادة المعادن لأجزاء الدوران؛ وتُزال بتقليل التيار المتناوب تدريجياً أو عكس تيار DC.',
+      en: 'Residual flux >2–3 Gauss causes severe welding arc blow and metallic swarf retention; demagnetization drops residual field ≤2–3 G.'
+    }
+  },
+  {
+    id: 'l2_mt_04',
+    level: 'level2',
+    method: 'MT',
+    sourceModuleId: 'mod_c2_2',
+    sourceModuleName: { ar: 'الوحدة MT-2: تطبيق الكود وتجنب أخطاء الأقطاب', en: 'Module MT-2: Non-Relevant Indications & Prod Safety' },
+    codeReference: 'ASME VIII App. 6 / Sec V Art. 7',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'لماذا تمنع بعض مواصفات أوعية الضغط والصلب عالي المقاومة استخدام أقطاب التلامس المباشر (Direct Contact Prods) وتفضّل النير الكهرومغناطيسي (Yoke)؟',
+      en: 'Why do many pressure-vessel and high-strength steel specifications restrict Direct-Contact Copper Prods in favor of electromagnetic Yokes?'
+    },
+    options: {
+      ar: [
+        'لأن شرارة التلامس مع الأقطاب تسبب حروق قوس ميكروسكوبية (Arc Strikes) وبؤر مارتنسيت صلبة هشة قد تطلق شقوقاً في الخدمة',
+        'لأن الأقطاب لا تنتج أي مجال مغناطيسي دائري على الفولاذ',
+        'لأن النير يعمل تحت الماء فقط بدون كهرباء',
+        'لأن الأقطاب تستهلك 100 لتر من الحبر النافذ في الساعة'
+      ],
+      en: [
+        'Prod contact arcing produces localized hard martensitic arc burns that act as crack-initiation sites in service',
+        'Prods cannot generate circular flux in carbon steel',
+        'Yokes work completely without electrical power',
+        'Prods waste excessive liquid penetrant developer'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'أي شرارة من أقطاب التيار العالي على سطح فولاذ عالي الكربون أو مقوّى تُنشئ بؤرة مارتنسيتية هشة؛ لذا تستخدم أقطاب ذات أطراف رصاص/ألومنيوم ناعمة أو يُستبدل بها النير.',
+      en: 'Localized overheating from prod arc strikes creates brittle untempered martensite spots prone to hydrogen/fatigue cracking.'
+    }
+  },
+  {
+    id: 'l2_mt_05',
+    level: 'level2',
+    method: 'MT',
+    sourceModuleId: 'mod_c2_2',
+    sourceModuleName: { ar: 'الوحدة MT-2: معايير القبول والتقييم', en: 'Module MT-2: ASME VIII Appendix 6 Acceptance' },
+    codeReference: 'ASME Sec VIII Div 1 App. 6',
+    category: 'acceptance_criteria',
+    question: {
+      ar: 'طبقاً للملحق 6 من كود ASME Section VIII Div 1، أي مؤشر مغناطيسي طولي بطول 2.0 مم (أكبر من 1/16 بوصة) وطوله يساوي 4 أضعاف عرضه يُصنف على أنه:',
+      en: 'Under ASME Section VIII Div 1 Mandatory Appendix 6, how is a 2.0 mm (>1/16 in) MT indication whose length exceeds 3 times its width classified and disposed?'
+    },
+    options: {
+      ar: [
+        'مؤشر ذو صلة وخطي (Linear Relevant Indication) — غير مقبول لأي مؤشر خطي في فحص السطح بالملحق 6',
+        'مؤشر مستدير (Rounded) مقبول حتى 4.8 مم',
+        'مؤشر غير ذي صلة (Non-relevant) ويُمسح بقطعة قماش',
+        'مقبول تلقائياً طالما أن طوله أقل من 12 مم'
+      ],
+      en: [
+        'Linear Relevant Indication (L > 3W, >1.5 mm) — STRICTLY REJECTABLE (zero linear indications permitted in App. 6)',
+        'Rounded indication acceptable up to 4.8 mm',
+        'Non-relevant geometric artifact',
+        'Acceptable up to 12 mm length'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'أي مؤشر طوله أكبر من 1.5 مم (1/16") يكون ذا صلة، وإذا كان L > 3W فهو خطي ومرفوض تماماً في ASME VIII Appendix 6 (ويقبل المستدير حتى ≤ 4.8 مم).',
+      en: 'Appendix 6 treats relevant (>1.5 mm) linear (L > 3W) indications as rejectable; only limited rounded indications (≤4.8 mm) may pass.'
+    }
+  },
+  // ===========================================================================
+  // EXPANDED PT BANK (5 Level 1 + 5 Level 2)
+  // ===========================================================================
+  {
+    id: 'l1_pt_03',
+    level: 'level1',
+    method: 'PT',
+    sourceModuleId: 'mod_c_pt',
+    sourceModuleName: { ar: 'الوحدة PT-1: تصنيف أنظمة السائل النافذ', en: 'Module PT-1: PT Types & Removal Methods' },
+    codeReference: 'ASME Sec V Art. 6 / ASTM E165',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'ما التصنيف القياسي (Type و Method) لفحص سائل نافذ فلوري يزال بالمذيب (Solvent-Removable Fluorescent Penetrant)؟',
+      en: 'What is the standardized ASTM E165 classification for a Fluorescent, Solvent-Removable Liquid Penetrant system?'
+    },
+    options: {
+      ar: [
+        'Type I – Method C',
+        'Type II – Method A',
+        'Type I – Method B',
+        'Type II – Method D'
+      ],
+      en: [
+        'Type I – Method C',
+        'Type II – Method A',
+        'Type I – Method B',
+        'Type II – Method D'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'Type I يعني فلوري (مقابل Type II مرئي ملون)؛ و Method A غسيل بالماء، B مستحلب زيتي، C إزالة بالمذيب، D مستحلب مائي.',
+      en: 'Type I is Fluorescent (Type II = Visible); Method A = Water-washable, B = Lipophilic post-emulsifiable, C = Solvent-removable, D = Hydrophilic post-emulsifiable.'
+    }
+  },
+  {
+    id: 'l1_pt_04',
+    level: 'level1',
+    method: 'PT',
+    sourceModuleId: 'mod_c_pt',
+    sourceModuleName: { ar: 'الوحدة PT-1: خطوات التنظيف وتجنب الطمس', en: 'Module PT-1: Pre-Cleaning & Mechanical Smearing' },
+    codeReference: 'ASME Sec V Art. 6 (T-642)',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'لماذا يُحظر تنظيف سطح سبائك الألومنيوم أو الستانلس ستيل بالصقل القاسي أو السفع الرملي العادي قبل فحص PT؟',
+      en: 'Why is aggressive wire brushing, heavy grinding, or dry grit blasting generally prohibited right before PT on soft alloys like aluminum?'
+    },
+    options: {
+      ar: [
+        'لأن الطاقة الميكانيكية تطمس (Smears/Peens) حواف المعدن اللين فتغلق فوهات الشقوق الدقيقة وتمنع دخول السائل النافذ',
+        'لأن السفع يرفع الموصلية الكهربائية فيمنع الخاصية الشعرية',
+        'لأن الصقل يزيل العناصر المغناطيسية من الألومنيوم',
+        'لأن السطح الخشن جداً يطيل زمن التغلغل إلى 10 ساعات'
+      ],
+      en: [
+        'Mechanical smearing/peening folds soft metal over crack openings, sealing off capillary entry for the penetrant',
+        'Blasting increases electrical conductivity and destroys capillary forces',
+        'Grinding strips ferromagnetic domains out of aluminum',
+        'Rough surfaces require 10-hour penetrant dwell times'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'الطمس الميكانيكي يغلق أفواه الشقوق الدقيقة؛ وإذا لزم التشغيل الآلي، تتطلب المواصفات حفر كيميائي حمضي (Etching) لفتح حواف الشقوق مجدداً.',
+      en: 'Mechanical peening closes surface crack mouths; post-machining chemical etching is specified to reopen smeared discontinuities.'
+    },
+    mistakeSim: {
+      experimentId: 'exp-pt-capillary-lab',
+      topicFocus: 'surface_prep',
+      preset: { smearedSurface: true, dwellMinutes: 15 },
+      mistakeLabel: { ar: 'السفع الميكانيكي على الألومنيوم يطمس فتحة الشق قبل وضع PT', en: 'Grit blasting soft metal smears crack mouth shut before PT' }
+    }
+  },
+  {
+    id: 'l1_pt_05',
+    level: 'level1',
+    method: 'PT',
+    sourceModuleId: 'mod_c_pt',
+    sourceModuleName: { ar: 'الوحدة PT-1: النطاق الحراري القياسي', en: 'Module PT-1: ASME V Temperature Limits' },
+    codeReference: 'ASME Sec V Art. 6 (T-652)',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'ما النطاق الحراري القياسي لدرجة حرارة السطح والسائل النافذ حسب كود ASME Section V Article 6 دون الحاجة لإجراء تأهيل خاص بالكتلة الحرارية؟',
+      en: 'What is the ASME Section V Article 6 standard temperature range for surface and penetrant materials without special block qualification?'
+    },
+    options: {
+      ar: [
+        'من 4°C إلى 52°C (40°F إلى 125°F)',
+        'من -20°C إلى +150°C',
+        'من 20°C إلى 25°C فقط',
+        'من 60°C إلى 120°C لتسريع التبخر'
+      ],
+      en: [
+        '4°C to 52°C (40°F to 125°F)',
+        '-20°C to +150°C across all fluids',
+        '20°C to 25°C narrow laboratory range only',
+        '60°C to 120°C to speed solvent flash-off'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'تقع نافذة ASME V القياسية (T-652) بين 4°C و 52°C؛ تحت 4°C يتجمد/يزداد لزوجة السائل وفوق 52°C تتبخر المذيبات ويجف المظهر سريعاً.',
+      en: 'ASME V T-652 sets 40°F–125°F (4°C–52°C); below 4°C viscosity spikes and above 52°C volatiles flash off prematurely.'
+    },
+    mistakeSim: {
+      experimentId: 'exp-pt-capillary-lab',
+      topicFocus: 'surface_prep',
+      preset: { partTempC: 68, dwellMinutes: 10 },
+      mistakeLabel: { ar: 'تطبيق PT على سطح ساخن 68°C فوق حد 52°C يسبب جفاف النافذ', en: 'Applying PT at 68°C (>52°C max) dries out penetrant' }
+    }
+  },
+  {
+    id: 'l1_pt_06',
+    level: 'level1',
+    method: 'PT',
+    sourceModuleId: 'mod_c_pt',
+    sourceModuleName: { ar: 'الوحدة PT-1: إزالة الفائض بالمذيب', en: 'Module PT-1: Correct Excess Removal Technique' },
+    codeReference: 'ASME Sec V Art. 6 (T-673.3)',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'ما الطريقة الصحيحة لإزالة فائض السائل النافذ في نظام Method C (المزال بالمذيب) بعد انقضاء زمن التغلغل؟',
+      en: 'What is the compliant excess penetrant removal technique in Solvent-Removable (Method C) inspection per ASME V T-673.3?'
+    },
+    options: {
+      ar: [
+        'مسح الفائض بقطعة قماش نظيفة خالية من الوبر أولاً، ثم المسح بقطعة رطبة قليلاً بالمذيب دون رش المذيب مباشرة على سطح الفحص',
+        'رش المذيب المنظف بوفرة مباشرة على منطقة اللحام لغسل كل الآثار',
+        'غمر القطعة في حوض مذيب ساخن لمدة 15 دقيقة بعد التغلغل',
+        'عدم إزالة الفائض ورش المظهر فوقه مباشرة'
+      ],
+      en: [
+        'Dry-wipe excess with clean lint-free cloth first, then wipe using a cloth lightly dampened with solvent—never spraying solvent directly on the part',
+        'Spray abundant cleaner directly onto the weld face to flush all penetrant',
+        'Immerse the assembly in a hot solvent bath for 15 minutes post-dwell',
+        'Skip excess removal and apply developer directly over wet penetrant'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'رش المذيب مباشرة على سطح القطعة يغسل السائل النافذ من داخل الشقوق المفتوحة ويؤدي إلى نتائج سلبية زائفة (False Negative).',
+      en: 'Flushing solvent directly onto the test surface washes trapped penetrant out of real cracks; use dry wipes followed by lightly solvent-dampened lint-free cloths.'
+    }
+  },
+  {
+    id: 'l1_pt_07',
+    level: 'level1',
+    method: 'PT',
+    sourceModuleId: 'mod_c_pt',
+    sourceModuleName: { ar: 'الوحدة PT-1: عمل المظهر وتوقيت الفحص', en: 'Module PT-1: Developer Action & Interpretation Window' },
+    codeReference: 'ASME Sec V Art. 6 (T-675 / T-676)',
+    category: 'principles_physics',
+    question: {
+      ar: 'ما الدور المزدوج للمظهر غير المائي الرطب (Non-Aqueous Wet Developer) وما نافذة الفحص القياسية في ASME V بعد جفاف المظهر؟',
+      en: 'What dual function does a Non-Aqueous Wet Developer perform, and what is the ASME V final interpretation window after developer drying?'
+    },
+    options: {
+      ar: [
+        'يمتص السائل من الشق بالخاصية الشعرية العكسية (Blotting) ويوفر خلفية بيضاء عالية التباين؛ ويتم الفحص خلال 10 إلى 60 دقيقة',
+        'يتفاعل كيميائياً لحرق الشقوق؛ ويتم الفحص بعد 5 ثوانٍ فقط',
+        'يعمل كمزيل للصدأ السطحي؛ ويتم الفحص بعد 24 ساعة',
+        'يزيد درجة حرارة القطعة إلى 80°C ويمنع خروج السائل'
+      ],
+      en: [
+        'Draws penetrant out by reverse capillary blotting while forming a high-contrast white background; final interpretation runs 10 to 60 minutes after drying',
+        'Chemically etches cracks open; inspection occurs strictly 5 seconds after spraying',
+        'Removes mill scale rust; inspection occurs after 24 hours',
+        'Heats the part to 80°C to seal penetrant inside discontinuities'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'المظهر يعمل كإسفنجة شعرية عكسية تسحب السائل للخارج مع خلق تباين لوني، وبحد زمني قياسي للتقييم من 10 إلى 60 دقيقة بعد الجفاف.',
+      en: 'Developer draws penetrant outward via reverse capillary blotting onto a bright white background; final interpretation runs 10–60 minutes after drying.'
+    }
+  },
+  {
+    id: 'l2_pt_01',
+    level: 'level2',
+    method: 'PT',
+    sourceModuleId: 'mod_c2_2',
+    sourceModuleName: { ar: 'الوحدة PT-2: ضوابط النيكل والستانلس ستيل', en: 'Module PT-2: Contaminant Limits on Ni/Austenitic Alloys' },
+    codeReference: 'ASME Sec V Art. 6 App. II / ASTM E165',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'عند فحص الفولاذ المقاوم للصدأ الأوستنيتي (Austenitic SS) أو سبائك النيكل (Inconel) بسائل PT، ما العناصر الكيميائية المقيدة صراحةً في شهادات الدفعة (Batch Certs) وكم الحد الأقصى لكلوريد/كبريت ASME؟',
+      en: 'When testing Austenitic Stainless Steel or Nickel alloys by PT, which trace contaminants are restricted on ASME Sec V Art. 6 Appendix II batch certificates and why?'
+    },
+    options: {
+      ar: [
+        'الهالوجينات الكلية (الكلور/الفلور) والكبريت ≤ 1% من الوزن المتبقي عادة (لتجنب التشقق الإجهادي التآكلي Cl-SCC وتقصف النيكل بالكبريت)',
+        'الحديد والكروم ≤ 5% لمنع صدأ علب الرش',
+        'الكالسيوم والنيتروجين ≤ 10% لتسريع التجفيف',
+        'الأكسجين والرطوبة فقط في حالة الفولاذ الكربوني'
+      ],
+      en: [
+        'Total halogens (chlorine/fluorine) and sulfur ≤ 1% of evaporated residue by weight to prevent Cl-SCC in austenitic SS and sulfur embrittlement in Ni alloys',
+        'Iron and chromium ≤ 5% to keep aerosol cans from rusting',
+        'Calcium and nitrogen ≤ 10% to accelerate drying time',
+        'Oxygen and humidity only on carbon steel plates'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'أيونات الكلوريد تطلق تشقق الإجهاد التآكلي Cl-SCC في 304/316L، والكبريت يكوّن يوتكتيكاً قصفاً في سبائك النيكل عند اللحام والتشغيل الساخن.',
+      en: 'Residual halogens (Cl/F) promote Cl-SCC in austenitic SS and sulfur causes grain-boundary embrittlement in Ni alloys; ASME Appendix II limits evaporated residue ≤1%.'
+    }
+  },
+  {
+    id: 'l2_pt_02',
+    level: 'level2',
+    method: 'PT',
+    sourceModuleId: 'mod_c2_2',
+    sourceModuleName: { ar: 'الوحدة PT-2: لوحة المعايرة TAM وخصائص التغطيس', en: 'Module PT-2: TAM Panel & Hydrophilic Emulsifier Control' },
+    codeReference: 'ASTM E1417 / ASME V Art. 6',
+    category: 'calibration_equipment',
+    question: {
+      ar: 'ما الغرض من استخدام لوحة المقارنة مزدوجة النجوم TAM / PSM-5 في خطوط الفحص الفلوري اليومية؟',
+      en: 'What two diagnostic checks are verified simultaneously during daily fluorescent PT line qualification using a TAM (PSM-5) Star-Panel?'
+    },
+    options: {
+      ar: [
+        'منطقة الشقوق الخمسة بالكروم تتحقق من حساسية نظام السائل النافذ، بينما المنطقة الرملية الخشنة تتحقق من قابلية الغسل ومنع فرط أو نقص إزالة الخلفية',
+        'قياس سماكة جدار الأنبوب بالموجات الصوتية وقياس الرطوبة النسبية',
+        'تحديد نسبة الكربون في الصلب الكربوني بديلاً عن شهادة MTR',
+        'معايرة شدة أشعة جاما وتوقيت تحميض الفيلم'
+      ],
+      en: [
+        'The 5 graduated chrome-plate cracks verify penetrant system sensitivity, while the grit-blasted section verifies washability and background removal control',
+        'Ultrasonic wall-thickness verification and relative humidity measurement',
+        'Measuring carbon equivalent in carbon steel instead of an MTR',
+        'Calibrating gamma source output and film darkroom timing'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'لوحة PSM-5 تجمع بين شقوق متدرجة الحجم لاختبار حساسية الكشف، ومنطقة مرملة (Grit-Blasted) لاختبار نظافة الغسيل دون إزالة مفرطة.',
+      en: 'The PSM-5 chrome strip tests flaw detection sensitivity across 5 crack sizes, while the grit-blasted section monitors washability and background noise.'
+    }
+  },
+  {
+    id: 'l2_pt_03',
+    level: 'level2',
+    method: 'PT',
+    sourceModuleId: 'mod_c2_2',
+    sourceModuleName: { ar: 'الوحدة PT-2: أنظمة ما بعد الاستحلاب Method D', en: 'Module PT-2: Hydrophilic Post-Emulsification' },
+    codeReference: 'ASME Sec V Art. 6 / ASTM E165',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'لماذا يتفوق نظام المستحلب المائي (Method D Hydrophilic Emulsifier) في دقة التحكم على المستحلب الزيتي (Method B Lipophilic)؟',
+      en: 'Why does Method D (Hydrophilic Post-Emulsifiable) generally offer tighter background control and less over-removal risk than Method B (Lipophilic)?'
+    },
+    options: {
+      ar: [
+        'لأن Method D لا يمتزج تلقائياً بالانتشار داخل السائل في الشقوق العميقة، بل يعمل بتأثير منظف محدد بمرحلة غسل أولية (Pre-Rinse) وتركيز وزمن غمر قصير محكوم',
+        'لأن Method D لا يحتاج مظهر ولا أشعة فوق بنفسجية',
+        'لأن Method B يذيب المعدن الأساسي للفولاذ الكربوني',
+        'لأن Method D يُطبق على السطح الملوث بالزيت دون تنظيف مسبق'
+      ],
+      en: [
+        'Hydrophilic Method D removes bulk excess via water pre-rinse and strips remaining surface film by detergent action under short controlled dwell rather than unchecked diffusion inside cracks',
+        'Method D requires neither developer nor UV-A illumination',
+        'Method B dissolves carbon steel base metal during immersion',
+        'Method D is applied directly over oil-contaminated welds without pre-cleaning'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'المستحلب الزيتي يواصل الانتشار الكيميائي حتى يغسل الفاحص الفائض مما يهدد بغسل الشقوق الضحلة؛ أما المائي (Method D) فيتضمن شطفاً أولياً يزيل ~80% فيسمح بزمن استحلاب قصير ودقيق.',
+      en: 'Hydrophilic Method D removes bulk excess via water pre-rinse and strips remaining film through detergent scrubbing action rather than unchecked chemical diffusion inside cracks.'
+    }
+  },
+  {
+    id: 'l2_pt_04',
+    level: 'level2',
+    method: 'PT',
+    sourceModuleId: 'mod_c2_2',
+    sourceModuleName: { ar: 'الوحدة PT-2: تأهيل الإجراءات خارج المدى الحراري', en: 'Module PT-2: Aluminum Quench-Cracked Block Procedure' },
+    codeReference: 'ASME Sec V Art. 6 (T-653)',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'عند الاضطرار لتنفيذ فحص PT على معدة حارة عند 70°C أو باردة عند -5°C (خارج نطاق 4°C–52°C)، ماذا تفرض الفقرة ASME V T-653؟',
+      en: 'When PT must be executed at 70°C or -5°C (outside the standard 4°C–52°C window), what validation does ASME Sec V Art. 6 (T-653) mandate?'
+    },
+    options: {
+      ar: [
+        'إجراء مقارنة مزدوج على كتلة ألومنيوم متشققة حرارياً (2024 Al Quench-Cracked Comparator Block): نصف عند الحرارة القياسية ونصف عند حرارة التشغيل الفعلية لإثبات تطابق الكشف',
+        'تمديد زمن التغلغل إلى الضعف تلقائياً دون اختبار الكتلة المرجعية',
+        'الانتقال فوراً إلى الفحص بالمجس فوق الصوتي بديلاً غير مشروط',
+        'تخفيف السائل النافذ بالماء المقطر لتبريد المعدن'
+      ],
+      en: [
+        'Run a side-by-side qualification on a split 2024 aluminum quench-cracked comparator block comparing standard temperature sensitivity against the extreme temperature procedure',
+        'Double the penetrant dwell time automatically without comparator validation',
+        'Switch unconditionally to ultrasonic testing without procedural review',
+        'Dilute the liquid penetrant with distilled water to cool the component'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'يجب تأهيل مادة الـ PT الخاصة بالحرارة/البرودة على كتلتي ألومنيوم 2024 منقسمتين متماثلتين (Comparator Block) لإثبات كشف نفس الشقوق مقارنة بدرجة الحرارة القياسية.',
+      en: 'T-653 mandates a side-by-side qualification test on a split heat-cracked 2024 aluminum comparator block matching standard-temp performance against the extreme-temp procedure.'
+    }
+  },
+  {
+    id: 'l2_pt_05',
+    level: 'level2',
+    method: 'PT',
+    sourceModuleId: 'mod_c2_2',
+    sourceModuleName: { ar: 'الوحدة PT-2: معايير القبول والتشخيص', en: 'Module PT-2: Bleed-out & ASME VIII App. 8 Acceptance' },
+    codeReference: 'ASME Sec VIII Div 1 App. 8',
+    category: 'acceptance_criteria',
+    question: {
+      ar: 'بعد رش المظهر، لوحظ نزف سائل نافذ واسع دائري في بقعة معزولة لكن عند مسحه بالمذيب وإعادة التطوير ظهرت نقطة رفيعة مستمرة بطول 4.5 مم (عرض 0.5 مم). ما القياس والتقييم السليم وفق ASME VIII App. 8؟',
+      en: 'Initial PT developer showed a wide round bleed-out; after gentle wiping and re-development, a tight continuous bleed-out measures 4.5 mm × 0.5 mm. How is it evaluated per ASME VIII Appendix 8?'
+    },
+    options: {
+      ar: [
+        'مؤشر ذو صلة خطي (4.5 > 1.5 مم و L > 3W) — مرفوض تماماً وفق ASME VIII App. 8 ويجب تقييم السبب وإزالته',
+        'يُعتمد القياس الأول الدائري الواسع كمسامية مستديرة مقبولة',
+        'مؤشر غير ذي صلة لأن عرضه أقل من 1.0 مم',
+        'يُقبل إذا لم يتعدَّ 6.0 مم طولاً'
+      ],
+      en: [
+        'Relevant Linear Indication (4.5 mm > 1.5 mm and L > 3W) — STRICTLY REJECTABLE per ASME VIII Appendix 8',
+        'Accept as rounded porosity based on the initial wide halo',
+        'Non-relevant because width is below 1.0 mm',
+        'Acceptable under the 6.0 mm maximum allowance'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'انتشار المظهر الواسع يخفي الهندسة الحقيقية؛ لذا إعادة التقييم تؤكد وجود شق أو انقطاع خطي بطول 4.5 مم > 1.5 مم ونسبة طول/عرض 9:1، وهو مرفوض كلياً.',
+      en: 'Excess bleed-out masks real flaw geometry; re-examination reveals a 4.5 mm linear crack-like indication (L/W = 9 > 3), strictly rejectable under App. 8.'
+    }
+  },
+  // ===========================================================================
+  // EXPANDED UT LEVEL 2 APPLIED CALCULATIONS (+4)
+  // ===========================================================================
+  {
+    id: 'l2_ut_04',
+    level: 'level2',
+    method: 'UT',
+    sourceModuleId: 'mod_c2_1',
+    sourceModuleName: { ar: 'الوحدة UT-2: حسابات المسار الصوتي والقفزة', en: 'Module UT-2: Angle-Beam Skip & Leg Calculations' },
+    codeReference: 'ASME Sec V Art. 4 / AWS D1.1',
+    category: 'flaw_sizing_evaluation',
+    question: {
+      ar: 'في فحص لحام لوح فولاذي سماكته T = 20 مم بمسبار زاوي 60° (cos60°=0.5, sin60°=0.866, tan60°=1.732)، ظهر صدى عيب على المسار الصوتي S = 50 مم (الموجة الصاعدة - Leg 2). ما العمق الفعلي للعيب من السطح العلوي وكم البعد السطحي SD؟',
+      en: 'Testing a 20 mm thick steel plate with a 60° angle probe (cos60°=0.5, sin60°=0.866), an echo appears at Sound Path S = 50 mm (2nd Leg). Compute true Depth (d) from the scanning surface and Surface Distance (SD).'
+    },
+    options: {
+      ar: [
+        'المسار العمودي الكلي 50×0.5 = 25 مم، إذاً العمق في Leg 2 = 2T − 25 = 15 مم من السطح العلوي؛ والبعد السطحي SD = 50×0.866 = 43.3 مم',
+        'العمق = 25 مم تحت اللوح والبعد السطحي 20 مم',
+        'العمق = 5.0 مم والبعد السطحي 34.6 مم',
+        'العمق = 43.3 مم والبعد السطحي 25.0 مم'
+      ],
+      en: [
+        'Total vertical projection S·cos60° = 25 mm -> Leg 2 depth = 2T - 25 = 15.0 mm from top surface; Surface Distance SD = 50 × 0.866 = 43.3 mm',
+        'Depth = 25.0 mm below bottom wall; SD = 20.0 mm',
+        'Depth = 5.0 mm; SD = 34.6 mm',
+        'Depth = 43.3 mm; SD = 25.0 mm'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'نصف القفزة ينتهي عند S = T/cos60° = 40 مم (عمق 20 مم)؛ عند S=50 مم يكون الشعاع مرتداً للأعلى بمقدار 5 مم من القاع، أي عمق = 20 - 5 = 15 مم.',
+      en: 'Half-skip path = T/cos60° = 40 mm. At S = 50 mm, total vertical leg is 25 mm -> flaw sits 5 mm above the backwall, i.e., 15 mm below the top surface.'
+    },
+    mistakeSim: {
+      experimentId: 'exp-ut-snell-beam',
+      topicFocus: 'skip_distance',
+      preset: { angleDeg: 60, thicknessMm: 20, soundPathMm: 50 },
+      mistakeLabel: { ar: 'قراءة Leg 2 وكأنها Leg 1 بعمق 25 مم خارج سمك اللوح 20 مم', en: 'Reading Leg 2 depth directly as 25 mm outside a 20 mm plate' }
+    }
+  },
+  {
+    id: 'l2_ut_05',
+    level: 'level2',
+    method: 'UT',
+    sourceModuleId: 'mod_c2_1',
+    sourceModuleName: { ar: 'الوحدة UT-2: تقدير حجم العيوب (6 dB vs 20 dB Drop)', en: 'Module UT-2: 6 dB Drop Flaw Sizing' },
+    codeReference: 'AWS D1.1 Sec 6 / ISO 11666',
+    category: 'flaw_sizing_evaluation',
+    question: {
+      ar: 'لتحديد الطول الفعلي لشرخ ممتد موازٍ للحام أكبر من عرض الحزمة الصوتية باستخدام طريقة 6-dB Drop، متى يبدأ الفاحص بتعليم حدود طرفي الشق؟',
+      en: 'When sizing the length of a weld discontinuity larger than the ultrasonic beam width using the 6-dB Drop method, where are the defect endpoints marked?'
+    },
+    options: {
+      ar: [
+        'تحريك المسبار جانبياً عن نقطة الذروة (Peak) حتى تهبط سعة الصدى إلى نصف ارتفاعها (50% أي −6 dB) عند كل طرف فيقع محور الحزمة على حافة العيب',
+        'تحريك المسبار حتى يختفي الصدى تماماً في الضوضاء (0%) ثم مضاعفة المسافة',
+        'قياس عرض الحزمة الكامل عند مستوى −20 dB واعتباره طول الشق دون طرح عرض الحزمة',
+        'رفع الكسب +12 dB وقياس المسافة بين نقطتي التشبع 100% FSH'
+      ],
+      en: [
+        'Move the probe laterally off peak until echo amplitude drops by 50% (−6 dB); beam centerline aligns directly with each defect edge',
+        'Move probe until echo vanishes completely into baseline noise (0%), then double travel',
+        'Measure −20 dB travel bounds without accounting for beam spread',
+        'Add +12 dB gain and record saturated 100% FSH boundaries'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'عند انخفاض الطاقة الصوتية المنعكسة للنصف (−6 dB) يكون 50% من المقطع العرضي للحزمة على العيب و50% خارجه؛ أي أن محور المسبار يطابق حافة الشق.',
+      en: 'When amplitude drops to 50% (−6 dB), half the beam sits on the flaw and half misses it, locating the probe centerline accurately over the flaw boundary.'
+    }
+  },
+  {
+    id: 'l2_ut_06',
+    level: 'level2',
+    method: 'UT',
+    sourceModuleId: 'mod_c2_1',
+    sourceModuleName: { ar: 'الوحدة UT-2: تصحيح النقل ومنحنى DAC/TCG', en: 'Module UT-2: Transfer Correction & TCG' },
+    codeReference: 'ASME Sec V Art. 4 (T-465)',
+    category: 'calibration_equipment',
+    question: {
+      ar: 'بالمقارنة بين كتلة المعايرة الناعمة (ASME Basic Block) ولوح حقل التشغيل ذي السطح الخشن/المطلي، قرأ صدى الجدار الخلفي على القطعة أقل بـ 4 dB عنه في الكتلة عند نفس المسار الصوتي. كيف يُجرى تصحيح النقل (Transfer Correction)؟',
+      en: 'Comparing a smooth ASME calibration block against a rough coated field pipe at equal path, backwall echo amplitude on the pipe is 4 dB lower. How must Transfer Correction be applied?'
+    },
+    options: {
+      ar: [
+        'يُضاف +4 dB إلى كسب الفحص الأساسي (Scanning/Evaluation Gain) عند تقييم مؤشرات قطعة الحقل لتعويض فقدان الاقتران والتوهين',
+        'يُطرح −4 dB من الكسب المرجعي لتعويض ارتفاع الضوضاء',
+        'يُهمل الفارق لأن 4 dB ضمن تفاوت المصنع الطبيعي ولا يؤثر على DAC',
+        'تُصنف جميع الإشارات فوراً بأنها تحت حد 20% DAC دون قياس'
+      ],
+      en: [
+        'Add +4 dB to reference/evaluation gain during pipe scanning to compensate for surface coupling & attenuation losses',
+        'Subtract −4 dB from reference gain to quiet grass noise',
+        'Ignore 4 dB as negligible normal variance',
+        'Automatically pass all signals below 20% DAC without gain adjustment'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'أي فقد طاقة عند السطح أو داخل المعدن يضعف أصداء العيوب بنفس المقدار (4 dB)، لذا يلزم زيادة الكسب المرجعي (+4 dB) لضمان مطابقة حساسية الكشف للكتلة المعايرة.',
+      en: 'Acoustic energy lost to surface roughness/attenuation weakens flaw echoes identically; boosting evaluation gain by +4 dB restores true reference sensitivity.'
+    }
+  },
+  {
+    id: 'l2_ut_07',
+    level: 'level2',
+    method: 'UT',
+    sourceModuleId: 'mod_c2_1',
+    sourceModuleName: { ar: 'الوحدة UT-2: منحنى TCG مقابل DAC', en: 'Module UT-2: DAC vs TCG Equalization' },
+    codeReference: 'ASME Sec V Art. 4 / ISO 17640',
+    category: 'calibration_equipment',
+    question: {
+      ar: 'ما الميزة العملية لتفعيل تعويض الكسب الزمني (TCG - Time Corrected Gain) بدلاً من الاكتفاء برسم خط DAC المائل في فحص المقاطع السميكة؟',
+      en: 'What practical interpretation advantage does activating Time Corrected Gain (TCG) provide over an uncompensated sloped DAC curve in thick-wall welds?'
+    },
+    options: {
+      ar: [
+        'يضبط TCG التكبير إلكترونياً مع الزمن بحيث تعطي العواكس المرجعية المتساوية الحجم في الأعماق المختلفة نفس الارتفاع على الشاشة (مثل 80% FSH أفقي) فلا تهبط إشارات الأعماق الكبيرة تحت حد الضوضاء',
+        'يضاعف سرعة الموجة الصوتية في الفولاذ الأوستنيتي إلى 8000 m/s',
+        'يلغي الحاجة لأي كتلة معايرة ذات ثقوب جانبية SDH',
+        'يحول المسبار العادي تلقائياً إلى جهاز التصوير الإشعاعي'
+      ],
+      en: [
+        'TCG dynamically amplifies gain with depth so identical SDHs across all paths appear at equal horizontal screen height (e.g., 80% FSH), keeping deep reflectors well above noise',
+        'TCG doubles longitudinal acoustic velocity inside austenitic steel',
+        'TCG eliminates the need for side-drilled hole (SDH) calibration blocks',
+        'TCG converts a single-element transducer into an X-ray radiography tube'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'في DAC التقليدي يهبط المنحنى تدريجياً مع العمق؛ أما TCG فيرفع الكسب زمنياً لتوحيد ارتفاع الإشارة عند 80% FSH في كامل مدى الشاشة.',
+      en: 'Whereas DAC curves decay across the screen, TCG applies dynamic gain over time so equal-sized reflectors at every depth read at a flat 80% FSH line.'
+    }
+  },
+  // ===========================================================================
+  // EXPANDED RT LEVEL 2 APPLIED CALCULATIONS (+4)
+  // ===========================================================================
+  {
+    id: 'l2_rt_04',
+    level: 'level2',
+    method: 'RT',
+    sourceModuleId: 'mod_c2_2',
+    sourceModuleName: { ar: 'الوحدة RT-2: حسابات اللاتحديدية الهندسية', en: 'Module RT-2: Ug & SFD Calculations' },
+    codeReference: 'ASME Sec V Art. 2 (T-274.2)',
+    category: 'calibration_equipment',
+    question: {
+      ar: 'مصدر أشعة بقطر بؤري F = 3.0 مم، ومسافة الجسم عن الفيلم d = 25 مم. ما أقل مسافة بين المصدر والجسم (D = SFD − d) لتحقيق حد ASME الأقصى للاتحديدية الهندسية Ug ≤ 0.51 مم (0.020 in) لسماكة أقل من 50 مم؟',
+      en: 'An Ir-192 source has effective focal spot F = 3.0 mm and object-to-film distance d = 25 mm. Calculate minimum Source-to-Object distance D so Geometric Unsharpness satisfies ASME V Ug ≤ 0.51 mm (0.020 in).'
+    },
+    options: {
+      ar: [
+        'D_min = (F × d) / Ug_max = (3.0 × 25) / 0.51 ≈ 147.1 مم (وبالتالي SFD ≥ 172.1 مم)',
+        'D_min = (Ug × d) / F = (0.51 × 25) / 3.0 ≈ 4.25 مم',
+        'D_min = 3.0 × 25 × 0.51 ≈ 38.25 مم',
+        'Ug لا يعتمد على المسافة D بل على نوع الفيلم D4 أو D7 فقط'
+      ],
+      en: [
+        'D_min = (F × d) / Ug_max = (3.0 × 25) / 0.51 ≈ 147.1 mm (total SFD ≥ 172.1 mm)',
+        'D_min = (0.51 × 25) / 3.0 ≈ 4.25 mm',
+        'D_min = 3.0 × 25 × 0.51 ≈ 38.25 mm',
+        'Ug depends only on film grain class (D4 vs D7), not geometry D'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'من المعادلة Ug = F·d / D نحصل على D = F·d / Ug = 75 / 0.51 = 147.06 مم كحد أدنى، ومع إضافة d = 25 مم يكون أقل SFD = 172.1 مم.',
+      en: 'Solving Ug = F·d / D for D gives D = (3.0 × 25) / 0.51 = 147.1 mm, yielding total SFD = D + d ≥ 172.1 mm.'
+    },
+    mistakeSim: {
+      experimentId: 'exp-rt-shielding-lab',
+      topicFocus: 'ug_iqi',
+      preset: { focalSpotMm: 3.0, thicknessMm: 25, sodMm: 90 },
+      mistakeLabel: { ar: 'وضع المصدر قريباً عند D=90 مم مما يرفع Ug إلى 0.83 مم (فوق حد 0.51 مم)', en: 'Setting D=90 mm pushes Ug to 0.83 mm (>0.51 mm ASME limit)' }
+    }
+  },
+  {
+    id: 'l2_rt_05',
+    level: 'level2',
+    method: 'RT',
+    sourceModuleId: 'mod_c2_2',
+    sourceModuleName: { ar: 'الوحدة RT-2: الكثافة الإشعاعية وجودة الفيلم', en: 'Module RT-2: Film Density & Backscatter Check' },
+    codeReference: 'ASME Sec V Art. 2 (T-282 / T-284)',
+    category: 'acceptance_criteria',
+    question: {
+      ar: 'أثناء مراجعة فيلم أشعة جاما (Ir-192) في المختبر، ظهر حرف الرصاص "B" المثبت خلف الحافظة (Cassette) بلون أبيض/فاتح مقارنة بمحيطه المظلم على الفيلم المحمّض. ما التفسير والقرار الكودي وفق ASME V T-284؟',
+      en: 'While reviewing an Ir-192 radiograph on the viewer, the lead letter "B" taped to the back of the cassette appears as a LIGHT image against a darker background. What does ASME V T-284 mandate?'
+    },
+    options: {
+      ar: [
+        'يثبت وجود إشعاع مرتد زائد (Excessive Backscatter) — يُعد الفيلم مرفوضاً ويجب إعادة التصوير بعد وضع درع رصاص إضافي خلف الحافظة',
+        'الصورة البيضاء للحرف "B" تعني نجاح الفحص وخلوّه من الارتداد الإشعاعي',
+        'السبب هو زيادة كثافة الفيلم فوق 4.0 H&D فقط ويقبل بدون إعادة تصوير',
+        'تشير الصورة البيضاء إلى شوائب التنجستن داخل معدن اللحام'
+      ],
+      en: [
+        'Excessive Backscatter is confirmed — the radiograph is UNACCEPTABLE (reject/re-shoot with additional lead backing)',
+        'A light "B" proves zero backscatter and passes film quality control',
+        'It indicates film density >4.0 only and is acceptable as-is',
+        'A light "B" indicates tungsten inclusions inside the weld root'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'لأن الإشعاع المرتد من الخلف يغمق خلفية الفيلم بينما يحجب حرف الرصاص "B" ذلك الارتداد، فإن ظهوره فاتحاً (Light Image) يثبت تلوث الصورة بالارتداد فيُرفض الفيلم.',
+      en: 'Backscattered photons darken surrounding silver halide while the lead "B" shields the spot behind it, producing a telltale light "B" image requiring rejection.'
+    },
+    mistakeSim: {
+      experimentId: 'exp-rt-shielding-lab',
+      topicFocus: 'film_density',
+      preset: { backscatterShield: false, kvOrSource: 'Ir-192' },
+      mistakeLabel: { ar: 'التصوير بدون درع رصاص خلفي كافٍ يسبب ارتداد "B" الفاتح', en: 'Inadequate rear lead backing produces light "B" backscatter artifact' }
+    }
+  },
+  {
+    id: 'l2_rt_06',
+    level: 'level2',
+    method: 'RT',
+    sourceModuleId: 'mod_c2_2',
+    sourceModuleName: { ar: 'الوحدة RT-2: تفسير أفلام اللحام (ASME VIII vs API 1104)', en: 'Module RT-2: ASME VIII UW-51 vs API 1104 Disposition' },
+    codeReference: 'ASME Sec VIII UW-51 vs API 1104 Sec 9',
+    category: 'acceptance_criteria',
+    question: {
+      ar: 'عند تقييم شائبة خبث مستطيلة معزولة (Elongated Slag Inclusion) طولها 8.0 مم في لحام أنبوب سماكته 15 مم: قارن القرار الصحيح بين كود أوعية الضغط ASME VIII UW-51 وكود خطوط الأنابيب API 1104؟',
+      en: 'An isolated elongated slag inclusion (ESI) measures 8.0 mm long in a 15 mm thick butt weld. Compare the compliant RT disposition under ASME VIII UW-51 vs API 1104 Section 9:'
+    },
+    options: {
+      ar: [
+        'ASME VIII UW-51(b)(3) يرفضه (الحد الأقصى 1/3 T = 5.0 مم هنا)، بينما API 1104 Section 9.3.8 يقبله (يسمح بـ ESI منفردة حتى 50 مم شرط العرض ≤ 1.6 مم)',
+        'كلا الكودين يقبلان شوائب الخبث حتى 50 مم ما دامت ليست شقوقاً',
+        'كلا الكودين يرفضان أي شائبة خبث يتجاوز طولها 1.0 مم',
+        'ASME VIII يقبله بينما API 1104 يرفض أي شائبة خبث منفردة تماماً'
+      ],
+      en: [
+        'ASME VIII UW-51(b)(3) REJECTS it (limit 1/3 T = 5.0 mm here), whereas API 1104 Sec 9.3.8 ACCEPTS it (single ESI allowed up to 50 mm if width ≤ 1.6 mm)',
+        'Both codes accept slag inclusions up to 50 mm equally',
+        'Both codes enforce zero tolerance above 1.0 mm',
+        'ASME VIII accepts it while API 1104 bans every single slag inclusion'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'حد شوائب الخبث في ASME VIII UW-51 هو 6 مم (T≤19) و1/3 T (19<T≤57) مما يجعل 8 مم مرفوضاً؛ في حين يقبل API 1104 خطوط الخبث المعزولة ESI حتى 50 مم.',
+      en: 'ASME VIII UW-51 caps isolated slag at 6 mm (for T≤19 mm), rejecting 8 mm; API 1104 allows single ESI up to 50 mm (2 in) provided width ≤1.6 mm.'
+    }
+  },
+  {
+    id: 'l2_rt_07',
+    level: 'level2',
+    method: 'RT',
+    sourceModuleId: 'mod_c2_2',
+    sourceModuleName: { ar: 'الوحدة RT-2: التحقق من الكثافة ومؤشر IQI', en: 'Module RT-2: ASME Density Window & Essential Wire' },
+    codeReference: 'ASME Sec V Art. 2 (T-276 / T-282.1)',
+    category: 'acceptance_criteria',
+    question: {
+      ar: 'في تصوير لحام بسماكة مفردة + تاج لحام مجموعها 22 مم بجهاز أشعة جاما Ir-192 على فيلم مفرد (Single Film)، كانت قراءة الكثافة الضوئية عند IQI = 2.40، وعند إحدى نقاط اللحام القريبة = 1.95، ولم يظهر السلك الأساسي الواجب رؤيته في IQI. ما الحكم الصحيح؟',
+      en: 'A single-film Ir-192 gamma radiograph reads H&D density 2.40 at the IQI and 1.95 on an adjacent weld area, and the required essential IQI wire is NOT visible. What is the ASME V compliant verdict?'
+    },
+    options: {
+      ar: [
+        'الفيلم مرفوض لسببين: كثافة اللحام 1.95 أقل من الحد الأدنى الإلزامي لجاما (2.0)، وعدم تحقق حساسية السلك الأساسي (Essential Wire)',
+        'الفيلم مقبول لأن متوسط الكثافة فوق 2.0 (2.17)',
+        'مقبول لأن حد جاما يبدأ من 1.5 في الأفلام المفردة',
+        'تُؤخذ فقط رؤية شقوق التاج وتتجاهل قراءة السلك الأساسي'
+      ],
+      en: [
+        'REJECTED on two counts: weld density 1.95 fails the 2.0 gamma minimum AND the essential IQI wire is not resolved',
+        'ACCEPTED because average density (2.17) exceeds 2.0',
+        'ACCEPTED because single-film gamma minimum is 1.5',
+        'Pass if crown cracks look sharp regardless of IQI wire visibility'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'وفق T-282.1، أقل كثافة مسموحة لأشعة جاما = 2.0 (وX-ray = 1.8) في كامل منطقة الاهتمام (+/− 15% من كثافة IQI)، ورؤية السلك الأساسي شرط مطلق لقبول الحساسية.',
+      en: 'ASME V T-282.1 mandates ≥2.0 density throughout the area of interest for gamma rays (≥1.8 X-ray), plus clear resolution of the essential IQI wire.'
+    }
+  },
+  // ===========================================================================
+  // LEVEL III CERTIFICATION & ENGINEERING GOVERNANCE (+12 Questions)
+  // ===========================================================================
+  {
+    id: 'l3_gen_01',
+    level: 'level3',
+    method: 'General',
+    sourceModuleId: 'mod_c3_1',
+    sourceModuleName: { ar: 'الوحدة L3-1: أنظمة التأهيل والممارسة المكتوبة', en: 'Module L3-1: SNT-TC-1A vs CP-189 vs ISO 9712' },
+    codeReference: 'ASNT SNT-TC-1A / ANSI/ASNT CP-189 / ISO 9712',
+    category: 'duties_responsibility',
+    question: {
+      ar: 'ما الفرق النظامي الحاسم عند استدعاء كود التصنيع لمعيار ANSI/ASNT CP-189 مقارنة بـ ASNT SNT-TC-1A؟',
+      en: 'What is the binding regulatory difference when a construction code mandates ANSI/ASNT CP-189 instead of SNT-TC-1A?'
+    },
+    options: {
+      ar: [
+        'CP-189 معيار إلزامي (Standard) يشترط حمل المدرب/الممتحِن شهادة ASNT Level III المركزية الصادرة عن ASNT، بينما SNT-TC-1A وثيقة إرشادية (Recommended Practice) مرنة يضعها صاحب العمل',
+        'CP-189 يلغي حاجة صاحب العمل لأي إجراء تأهيل مكتوب',
+        'SNT-TC-1A أكثر صرامة من CP-189 في حدود عدد ساعات التدريب الدنيا ويحظر تعديلها',
+        'ISO 9712 يسمح لصاحب العمل بإصدار شهادات مركزية دون هيئة اعتماد مستقلة'
+      ],
+      en: [
+        'CP-189 is a binding Standard requiring the NDT Level III examiner to hold an active central ASNT NDT Level III certificate, whereas SNT-TC-1A is an employer-tailorable Recommended Practice',
+        'CP-189 removes the requirement for an employer Written Practice',
+        'SNT-TC-1A strictly prohibits employers from adjusting training hours',
+        'ISO 9712 grants employers authority to issue central personal certificates without an external Certification Body'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'وثيقة CP-189 معيار أمريكي مُلزم في بنوده الدنيا (Minimums) ويشترط اعتماد ASNT Level III مركزي للـ Level III المسؤول، بخلاف مرونة التوصيات في SNT-TC-1A.',
+      en: 'CP-189 is an enforceable standard requiring an ASNT-certified Level III to administer the employer program, whereas SNT-TC-1A serves as an adaptable recommended practice.'
+    }
+  },
+  {
+    id: 'l3_gen_02',
+    level: 'level3',
+    method: 'General',
+    sourceModuleId: 'mod_c3_1',
+    sourceModuleName: { ar: 'الوحدة L3-1: حوكمة المختبرات وتفويض Level III', en: 'Module L3-1: Multi-Code Arbitration Hierarchy' },
+    codeReference: 'ASME Sec V Art. 1 (T-110 / T-150)',
+    category: 'duties_responsibility',
+    question: {
+      ar: 'وفق المادة الأولى من ASME Section V، إذا تعارضت قيمة سماحية قبول أو نسبة تغطية مذكورة في كتاب مرجعي عام للـ NDE مع ما ينص عليه كود التصنيع المرجعي (مثل ASME Section VIII Div 1)، فأيّهما يسود؟',
+      en: 'Under ASME Section V Article 1 governance, if an examination article guideline conflicts with a requirement in the referencing construction code (e.g., ASME Section VIII Div 1), which takes legal precedence?'
+    },
+    options: {
+      ar: [
+        'يسود كود التصنيع المرجعي (Referencing Code مثل ASME VIII) دائماً؛ لأن ASME V يحدد كيف تفحص بينما يحدد كود التصنيع متى تفحص وما حدود القبول',
+        'تسود المادة العامة في ASME Section V تلقائياً فوق كود التصميم',
+        'يختار الفاحص المستوى I القيمة الأخف في الموقع',
+        'يُطبق متوسط القيمتين كحل وسط غير موثق'
+      ],
+      en: [
+        'The referencing Construction Code (e.g., ASME VIII) always takes precedence: Section V defines HOW to examine, while the referencing code dictates WHAT, WHEN, and Acceptance Criteria',
+        'ASME Section V automatically overrides the design construction code',
+        'A Level I operator chooses the more lenient criterion on site',
+        'Inspectors average both conflicting requirements informally'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'مبدأ أساسي لمفتش Level III: كود التصنيع (VIII, B31.3, Sec I) هو المرجع الأعلى الملزم، ويسري ASME V بالقدر الذي يستدعيه ويعدله ذلك الكود.',
+      en: 'A foundational Level III rule: referencing codes dictate applicability, extent, and acceptance criteria, invoking Section V methods as modified by the referencing code.'
+    }
+  },
+  {
+    id: 'l3_gen_03',
+    level: 'level3',
+    method: 'General',
+    sourceModuleId: 'mod_qaqc_3_qms',
+    sourceModuleName: { ar: 'الوحدة L3-QA: احتمالية الكشف POD وتحمل التلف', en: 'Module L3-QA: POD Reliability & Special Processes' },
+    codeReference: 'ISO 9001 Clause 8.5.1 / MIL-HDBK-1823A',
+    category: 'duties_responsibility',
+    question: {
+      ar: 'لماذا تُصنّف الفحوصات اللاإتلافية NDT في معيار الجودة ISO 9001 كـ "عمليات خاصة (Special Processes)" تستدعي المصادقة المسبقة (Validation)؟',
+      en: 'Why does ISO 9001 classify Nondestructive Testing as a "Special Process" requiring prior validation of procedures, equipment, and personnel?'
+    },
+    options: {
+      ar: [
+        'لأن جودة وموثوقية مخرجات الفحص لا يمكن التحقق منها تدميرياً بعد انتهائه، ما يفرض إثبات صلاحية الإجراء والكوادر والمعايرة مسبقاً قبل التنفيذ',
+        'لأن أجهزة الفحص تستخدم طاقة نووية فقط دون كهرباء',
+        'لأن النتائج تعتمد على تقدير العميل المالي للمقاول',
+        'لأن الفحص اللاإتلافي لا يحتاج إجراءات مكتوبة أو سجلات تدريب'
+      ],
+      en: [
+        'Because NDE output accuracy cannot be destructively re-verified after delivery, demanding pre-validated procedures, qualified personnel, and calibrated gear',
+        'Because every NDE method uses radioactive isotopes exclusively',
+        'Because defect disposition depends solely on commercial contract price',
+        'Because NDT bypasses written procedure documentation entirely'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'في العمليات الخاصة، لا تكشف المراجعة النهائية للقطعة عن خطأ الفحص إن أخطأ الفاحص في تقييم عيب مخفي؛ لذا تتطلب مصادقة على 3 ركائز: الإجراء، الأداة المعايرة، والفرد المؤهل.',
+      en: 'Since hidden flaws cannot be easily audited afterward without re-inspection, ISO 9001 requires validating NDE procedures, calibrated systems, and certified operators upfront.'
+    }
+  },
+  {
+    id: 'l3_ut_01',
+    level: 'level3',
+    method: 'UT',
+    sourceModuleId: 'mod_adv_3_proc',
+    sourceModuleName: { ar: 'الوحدة L3-UT: المتغيرات الجوهرية في ASME V T-421', en: 'Module L3-UT: ASME V Table T-421 Essential Variables' },
+    codeReference: 'ASME Sec V Art. 4 Table T-421',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'وفق جدول المتغيرات ASME Sec V Art. 4 Table T-421 لإجراء فحص UT لحامات، أي تغيير يستوجب إعادة تأهيل وإثبات الإجراء (Procedure Requalification) لأنه متغير جوهري (Essential Variable)؟',
+      en: 'Under ASME Section V Article 4 Table T-421, which procedural change constitutes an Essential Variable requiring full UT procedure requalification?'
+    },
+    options: {
+      ar: [
+        'تغيير هندسة وتكوين اللحام أو نطاق السماكة، أو زيادة سرعة المسح القصوى عن المحددة، أو تغيير تقنية القياس من يدوي إلى آلي',
+        'تبديل اسم أو شركة تصنيع سائل التوصيل المائي المكافئ دون تغيير اللزوجة الصوتية',
+        'تغيير رقم هاتف المفتش في ترويسة التقرير فقط',
+        'استبدال كابل توصيل جديد من نفس الطول والمقاومة المعيارية'
+      ],
+      en: [
+        'Changing weld geometry/thickness range, exceeding maximum qualified scanning speed, or switching manual vs automated scanning techniques',
+        'Changing the brand name of an acoustically equivalent water-based couplant',
+        'Updating the inspector phone number in the report header',
+        'Replacing a worn coaxial cable with an identical specification cable'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'تحديد المتغيرات الجوهرية (Essential Variables) في Table T-421 مثل السماكة والزوايا وتقنية المسح وسرعته من صميم مسؤوليات UT Level III لتفادي سقوط صلاحية الإجراء في التدقيق.',
+      en: 'UT Level III engineers govern Table T-421 Essential Variables (weld configuration, thickness, frequency, angle, manual vs automated scan, speed) to ensure valid procedure qualification.'
+    }
+  },
+  {
+    id: 'l3_ut_02',
+    level: 'level3',
+    method: 'UT',
+    sourceModuleId: 'mod_adv_3_pod_arbitration',
+    sourceModuleName: { ar: 'الوحدة L3-UT: الفحص النووي ASME XI Appendix VIII', en: 'Module L3-UT: ASME Sec XI App. VIII Performance Demonstration' },
+    codeReference: 'ASME Sec XI Appendix VIII (PDI)',
+    category: 'duties_responsibility',
+    question: {
+      ar: 'في فحص مكونات المفاعلات والأنابيب النووية عالية الخطورة وفق ASME Section XI Appendix VIII، ما المتطلب الإلزامي الذي يتجاوز مجرد شهادة الكود التقليدية لـ UT؟',
+      en: 'In critical nuclear piping/vessel examinations governed by ASME Section XI Appendix VIII, what strict qualification step supersedes standard generic UT certification?'
+    },
+    options: {
+      ar: [
+        'اختبار إثبات الأداء الأعمى (Blind Performance Demonstration — PDI) للإجراء والمعدة والفاحص معاً على عينات تحتوي شقوقاً حقيقية مخفية بمعدلات POD وRMS sizing صارمة',
+        'الاكتفاء بمعايرة على كتلة IIW V1 القياسية بدون أي عينات شقوق',
+        'توقيع الفاحص Level I على تقرير التقييم النهائي دون Level II أو III',
+        'الاعتماد على ثقوب مسطحة القاع (FBH) فقط لتقدير طول وارتفاع شقوق الإجهاد الحراري'
+      ],
+      en: [
+        'Blind Performance Demonstration (PDI) qualifying the procedure, equipment, and inspector together on mockups with hidden realistic flaws meeting strict detection and RMS sizing tolerances',
+        'Calibration solely on a standard IIW V1 block without flawed mockups',
+        'Allowing a Level I trainee to issue final Appendix VIII sizing reports',
+        'Using flat-bottom holes (FBH) alone to validate thermal-fatigue crack depth sizing'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'يفرض Appendix VIII إثبات الكفاءة العملي الأعمى على شقوق واقعية (مثل IGSCC والشروخ الحرارية) لتحقيق دقة ارتفاع بطول خطأ جذر متوسط مربع RMS ≤ 3.2 مم غالباً.',
+      en: 'Appendix VIII enforces blind mockup trials pairing inspector, gear, and procedure against real cracks with strict false-call limits and depth sizing RMS error ≤0.125 in (3.2 mm).'
+    }
+  },
+  {
+    id: 'l3_rt_01',
+    level: 'level3',
+    method: 'RT',
+    sourceModuleId: 'mod_c3_2',
+    sourceModuleName: { ar: 'الوحدة L3-RT: المتغيرات الجوهرية في RT و DR/CR', en: 'Module L3-RT: ASME V Table T-221 & Digital Equivalence' },
+    codeReference: 'ASME Sec V Art. 2 & Art. 2 App. VIII (DDA/CR)',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'عند التحويل من التصوير بالأفلام التقليدية (Film RT) إلى التصوير الرقمي المباشر أو اللوحي (DDA/CR) وفق ASME Sec V Art. 2، ما المعيار الأساسي الذي يجب على RT Level III إثباته بدلاً من الكثافة الضوئية H&D؟',
+      en: 'When transitioning from conventional Film RT to Computed or Direct Digital Radiography (CR/DDA) under ASME Sec V Art. 2, which image-quality metric replaces traditional H&D optical density?'
+    },
+    options: {
+      ar: [
+        'نسبة التباين إلى الضوضاء المعيارية (CNR / Normalized SNR_N) مقاسة بوسائل التحقق، مع الحد الأدنى للدقة المكانية الأساسية (SRb) ومؤشرات سلك مزدوج (Duplex Wire IQI)',
+        'نسبة السماكة الميكانيكية لغلاف الكاسيت البلاستيكي بالملليمتر فقط',
+        'استخدام نفس جدول زمن تحميض الأحماض الخاص بالأفلام',
+        'حفظ الملفات بصيغة JPEG مضغوطة 10% ومراجعتها على شاشة هاتف ذكي'
+      ],
+      en: [
+        'Normalized Signal-to-Noise Ratio (SNR_N / CNR) plus Basic Spatial Resolution (SRb) verified via Duplex Wire IQIs alongside standard ASTM/ISO IQI sensitivity',
+        'Mechanical thickness of the protective plastic cassette shell alone',
+        'Applying standard chemical wet-tank developer timers to digital sensors',
+        'Lossy JPEG compression reviewed on uncalibrated handheld phones'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'تعتمد جودة الصورة الرقمية على وضوح التفاصيل الدقيقة (SRb عبر Duplex Wire EN 462-5/ASTM E2002) ونسبة الإشارة للضوضاء SNR_N وفق DICONDE/ASTM E2698 بدون ضغط مفقِد.',
+      en: 'Digital RT quality requires verified SNR_N, duplex-wire SRb resolution, calibrated medical-grade monitors, and lossless DICONDE archiving.'
+    }
+  },
+  {
+    id: 'l3_rt_02',
+    level: 'level3',
+    method: 'RT',
+    sourceModuleId: 'mod_c3_2',
+    sourceModuleName: { ar: 'الوحدة L3-RT: السلامة الإشعاعية والحوكمة', en: 'Module L3-RT: Radiation Boundary & ALARA Dose Governance' },
+    codeReference: 'IAEA GSR Part 3 / US NRC 10 CFR 34',
+    category: 'duties_responsibility',
+    question: {
+      ar: 'وفق لوائح الوقاية الإشعاعية الصارمة في التصوير الميداني بأشعة جاما، ما الحد القياسي لمعدل الجرعة على خط المحيط المقيد للجمهور غير المهنيين، وما أداة المعايرة الفورية الإلزامية لكل مصوّر؟',
+      en: 'Under international industrial radiography regulations (IAEA SSG-11 / 10 CFR 34), what radiation dose-rate boundary restricts public access barriers, and what calibrated safety trio must each radiographer carry?'
+    },
+    options: {
+      ar: [
+        'حد الحاجز العام ≤ 20 µSv/hr (2 mrem/hr) عادة؛ ويحمل كل عامل جهاز مسح إشعاعي معاير (Survey Meter)، مقياس جرعة جيبي (Pocket Dosimeter)، ومنبّهاً صوتياً للجرعة (Alarm Ratemeter) مع TLD',
+        'حد الحاجز 50 mSv/hr ويكتفى بعصا تحذير دون مقياس مسح إشعاعي',
+        'لا يُشترط حمل منبّه معدل الجرعة إذا كان التصوير ليلاً بدون عمال',
+        'يمكن الاقتراب باليد من مصدر Ir-192 لمدة 10 ثوانٍ لإصلاح الكابل دون ملقط طويل'
+      ],
+      en: [
+        'Restricted public barrier set at ≤20 µSv/h (2 mrem/h); every radiographer carries a calibrated Survey Meter, direct-reading Pocket Dosimeter, Alarm Ratemeter, plus personal TLD/OSL badge',
+        'Barrier at 50 mSv/h using barrier tape without an active survey meter',
+        'Alarm ratemeters are optional during night shifts',
+        'Direct hand contact up to 10 seconds is permitted on Ir-192 guide tubes'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'تعتمد السلامة الإشعاعية الصفرية على المسح المستمر بعد كل تعريض بمقياس Survey Meter للتأكد من عودة المصدر تماماً لمخزنه، إلى جانب مقياس الجرعة الفوري والمنبه الصوتي.',
+      en: 'Performing a 360° survey around the projector after every exposure with a calibrated survey meter confirms full source retraction while barrier ropes stay ≤2 mrem/hr.'
+    }
+  },
+  {
+    id: 'l3_mt_01',
+    level: 'level3',
+    method: 'MT',
+    sourceModuleId: 'mod_c3_1',
+    sourceModuleName: { ar: 'الوحدة L3-MT: صياغة الإجراء والمتغيرات الجوهرية', en: 'Module L3-MT: ASME V Table T-721 Essential Variables' },
+    codeReference: 'ASME Sec V Art. 7 Table T-721',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'حسب جدول ASME Sec V Art. 7 Table T-721 لإعداد واعتماد إجراء MT من قِبل Level III، أي من التغييرات الآتية يُعد متغيراً جوهرياً يفرض تعديل وتأهيل الإجراء؟',
+      en: 'Under ASME Section V Article 7 Table T-721, which change constitutes an Essential Variable requiring MT procedure revision and requalification?'
+    },
+    options: {
+      ar: [
+        'تغيير تقنية المغنطة (مثل التبديل من Yoke إلى Prods أو Coil) أو نوع التيار (AC إلى DC) أو الجسيمات من جافة إلى رطبة أو طريقة الإزالة/الإضاءة (مرئي لفلوري)',
+        'شراء مسحوق مغناطيسي أسود من شحنة جديدة متوافقة من نفس المورد والمواصفة',
+        'زيادة مدة توقف المصنع لـ 30 دقيقة أثناء الغداء',
+        'تغيير لون الحقيبة الحافظة للنير الكهربائي'
+      ],
+      en: [
+        'Changing magnetization technique (Yoke vs Prods vs Coil), current type (AC vs DC), dry-to-wet particle medium, or visible-to-fluorescent lighting',
+        'Receiving a new lot of identically specified black dry powder from the approved vendor',
+        'Pausing inspection for a 30-minute plant lunch break',
+        'Changing the color of the yoke transport case'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'كل تغيير في فيزياء توليد المجال (تقنية/تيار)، أو نوعية الوسط (جاف/رطب، مرئي/فلوري)، أو درجة الحرارة الحرجة يُعد متغيراً جوهرياً في الجدول T-721.',
+      en: 'Alterations to magnetization technique, current waveform, particle type/color, surface prep limits, or post-cleaning protocols are Essential Variables in T-721.'
+    }
+  },
+  {
+    id: 'l3_pt_01',
+    level: 'level3',
+    method: 'PT',
+    sourceModuleId: 'mod_c3_1',
+    sourceModuleName: { ar: 'الوحدة L3-PT: حوكمة إجراءات السائل النافذ', en: 'Module L3-PT: ASME V Table T-621 & Family Interchange' },
+    codeReference: 'ASME Sec V Art. 6 Table T-621 / T-654',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'في مصنع صيانة، طلب المشرف استبدال المظهر (Developer) من الشركة (X) بمظهر من الشركة (Y) مع الإبقاء على نفس السائل النافذ من الشركة (X). ما الموقف القياسي لـ Level III حسب ASME Sec V Art. 6؟',
+      en: 'On a fabrication floor, a supervisor proposes mixing Company Y developer with Company X penetrant to finish a batch. What does ASME Sec V Art. 6 require of the Level III?'
+    },
+    options: {
+      ar: [
+        'يُمنع خلط عائلات مواد PT من مصنّعين مختلفين (Intermixing prohibited in T-654 / Table T-621) لأن ذلك متغير جوهري وقد يسبب تفاعلات كيميائية تطمس الإشارات',
+        'مسموح تلقائياً طالما أن كلتا العلبتين بنفس اللون الأحمر',
+        'مسموح بشرط مضاعفة زمن التغلغل فقط',
+        'مسموح في الفحص الفلوري وممنوع فقط في المرئي'
+      ],
+      en: [
+        'Intermixing penetrant families across manufacturers is strictly prohibited (T-654 / Table T-621 Essential Variable) unless qualified as a full combined system',
+        'Allowed automatically if both cans share the same dye color',
+        'Allowed simply by doubling penetrant dwell time',
+        'Permitted for fluorescent PT and restricted only for visible dye'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'تلزم الفقرة T-654 بضرورة استخدام عائلة مواد متوافقة من نفس المُصنّع (Approved Penetrant Family)؛ وتغيير العائلة متغير جوهري في Table T-621.',
+      en: 'Incompatible solvents/emulsifiers/developers across brands ruin sensitivity and background cleanup; Table T-621 forbids unvalidated intermixing.'
+    }
+  },
+  {
+    id: 'l3_vt_01',
+    level: 'level3',
+    method: 'VT',
+    sourceModuleId: 'mod_c3_1',
+    sourceModuleName: { ar: 'الوحدة L3-VT: تأهيل إجراءات VT الخاصة', en: 'Module L3-VT: ASME V Table T-921 Procedure Governance' },
+    codeReference: 'ASME Sec V Art. 9 Table T-921',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'متى يلزم Level III إدراج متطلبات التحقق بلوحة معايرة الأداء البصري (1/32 in Black Line on 18% Gray Card) في إجراء VT المعتمد؟',
+      en: 'When writing an ASME Sec V Art. 9 VT procedure, what does demonstrating capability on a 1/32-in (0.8 mm) black line target verify for the Level III?'
+    },
+    options: {
+      ar: [
+        'إثبات أن الإضاءة وزوايا الرؤية وأي منظار أو مرآة مساعدة قادرة عملياً على التمييز الحقيقي عند مسافة الفحص المقررة في موقع العمل',
+        'قياس صلادة المعدن الأساسي بوحدة فيكرز HV',
+        'إعفاء المفتش من فحص النظر السنوي Jaeger J1',
+        'تعويض غياب جهاز قياس شدة الإضاءة (Luxmeter) بصورة دائمة'
+      ],
+      en: [
+        'It experimentally verifies that actual surface illumination, viewing geometry, and remote/mirror optics resolve a 0.8 mm target at the qualified working distance',
+        'It measures parent steel Vickers hardness visually',
+        'It waives the inspector’s annual Jaeger J1 vision test',
+        'It permanently replaces periodic light-meter calibration'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'إثبات الإجراء على بطاقة 18% الرمادية بخط 0.8 مم يضمن تحت ظروف الإضاءة والوصول الفعلية عدم وجود وهج أو تشويش يمنع كشف الشقوق.',
+      en: 'Demonstrating the 1/32-in line resolution under live lighting/access proves no glare or optical distortion degrades visual flaw detectability.'
+    }
+  },
+  {
+    id: 'l3_paut_01',
+    level: 'level3',
+    method: 'PAUT',
+    sourceModuleId: 'mod_adv_3_proc',
+    sourceModuleName: { ar: 'الوحدة L3-PAUT: تخطيط المسح والمواءمة مع RT', en: 'Module L3-PAUT: ASME Sec V Art. 4 Mandatory App. IV/V & Code Case' },
+    codeReference: 'ASME Sec V Art. 4 / ASME VIII Code Case 2235',
+    category: 'duties_responsibility',
+    question: {
+      ar: 'عند اعتماد إجراء PAUT/TOFD ليحل محل التصوير الإشعاعي RT (RT Replacement) لأوعية الضغط السميكة وفق ASME Sec VIII، ما الحزمة الموثقة الإلزامية على مهندس Level III؟',
+      en: 'When engineering a PAUT/TOFD procedure to replace Radiography (RT replacement) on thick pressure-vessel welds per ASME Sec VIII, what mandatory qualification bundle must the Level III establish?'
+    },
+    options: {
+      ar: [
+        'خطة مسح حاسوبية تغطي 100% من حجم اللحام + منطقة التأثر الحراري (HAZ)، تسجيل كامل A-Scan المشفر بالمشفر الميكانيكي (Encoded Full Volume Retention)، وتقييم بمصفوفة ميكانيكا الكسر (Fracture Mechanics / Workmanship)',
+        'مسح يدوي غير مسجل مع التقاط لقطة شاشة واحدة لكل 10 أمتار',
+        'استخدام زاوية واحدة ثابتة 45° بدون تغطية الجذر أو الوجه',
+        'الاكتفاء بمعايرة SDH على ألومنيوم للفحص على الفولاذ'
+      ],
+      en: [
+        'Ray-traced scan plan verifying 100% weld + HAZ volume coverage, permanent encoded raw A-scan data storage, flawed mockup demonstration, and fracture-mechanics/workmanship acceptance criteria',
+        'Manual unencoded freehand scanning with one screen grab per 10 m',
+        'Single fixed 45° beam omitting weld bevel and root zones',
+        'Calibrating carbon steel weld inspections on an aluminum reference block'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'الانتقال المعتمد من RT إلى UT/PAUT يتطلب دليلاً مكتوباً لتغطية الحجم بالكامل (Scan Plan)، وحفظاً رقمياً مسجلاً بالمشفر (Full Encoded Record) قابلاً للتدقيق المستقل.',
+      en: 'Code-compliant RT replacement strictly mandates ray-traced coverage proof, encoded full-volume raw waveform retention, and mockup performance demonstration.'
+    }
+  },
+  {
+    id: 'l3_et_01',
+    level: 'level3',
+    method: 'ET',
+    sourceModuleId: 'mod_adv_3_proc',
+    sourceModuleName: { ar: 'الوحدة L3-ET: استراتيجية التردد المتعدد لـ Heat Exchangers', en: 'Module L3-ET: Multi-Frequency Tube Inspection Strategy' },
+    codeReference: 'ASME Sec V Art. 8 (App. I / II) / EPRI',
+    category: 'inspection_procedure',
+    question: {
+      ar: 'أثناء تصميم إجراء ET لفحص أنابيب مبادل حراري نحاس-نيكل بوجود ألواح دعم (Baffle Support Plates)، كيف يبرمج أخصائي Level III خلط الترددين (Dual-Frequency Mixing) لإزالة إشارة اللوح الداعم؟',
+      en: 'When authoring an ASME V Art. 8 ET procedure for Cu-Ni heat-exchanger tubes passing through carbon steel baffle plates, how does a Level III configure Dual-Frequency Mixing?'
+    },
+    options: {
+      ar: [
+        'تسجيل تردد أساسي (f1 عند زاوية الطور المثلى 90° لقراءة العمق) وتردد مساعد منخفض (f2 حساس بدرجة أكبر للبافل/OD) ثم موازنة الطور والسعة لطرح إشارة البافل وكشف التشقق الكامن تحته',
+        'تفعيل تردد 10 MHz لإيقاف مرور التيارات عبر الجدار تماماً',
+        'خلع جميع ألواح الدعم الميكانيكية من داخل الغلاف الملحوم قبل الفحص',
+        'الاعتماد على مسبار جاف أحادي التردد بتشويه طور 0° فقط'
+      ],
+      en: [
+        'Run primary f1 (tuned to ~90° OD/ID phase spread) plus lower auxiliary f2 (highly sensitive to baffle plate), then phase-rotate and subtract f2 from f1 to expose flaws hidden under support plates',
+        'Apply 10 MHz to prevent eddy currents from reaching the outer wall',
+        'Cut open the heat exchanger shell to remove all welded baffle plates',
+        'Rely solely on single-frequency absolute mode with 0° phase separation'
+      ]
+    },
+    correctIndex: 0,
+    explanation: {
+      ar: 'خوارزمية الخلط ثنائي التردد (Frequency Mixing) هي الأداة الحاسمة لكشف التآكل والتآكل الاحتكاكي (Fretting) المختبئ مباشرة تحت ألواح الدعم في المبادلات.',
+      en: 'Multi-frequency mixing isolates and suppresses large geometric baffle signals so dangerous fretting/pitting under support plates remains clearly readable.'
+    }
   }
 ];
 
@@ -2991,8 +4694,12 @@ export function buildExamQuestionPool(
     if (!includeNeedsSmeReview && (q.needsSmeReview || q.reviewStatus === 'needs_sme_review')) {
       return false;
     }
-    // Level filter
-    if (targetLevel !== 'both' && q.level !== targetLevel) {
+    // Level filter — CRITICAL: 'both' stays Level 1 + Level 2; 'all' includes Level 3 as well
+    if (targetLevel === 'both') {
+      if (q.level !== 'level1' && q.level !== 'level2') {
+        return false;
+      }
+    } else if (targetLevel !== 'all' && q.level !== targetLevel) {
       return false;
     }
     // Method filter
@@ -3042,7 +4749,7 @@ export function generateRandomizedCertificationExam(config: {
   const shuffledPool = shuffleArray(pool);
   const selectedQuestions = shuffledPool.slice(0, Math.min(config.questionCount, shuffledPool.length));
 
-  // Also randomize the 4 options of each selected question while tracking correct answer
+  // Also randomize the 4 options of each selected question while tracking correct answer + optionFeedback
   const randomizedQuestions: ExamQuestion[] = selectedQuestions.map((origQ, qIdx) => {
     const indices = [0, 1, 2, 3];
     const shuffledIndices = shuffleArray(indices);
@@ -3050,6 +4757,12 @@ export function generateRandomizedCertificationExam(config: {
 
     const newOptionsAr = shuffledIndices.map(i => origQ.options.ar[i]);
     const newOptionsEn = shuffledIndices.map(i => origQ.options.en[i]);
+    const newOptionFeedback = origQ.optionFeedback
+      ? {
+          ar: shuffledIndices.map(i => origQ.optionFeedback!.ar[i] || ''),
+          en: shuffledIndices.map(i => origQ.optionFeedback!.en[i] || ''),
+        }
+      : undefined;
 
     return {
       ...origQ,
@@ -3058,6 +4771,7 @@ export function generateRandomizedCertificationExam(config: {
         ar: newOptionsAr,
         en: newOptionsEn
       },
+      optionFeedback: newOptionFeedback,
       correctIndex: newCorrectIndex
     };
   });
@@ -3071,8 +4785,14 @@ export function generateRandomizedCertificationExam(config: {
 
   const timeLimitSeconds = config.mode === 'timed' ? randomizedQuestions.length * secondsPerQuestion : 0;
 
-  // Passing threshold: 70% for standard Level 1 / single method, 80% for Level 2 composite
-  const passingThresholdPct = config.level === 'level2' || config.level === 'both' ? 80 : 70;
+  // Passing threshold: 70% for standard Level 1 / single method, 80% for Level 2 / Level 3 / Composite
+  const passingThresholdPct =
+    config.level === 'level2' ||
+    config.level === 'both' ||
+    config.level === 'level3' ||
+    config.level === 'all'
+      ? 80
+      : 70;
 
   // Summarize curriculum modules contributing to this exam
   const moduleCounts: Record<string, number> = {};
@@ -3138,7 +4858,7 @@ export function evaluateExamSubmission(
     if (isCorrect) methodBreakdown[mKey].correct += 1;
 
     // Level breakdown tally
-    const lKey = q.level === 'level1' ? 'Level I' : 'Level II';
+    const lKey = q.level === 'level1' ? 'Level I' : q.level === 'level2' ? 'Level II' : 'Level III';
     if (!levelBreakdown[lKey]) levelBreakdown[lKey] = { total: 0, correct: 0, pct: 0 };
     levelBreakdown[lKey].total += 1;
     if (isCorrect) levelBreakdown[lKey].correct += 1;

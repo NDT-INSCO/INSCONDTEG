@@ -7,18 +7,25 @@ import {
   Columns2,
   CornerDownLeft,
   Cpu,
+  FolderOpen,
   Gauge,
+  Hand,
+  Layers,
   Lock,
   Maximize2,
   Menu,
   Monitor,
   RotateCcw,
+  Ruler,
   Save,
+  Unlock,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import type { Language } from '../../../types';
 import {
+  OmniScanX4TechId,
+  OmniScanX4TfmWaveSet,
   PAUT_DEVICE_PAGES,
   PAUT_PAGE_PARAM_MAP,
   PautColorPaletteId,
@@ -26,9 +33,19 @@ import {
   PautFocusType,
   PautParamSlotIndex,
   PautRectificationMode,
+  PautWedgeContourType,
 } from '../../../data/pautDeviceEngine';
-import type { UltrasonicWaveMode } from '../../../data/utWeldDefectsCatalog';
+import type { ExtendedWeldFlawId, InspectionCodeId, UltrasonicWaveMode } from '../../../data/utWeldDefectsCatalog';
 import type { WeldGrooveType } from '../../../utils/pautWeldOverlayRenderer';
+import {
+  OmniScanX4TouchCalWizard,
+  OmniScanX4TouchNumpadModal,
+  OmniScanX4TouchOpdPanel,
+  OmniScanX4TouchTfmScreen,
+  SavedOpdCapture,
+  TouchEditableParamId,
+  TouchParamDescriptor,
+} from './OmniScanX4TouchModules';
 
 export interface PautDevicePagesConsoleProps {
   language: Language;
@@ -136,9 +153,34 @@ export interface PautDevicePagesConsoleProps {
   onTriggerEnterAction: () => string;
   onSaveSnapshot: () => void;
   onResetHardware: () => void;
+  // Evident OmniScan X4 Touch OS Extensions (optional for backwards compatibility)
+  x4TechId?: OmniScanX4TechId;
+  onChangeX4TechId?: (t: OmniScanX4TechId) => void;
+  x4WaveSet?: OmniScanX4TfmWaveSet;
+  onChangeX4WaveSet?: (ws: OmniScanX4TfmWaveSet) => void;
+  sparseFiringEnabled?: boolean;
+  onToggleSparseFiring?: () => void;
+  wedgeContour?: PautWedgeContourType;
+  onChangeWedgeContour?: (wc: PautWedgeContourType) => void;
+  curvedCompensationOn?: boolean;
+  onSetCurvedCompensation?: (v: boolean) => void;
+  calAcgDone?: boolean;
+  onRunAcgCal?: () => void;
+  activeFlawTarget?: ExtendedWeldFlawId | 'sound_weld';
+  activeFlawLabel?: string;
+  couplantApplied?: boolean;
+  onToggleCouplant?: () => void;
+  selectedCode?: InspectionCodeId;
+  onSelectCode?: (c: InspectionCodeId) => void;
+  traineeVerdict?: 'ACCEPT' | 'REJECT';
+  onChangeTraineeVerdict?: (v: 'ACCEPT' | 'REJECT') => void;
+  probeKitLabel?: string;
+  activeWedgeId?: string;
+  onOpenWedgesHub?: () => void;
 }
 
 type LcdViewMode = 'split' | 'full_page' | 'full_scan';
+type X4TouchAppId = 'live' | 'tfm_pci' | 'calib_touch' | 'files_opd';
 
 function playHardwareClickSound(enabled: boolean, pitchHz = 760) {
   if (!enabled || typeof window === 'undefined') return;
@@ -265,21 +307,266 @@ export const PautDevicePagesConsole: React.FC<PautDevicePagesConsoleProps> = (pr
     onTriggerEnterAction,
     onSaveSnapshot,
     onResetHardware,
+    x4TechId = 'paut_sscan',
+    onChangeX4TechId,
+    x4WaveSet = 'TT-T',
+    onChangeX4WaveSet,
+    sparseFiringEnabled = true,
+    onToggleSparseFiring,
+    wedgeContour = 'flat_standard',
+    onChangeWedgeContour,
+    curvedCompensationOn = false,
+    onSetCurvedCompensation,
+    calAcgDone = true,
+    onRunAcgCal,
+    activeFlawTarget = 'root_crack',
+    activeFlawLabel,
+    couplantApplied = true,
+    onToggleCouplant,
+    selectedCode = 'asme_viii',
+    onSelectCode,
+    traineeVerdict = 'REJECT',
+    onChangeTraineeVerdict,
+    probeKitLabel,
+    activeWedgeId = 'SA12-N55S',
+    onOpenWedgesHub,
   } = props;
 
   const isAr = language === 'ar';
   const [knobRotationDeg, setKnobRotationDeg] = useState<number>(0);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
   const [lcdViewMode, setLcdViewMode] = useState<LcdViewMode>('split');
+  const [touchApp, setTouchApp] = useState<X4TouchAppId>('live');
+  const [touchLocked, setTouchLocked] = useState<boolean>(false);
+  const [activeNumpadParamId, setActiveNumpadParamId] = useState<TouchEditableParamId | null>(null);
+  const [activePortPopup, setActivePortPopup] = useState<'pa' | 'ut' | 'enc' | 'bat' | null>(null);
+  const [opdCaptures, setOpdCaptures] = useState<SavedOpdCapture[]>([]);
+  const [redTouchCue, setRedTouchCue] = useState<{ xPct: number; yPct: number; label: string } | null>(null);
   const [lastKeyFeedback, setLastKeyFeedback] = useState<string>(() =>
     language === 'ar'
-      ? 'الجهاز جاهز: قلّب الصفحات F1–F7 بالأزرار وعدّل القيم مع مراقبة S-Scan و A-Scan مباشرة'
-      : 'Unit Ready: Flip F1–F7 pages & adjust parameters while observing live S/A-Scan on the same LCD'
+      ? 'شاشة اللمس جاهزة: المس أي رقم أو موجة S-Scan أو قلّب F1–F7 مباشرة'
+      : '10.6" Multi-Touch Ready: Tap any telemetry tile, S-Scan beam, or F1–F7 setup drawers'
   );
+
+  const triggerRedTouchCue = (e: React.MouseEvent<HTMLElement>, label: string) => {
+    const screenEl = e.currentTarget.closest('[data-testid="x4-electronic-touchscreen"]');
+    if (!screenEl) {
+      setRedTouchCue({ xPct: 50, yPct: 48, label });
+      return;
+    }
+    const rect = screenEl.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0) {
+      const xPct = Math.min(92, Math.max(8, ((e.clientX - rect.left) / rect.width) * 100));
+      const yPct = Math.min(92, Math.max(8, ((e.clientY - rect.top) / rect.height) * 100));
+      setRedTouchCue({ xPct, yPct, label });
+    } else {
+      setRedTouchCue({ xPct: 50, yPct: 48, label });
+    }
+  };
 
   const activePageMeta = PAUT_DEVICE_PAGES.find((p) => p.id === activePage) ?? PAUT_DEVICE_PAGES[0];
   const pageParams = PAUT_PAGE_PARAM_MAP[activePage];
   const activeParamDef = pageParams[activeParamSlot] ?? pageParams[0];
+
+  const touchDescriptors: Record<TouchEditableParamId, TouchParamDescriptor> = {
+    gainDb: {
+      id: 'gainDb',
+      labelAr: 'الكسب الرئيسي (Receiver Gain)',
+      labelEn: 'Receiver Gain',
+      unit: 'dB',
+      min: 20,
+      max: 80,
+      step: 0.5,
+      value: gainDb,
+      presets: [38, 44, 52, 60],
+      onCommit: onChangeGainDb,
+    },
+    selectedAngleDeg: {
+      id: 'selectedAngleDeg',
+      labelAr: 'الزاوية المختارة (Focal Angle)',
+      labelEn: 'Focal Beam Angle',
+      unit: '°',
+      min: angleStartDeg,
+      max: angleEndDeg,
+      step: 1,
+      value: selectedAngleDeg,
+      presets: [45, 55, 60, 65],
+      onCommit: onChangeSelectedAngleDeg,
+    },
+    focalDepthMm: {
+      id: 'focalDepthMm',
+      labelAr: 'عمق البؤرة (Focal Depth)',
+      labelEn: 'Focal Depth',
+      unit: 'mm',
+      min: 5,
+      max: 50,
+      step: 1,
+      value: focalDepthMm,
+      presets: [10, 18, 25, 35],
+      onCommit: onChangeFocalDepthMm,
+    },
+    plateThicknessMm: {
+      id: 'plateThicknessMm',
+      labelAr: 'سمك العينة (Thickness T)',
+      labelEn: 'Part Thickness T',
+      unit: 'mm',
+      min: 8,
+      max: 50,
+      step: 1,
+      value: plateThicknessMm,
+      presets: [12, 20, 25, 38],
+      onCommit: onChangePlateThicknessMm,
+    },
+    materialVelocityMs: {
+      id: 'materialVelocityMs',
+      labelAr: 'سرعة الصوت في المعدن (Velocity)',
+      labelEn: 'Acoustic Velocity',
+      unit: 'm/s',
+      min: 2000,
+      max: 6500,
+      step: 10,
+      value: materialVelocityMs,
+      presets: [3240, 3100, 5920, 6320],
+      onCommit: onChangeMaterialVelocityMs,
+    },
+    gateAThresholdPct: {
+      id: 'gateAThresholdPct',
+      labelAr: 'عتبة إنذار البوابة A',
+      labelEn: 'Gate A Threshold',
+      unit: '%',
+      min: 10,
+      max: 90,
+      step: 1,
+      value: gateAThresholdPct,
+      presets: [20, 40, 50, 80],
+      onCommit: onChangeGateAThresholdPct,
+    },
+    gateAStartMm: {
+      id: 'gateAStartMm',
+      labelAr: 'بداية البوابة A',
+      labelEn: 'Gate A Start',
+      unit: 'mm',
+      min: 2,
+      max: 60,
+      step: 1,
+      value: gateAStartMm,
+      presets: [5, 12, 20, 30],
+      onCommit: onChangeGateAStartMm,
+    },
+    gateAWidthMm: {
+      id: 'gateAWidthMm',
+      labelAr: 'عرض البوابة A',
+      labelEn: 'Gate A Width',
+      unit: 'mm',
+      min: 5,
+      max: 60,
+      step: 1,
+      value: gateAWidthMm,
+      presets: [15, 25, 36, 48],
+      onCommit: onChangeGateAWidthMm,
+    },
+    prfHz: {
+      id: 'prfHz',
+      labelAr: 'تردد النبضات PRF',
+      labelEn: 'Pulser PRF',
+      unit: 'Hz',
+      min: 100,
+      max: 2000,
+      step: 50,
+      value: prfHz,
+      presets: [250, 600, 1000, 1500],
+      onCommit: onChangePrfHz,
+    },
+    rejectPct: {
+      id: 'rejectPct',
+      labelAr: 'حد الرفض الرقمي Reject',
+      labelEn: 'Digital Reject',
+      unit: '%',
+      min: 0,
+      max: 25,
+      step: 1,
+      value: rejectPct,
+      presets: [0, 2, 5, 10],
+      onCommit: onChangeRejectPct,
+    },
+    probeIndexOffsetMm: {
+      id: 'probeIndexOffsetMm',
+      labelAr: 'إزاحة الحساس X0',
+      labelEn: 'Probe Index X0',
+      unit: 'mm',
+      min: 10,
+      max: 60,
+      step: 1,
+      value: probeIndexOffsetMm,
+      presets: [20, 32, 36, 45],
+      onCommit: onChangeProbeIndexOffsetMm,
+    },
+    wedgeDelayUs: {
+      id: 'wedgeDelayUs',
+      labelAr: 'تأخير الويدج (Wedge Delay)',
+      labelEn: 'Wedge Delay',
+      unit: 'µs',
+      min: 0.5,
+      max: 12,
+      step: 0.1,
+      value: wedgeDelayUs,
+      presets: [1.8, 2.4, 3.6, 5.2],
+      onCommit: onChangeWedgeDelayUs,
+    },
+    encoderYmm: {
+      id: 'encoderYmm',
+      labelAr: 'موقع الإنكودر Y',
+      labelEn: 'Encoder Position Y',
+      unit: 'mm',
+      min: 10,
+      max: 90,
+      step: 1,
+      value: encoderYmm,
+      presets: [20, 45, 50, 75],
+      onCommit: onChangeEncoderYmm,
+    },
+    pipeOdMm: {
+      id: 'pipeOdMm',
+      labelAr: 'القطر الخارجي للأنبوب OD',
+      labelEn: 'Pipe Outer Diameter',
+      unit: 'mm',
+      min: 60,
+      max: 914,
+      step: 5,
+      value: pipeOdMm,
+      presets: [114, 219, 324, 508],
+      onCommit: onChangePipeOdMm,
+    },
+  };
+
+  const openTouchNumpad = (paramId: TouchEditableParamId) => {
+    if (touchLocked) {
+      setLastKeyFeedback(isAr ? 'الشاشة مقفولة — افتح Touch Lock أو استخدم البكرة' : 'Touch LOCKED — tap Unlock or use physical rotary dial');
+      return;
+    }
+    playHardwareClickSound(soundEnabled, 920);
+    setActiveNumpadParamId(paramId);
+  };
+
+  const recordOpdCapture = () => {
+    const num = opdCaptures.length + 1;
+    const filename = `X4_${x4TechId.toUpperCase()}_${String(num).padStart(3, '0')}.OPD`;
+    const nowStr = new Date().toISOString().slice(11, 19);
+    const nextCap: SavedOpdCapture = {
+      id: filename,
+      timestamp: nowStr,
+      tech: x4TechId.toUpperCase(),
+      flawLabel: activeFlawLabel ?? activeFlawTarget,
+      gainDb,
+      angleDeg: selectedAngleDeg,
+      thicknessMm: plateThicknessMm,
+      verdict: traineeVerdict,
+    };
+    setOpdCaptures((prev) => [nextCap, ...prev].slice(0, 8));
+    onSaveSnapshot();
+    playHardwareClickSound(soundEnabled, 1140);
+    setLastKeyFeedback(isAr ? `تم حفظ الملف ${filename} ✓` : `Archived ${filename} ✓`);
+  };
 
   const getActiveParamLiveValue = (): string => {
     switch (activePage) {
@@ -362,6 +649,7 @@ export const PautDevicePagesConsole: React.FC<PautDevicePagesConsoleProps> = (pr
   };
 
   const switchPageWithFeedback = (pageId: PautDevicePageId, sourceLabel: string) => {
+    setTouchApp('live');
     onChangePage(pageId);
     onChangeParamSlot(0);
     if (lcdViewMode === 'full_scan') {
@@ -394,6 +682,7 @@ export const PautDevicePagesConsole: React.FC<PautDevicePagesConsoleProps> = (pr
   };
 
   const handleDpadVertical = (dir: -1 | 1) => {
+    setTouchApp('live');
     if (lcdViewMode === 'full_scan') {
       setLcdViewMode('split');
     }
@@ -452,21 +741,66 @@ export const PautDevicePagesConsole: React.FC<PautDevicePagesConsoleProps> = (pr
       data-testid="paut-hardware-pages-console"
       onKeyDown={handleConsoleKeyDown}
       tabIndex={0}
-      aria-label={isAr ? 'جهاز OmniScan X3 الحقيقي بجميع أزراره وصفحاته وشاشته المدمجة' : 'Unified Olympus OmniScan X3 Field Instrument Chassis'}
-      className="rounded-3xl border-[4px] border-slate-700 bg-gradient-to-b from-[#172033] via-[#0e1526] to-[#080d1a] p-3 sm:p-4 space-y-3 shadow-2xl focus:outline-none focus:ring-2 focus:ring-amber-400/50"
+      aria-label={isAr ? 'جهاز Evident OmniScan X4 الحقيقي بشاشة لمس إلكترونية 10.6 بوصة' : 'Unified Evident OmniScan X4 10.6-inch Multi-Touch Field Instrument'}
+      className="relative rounded-[30px] border-[6px] border-slate-700 ring-4 ring-slate-950 bg-gradient-to-b from-[#1f293d] via-[#0e1526] to-[#070b14] p-3.5 sm:p-4 space-y-3 shadow-2xl focus:outline-none focus:ring-2 focus:ring-cyan-400/60"
     >
-      {/* ==================== OMNISCAN X3 RUGGED TOP CHASSIS HANDLE & HARDWARE CONNECTORS ==================== */}
+      {/* Heavy-Duty Molded Rubber Corner Bumpers (Realistic OmniScan X3/X4 Enclosure) */}
+      <span aria-hidden="true" className="pointer-events-none absolute top-0 left-0 w-7 h-7 rounded-tl-[26px] border-t-[5px] border-l-[5px] border-amber-500/80" />
+      <span aria-hidden="true" className="pointer-events-none absolute top-0 right-0 w-7 h-7 rounded-tr-[26px] border-t-[5px] border-r-[5px] border-amber-500/80" />
+      <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 w-7 h-7 rounded-bl-[26px] border-b-[5px] border-l-[5px] border-amber-500/80" />
+      <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 w-7 h-7 rounded-br-[26px] border-b-[5px] border-r-[5px] border-amber-500/80" />
+
+      {/* ==================== OMNISCAN X4 RUGGED TOP CHASSIS BUMPER, CONNECTORS & BATTERY ==================== */}
       <div
         data-testid="paut-omniscan-real-chassis"
-        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-slate-950/90 border border-slate-700/80"
+        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-slate-950/95 border-2 border-slate-700/80 shadow-inner"
       >
         <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-          <Cpu className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
-          <span className="font-black text-amber-400 tracking-wider">OLYMPUS OmniScan X3</span>
+          <Cpu className="w-4 h-4 text-cyan-400 shrink-0" aria-hidden="true" />
+          <span className="font-black text-amber-400 tracking-wider">EVIDENT OmniScan® X4</span>
           <span className="text-slate-500">·</span>
-          <span className="text-slate-300 font-bold">128-PIN PA · ENC-1</span>
+          <span className="text-cyan-300 font-bold">10.6&quot; MULTI-TOUCH</span>
           <span className="text-slate-500">·</span>
-          <span className="text-cyan-300 font-bold">{activePageMeta.hwMenuPath}</span>
+          <div className="flex flex-wrap items-center gap-1 text-[10px]">
+            {(
+              [
+                { id: 'pa', lbl: 'PAUT 128-CH' },
+                { id: 'ut', lbl: 'UT1/2 LEMO' },
+                { id: 'enc', lbl: 'ENC DIN-17' },
+                { id: 'bat', lbl: 'BAT A 96% | B 91%' },
+              ] as const
+            ).map((port) => (
+              <button
+                key={port.id}
+                type="button"
+                onClick={() => setActivePortPopup((cur) => (cur === port.id ? null : port.id))}
+                className={`px-1.5 py-0.5 rounded border cursor-pointer font-bold ${
+                  activePortPopup === port.id
+                    ? 'bg-cyan-500 text-slate-950 border-cyan-300'
+                    : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-cyan-400/60'
+                }`}
+              >
+                {port.lbl}
+              </button>
+            ))}
+            {onOpenWedgesHub ? (
+              <button
+                type="button"
+                data-testid="paut-chassis-active-wedge-btn"
+                onClick={onOpenWedgesHub}
+                className="px-1.5 py-0.5 rounded border border-amber-500/45 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 font-bold cursor-pointer"
+              >
+                WEDGE: {activeWedgeId}
+              </button>
+            ) : (
+              <span
+                data-testid="paut-chassis-active-wedge-badge"
+                className="px-1.5 py-0.5 rounded border border-amber-500/35 bg-slate-900 text-amber-300 font-bold"
+              >
+                WEDGE: {activeWedgeId}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-mono tabular-nums">
@@ -475,9 +809,12 @@ export const PautDevicePagesConsole: React.FC<PautDevicePagesConsoleProps> = (pr
             <button
               type="button"
               data-testid="paut-lcd-mode-split"
-              onClick={() => setLcdViewMode('split')}
+              onClick={() => {
+                setTouchApp('live');
+                setLcdViewMode('split');
+              }}
               className={`px-2 py-0.5 rounded font-bold cursor-pointer flex items-center gap-1 ${
-                lcdViewMode === 'split' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                lcdViewMode === 'split' && touchApp === 'live' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'
               }`}
             >
               <Columns2 className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -486,9 +823,12 @@ export const PautDevicePagesConsole: React.FC<PautDevicePagesConsoleProps> = (pr
             <button
               type="button"
               data-testid="paut-lcd-mode-full_page"
-              onClick={() => setLcdViewMode('full_page')}
+              onClick={() => {
+                setTouchApp('live');
+                setLcdViewMode('full_page');
+              }}
               className={`px-2 py-0.5 rounded font-bold cursor-pointer flex items-center gap-1 ${
-                lcdViewMode === 'full_page' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                lcdViewMode === 'full_page' && touchApp === 'live' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
               }`}
             >
               <Maximize2 className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -497,15 +837,39 @@ export const PautDevicePagesConsole: React.FC<PautDevicePagesConsoleProps> = (pr
             <button
               type="button"
               data-testid="paut-lcd-mode-full_scan"
-              onClick={() => setLcdViewMode('full_scan')}
+              onClick={() => {
+                setTouchApp('live');
+                setLcdViewMode('full_scan');
+              }}
               className={`px-2 py-0.5 rounded font-bold cursor-pointer flex items-center gap-1 ${
-                lcdViewMode === 'full_scan' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                lcdViewMode === 'full_scan' && touchApp === 'live' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
               }`}
             >
               <Monitor className="w-3 h-3 shrink-0" aria-hidden="true" />
               <span>{isAr ? 'شاشة الفحص كاملة' : 'Scans Full'}</span>
             </button>
           </div>
+
+          <button
+            type="button"
+            data-testid="x4-touch-lock-btn"
+            onClick={() => {
+              setTouchLocked((v) => !v);
+              setActiveNumpadParamId(null);
+            }}
+            className={`px-2 py-1 rounded-lg border font-bold cursor-pointer flex items-center gap-1 ${
+              touchLocked
+                ? 'bg-amber-500/20 text-amber-300 border-amber-400/50'
+                : 'bg-slate-900 text-cyan-300 border-slate-700'
+            }`}
+          >
+            {touchLocked ? (
+              <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+            ) : (
+              <Unlock className="w-3 h-3 shrink-0" aria-hidden="true" />
+            )}
+            <span>{touchLocked ? (isAr ? 'اللمس مقفول' : 'Touch Locked') : isAr ? 'لمس نشط' : 'Touch Active'}</span>
+          </button>
 
           <button
             type="button"
@@ -542,20 +906,96 @@ export const PautDevicePagesConsole: React.FC<PautDevicePagesConsoleProps> = (pr
         </div>
       </div>
 
-      {/* ==================== MAIN OMNISCAN BODY: UNIFIED GLASS LCD (9 Cols) + PHYSICAL CONTROL DECK (3 Cols) ==================== */}
+      {activePortPopup && (
+        <div className="px-3 py-2 rounded-xl border border-cyan-500/40 bg-slate-950/95 text-[11px] font-mono text-cyan-200 flex flex-wrap items-center justify-between gap-2">
+          <span>
+            {activePortPopup === 'pa' &&
+              (isAr
+                ? `منفذ PAUT 128-CH: متصل بحساس ${probeKitLabel ?? probeKitId} (${apertureElements} عنصر نشط)`
+                : `PAUT 128-CH Port: Connected to ${probeKitLabel ?? probeKitId} (${apertureElements} elements active)`)}
+            {activePortPopup === 'ut' &&
+              (isAr
+                ? `منفذا UT1/UT2 LEMO: ${waveMode === 'longitudinal' ? 'موجات طولية L-Wave / TOFD جاهزة' : 'قناة TOFD متزامنة عبر موجة القص'}`
+                : `UT1/UT2 LEMO Ports: ${waveMode === 'longitudinal' ? 'L-Wave / TOFD Tx-Rx Active' : 'Shear Mode · TOFD Pair Standby'}`)}
+            {activePortPopup === 'enc' &&
+              (isAr
+                ? `منفذ ENC DIN-17: عجلة إنكودر ثنائية المحور معايرة بدقة 12.0 نبضة/مم (Y = ${encoderYmm} mm)`
+                : `ENC DIN-17 Port: Biaxial Wheel Encoder · 12.0 ticks/mm (Y = ${encoderYmm} mm)`)}
+            {activePortPopup === 'bat' &&
+              (isAr
+                ? 'بطاريتا Li-Ion مزدوجتان (Hot-Swappable): BAT A 96% + BAT B 91% (متبقي 5 ساعات و40 دقيقة)'
+                : 'Dual Hot-Swappable Li-Ion Packs: BAT A 96% | BAT B 91% (5h 40m field runtime)')}
+          </span>
+          <button
+            type="button"
+            onClick={() => setActivePortPopup(null)}
+            className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:text-white cursor-pointer"
+          >
+            OK
+          </button>
+        </div>
+      )}
+
+      {/* ==================== MAIN OMNISCAN X4 BODY: GLASS CAPACITIVE DISPLAY (9 Cols) + HARDWARE DECK (3 Cols) ==================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-        {/* ==================== LEFT/CENTER: REAL OMNISCAN GLASS LCD DISPLAY BEZEL ==================== */}
-        <div className="lg:col-span-9 rounded-2xl border-2 border-slate-800 bg-[#030712] p-2.5 sm:p-3 flex flex-col justify-between gap-2.5 shadow-inner">
-          {/* LCD Top Header Telemetry + Last Key Action Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-[10.5px] font-mono tabular-nums">
-            <div className="flex flex-wrap items-center gap-2.5 text-slate-300">
-              <span className="text-amber-300 font-black">GAIN {gainDb.toFixed(1)} dB</span>
-              <span className="text-slate-600">|</span>
-              <span className="text-emerald-300 font-bold">ANGLE {selectedAngleDeg}°</span>
-              <span className="text-slate-600">|</span>
-              <span className="text-cyan-300 font-bold">{apertureElements}E · F{focalDepthMm}mm</span>
-              <span className="text-slate-600">|</span>
-              <span className="text-sky-300">{waveMode === 'longitudinal' ? 'L-WAVE' : 'S-WAVE'} · {materialVelocityMs} m/s</span>
+        {/* ==================== LEFT/CENTER: 10.6" ELECTRONIC MULTI-TOUCH GLASS SCREEN (RECESSED BEZEL) ==================== */}
+        <div
+          data-testid="x4-electronic-touchscreen"
+          onPointerDownCapture={(e) => {
+            if (!touchLocked) {
+              triggerRedTouchCue(e, isAr ? 'استجابة لمس MXU' : 'MXU Touch');
+            }
+          }}
+          className="lg:col-span-9 rounded-2xl border-[4px] border-slate-800 ring-2 ring-cyan-500/30 bg-[#020612] p-2.5 sm:p-3 flex flex-col justify-between gap-2.5 shadow-[inset_0_0_24px_rgba(0,0,0,0.9)] relative overflow-hidden"
+        >
+          {/* YouTube Signature Red-Circle Touch Feedback Indicator */}
+          {redTouchCue && (
+            <div
+              data-testid="x4-red-touch-cue"
+              style={{
+                left: `${redTouchCue.xPct}%`,
+                top: `${redTouchCue.yPct}%`,
+                transform: 'translate(-50%, -50%)',
+              }}
+              className="pointer-events-none absolute z-20 flex flex-col items-center gap-0.5"
+            >
+              <span className="w-8 h-8 rounded-full border-2 border-rose-500 bg-rose-500/15 shadow-[0_0_14px_rgba(244,63,94,0.65)] block" />
+              <span className="px-1.5 py-0.5 rounded bg-rose-950/90 border border-rose-500/60 text-[9px] font-mono font-bold text-rose-200">
+                {redTouchCue.label}
+              </span>
+            </div>
+          )}
+
+          {/* Touch Status Strip: Clickable Numeric Readout Tiles (Launch On-Screen Touch Numpad!) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-slate-950/95 border border-slate-800 text-[10.5px] font-mono tabular-nums">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-cyan-400 font-bold flex items-center gap-1 pe-1">
+                <Hand className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{isAr ? 'المس للضبط:' : 'Tap Value:'}</span>
+              </span>
+              {(
+                [
+                  { id: 'gainDb', text: `GAIN ${gainDb.toFixed(1)} dB`, cls: 'text-amber-300 border-amber-500/40' },
+                  { id: 'selectedAngleDeg', text: `ANG ${selectedAngleDeg}°`, cls: 'text-emerald-300 border-emerald-500/40' },
+                  { id: 'focalDepthMm', text: `FOC ${focalDepthMm} mm`, cls: 'text-cyan-300 border-cyan-500/40' },
+                  { id: 'plateThicknessMm', text: `T ${plateThicknessMm} mm`, cls: 'text-sky-300 border-sky-500/40' },
+                  { id: 'materialVelocityMs', text: `VEL ${materialVelocityMs}`, cls: 'text-slate-200 border-slate-700' },
+                  { id: 'gateAThresholdPct', text: `GA ${gateAThresholdPct}%`, cls: 'text-rose-300 border-rose-500/40' },
+                ] as const
+              ).map((tile) => (
+                <button
+                  key={tile.id}
+                  type="button"
+                  data-testid={`x4-touch-tile-${tile.id}`}
+                  onClick={(e) => {
+                    triggerRedTouchCue(e, tile.text);
+                    openTouchNumpad(tile.id);
+                  }}
+                  className={`px-2 py-0.5 rounded-lg border bg-slate-900 hover:bg-slate-800 font-black cursor-pointer transition ${tile.cls}`}
+                >
+                  {tile.text}
+                </button>
+              ))}
             </div>
             <span
               data-testid="paut-last-key-readout"
@@ -564,6 +1004,56 @@ export const PautDevicePagesConsole: React.FC<PautDevicePagesConsoleProps> = (pr
               {lastKeyFeedback}
             </span>
           </div>
+
+          {/* Evident MXU In-Screen Touch App Switcher Rail (Live Scans | TFM/PCI | Flat/Curved Cal | .OPD Files) */}
+          <div
+            data-testid="x4-touch-app-rail"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[10.5px]"
+          >
+            {(
+              [
+                { id: 'live', icon: Monitor, ar: '1. شاشة الفحص S/A/B/C', en: '1. Live S/A/B/C & Setup' },
+                { id: 'tfm_pci', icon: Layers, ar: '2. معالج TFM / PCI المباشر', en: '2. TFM / PCI Live View' },
+                { id: 'calib_touch', icon: Ruler, ar: '3. معالج المعايرة باللمس', en: '3. Touch Calib Wizard' },
+                { id: 'files_opd', icon: FolderOpen, ar: '4. ملفات .OPD والمنافذ', en: '4. .OPD Files & Ports' },
+              ] as const
+            ).map((app) => {
+              const Icon = app.icon;
+              const isAct = touchApp === app.id;
+              return (
+                <button
+                  key={app.id}
+                  type="button"
+                  data-testid={`x4-app-${app.id}`}
+                  onClick={() => {
+                    if (touchLocked) {
+                      setLastKeyFeedback(isAr ? 'الشاشة مقفولة — افتح قفل اللمس' : 'Touchscreen LOCKED — unlock to switch apps');
+                      return;
+                    }
+                    setTouchApp(app.id);
+                    playHardwareClickSound(soundEnabled, 840);
+                  }}
+                  className={`px-2.5 py-1.5 rounded-xl border font-bold cursor-pointer flex items-center justify-center gap-1.5 transition ${
+                    isAct
+                      ? 'bg-cyan-500 text-slate-950 border-cyan-300 shadow'
+                      : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-cyan-400/50'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{isAr ? app.ar : app.en}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* In-Screen Capacitive Touch Numpad Overlay */}
+          {activeNumpadParamId && (
+            <OmniScanX4TouchNumpadModal
+              language={language}
+              descriptor={touchDescriptors[activeNumpadParamId]}
+              onClose={() => setActiveNumpadParamId(null)}
+            />
+          )}
 
           {/* LCD F1–F7 Top Menu Tabs Bar */}
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1" role="tablist">
@@ -596,7 +1086,83 @@ export const PautDevicePagesConsole: React.FC<PautDevicePagesConsoleProps> = (pr
             })}
           </div>
 
-          {/* LCD CENTRAL WORK AREA: LIVE S/A/B/C SCANS + DOCKED ACTIVE SETUP PAGE SIDE BY SIDE! */}
+          {/* IN-SCREEN APP 2: LIVE TFM / PCI RECONSTRUCTION TOUCH VIEW */}
+          {touchApp === 'tfm_pci' && (
+            <OmniScanX4TouchTfmScreen
+              language={language}
+              techId={x4TechId}
+              onChangeTechId={(t) => {
+                onChangeX4TechId?.(t);
+                onChangeScanLawMode(t === 'paut_escan' ? 'linear' : 'sectorial');
+              }}
+              waveSet={x4WaveSet}
+              onChangeWaveSet={(ws) => onChangeX4WaveSet?.(ws)}
+              sparseFiringEnabled={sparseFiringEnabled}
+              onToggleSparseFiring={() => onToggleSparseFiring?.()}
+              specimenGeometry={specimenGeometry}
+              onChangeSpecimenGeometry={onChangeSpecimenGeometry}
+              pipeOdMm={pipeOdMm}
+              onChangePipeOdMm={onChangePipeOdMm}
+              plateThicknessMm={plateThicknessMm}
+              apertureElements={apertureElements}
+              onChangeApertureElements={onChangeApertureElements}
+              gainDb={gainDb}
+              activeFlawTarget={activeFlawTarget}
+              colorPalette={colorPalette}
+            />
+          )}
+
+          {/* IN-SCREEN APP 3: TOUCH CALIBRATION WIZARD (FLAT & CURVED PIPE) */}
+          {touchApp === 'calib_touch' && (
+            <OmniScanX4TouchCalWizard
+              language={language}
+              specimenGeometry={specimenGeometry}
+              onChangeSpecimenGeometry={onChangeSpecimenGeometry}
+              pipeOdMm={pipeOdMm}
+              onChangePipeOdMm={onChangePipeOdMm}
+              plateThicknessMm={plateThicknessMm}
+              selectedAngleDeg={selectedAngleDeg}
+              materialVelocityMs={materialVelocityMs}
+              onChangeMaterialVelocityMs={onChangeMaterialVelocityMs}
+              wedgeContour={wedgeContour}
+              onChangeWedgeContour={(wc) => onChangeWedgeContour?.(wc)}
+              curvedCompensationOn={curvedCompensationOn}
+              onSetCurvedCompensation={(v) => onSetCurvedCompensation?.(v)}
+              calWedgeDone={calWedgeDone}
+              onRunWedgeCal={onRunWedgeCal}
+              calVelDone={calVelDone}
+              onRunVelCal={onRunVelCal}
+              calAcgDone={calAcgDone}
+              onRunAcgCal={() => onRunAcgCal?.()}
+              isTcgCalibrated={isTcgCalibrated}
+              onRunTcgCal={onRunTcgCal}
+              calEncoderDone={calEncoderDone}
+              onRunEncoderCal={onRunEncoderCal}
+            />
+          )}
+
+          {/* IN-SCREEN APP 4: SAVED .OPD CAPTURES & HARDWARE CONNECTORS */}
+          {touchApp === 'files_opd' && (
+            <OmniScanX4TouchOpdPanel
+              language={language}
+              captures={opdCaptures}
+              onCaptureNow={recordOpdCapture}
+              probeLabel={probeKitLabel ?? probeKitId}
+              encoderYmm={encoderYmm}
+              couplantApplied={couplantApplied}
+              onToggleCouplant={() => onToggleCouplant?.()}
+              selectedCode={selectedCode}
+              onSelectCode={(c) => onSelectCode?.(c)}
+              traineeVerdict={traineeVerdict}
+              onChangeVerdict={(v) => onChangeTraineeVerdict?.(v)}
+              onLogResult={onSaveSnapshot}
+              waveMode={waveMode}
+              onChangeWaveMode={onChangeWaveMode}
+            />
+          )}
+
+          {/* IN-SCREEN APP 1 (DEFAULT): LIVE S/A/B/C SCANS + DOCKED F1–F7 ACTIVE SETUP PAGE SIDE BY SIDE! */}
+          {touchApp === 'live' && (
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-2.5 items-stretch flex-1">
             {/* Live Scans Area inside the OmniScan LCD */}
             {liveWaveformsSlot && lcdViewMode !== 'full_page' && (
@@ -1579,6 +2145,7 @@ export const PautDevicePagesConsole: React.FC<PautDevicePagesConsoleProps> = (pr
               </div>
             )}
           </div>
+          )}
 
           {/* BOTTOM BEZEL CONTEXTUAL SOFTKEYS BAR (S1 .. S4) ALIGNED UNDER THE GLASS LCD */}
           <div
@@ -1594,6 +2161,7 @@ export const PautDevicePagesConsole: React.FC<PautDevicePagesConsoleProps> = (pr
                     type="button"
                     data-testid={`paut-softkey-s${def.slot + 1}`}
                     onClick={() => {
+                      setTouchApp('live');
                       if (lcdViewMode === 'full_scan') setLcdViewMode('split');
                       onChangeParamSlot(def.slot);
                       playHardwareClickSound(soundEnabled, 850);
@@ -1931,12 +2499,68 @@ export const PautDevicePagesConsole: React.FC<PautDevicePagesConsoleProps> = (pr
             </button>
             <button
               type="button"
-              data-testid="paut-key-save"
+              data-testid="paut-hardkey-zoom"
               onClick={() => {
-                onSaveSnapshot();
-                playHardwareClickSound(soundEnabled, 1120);
-                setLastKeyFeedback(isAr ? 'تم حفظ قراءات الفحص في السجل ✓' : 'Snapshot saved to dossier ✓');
+                setTouchApp('live');
+                setLcdViewMode((cur) => (cur === 'full_scan' ? 'split' : 'full_scan'));
+                playHardwareClickSound(soundEnabled, 1020);
+                setLastKeyFeedback(
+                  isAr
+                    ? lcdViewMode === 'full_scan'
+                      ? 'ZOOM: العودة للشاشة المدمجة'
+                      : 'ZOOM (2×): تكبير شاشة الفحص بالكامل ✓'
+                    : lcdViewMode === 'full_scan'
+                    ? 'ZOOM: Split View Restored'
+                    : 'ZOOM (2x): Full-Screen Scan Active ✓'
+                );
               }}
+              className={`py-1.5 px-1 rounded-lg border font-bold cursor-pointer flex items-center justify-center gap-1 ${
+                lcdViewMode === 'full_scan'
+                  ? 'bg-emerald-500 text-slate-950 border-emerald-300'
+                  : 'bg-slate-950 text-amber-300 border-slate-700 hover:border-amber-400/60'
+              }`}
+            >
+              <Maximize2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+              <span>ZOOM (2×)</span>
+            </button>
+            <button
+              type="button"
+              data-testid="paut-hardkey-file"
+              onClick={() => {
+                setTouchApp('files_opd');
+                playHardwareClickSound(soundEnabled, 840);
+                setLastKeyFeedback(isAr ? 'مفتاح FILE → فتح أرشيف .OPD' : 'FILE Hardkey → Opened .OPD Archive');
+              }}
+              className={`py-1.5 px-1 rounded-lg border font-bold cursor-pointer flex items-center justify-center gap-1 ${
+                touchApp === 'files_opd'
+                  ? 'bg-cyan-500 text-slate-950 border-cyan-300'
+                  : 'bg-slate-950 text-slate-200 border-slate-700 hover:border-cyan-400/50'
+              }`}
+            >
+              <FolderOpen className="w-3 h-3 shrink-0" aria-hidden="true" />
+              <span>FILE .OPD</span>
+            </button>
+            <button
+              type="button"
+              data-testid="paut-hardkey-calwiz"
+              onClick={() => {
+                setTouchApp('calib_touch');
+                playHardwareClickSound(soundEnabled, 880);
+                setLastKeyFeedback(isAr ? 'مفتاح WIZARD → معالج المعايرة باللمس' : 'WIZARD Hardkey → Touch Calibration Wizard');
+              }}
+              className={`py-1.5 px-1 rounded-lg border font-bold cursor-pointer flex items-center justify-center gap-1 ${
+                touchApp === 'calib_touch'
+                  ? 'bg-amber-500 text-slate-950 border-amber-300'
+                  : 'bg-slate-950 text-slate-200 border-slate-700 hover:border-amber-400/50'
+              }`}
+            >
+              <Ruler className="w-3 h-3 shrink-0" aria-hidden="true" />
+              <span>CAL WIZ</span>
+            </button>
+            <button
+              type="button"
+              data-testid="paut-key-save"
+              onClick={recordOpdCapture}
               className="py-1.5 px-1 rounded-lg border bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border-emerald-500/40 font-bold cursor-pointer flex items-center justify-center gap-1 col-span-2"
             >
               <Save className="w-3 h-3 shrink-0" aria-hidden="true" />

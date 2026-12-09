@@ -1,4 +1,8 @@
 import { CurriculumLevel } from '../../../types';
+import {
+  applyModuleTeachingPatches,
+  CONVENTIONAL_TEACHING_PATCHES,
+} from '../enrichment/conventionalTeaching';
 
 /**
  * Level 1 — supervised technician stage for the conventional NDT discipline.
@@ -41,17 +45,18 @@ export const conventionalNdtLevel1: CurriculumLevel = {
     'Report any unexpected indication or equipment fault to the Level II immediately',
     'Respect competence limits: no final interpretation, no acceptance signature, no procedure revision'
   ],
-  modules: [
+  modules: applyModuleTeachingPatches(
+    [
     {
       id: 'mod_c_vt',
       titleAr: 'الوحدة VT-1: الفحص البصري — الإدراك والإضاءة وتوثيق اللحام',
       titleEn: 'Module VT-1: Visual Testing — Perception, Illumination and Weld Records',
       duration: '24 ساعة (12 نظري + 12 عملي)',
       topicsAr: [
-        'فيزياء الإبصار: حدة التباين، التكيّف، والعمى المؤقت للرؤية المركزية',
+        'فيزياء الإبصار: حدة التباين، التكيّف، والعَتَمة المؤقتة للرؤية المركزية',
         'الإضاءة: شدة الإضاءة على السطح (lux)، اتجاه مصدر الضوء، وتجنب الانبهار',
         'الأدوات: المرايا، المناظير، المسابر المرنة (borescope)، وكاميرات الفحص',
-        'قياس هندسة اللحام: ارتفاع التاج، القضم، Hi-Lo، زاوية إصبع اللحام',
+        'قياس هندسة اللحام: ارتفاع التاج، التحزّز الحافي (Undercut)، عدم المحاذاة (Hi-Lo)، وزاوية حافة درز اللحام',
         'التوثيق: رقم الإجراء، الأداة، الإضاءة، الموقع، والصور المرجعية'
       ],
       topicsEn: [
@@ -63,7 +68,7 @@ export const conventionalNdtLevel1: CurriculumLevel = {
       ],
       learningOutcomesAr: [
         'يضبط الإضاءة السطحية عند 500 lux على الأقل ويسجل القيمة في التقرير',
-        'يقيس Hi-Lo وارتفاع التاج والقضم بدقة ±0.5 mm باستخدام مقياس مناسب',
+        'يقيس عدم المحاذاة (Hi-Lo) وارتفاع التاج والتحزّز الحافي (Undercut) بدقة ±0.5 mm باستخدام مقياس مناسب',
         'يميز بين مؤشر حقيقي وانعكاس ضوئي أو بقايا تنظيف في ثلاث عينات',
         'يسجل نتيجة فحص واحدة كاملة دون إصدار قرار قبول أو رفض'
       ],
@@ -84,7 +89,7 @@ export const conventionalNdtLevel1: CurriculumLevel = {
         'التنظيف المسبق: إزالة الزيوت والصدأ وأثر اللحام وفتح العيوب السطحية',
         'التطبيق: الغمر، الرش، والفرشاة؛ زمن التشبع وزمن التصريف',
         'الإزالة: المسح الرطب والجاف وحدود الإفراط في الإزالة',
-        'المطوّر: الجاف والرطب والذاتي؛ سماكة الطبقة وزمن التطوير',
+        'المُظْهِر (Developer): الجاف والرطب والذاتي؛ سماكة الطبقة وزمن الإظهار',
         'السلامة: التهوية، معدات الحماية الفردية، وإدارة النفايات',
         'الحدود: لا يكشف العيوب المغلقة أو تحت السطحية أو في الأسطح المسامية'
       ],
@@ -134,7 +139,7 @@ export const conventionalNdtLevel1: CurriculumLevel = {
       learningOutcomesAr: [
         'يحسب شدة التيار المطلوبة لعينة قطرها 25 mm باستخدام قاعدة L/D',
         'يختار اتجاه التمغنط المناسب لعيب عرضي وآخر طولي',
-        'يفسر مؤشراً خطياً حاداً ويحدد احتمال كونه شرخاً',
+        'يفسر مؤشراً خطياً حاداً ويحدد احتمال كونه شقّاً',
         'يزيل التمغنط ويقيس المغناطيسية المتبقية قبل التسليم'
       ],
       learningOutcomesEn: [
@@ -216,6 +221,8 @@ export const conventionalNdtLevel1: CurriculumLevel = {
       quizId: 'rt-imaging-q1'
     }
   ],
+    CONVENTIONAL_TEACHING_PATCHES
+  ),
   keyFormulas: [
     { nameAr: 'قاعدة L/D لشدة تيار MT', nameEn: 'MT current from L/D rule', formula: 'I ≈ (L/D) × 25 mm equivalent', noteAr: 'تطبيق تقريبي للأسطح الممغنطة بالخيط المرن', noteEn: 'Approximation for flexible-cable magnetisation' },
     { nameAr: 'قانون التربيع العكسي للإشعاع', nameEn: 'Inverse-square exposure law', formula: 't₂ = t₁ × (D₂/D₁)²', noteAr: 'لنفس كثافة الفيلم والفيلم المستخدم', noteEn: 'For the same film density and film type' },

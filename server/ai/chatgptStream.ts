@@ -8,10 +8,12 @@ import {
   AGENT_ENDPOINTS,
   AGENT_MODELS,
   normaliseChatGptStreamRequest,
+  normaliseUserCopilotRequest,
   normaliseSafeExternalUrl,
   type ChatGptGroundingSource,
   type ChatGptReasoningArchitecture,
   type ChatGptStreamEvent,
+  type ChatGptTrainingPack,
 } from '../../src/ai/agentsContract.js';
 import { failureMessage, type TutorErrorCode } from '../../src/ai/contract.js';
 import type { SearchHit } from '../../src/ai/search.js';
@@ -20,13 +22,19 @@ import {
   buildArchitectureBlueprint,
   buildResponseLogicContract,
   buildTrainedKnowledgeContext,
+  inferTrainingPacks,
   selectAdaptiveArchitecture,
 } from './cognitiveArchitecture.js';
-import { universityKnowledgeHits, formatUniversityHits } from '../university/agentsKnowledge.js';
+import { universityKnowledgeHits, formatUniversityHits, isUniversityArchiveAvailable } from '../university/agentsKnowledge.js';
+import { answerCopilot } from '../../src/ai/agentBrain.js';
+import { BRAIN_MODEL, resolveAiProvider } from '../../src/ai/brain/index.js';
+import { createAiSelfAwareness, selfAwarenessInstruction } from '../../src/ai/selfAwareness.js';
+import { isManusAutoFallback, isManusConfigured } from '../../src/ai/manusContract.js';
 
 export interface ChatGptLibrary {
   retrieve(query: string): SearchHit[];
   source?: 'reviewed' | 'academy' | 'none';
+  documents?: number;
 }
 
 export interface ChatGptStreamOptions {
@@ -221,7 +229,116 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
   }
   const input = parsed.value;
   if (!guardAgentPreconditions(req, res, input.language)) return;
-  if (!ai) return;
+  if (!ai) {
+    const isAr = input.language === 'ar';
+    const localUnsupportedReason =
+      input.webSearchEnabled || input.mode === 'web_search' || input.mode === 'deep_research'
+        ? (isAr
+          ? 'البحث الحي غير متاح في وضع INSCO المحلي. أستطيع البحث داخل مكتبة الموقع فقط، ولن أقدّم مقتطفات قديمة على أنها نتائج حديثة.'
+          : 'Live web research is disabled in INSCO local mode. I can search the bundled site library only and will not present old snippets as current results.')
+        : input.mode === 'vision_ndt' || input.attachments.some(att => att.kind !== 'text')
+          ? (isAr
+            ? 'المحرك المحلي الحالي لا يحتوي بعد على نموذج رؤية لتحليل الصور وأفلام RT وملفات PDF. لم يتم رفع هذه الملفات إلى أي مزود خارجي.'
+            : 'The current local engine does not yet include a vision model for images, RT films or PDFs. No attachment was sent to an external provider.')
+          : input.verifyTargetTurn
+            ? (isAr
+              ? 'تدقيق الإجابات التوليدي المتسلسل غير متاح محليًا بعد. أستطيع البحث عن السؤال في مكتبة INSCO وعرض المراجع ذات الصلة فقط.'
+              : 'Generative chain-of-verification is not available in the local engine yet. I can retrieve relevant INSCO library passages for the original question only.')
+            : input.mode === 'canvas'
+              ? (isAr
+                ? 'إنشاء مستندات Canvas تفاعلية غير متاح في المحرك المحلي الحالي. يمكنني البحث في مراجع INSCO أو إعداد مسودة منشور محليًا.'
+                : 'Interactive Canvas document generation is not available in the current local engine. I can search INSCO references or prepare a local community-post draft.')
+              : '';
+
+    if (localUnsupportedReason) {
+      res.status(503).json({
+        error: {
+          code: input.webSearchEnabled || input.mode === 'web_search' || input.mode === 'deep_research'
+            ? 'external_search_disabled'
+            : 'local_capability_unavailable',
+          message: localUnsupportedReason,
+        },
+        external: false,
+        localOnly: true,
+      });
+      return;
+    }
+
+    const attachmentText = input.attachments
+      .filter(att => att.kind === 'text' && att.textContent)
+      .map(att => `[Attached text: ${att.name}]\n${att.textContent}`)
+      .join('\n\n');
+    const message = [input.message, attachmentText].filter(Boolean).join('\\n\\n').slice(0, 3500);
+    const parsedLocal = normaliseUserCopilotRequest({
+      message,
+      history: input.history,
+      language: input.language,
+      mode: 'assistant',
+      context: input.context,
+    });
+    if (!parsedLocal.ok) {
+      res.status(400).json({ error: { code: 'invalid_request', message: parsedLocal.error } });
+      return;
+    }
+
+    const startedLocal = Date.now();
+    const localAnswer = answerCopilot(parsedLocal.value);
+    if (input.mode === 'code_analyst' && localAnswer.kind !== 'library' && localAnswer.kind !== 'editorial') {
+      res.status(503).json({
+        error: {
+          code: 'local_code_generation_unavailable',
+          message: isAr
+            ? 'المحرك المحلي يستطيع استرجاع المراجع الهندسية وصياغة المسودات المحددة، لكنه لا يملك بعد نموذجًا محليًا لتوليد كود عام أو تشغيله.'
+            : 'The local engine can retrieve engineering references and prepare bounded drafts, but it does not yet include a local model for general code generation or execution.',
+        },
+        external: false,
+        localOnly: true,
+      });
+      return;
+    }
+    const localCitations = localAnswer.citations ?? [];
+    res.status(200);
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders?.();
+    sendChatGptSse(res, {
+      type: 'status',
+      phase: 'retrieving',
+      label: isAr ? 'بحث محلي في مكتبة INSCO وتجهيز إجابة موثقة…' : 'Searching the local INSCO library and preparing a cited answer…',
+    });
+    if (localCitations.length) {
+      const sources: ChatGptGroundingSource[] = localCitations
+        .filter(citation => Boolean(citation.url))
+        .map(citation => ({ uri: citation.url!, title: citation.title.slice(0, 120) }));
+      if (sources.length) sendChatGptSse(res, { type: 'sources', sources: sources.slice(0, 8) });
+    }
+    if (localAnswer.draftPost) {
+      sendChatGptSse(res, {
+        type: 'tool_action',
+        action: {
+          label: isAr ? 'إدراج المسودة في مجتمع INSCO' : 'Insert Draft into INSCO Community',
+          actionType: 'apply_post_draft',
+          draftPost: localAnswer.draftPost,
+        },
+      });
+    }
+    for (const action of localAnswer.suggestedActions) {
+      sendChatGptSse(res, {
+        type: 'tool_action',
+        action: { label: action.label, actionType: action.actionType, ...(action.target ? { target: action.target } : {}) },
+      });
+    }
+    sendChatGptSse(res, { type: 'token', delta: localAnswer.reply });
+    sendChatGptSse(res, {
+      type: 'done',
+      model: BRAIN_MODEL,
+      elapsedMs: Date.now() - startedLocal,
+      libraryHitsCount: localCitations.length,
+    });
+    res.end();
+    return;
+  }
 
   const started = Date.now();
   const controller = new AbortController();
@@ -244,23 +361,39 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
     input.mode,
     Boolean(input.verifyTargetTurn)
   );
-  const effectivePacks =
-    input.trainingPacks && input.trainingPacks.length > 0
-      ? input.trainingPacks
-      : input.memoryProfile?.activeTrainingPacks ?? [
-          'ndt_codes',
-          'film_diagnostics',
-          'pwht_thermal',
-          'software_architecture',
-        ];
+  const requestedPacks = input.trainingPacks?.length
+    ? input.trainingPacks
+    : input.memoryProfile?.activeTrainingPacks?.length
+      ? input.memoryProfile.activeTrainingPacks
+      : [];
+  const inferredPacks = inferTrainingPacks(input.verifyTargetTurn?.question || input.message);
+  const effectivePacks: ChatGptTrainingPack[] = requestedPacks.length
+    ? requestedPacks
+    : inferredPacks.length
+      ? inferredPacks
+      : ['ndt_codes', 'film_diagnostics', 'pwht_thermal', 'software_architecture'];
 
   let libraryHits: SearchHit[] = [];
+  let libraryDocuments = 0;
+  let librarySource: 'reviewed' | 'academy' | 'none' = 'none';
   try {
     const lib = await loadAiLibrary();
     libraryHits = lib.retrieve(input.verifyTargetTurn?.question || input.message);
+    libraryDocuments = Math.max(0, lib.documents ?? libraryHits.length);
+    librarySource = lib.source ?? (libraryDocuments > 0 ? 'academy' : 'none');
   } catch {
     libraryHits = [];
   }
+  const selfAwareness = createAiSelfAwareness({
+    provider: resolveAiProvider(process.env),
+    localDocuments: libraryDocuments,
+    source: librarySource,
+    geminiConfigured: Boolean(ai),
+    googleSearchGroundingConfigured: Boolean(ai && input.webSearchEnabled),
+    manusFallbackConfigured: isManusConfigured(process.env) && isManusAutoFallback(process.env),
+    braveSearchConfigured: Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
+    universityArchiveAvailable: await isUniversityArchiveAvailable(),
+  });
 
   // Robotic University archive: reviewed seeds plus clearly-labelled live records,
   // injected as their own labelled block — never blended into the "reviewed library" wording.
@@ -328,8 +461,9 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
 
   const systemInstruction = [
     isAr
-      ? 'أنت "INSCO AI Agent" — وكيل ذكاء اصطناعي متكامل بمستوى ChatGPT للمهام العامة والهندسية، مدمج مع منصة INSCO العالمية (NDT، المعالجة الحرارية PWHT، تقييم الأكواد ASME/API/AWS/ISO، مجتمع INSCO، عروض الأسعار RFQ، ومعامل المحاكاة AR/4D).'
-      : 'You are "INSCO AI Agent" — a ChatGPT-class autonomous general and engineering AI agent natively integrated into the INSCO platform (NDT, PWHT, ASME/API/AWS/ISO compliance, INSCO Community, RFQ operations, and Interactive AR/4D Labs).',
+      ? 'أنت مساعد INSCO المتدفق للمهام العامة والتقنية. استخدم الأدوات والأدلة التي يبيّن ملف التشغيل أنها متاحة، ولا تدّعِ اعتمادًا هندسيًا أو صلاحية تنفيذية مستقلة.'
+      : 'You are INSCO’s streaming assistant for general and technical tasks. Use only tools and evidence shown as available in the runtime profile; do not claim engineering certification or autonomous authority.',
+    selfAwarenessInstruction(selfAwareness, input.language),
     architectureBlueprint,
     logicContract,
     trainedKnowledge,
@@ -579,6 +713,7 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
       elapsedMs: Date.now() - started,
       architectureUsed: activeArch,
       libraryHitsCount: libraryHits.length,
+      selfAwareness,
     });
     res.end();
   } catch (error) {

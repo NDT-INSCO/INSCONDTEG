@@ -38,14 +38,21 @@ import {
   Eye,
   Info,
   Layers,
+  MonitorPlay,
   Pause,
   Play,
+  Ruler,
   Sliders,
   Sparkles,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import { PautSceneDimensionMode, PautThreeScene } from './PautThreeScene';
 import {
+  OMNISCAN_X4_TECHNOLOGIES,
+  OmniScanX4TechId,
+  OmniScanX4TfmWaveSet,
+  OmniScanYouTubeModule,
   PAUT_METAL_SCENARIOS,
   PautAdvisorFixId,
   PautColorPaletteId,
@@ -55,10 +62,20 @@ import {
   PautMetalScenarioSpec,
   PautParamSlotIndex,
   PautRectificationMode,
+  PautWedgeContourType,
+  PautWedgeId,
+  PautWedgeSpec,
   evaluatePautCalibrationAdvisor,
 } from '../../../data/pautDeviceEngine';
 import { PautDevicePagesConsole } from './PautDevicePagesConsole';
 import { PautCalibrationAdvisorPanel } from './PautCalibrationAdvisorPanel';
+import { OmniScanX4SoftwareView } from './OmniScanX4SoftwareView';
+import {
+  OmniScanX4CalibrationLab,
+  OmniScanX4CalibrationTransferPayload,
+} from './OmniScanX4CalibrationLab';
+import { OmniScanX4PracticalExamPanel } from './OmniScanX4PracticalExamPanel';
+import { PautWedgeAndReviewPanel } from './PautWedgeAndReviewPanel';
 
 interface PautOmniScanDeviceProps {
   language: Language;
@@ -232,6 +249,20 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
   const [peakMemoryHold, setPeakMemoryHold] = useState<boolean>(false);
   const [refGainDeltaDb, setRefGainDeltaDb] = useState<number>(0);
   const [fineStepMode, setFineStepMode] = useState<boolean>(true);
+
+  // --- Evident OmniScan X4 Software, ScanPlan, & Flat/Curved Calibration Suite ---
+  const [x4WorkspaceMode, setX4WorkspaceMode] = useState<
+    'instrument' | 'x4_software' | 'cal_flat_curved' | 'practical_ar_exam' | 'youtube_wedges_guide'
+  >('instrument');
+  const [activeWedgeId, setActiveWedgeId] = useState<PautWedgeId>('SA12-N55S');
+  const [x4TechId, setX4TechId] = useState<OmniScanX4TechId>('paut_sscan');
+  const [x4WaveSet, setX4WaveSet] = useState<OmniScanX4TfmWaveSet>('TT-T');
+  const [sparseFiringEnabled, setSparseFiringEnabled] = useState<boolean>(true);
+  const [x4FlatCalTransferred, setX4FlatCalTransferred] = useState<boolean>(false);
+  const [x4CurvedCalTransferred, setX4CurvedCalTransferred] = useState<boolean>(false);
+  const [wedgeContour, setWedgeContour] = useState<PautWedgeContourType>('flat_standard');
+  const [curvedCompensationOn, setCurvedCompensationOn] = useState<boolean>(false);
+  const [calAcgDone, setCalAcgDone] = useState<boolean>(true);
 
   const activeProbeKit = PAUT_PROBE_KITS.find((k) => k.id === probeKitId) ?? PAUT_PROBE_KITS[0];
   const activeProject = PAUT_FIELD_PROJECTS.find((p) => p.id === projectId) ?? PAUT_FIELD_PROJECTS[0];
@@ -1402,8 +1433,364 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
     setCouplantApplied(true);
   };
 
+  const handleTransferX4Calibration = (payload: OmniScanX4CalibrationTransferPayload) => {
+    setSpecimenGeometry(payload.geometry);
+    setPipeOdMm(payload.pipeOdMm);
+    setPlateThicknessMm(payload.wallThicknessMm);
+    setMaterialVelocityMs(payload.velocityMs);
+    setWedgeDelayUs(payload.wedgeDelayUs);
+    setSelectedAngleDeg(payload.angleDeg);
+    setIsTcgCalibrated(payload.tcgCalibrated);
+    setCalTcgPointsDone(payload.tcgCalibrated);
+    setCalWedgeDone(payload.wedgeCalDone);
+    setCalVelDone(payload.velCalDone);
+    setCalEncoderDone(payload.encoderCalDone);
+    setCalAcgDone(true);
+    setWedgeContour(payload.geometry === 'curved' ? 'curved_aod_matched' : 'flat_standard');
+    setCurvedCompensationOn(payload.geometry === 'curved');
+    if (payload.geometry === 'flat') {
+      setX4FlatCalTransferred(true);
+    } else {
+      setX4CurvedCalTransferred(true);
+    }
+  };
+
+  const handleEquipWedgeFromCatalog = (
+    wedge: PautWedgeSpec,
+    launchMode: 'instrument' | 'cal_flat_curved'
+  ) => {
+    setActiveWedgeId(wedge.id);
+    const kit = PAUT_PROBE_KITS.find((k) => k.id === wedge.compatibleProbeKit) ?? PAUT_PROBE_KITS[0];
+    setProbeKitId(kit.id);
+    setApertureElements(kit.aperture);
+    setWedgeDelayUs(wedge.wedgeDelayUs);
+    setWaveMode(wedge.waveMode);
+    setMaterialVelocityMs(wedge.waveMode === 'longitudinal' ? 5920 : 3240);
+    setScanLawMode(wedge.scanLawMode);
+    setAngleStartDeg(wedge.sweepRangeDeg[0]);
+    setAngleEndDeg(wedge.sweepRangeDeg[1]);
+    setSelectedAngleDeg(wedge.nominalAngleDeg === 0 ? 45 : wedge.nominalAngleDeg);
+    setSpecimenGeometry(wedge.targetGeometry);
+    setWedgeContour(wedge.contourType);
+    setCurvedCompensationOn(wedge.targetGeometry === 'curved');
+    if (wedge.waveMode === 'longitudinal') {
+      setX4WaveSet('LL-L');
+    } else {
+      setX4WaveSet('TT-T');
+    }
+    if (wedge.scanLawMode === 'linear') {
+      setX4TechId('paut_escan');
+    }
+    setX4WorkspaceMode(launchMode);
+  };
+
+  const handleYouTubeReviewAction = (action: OmniScanYouTubeModule['actionTarget']) => {
+    if (action === 'flat_cal') {
+      setSpecimenGeometry('flat');
+      setWedgeContour('flat_standard');
+      setCurvedCompensationOn(false);
+      setX4WorkspaceMode('cal_flat_curved');
+    } else if (action === 'curved_cal') {
+      setSpecimenGeometry('curved');
+      setWedgeContour('curved_aod_matched');
+      setCurvedCompensationOn(true);
+      setX4WorkspaceMode('cal_flat_curved');
+    } else if (action === 'x4_pci') {
+      setX4TechId('pci');
+      setX4WaveSet('TT-T');
+      setX4WorkspaceMode('x4_software');
+    } else {
+      setX4WorkspaceMode('instrument');
+    }
+  };
+
   return (
     <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4 sm:p-6 space-y-5">
+      {/* Top Evident OmniScan X4 Studio Suite Switcher */}
+      <div
+        data-testid="paut-x4-workspace-switcher"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2 p-1.5 rounded-xl border border-cyan-500/30 bg-slate-900/90"
+      >
+        <button
+          type="button"
+          data-testid="paut-ws-tab-instrument"
+          onClick={() => setX4WorkspaceMode('instrument')}
+          className={`px-3 py-2.5 rounded-lg border text-start cursor-pointer transition flex items-center gap-2 text-xs font-bold ${
+            x4WorkspaceMode === 'instrument'
+              ? 'bg-cyan-500 text-slate-950 border-cyan-300 shadow font-black'
+              : 'bg-slate-950/70 border-slate-800 text-slate-200 hover:border-cyan-400/50'
+          }`}
+        >
+          <Cpu className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>
+            {isAr
+              ? '1. جهاز OmniScan X4 / X3 المباشر (S-Scan · 3D · 7D)'
+              : '1. Live OmniScan X4 / X3 Hardware Deck'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="paut-ws-tab-x4_software"
+          onClick={() => setX4WorkspaceMode('x4_software')}
+          className={`px-3 py-2.5 rounded-lg border text-start cursor-pointer transition flex items-center gap-2 text-xs font-bold ${
+            x4WorkspaceMode === 'x4_software'
+              ? 'bg-amber-500 text-slate-950 border-amber-300 shadow font-black'
+              : 'bg-slate-950/70 border-slate-800 text-slate-200 hover:border-amber-400/50'
+          }`}
+        >
+          <Zap className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>
+            {isAr
+              ? '2. سوفت وير OmniScan X4 (TFM · PCI · ScanPlan · التدريبات)'
+              : '2. OmniScan X4 Software (TFM · PCI · ScanPlan · Trainings)'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="paut-ws-tab-cal_flat_curved"
+          onClick={() => setX4WorkspaceMode('cal_flat_curved')}
+          className={`px-3 py-2.5 rounded-lg border text-start cursor-pointer transition flex items-center gap-2 text-xs font-bold ${
+            x4WorkspaceMode === 'cal_flat_curved'
+              ? 'bg-emerald-500 text-slate-950 border-emerald-300 shadow font-black'
+              : 'bg-slate-950/70 border-slate-800 text-slate-200 hover:border-emerald-400/50'
+          }`}
+        >
+          <Ruler className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>
+            {isAr
+              ? '3. معمل معايرة فلات وكيرف (Flat IIW & Curved Pipe)'
+              : '3. Flat & Curved Pipe Calibration Lab'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="paut-ws-tab-practical_ar_exam"
+          onClick={() => setX4WorkspaceMode('practical_ar_exam')}
+          className={`px-3 py-2.5 rounded-lg border text-start cursor-pointer transition flex items-center gap-2 text-xs font-bold ${
+            x4WorkspaceMode === 'practical_ar_exam'
+              ? 'bg-sky-400 text-slate-950 border-sky-200 shadow font-black'
+              : 'bg-slate-950/70 border-slate-800 text-slate-200 hover:border-sky-400/50'
+          }`}
+        >
+          <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>
+            {isAr
+              ? '4. الاختبار العملي الموجّه (AR · 3D · 4D · 7D)'
+              : '4. Guided AR / 3D / 4D / 7D Practical Exam'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          data-testid="paut-ws-tab-youtube_wedges_guide"
+          onClick={() => setX4WorkspaceMode('youtube_wedges_guide')}
+          className={`px-3 py-2.5 rounded-lg border text-start cursor-pointer transition flex items-center gap-2 text-xs font-bold ${
+            x4WorkspaceMode === 'youtube_wedges_guide'
+              ? 'bg-rose-500 text-white border-rose-300 shadow font-black'
+              : 'bg-slate-950/70 border-slate-800 text-slate-200 hover:border-rose-400/50'
+          }`}
+        >
+          <MonitorPlay className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>
+            {isAr
+              ? '5. مراجعة يوتيوب للجهاز + أنواع الويدجات واستخداماتها'
+              : '5. YouTube Review, Chassis & Wedges Atlas'}
+          </span>
+        </button>
+      </div>
+
+      {x4WorkspaceMode === 'youtube_wedges_guide' && (
+        <PautWedgeAndReviewPanel
+          language={language}
+          activeWedgeId={activeWedgeId}
+          onEquipWedge={handleEquipWedgeFromCatalog}
+          onTriggerReviewAction={handleYouTubeReviewAction}
+        />
+      )}
+
+      {x4WorkspaceMode === 'x4_software' && (
+        <OmniScanX4SoftwareView
+          language={language}
+          techId={x4TechId}
+          onChangeTechId={(nextTech) => {
+            setX4TechId(nextTech);
+            if (nextTech === 'paut_escan') setScanLawMode('linear');
+            else setScanLawMode('sectorial');
+          }}
+          waveSet={x4WaveSet}
+          onChangeWaveSet={(ws) => {
+            setX4WaveSet(ws);
+            if (ws === 'LL-L') {
+              setWaveMode('longitudinal');
+              setMaterialVelocityMs(5920);
+            } else {
+              setWaveMode('shear');
+              setMaterialVelocityMs(3240);
+            }
+          }}
+          sparseFiringEnabled={sparseFiringEnabled}
+          onToggleSparseFiring={() => setSparseFiringEnabled((v) => !v)}
+          specimenGeometry={specimenGeometry}
+          onChangeSpecimenGeometry={setSpecimenGeometry}
+          pipeOdMm={pipeOdMm}
+          onChangePipeOdMm={setPipeOdMm}
+          plateThicknessMm={plateThicknessMm}
+          apertureElements={apertureElements}
+          onChangeApertureElements={setApertureElements}
+          gainDb={gainDb}
+          onChangeGainDb={setGainDb}
+          activeFlawTarget={activeFlawTarget}
+          onChangeFlawTarget={setActiveFlawTarget}
+          colorPalette={colorPalette}
+          onChangeColorPalette={setColorPalette}
+          flatCalCompleted={x4FlatCalTransferred || (calWedgeDone && calVelDone && calTcgPointsDone)}
+          curvedCalCompleted={
+            x4CurvedCalTransferred || (specimenGeometry === 'curved' && calWedgeDone && calTcgPointsDone)
+          }
+          onOpenCalibrationLab={(geo) => {
+            setSpecimenGeometry(geo);
+            setX4WorkspaceMode('cal_flat_curved');
+          }}
+        />
+      )}
+
+      {x4WorkspaceMode === 'cal_flat_curved' && (
+        <OmniScanX4CalibrationLab
+          language={language}
+          initialGeometry={specimenGeometry}
+          initialPipeOdMm={pipeOdMm}
+          initialThicknessMm={plateThicknessMm}
+          activeWedgeId={activeWedgeId}
+          onTransferToDevice={handleTransferX4Calibration}
+        />
+      )}
+
+      {x4WorkspaceMode === 'practical_ar_exam' && (
+        <OmniScanX4PracticalExamPanel
+          language={language}
+          specimenGeometry={specimenGeometry}
+          onChangeSpecimenGeometry={(g) => {
+            setSpecimenGeometry(g);
+            if (g === 'flat') setCurvedCompensationOn(false);
+          }}
+          pipeOdMm={pipeOdMm}
+          onChangePipeOdMm={setPipeOdMm}
+          plateThicknessMm={plateThicknessMm}
+          onChangePlateThicknessMm={setPlateThicknessMm}
+          weldGrooveType={weldGrooveType}
+          wedgeContour={wedgeContour}
+          onChangeWedgeContour={setWedgeContour}
+          curvedCompensationOn={curvedCompensationOn}
+          onToggleCurvedCompensation={() => setCurvedCompensationOn((v) => !v)}
+          onSetCurvedCompensation={setCurvedCompensationOn}
+          materialVelocityMs={materialVelocityMs}
+          onChangeMaterialVelocityMs={setMaterialVelocityMs}
+          stepWedgeDone={calWedgeDone}
+          onRunWedgeCal={() => {
+            setWedgeDelayUs(activeProbeKit.wedgeDelayUs);
+            setCalWedgeDone(true);
+          }}
+          stepVelocityDone={calVelDone}
+          onRunVelocityCal={() => {
+            setMaterialVelocityMs(x4WaveSet === 'LL-L' ? 5920 : 3240);
+            setCalVelDone(true);
+          }}
+          stepAcgDone={calAcgDone}
+          onRunAcgCal={() => setCalAcgDone(true)}
+          stepTcgDone={calTcgPointsDone && isTcgCalibrated}
+          onRunTcgCal={() => {
+            setIsTcgCalibrated(true);
+            setCalTcgPointsDone(true);
+          }}
+          stepEncoderDone={calEncoderDone}
+          onRunEncoderCal={() => setCalEncoderDone(true)}
+          couplantApplied={couplantApplied}
+          onToggleCouplant={() => setCouplantApplied((v) => !v)}
+          techId={x4TechId}
+          onChangeTechId={(nextTech) => {
+            setX4TechId(nextTech);
+            if (nextTech === 'paut_escan') setScanLawMode('linear');
+            else setScanLawMode('sectorial');
+          }}
+          waveSet={x4WaveSet}
+          onChangeWaveSet={(ws) => {
+            setX4WaveSet(ws);
+            if (ws === 'LL-L') {
+              setWaveMode('longitudinal');
+              setMaterialVelocityMs(5920);
+            } else {
+              setWaveMode('shear');
+              setMaterialVelocityMs(3240);
+            }
+          }}
+          sparseFiringEnabled={sparseFiringEnabled}
+          onToggleSparseFiring={() => setSparseFiringEnabled((v) => !v)}
+          apertureElements={apertureElements}
+          onChangeApertureElements={setApertureElements}
+          angleStartDeg={angleStartDeg}
+          angleEndDeg={angleEndDeg}
+          onChangeAngleFan={(s, e) => {
+            setAngleStartDeg(s);
+            setAngleEndDeg(e);
+          }}
+          selectedAngleDeg={selectedAngleDeg}
+          probeIndexOffsetMm={probeIndexOffsetMm}
+          onChangeProbeIndexOffsetMm={setProbeIndexOffsetMm}
+          encoderYmm={encoderYmm}
+          onChangeEncoderYmm={setEncoderYmm}
+          focalDepthMm={focalDepthMm}
+          onChangeFocalDepthMm={setFocalDepthMm}
+          showSkipMirror={showSkipMirror}
+          dimensionMode={dimensionMode}
+          onChangeDimensionMode={setDimensionMode}
+          arHudVisible={arHudVisible}
+          onToggleArHud={() => setArHudVisible((v) => !v)}
+          xrayWeldMode={xrayWeldMode}
+          onToggleXrayWeld={() => setXrayWeldMode((v) => !v)}
+          time4dProgress01={time4dProgress01}
+          is4dPlaying={is4dPlaying}
+          onToggle4dPlay={() => setIs4dPlaying((v) => !v)}
+          onChangeTime4d={(val) => {
+            setIs4dPlaying(false);
+            setTime4dProgress01(val);
+          }}
+          activeFlawTarget={activeFlawTarget}
+          onChangeFlawTarget={setActiveFlawTarget}
+          flawMeta={
+            activeFlawTarget === 'sound_weld'
+              ? null
+              : {
+                  id: currentFlaw.id,
+                  nameAr: currentFlaw.name.ar,
+                  nameEn: currentFlaw.name.en,
+                  depthMm: currentFlaw.depthMm,
+                  heightMm: currentFlaw.heightMm,
+                  lengthMm: currentFlaw.lengthMm,
+                  offsetXMm: currentFlaw.offsetXMm,
+                  verdict: currentFlaw.asmeVerdict,
+                  isHit: isPautFlawHit,
+                }
+          }
+          traineeVerdict={traineeVerdictChoice}
+          onChangeTraineeVerdict={setTraineeVerdictChoice}
+          onResetPracticalSetup={() => {
+            setCalWedgeDone(false);
+            setCalVelDone(false);
+            setCalAcgDone(false);
+            setCalTcgPointsDone(false);
+            setIsTcgCalibrated(false);
+            setCalEncoderDone(false);
+            setCurvedCompensationOn(false);
+            setWedgeContour('flat_standard');
+          }}
+        />
+      )}
+
+      {x4WorkspaceMode === 'instrument' && (
+        <>
       {/* 4-Stage End-to-End PAUT Project Workflow Stepper */}
       <div
         data-testid="paut-workflow-stepper"
@@ -1797,15 +2184,36 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
             <Cpu className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
               {isAr
-                ? 'جهاز الفحص المتقدم بالمصفوفات الطورية (Olympus OmniScan X3)'
-                : 'Advanced Phased Array Ultrasonic Flaw Detector (Olympus OmniScan X3)'}
+                ? 'جهاز Evident OmniScan X4 (سلسلة Olympus OmniScan X3/X4 المتطورة)'
+                : 'Evident OmniScan X4 / Olympus OmniScan X3 Flaw Detector'}
             </span>
           </div>
           <h3 className="text-xl sm:text-2xl font-black text-white">
             {isAr
-              ? 'جهاز PAUT بجميع مفاتيحه الواقعية مدمج بجانبه محاكي العمل وكوم الأشعة الطوري + 3D/4D/AR/7D'
-              : 'Full-Key PAUT OmniScan X3 + Synchronized 3D / 4D / AR / 7D Project Workshop'}
+              ? 'جهاز PAUT بجميع مفاتيحه (Evident OmniScan X4) + TFM/PCI + معايرة فلات وكيرف + 3D/4D/AR/7D'
+              : 'Evident OmniScan X4 + Olympus OmniScan Series · S-Scan / TFM / PCI + 3D/4D/AR/7D'}
           </h3>
+          <div className="flex flex-wrap items-center gap-1.5 mt-2 font-mono text-[10.5px]">
+            {OMNISCAN_X4_TECHNOLOGIES.map((tech) => (
+              <button
+                key={tech.id}
+                type="button"
+                data-testid={`paut-hw-x4-mode-${tech.id}`}
+                onClick={() => {
+                  setX4TechId(tech.id);
+                  if (tech.id === 'paut_escan') setScanLawMode('linear');
+                  else setScanLawMode('sectorial');
+                }}
+                className={`px-2 py-1 rounded-md border cursor-pointer font-bold transition ${
+                  x4TechId === tech.id
+                    ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400'
+                    : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+                }`}
+              >
+                {tech.shortLabel}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -1948,7 +2356,7 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
           <div className="space-y-2 flex flex-col justify-between h-full">
             <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono text-slate-400">
               <span className="tabular-nums">
-                LAW: {scanLawMode.toUpperCase()} · WD {wedgeDelayUs.toFixed(1)}µs · {isTcgCalibrated ? 'TCG ON' : 'TCG OFF'}
+                {scanLawMode === 'sectorial' ? 'SECTORIAL S-SCAN' : 'LINEAR E-SCAN'} ({x4TechId.toUpperCase()}) · WD {wedgeDelayUs.toFixed(1)}µs · {isTcgCalibrated ? 'TCG ON' : 'TCG OFF'}
               </span>
               <div className="flex flex-wrap items-center gap-1">
                 <button
@@ -2037,11 +2445,37 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
               </div>
             )}
 
-            {/* Primary Sectorial S-Scan with Multi-Leg Weld Bevel Overlay */}
+            {/* Primary Sectorial S-Scan with Multi-Leg Weld Bevel Overlay (Touch-to-Cursor Enabled) */}
             <canvas
               ref={sScanCanvasRef}
               width={600}
               height={280}
+              data-testid="x4-sscan-touch-canvas"
+              role="slider"
+              tabIndex={0}
+              aria-label={isAr ? 'شاشة S-Scan التفاعلية باللمس لضبط زاوية الشعاع وبوابة القياس' : 'Interactive S-Scan Touch Display to set Beam Angle and Gate A'}
+              aria-valuemin={angleStartDeg}
+              aria-valuemax={angleEndDeg}
+              aria-valuenow={selectedAngleDeg}
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                if (rect.width <= 0 || rect.height <= 0) return;
+                const nx = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+                const ny = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+                const nextAng = Math.round(angleStartDeg + nx * Math.max(5, angleEndDeg - angleStartDeg));
+                setSelectedAngleDeg(Math.min(angleEndDeg, Math.max(angleStartDeg, nextAng)));
+                const nextGateStart = Math.round(4 + ny * Math.max(12, plateThicknessMm * 1.4));
+                setGateAStartMm(Math.min(55, Math.max(2, nextGateStart)));
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowRight') {
+                  e.preventDefault();
+                  setSelectedAngleDeg((v) => Math.min(angleEndDeg, v + 1));
+                } else if (e.key === 'ArrowLeft') {
+                  e.preventDefault();
+                  setSelectedAngleDeg((v) => Math.max(angleStartDeg, v - 1));
+                }
+              }}
               className={`w-full ${layoutMode === 'sscan_large' ? 'h-72' : 'h-56'} rounded-lg bg-slate-950 border border-slate-800 select-none cursor-crosshair`}
             />
 
@@ -2212,6 +2646,29 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
         onTriggerEnterAction={handleTriggerEnterAction}
         onSaveSnapshot={handleLogPautInspection}
         onResetHardware={handleResetHardware}
+        x4TechId={x4TechId}
+        onChangeX4TechId={setX4TechId}
+        x4WaveSet={x4WaveSet}
+        onChangeX4WaveSet={setX4WaveSet}
+        sparseFiringEnabled={sparseFiringEnabled}
+        onToggleSparseFiring={() => setSparseFiringEnabled((v) => !v)}
+        wedgeContour={wedgeContour}
+        onChangeWedgeContour={setWedgeContour}
+        curvedCompensationOn={curvedCompensationOn}
+        onSetCurvedCompensation={setCurvedCompensationOn}
+        calAcgDone={calAcgDone}
+        onRunAcgCal={() => setCalAcgDone(true)}
+        activeFlawTarget={activeFlawTarget}
+        activeFlawLabel={isAr ? currentFlaw.name.ar : currentFlaw.name.en}
+        couplantApplied={couplantApplied}
+        onToggleCouplant={() => setCouplantApplied((v) => !v)}
+        selectedCode={selectedCode}
+        onSelectCode={setSelectedCode}
+        traineeVerdict={traineeVerdictChoice}
+        onChangeTraineeVerdict={setTraineeVerdictChoice}
+        probeKitLabel={activeProbeKit.label}
+        activeWedgeId={activeWedgeId}
+        onOpenWedgesHub={() => setX4WorkspaceMode('youtube_wedges_guide')}
       />
 
       {/* =====================================================================
@@ -2622,6 +3079,8 @@ export const PautOmniScanDevice: React.FC<PautOmniScanDeviceProps> = ({ language
           autoAlertOnSelect={autoAlertOnDefectSelect}
           onToggleAutoAlert={setAutoAlertOnDefectSelect}
         />
+      )}
+        </>
       )}
     </div>
   );

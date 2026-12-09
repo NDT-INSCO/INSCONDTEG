@@ -47,6 +47,7 @@ import { GeRadiographicExposureTimeApp } from './GeRadiographicExposureTimeApp';
 import { RtAllCodesAcceptanceSimulator } from './RtAllCodesAcceptanceSimulator';
 import { RtIntegratedFilmWorkbench } from './RtIntegratedFilmWorkbench';
 import { RtAdvancedSimulatorsSuite } from './RtAdvancedSimulatorsSuite';
+import { RtInteractiveFilmExplainer } from './RtInteractiveFilmExplainer';
 
 export type RtLabStageId = 'setup' | 'exposure' | 'darkroom' | 'interpretation' | 'advanced_rt';
 
@@ -1565,7 +1566,40 @@ export const RadiographicTestingLab: React.FC<RadiographicTestingLabProps> = ({ 
             showInstructorOverlay={showInstructorOverlay}
             onToggleInstructorOverlay={() => setShowInstructorOverlay((v) => !v)}
             onMeasuredLengthChange={handleMeasuredLengthFromCaliper}
+            onAdoptDefectClassification={(cls) => {
+              setTraineeClassification(cls);
+              if (cls === 'sound') {
+                setTraineeLengthMm(0);
+                setTraineeVerdict('ACCEPT');
+              }
+            }}
           />
+
+          {/* Animated Radiographic Cross-Section Physics & Why-It-Happened Explainer */}
+          {(() => {
+            const isLockedBlind = blindExamMode && submissionResult === null;
+            const explainerDefect = isLockedBlind
+              ? traineeClassification
+              : submissionResult !== null || traineeClassification === 'sound'
+              ? specimen.primaryClassification
+              : traineeClassification;
+            return (
+              <RtInteractiveFilmExplainer
+                language={language}
+                defectId={explainerDefect}
+                defectTitle={RT_DEFECT_LABELS[explainerDefect][language]}
+                codeSymbol={RT_DEFECT_LABELS[explainerDefect].codeAbbr}
+                baseWeldDensityHd={filmEval.weldMetalDensity}
+                wallThicknessMm={specimen.wallThicknessMm}
+                defectLengthMm={
+                  isLockedBlind
+                    ? Math.max(1, traineeLengthMm || 10)
+                    : specimen.primaryLengthMm
+                }
+                defectWidthMm={specimen.indications[0]?.widthMm ?? 1.8}
+              />
+            );
+          })()}
 
           {/* 2-Column Trainee RT Interpretation Sheet & Automated Code Grading */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

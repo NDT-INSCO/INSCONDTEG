@@ -47,9 +47,10 @@ async function launchTutor(t: TestContext, configured: boolean, env: Record<stri
       NODE_ENV: 'production',
       PORT: '0',
       GEMINI_API_KEY: configured ? 'isolated-test-no-network' : '',
-      // This file tests the *external* path: the local engine is the default in
-      // production, so it has to be named explicitly here or the upstream is never called.
+      // This file deliberately tests the optional external transport. Opt in explicitly;
+      // a provider name and a credential alone must not enable it in production.
       AI_PROVIDER: 'gemini',
+      AI_EXTERNAL_ENABLED: 'true',
       ...env,
     },
     silent: true,
@@ -181,6 +182,7 @@ test('unconfigured tutor and invalid requests are distinct, not canned answers',
   assert.equal(libraryAnswer.status, 200);
   const body = await libraryAnswer.text();
   assert.match(body, /"kind":"library"/);
-  assert.match(body, /"model":null/);
+  assert.match(body, /"model":"insco-local-1"/);
+  assert.match(body, /"provider":"local"/);
   assert.equal(upstreamAttempts(), 0, 'the library path must not reach the model');
 });

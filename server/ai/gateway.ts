@@ -1086,7 +1086,7 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
 
   const library = await loadAiLibrary();
   const request = parsed.value;
-  const learningPlan = buildTutorLearningPlan(request.messages);
+  const learningPlan = buildTutorLearningPlan(request.messages, request.pageContext);
   const question = learningPlan.resolvedQuestion || latestQuestion(request);
   const retrievalQuery = learningPlan.retrievalQuery || question;
 

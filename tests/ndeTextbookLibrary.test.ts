@@ -35,6 +35,24 @@ test('every manifest entry resolves to a complete ordered book module', async ()
   }
 });
 
+test('textbook search normalises Arabic diacritics and hamza and matches English case-insensitively', async () => {
+  const { normalizeNdtTextbookSearchText, searchNdtTextbookPages } = await import('../src/utils/ndtTextbookSearch');
+  assert.equal(normalizeNdtTextbookSearchText('إِشْعَاعٌ ـ صِنَاعِيّ'), 'اشعاع صناعي');
+  const page = {
+    pageNumber: 1,
+    chapterTitleAr: 'الفصل: التصوير الإشعاعي',
+    chapterTitleEn: 'Radiographic Testing',
+    pageTitleAr: 'جودة الصورة',
+    pageTitleEn: 'Image Quality',
+    contentAr: 'قياس الكثافة الضوئية ومؤشر جودة الصورة.',
+    contentEn: 'Industrial FILM density and image quality indicators.',
+  };
+  assert.equal(searchNdtTextbookPages([page], 'الاشعاع').length, 1);
+  assert.equal(searchNdtTextbookPages([page], 'radiographic').length, 1);
+  assert.equal(searchNdtTextbookPages([page], 'FILM DENSITY').length, 1);
+  assert.equal(searchNdtTextbookPages([page], 'no-match-term').length, 0);
+});
+
 test('unknown textbook ids fail instead of silently opening another volume', async () => {
   await assert.rejects(() => loadNdtTextbook('book-not-found'), /Unknown INSCO textbook/);
 });

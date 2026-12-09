@@ -52,7 +52,7 @@ import { composeSelfAnswer } from '../../src/ai/selfAnswer.js';
 import { learnedMemory } from './learnedMemory.js';
 import { universityKnowledgeHits, formatUniversityHits, isUniversityArchiveAvailable } from '../university/agentsKnowledge.js';
 import { searchPrivateKnowledge } from './privateKnowledge.js';
-import { searchPublicWeb, type WebSearchSource } from './webResearch.js';
+import { searchPublicWeb, WebSearchError, type WebSearchSource } from './webResearch.js';
 import { buildTutorLearningPlan, buildTutorBehaviorInstruction, type TutorLearningPlan } from '../../src/ai/brain/tutorOrchestrator.js';
 import { createChatGptStreamRouter } from './chatgptStream.js';
 import { createRtFilmAnalyzeRouter } from './rtFilmAnalyzeRouter.js';
@@ -589,7 +589,7 @@ function streamFromModel(
   system: string,
   signal: AbortSignal,
   attempts?: ChainAttempt[],
-  maxOutputTokens = TUTOR_LIMITS.outputTokens
+  maxOutputTokens: number = TUTOR_LIMITS.outputTokens
 ): AsyncGenerator<string, void, unknown> {
   if (!ai) throw new Error('AI client is not configured');
   return streamTutorText(ai as unknown as TutorAiClient, {

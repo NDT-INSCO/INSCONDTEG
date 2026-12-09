@@ -40,8 +40,10 @@ test('scholarly search queries only fixed Crossref and OpenAlex APIs and returns
   });
   assert.equal(requests.length, 2);
   assert.ok(requests.every(url => url.startsWith('https://api.crossref.org/') || url.startsWith('https://api.openalex.org/')));
-  assert.match(requests[0], /query\\.bibliographic=PAUT\\+weld\\+inspection/);
-  assert.match(requests[1], /search=PAUT\\+weld\\+inspection/);
+  const crossrefRequest = new URL(requests.find(url => url.startsWith('https://api.crossref.org/'))!);
+  const openAlexRequest = new URL(requests.find(url => url.startsWith('https://api.openalex.org/'))!);
+  assert.equal(crossrefRequest.searchParams.get('query.bibliographic'), 'PAUT weld inspection');
+  assert.equal(openAlexRequest.searchParams.get('search'), 'PAUT weld inspection');
   assert.equal(result.sources.length, 2);
   assert.equal(result.sources[0].provider, 'crossref');
   assert.equal(result.sources[0].url, 'https://doi.org/10.1234/ndt.2026.001');
@@ -58,7 +60,7 @@ test('scholarly search skips invalid URLs and deduplicates the same DOI', async 
     if (host === 'api.crossref.org') {
       return new Response(JSON.stringify({ message: { items: [
         { DOI: '10.1111/same.1', title: ['Crossref title'], author: [], URL: 'https://doi.org/10.1111/same.1' },
-        { DOI: '10.2222/bad.1', title: ['Unsafe'], URL: 'http://127.0.0.1/private' },
+        { DOI: null, title: ['Unsafe'], URL: 'http://127.0.0.1/private' },
       ] } }), { status: 200 });
     }
     return new Response(JSON.stringify({ results: [

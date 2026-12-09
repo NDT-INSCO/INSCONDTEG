@@ -1557,7 +1557,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
       'complete',
       payload.language
     );
-    sendLocalTutorAnswer(res, streaming, [local?.text, research].filter(Boolean).join('\\n\\n'), {
+    sendLocalTutorAnswer(res, streaming, [local?.text, research].filter(Boolean).join('\n\n'), {
       model: BRAIN_MODEL,
       citations: payload.citations,
       retrieved: payload.citations.length,

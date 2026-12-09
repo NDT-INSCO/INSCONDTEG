@@ -10,6 +10,7 @@ import { GeRadiographicExposureTimeApp } from './virtuallab/GeRadiographicExposu
 import { WorkshopTrainingResultsPanel } from './virtuallab/WorkshopTrainingResultsPanel';
 import { VirtualLab } from './VirtualLab';
 import { DriveSimulatorRunner } from './DriveSimulatorRunner';
+import { SimulatorLessonCompanionBar } from './SimulatorLessonCompanionBar';
 
 export type SimulationLabsSectionId =
   | 'rt_panorama_ellipse_street'
@@ -216,6 +217,10 @@ export const InteractiveWorkshops: React.FC<InteractiveWorkshopsProps> = ({
           })}
         </div>
       </div>
+
+      {activeSection !== 'ndt_workbench' && (
+        <SimulatorLessonCompanionBar language={language} practiceKey={activeSection} />
+      )}
 
       {activeSection === 'rt_panorama_ellipse_street' ? (
         <div className="space-y-8">

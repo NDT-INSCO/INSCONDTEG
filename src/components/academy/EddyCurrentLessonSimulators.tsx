@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -52,20 +52,22 @@ export const EDDY_CURRENT_SUB_EXPERIMENT_TITLES: Record<
 interface EddyCurrentLessonSimulatorsProps {
   experimentId: EddyCurrentSubExperimentId;
   language: Language;
+  topicFocus?: string;
 }
 
 export const EddyCurrentLessonSimulators: React.FC<EddyCurrentLessonSimulatorsProps> = ({
   experimentId,
   language,
+  topicFocus,
 }) => {
   const isAr = language === 'ar';
 
   return (
-    <div data-testid={`simulator-${experimentId}`} className="space-y-5">
-      {experimentId === 'exp-et-probes-liftoff' && <ProbesAndLiftOffLab isAr={isAr} />}
+    <div className="space-y-5">
+      {experimentId === 'exp-et-probes-liftoff' && <ProbesAndLiftOffLab isAr={isAr} topicFocus={topicFocus} />}
       {experimentId === 'exp-et-impedance-phase' && <ImpedanceAndFilteringLab isAr={isAr} />}
-      {experimentId === 'exp-et-applications-crack-tube' && <ApplicationsCrackTubeLab isAr={isAr} />}
-      {experimentId === 'exp-et-advanced-multifreq-pec-rft' && <AdvancedMultiFreqPecRftLab isAr={isAr} />}
+      {experimentId === 'exp-et-applications-crack-tube' && <ApplicationsCrackTubeLab isAr={isAr} topicFocus={topicFocus} />}
+      {experimentId === 'exp-et-advanced-multifreq-pec-rft' && <AdvancedMultiFreqPecRftLab isAr={isAr} topicFocus={topicFocus} />}
     </div>
   );
 };
@@ -124,8 +126,20 @@ const PROBE_CONNECTOR_SPECS: Record<
   },
 };
 
-const ProbesAndLiftOffLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
-  const [probeType, setProbeType] = useState<ProbeArch>('differential');
+const ProbesAndLiftOffLab: React.FC<{ isAr: boolean; topicFocus?: string }> = ({ isAr, topicFocus }) => {
+  const resolveFocusProbe = (f?: string): ProbeArch =>
+    f === 'bobbin'
+      ? 'bobbin'
+      : f === 'eca_array'
+      ? 'eca_array'
+      : f === 'shielded'
+      ? 'shielded_pancake'
+      : 'differential';
+
+  const [probeType, setProbeType] = useState<ProbeArch>(() => resolveFocusProbe(topicFocus));
+  useEffect(() => {
+    if (topicFocus) setProbeType(resolveFocusProbe(topicFocus));
+  }, [topicFocus]);
   const [liftOffMm, setLiftOffMm] = useState<number>(0.2);
   const [fillFactorPct, setFillFactorPct] = useState<number>(84);
   const [feature, setFeature] = useState<ProbeFeature>('local_crack');
@@ -899,8 +913,20 @@ const ImpedanceAndFilteringLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
 type AppMode = 'crack_orientation' | 'tube_plugging' | 'metrology';
 type TubeIndication = 'support_baffle' | 'od_18' | 'id_32' | 'od_52' | 'axial_crack';
 
-const ApplicationsCrackTubeLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
-  const [mode, setMode] = useState<AppMode>('crack_orientation');
+const ApplicationsCrackTubeLab: React.FC<{ isAr: boolean; topicFocus?: string }> = ({ isAr, topicFocus }) => {
+  const lockedMode: AppMode | null =
+    topicFocus === 'crack_orientation'
+      ? 'crack_orientation'
+      : topicFocus === 'tube_plugging'
+      ? 'tube_plugging'
+      : topicFocus === 'metrology'
+      ? 'metrology'
+      : null;
+
+  const [mode, setMode] = useState<AppMode>(() => lockedMode ?? 'crack_orientation');
+  useEffect(() => {
+    if (lockedMode) setMode(lockedMode);
+  }, [lockedMode]);
   const [crackAngleDeg, setCrackAngleDeg] = useState<number>(15);
   const [crackDepthMm, setCrackDepthMm] = useState<number>(1.2);
   const [twoPassScan, setTwoPassScan] = useState<boolean>(false);
@@ -959,24 +985,26 @@ const ApplicationsCrackTubeLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        {modeTabs.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            data-testid={`et-app-mode-${item.id}`}
-            aria-pressed={mode === item.id}
-            onClick={() => setMode(item.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
-              mode === item.id
-                ? 'bg-amber-500 text-slate-950 border-amber-400'
-                : 'bg-[#0e1233] text-slate-200 border-[#29315b] hover:border-amber-400/50'
-            }`}
-          >
-            {isAr ? item.ar : item.en}
-          </button>
-        ))}
-      </div>
+      {!lockedMode && (
+        <div className="flex flex-wrap gap-2">
+          {modeTabs.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              data-testid={`et-app-mode-${item.id}`}
+              aria-pressed={mode === item.id}
+              onClick={() => setMode(item.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+                mode === item.id
+                  ? 'bg-amber-500 text-slate-950 border-amber-400'
+                  : 'bg-[#0e1233] text-slate-200 border-[#29315b] hover:border-amber-400/50'
+              }`}
+            >
+              {isAr ? item.ar : item.en}
+            </button>
+          ))}
+        </div>
+      )}
 
       {mode === 'crack_orientation' && (
         <div className="space-y-4">
@@ -1317,8 +1345,26 @@ const ET_EXPLICIT_LIMITS = [
   { id: 'ref_calibration', ar: 'زاوية الطور تُقدّر العمق نسبياً فقط وتستلزم معايرة كل 2–4 ساعات على كتلة مطابقة.', en: 'Phase lag estimates relative depth only; requires 2–4 hour verification on a matching reference standard.' },
 ] as const;
 
-const AdvancedMultiFreqPecRftLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
-  const [mode, setMode] = useState<AdvMode>('multifreq_mix');
+const AdvancedMultiFreqPecRftLab: React.FC<{ isAr: boolean; topicFocus?: string }> = ({ isAr, topicFocus }) => {
+  const lockedMode: AdvMode | null =
+    topicFocus === 'multifreq_mix'
+      ? 'multifreq_mix'
+      : topicFocus === 'pec_cui'
+      ? 'pec_cui'
+      : topicFocus === 'rft_steel'
+      ? 'rft_steel'
+      : topicFocus === 'eddyfi_eca_teca'
+      ? 'eddyfi_eca_teca'
+      : topicFocus === 'nft_mfl_iris'
+      ? 'nft_mfl_iris'
+      : topicFocus === 'explicit_limits'
+      ? 'explicit_limits'
+      : null;
+
+  const [mode, setMode] = useState<AdvMode>(() => lockedMode ?? 'multifreq_mix');
+  useEffect(() => {
+    if (lockedMode) setMode(lockedMode);
+  }, [lockedMode]);
   const [mixGain, setMixGain] = useState<number>(0.75);
   const [mixPhaseOffsetDeg, setMixPhaseOffsetDeg] = useState<number>(0);
 
@@ -1410,24 +1456,26 @@ const AdvancedMultiFreqPecRftLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        {modeTabs.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            data-testid={`et-adv-mode-${item.id}`}
-            aria-pressed={mode === item.id}
-            onClick={() => setMode(item.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
-              mode === item.id
-                ? 'bg-amber-500 text-slate-950 border-amber-400'
-                : 'bg-[#0e1233] text-slate-200 border-[#29315b] hover:border-amber-400/50'
-            }`}
-          >
-            {isAr ? item.ar : item.en}
-          </button>
-        ))}
-      </div>
+      {!lockedMode && (
+        <div className="flex flex-wrap gap-2">
+          {modeTabs.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              data-testid={`et-adv-mode-${item.id}`}
+              aria-pressed={mode === item.id}
+              onClick={() => setMode(item.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+                mode === item.id
+                  ? 'bg-amber-500 text-slate-950 border-amber-400'
+                  : 'bg-[#0e1233] text-slate-200 border-[#29315b] hover:border-amber-400/50'
+              }`}
+            >
+              {isAr ? item.ar : item.en}
+            </button>
+          ))}
+        </div>
+      )}
 
       {mode === 'multifreq_mix' && (
         <div className="space-y-4">

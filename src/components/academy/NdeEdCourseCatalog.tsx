@@ -59,7 +59,7 @@ import { loadEdbIndex, textOf } from '../../utils/edbLibrary';
 import { getNdeEdLessonQuizPack } from '../../data/curriculumLessonQuizzes';
 import { PostLessonQuizPanel } from './PostLessonQuizPanel';
 import { InteractiveBookExperiment } from './InteractiveBookExperiment';
-import { getNdeEdLessonExperimentId } from '../../data/lessonSimulatorMap';
+import { getNdeEdLessonExperimentId, getNdeEdLessonTopicFocus } from '../../data/lessonSimulatorMap';
 
 interface NdeEdCourseCatalogProps {
   language: Language;
@@ -843,10 +843,14 @@ const LessonPlayer: React.FC<LessonPlayerProps> = ({
       </section>
 
       <section data-testid="nde-ed-lesson-simulator" className="space-y-2">
-        <h3 className="text-sm font-black text-amber-300 flex items-center gap-2"><FlaskConical className="w-4 h-4" />{isAr ? 'المحاكي التفاعلي للدرس' : 'Interactive lesson simulator'}</h3>
+        <h3 className="text-sm font-black text-amber-300 flex items-center gap-2"><FlaskConical className="w-4 h-4" />{isAr ? 'التوضيح التفاعلي لموضوع الدرس' : 'Lesson-focused interactive illustration'}</h3>
         <InteractiveBookExperiment
           experimentId={getNdeEdLessonExperimentId(lesson.id)}
           language={language}
+          scope="lesson"
+          topicFocus={getNdeEdLessonTopicFocus(lesson.id)}
+          lessonTitleAr={lesson.title.ar}
+          lessonTitleEn={lesson.title.en}
         />
       </section>
 

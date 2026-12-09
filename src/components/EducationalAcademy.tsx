@@ -103,6 +103,11 @@ import {
   recordSimulationAttempt,
   useSimulationHistory,
 } from '../utils/simulationHistoryStore';
+import { SimulatorLessonCompanionBar } from './academy/SimulatorLessonCompanionBar';
+import {
+  consumePendingTextbookTarget,
+  LAB_LESSON_BRIDGE_EVENT,
+} from '../utils/labLessonBridge';
 
 export type SubTab = AcademyTab;
 
@@ -194,7 +199,9 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
   const [courseTarget, setCourseTarget] = useState<string | undefined>(undefined);
   const [edbTarget, setEdbTarget] = useState<string | undefined>(undefined);
   const [edbTargetPage, setEdbTargetPage] = useState<number | undefined>(undefined);
-  const [textbookTarget, setTextbookTarget] = useState<{ bookId: string; pageNumber: number } | undefined>(undefined);
+  const [textbookTarget, setTextbookTarget] = useState<{ bookId: string; pageNumber: number } | undefined>(() =>
+    consumePendingTextbookTarget() ?? undefined
+  );
 
   const handleNavigateToCurriculumModule = (disciplineId: string, levelIdx: number, moduleId?: string) => {
     setCurriculumTarget({ disciplineId, levelIdx, moduleId });
@@ -229,12 +236,28 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
 
   React.useEffect(() => {
     const applyHash = () => {
+      const pendingBook = consumePendingTextbookTarget();
+      if (pendingBook) {
+        setTextbookTarget(pendingBook);
+      }
       const tab = readAcademyTab(window.location.hash);
       if (tab) setActiveSubTab(tab);
     };
+    const handleBridge = (event: Event) => {
+      const detail = (event as CustomEvent<{ type?: string; bookId?: string; pageNumber?: number }>).detail;
+      if (detail?.type === 'textbookTarget' && detail.bookId) {
+        consumePendingTextbookTarget();
+        setTextbookTarget({ bookId: detail.bookId, pageNumber: detail.pageNumber || 1 });
+        setActiveSubTab('encyclopedia');
+      }
+    };
     window.addEventListener('hashchange', applyHash);
-    return () => window.removeEventListener('hashchange', applyHash);
-  }, []);
+    window.addEventListener(LAB_LESSON_BRIDGE_EVENT, handleBridge);
+    return () => {
+      window.removeEventListener('hashchange', applyHash);
+      window.removeEventListener(LAB_LESSON_BRIDGE_EVENT, handleBridge);
+    };
+  }, [setActiveSubTab]);
 
   // A section page may only show its own tabs. A dashboard or a stale hash can
   // ask for a tab that lives elsewhere; the request is clamped to the section's
@@ -773,12 +796,34 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
 
         {/* Sub-Tab 0C: PAUT Inspector Controller Device */}
         {activeSubTab === 'paut_controller' && (
-          <PautInspectorController language={language} />
+          <div className="space-y-6">
+            <SimulatorLessonCompanionBar
+              language={language}
+              practiceKey="paut_controller"
+              onOpenTextbook={(bookId, pageNumber) => {
+                setTextbookTarget({ bookId, pageNumber });
+                setActiveSubTab('encyclopedia');
+                window.scrollTo({ top: 320, behavior: 'smooth' });
+              }}
+              onOpenDiscipline={(disciplineId) => handleNavigateToCurriculumModule(disciplineId, 0)}
+            />
+            <PautInspectorController language={language} />
+          </div>
         )}
 
         {/* Sub-Tab 0D: Comprehensive Weld UT Ray Tracing & Defect Evaluation + Training Scorecard */}
         {activeSubTab === 'weld_simulator' && (
           <div className="space-y-8">
+            <SimulatorLessonCompanionBar
+              language={language}
+              practiceKey="weld_simulator"
+              onOpenTextbook={(bookId, pageNumber) => {
+                setTextbookTarget({ bookId, pageNumber });
+                setActiveSubTab('encyclopedia');
+                window.scrollTo({ top: 320, behavior: 'smooth' });
+              }}
+              onOpenDiscipline={(disciplineId) => handleNavigateToCurriculumModule(disciplineId, 0)}
+            />
             <ComprehensiveWeldUtSimulator language={language} />
             <WorkshopTrainingResultsPanel language={language} />
           </div>
@@ -786,20 +831,54 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
 
         {/* Sub-Tab 0E: Step-by-Step ASME DAC Calibration Builder */}
         {activeSubTab === 'dac_builder' && (
-          <DacCalibrationBuilder language={language} />
+          <div className="space-y-6">
+            <SimulatorLessonCompanionBar
+              language={language}
+              practiceKey="dac_builder"
+              onOpenTextbook={(bookId, pageNumber) => {
+                setTextbookTarget({ bookId, pageNumber });
+                setActiveSubTab('encyclopedia');
+                window.scrollTo({ top: 320, behavior: 'smooth' });
+              }}
+              onOpenDiscipline={(disciplineId) => handleNavigateToCurriculumModule(disciplineId, 0)}
+            />
+            <DacCalibrationBuilder language={language} />
+          </div>
         )}
 
         {/* Sub-Tab 0E2: Complete V1 & V2 Calibration Blocks + 7-Stage Code Calibration & Weld Start-Check */}
         {activeSubTab === 'v1_v2_calibration' && (
-          <V1V2CalibrationLab
-            language={language}
-            onCompleteAndProceedToWeld={() => setActiveSubTab('weld_simulator')}
-          />
+          <div className="space-y-6">
+            <SimulatorLessonCompanionBar
+              language={language}
+              practiceKey="v1_v2_calibration"
+              onOpenTextbook={(bookId, pageNumber) => {
+                setTextbookTarget({ bookId, pageNumber });
+                setActiveSubTab('encyclopedia');
+                window.scrollTo({ top: 320, behavior: 'smooth' });
+              }}
+              onOpenDiscipline={(disciplineId) => handleNavigateToCurriculumModule(disciplineId, 0)}
+            />
+            <V1V2CalibrationLab
+              language={language}
+              onCompleteAndProceedToWeld={() => setActiveSubTab('weld_simulator')}
+            />
+          </div>
         )}
 
         {/* Sub-Tab 0E3: Complete Gamma & X-Ray Radiographic Testing Lab (Setup → Shoot → Darkroom → Film Reading) */}
         {activeSubTab === 'rt_lab' && (
           <div className="space-y-8">
+            <SimulatorLessonCompanionBar
+              language={language}
+              practiceKey="rt_lab"
+              onOpenTextbook={(bookId, pageNumber) => {
+                setTextbookTarget({ bookId, pageNumber });
+                setActiveSubTab('encyclopedia');
+                window.scrollTo({ top: 320, behavior: 'smooth' });
+              }}
+              onOpenDiscipline={(disciplineId) => handleNavigateToCurriculumModule(disciplineId, 0)}
+            />
             <RadiographicTestingLab language={language} />
             <WorkshopTrainingResultsPanel language={language} />
           </div>
@@ -808,6 +887,16 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
         {/* Sub-Tab 0E4: Detailed Panoramic, Elliptical & Straight RT Exposure Techniques Simulator */}
         {activeSubTab === 'rt_techniques' && (
           <div className="space-y-8">
+            <SimulatorLessonCompanionBar
+              language={language}
+              practiceKey="rt_techniques"
+              onOpenTextbook={(bookId, pageNumber) => {
+                setTextbookTarget({ bookId, pageNumber });
+                setActiveSubTab('encyclopedia');
+                window.scrollTo({ top: 320, behavior: 'smooth' });
+              }}
+              onOpenDiscipline={(disciplineId) => handleNavigateToCurriculumModule(disciplineId, 0)}
+            />
             <RtShootingTechniquesSimulator
               language={language}
               onOpenFullRtLab={() => setActiveSubTab('rt_lab')}
@@ -830,7 +919,18 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
 
         {/* Sub-Tab 1: Defect Diagnostic Simulator */}
         {activeSubTab === 'defects' && (
-          <div className="bg-[#10132b] p-6 sm:p-8 rounded-2xl border-2 border-amber-500/40 shadow-2xl space-y-5">
+          <div className="space-y-6">
+            <SimulatorLessonCompanionBar
+              language={language}
+              practiceKey="defects"
+              onOpenTextbook={(bookId, pageNumber) => {
+                setTextbookTarget({ bookId, pageNumber });
+                setActiveSubTab('encyclopedia');
+                window.scrollTo({ top: 320, behavior: 'smooth' });
+              }}
+              onOpenDiscipline={(disciplineId) => handleNavigateToCurriculumModule(disciplineId, 0)}
+            />
+            <div className="bg-[#10132b] p-6 sm:p-8 rounded-2xl border-2 border-amber-500/40 shadow-2xl space-y-5">
             <div className="max-w-2xl">
               <h3 className="text-xl sm:text-2xl font-black text-white">
                 {isAr ? 'محاكي تشخيص عيوب اللحام وقواعد القبول' : 'Weld Discontinuity & Defect Simulator'}
@@ -1068,12 +1168,24 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               autoAlertOnSelect={autoDefectAlert}
               onToggleAutoAlert={setAutoDefectAlert}
             />
+            </div>
           </div>
         )}
 
         {/* Sub-Tab 2: PWHT Thermal Curve Generator */}
         {activeSubTab === 'pwht_curve' && (
-          <div className="bg-[#10132b] p-6 sm:p-8 rounded-2xl border-2 border-amber-500/40 shadow-2xl space-y-8">
+          <div className="space-y-6">
+            <SimulatorLessonCompanionBar
+              language={language}
+              practiceKey="pwht_curve"
+              onOpenTextbook={(bookId, pageNumber) => {
+                setTextbookTarget({ bookId, pageNumber });
+                setActiveSubTab('encyclopedia');
+                window.scrollTo({ top: 320, behavior: 'smooth' });
+              }}
+              onOpenDiscipline={(disciplineId) => handleNavigateToCurriculumModule(disciplineId, 0)}
+            />
+            <div className="bg-[#10132b] p-6 sm:p-8 rounded-2xl border-2 border-amber-500/40 shadow-2xl space-y-8">
             <div className="max-w-3xl">
               <div className="inline-flex items-center gap-1.5 text-xs font-mono-code font-bold text-amber-400 mb-1">
                 <Flame className="w-4 h-4 text-amber-400 animate-pulse" />
@@ -1240,6 +1352,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
                     : 'INSCO\'s extensive fleet of automatic 65 kW units executes precise digital ramp-soak programming with thermocouple feedback on every joint.'}
                 </span>
               </div>
+            </div>
             </div>
           </div>
         )}

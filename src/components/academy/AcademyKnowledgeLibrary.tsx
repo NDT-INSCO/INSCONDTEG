@@ -10,7 +10,11 @@ import { PostLessonQuizPanel } from './PostLessonQuizPanel';
 import { useDriveAcademyLibrary } from '../../utils/driveAcademyStore';
 import type { ImportedVocationalBookEntry } from '../../utils/driveAcademyImporter';
 import { InteractiveBookExperiment } from './InteractiveBookExperiment';
-import { ALL_LESSON_EXPERIMENT_IDS, getKnowledgeLessonExperimentId } from '../../data/lessonSimulatorMap';
+import {
+  ALL_LESSON_EXPERIMENT_IDS,
+  getKnowledgeLessonExperimentId,
+  getKnowledgeLessonTopicFocus,
+} from '../../data/lessonSimulatorMap';
 
 const STORAGE_KEY = 'insco_knowledge_read_v1';
 const normalize = (value: string) => value.toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي');
@@ -137,7 +141,14 @@ export function AcademyKnowledgeLibrary({ language, onCurriculum, onOpenLeaderbo
                       {block.label[language]}
                     </button>
                     {canInline && isOpen && (
-                      <InteractiveBookExperiment experimentId={block.experimentId} language={language} />
+                      <InteractiveBookExperiment
+                        experimentId={block.experimentId}
+                        language={language}
+                        scope="lesson"
+                        topicFocus={block.experimentFocus}
+                        lessonTitleAr={block.label.ar}
+                        lessonTitleEn={block.label.en}
+                      />
                     )}
                   </div>
                 );
@@ -153,10 +164,14 @@ export function AcademyKnowledgeLibrary({ language, onCurriculum, onOpenLeaderbo
       {selected.sections.map((section, i) => <section key={i}><h5 className="text-amber-300 font-bold mb-2">{section.heading[language]}</h5><p className="text-slate-200 text-sm sm:text-base leading-loose whitespace-pre-line">{section.body[language]}</p></section>)}
       <section className="rounded-xl bg-[#0b0d1e] border-s-4 border-emerald-400 p-4"><h5 className="text-emerald-300 font-bold mb-2">{isAr ? 'مثال تطبيقي' : 'Worked example'}</h5><p className="text-slate-200 leading-loose text-sm">{selected.example[language]}</p></section>
       <section data-testid="knowledge-lesson-simulator" className="space-y-2">
-        <h5 className="text-amber-300 font-bold text-sm">{isAr ? 'المحاكي التفاعلي للدرس' : 'Interactive lesson simulator'}</h5>
+        <h5 className="text-amber-300 font-bold text-sm">{isAr ? 'التوضيح التفاعلي لموضوع الدرس' : 'Lesson-focused interactive illustration'}</h5>
         <InteractiveBookExperiment
           experimentId={getKnowledgeLessonExperimentId(selected.id)}
           language={language}
+          scope="lesson"
+          topicFocus={getKnowledgeLessonTopicFocus(selected.id)}
+          lessonTitleAr={selected.title.ar}
+          lessonTitleEn={selected.title.en}
         />
       </section>
       <form onSubmit={e => { e.preventDefault(); if (choice !== null) setSubmitted(true); }} className="bg-[#0b0d1e] rounded-xl p-4 space-y-3">

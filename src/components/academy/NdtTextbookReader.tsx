@@ -31,6 +31,7 @@ import { FormulaDisplay } from '../FormulaDisplay';
 export interface NdtTextbookReaderProps {
   language: Language;
   initialBookId?: string;
+  initialPageNumber?: number;
   onOpenQuiz?: (disciplineId: string) => void;
   onOpenIn3DBook?: (bookId: string, pageNumber?: number) => void;
 }
@@ -54,6 +55,7 @@ const SHELF_CATEGORIES: Array<{
 export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
   language,
   initialBookId,
+  initialPageNumber,
   onOpenQuiz,
   onOpenIn3DBook,
 }) => {
@@ -70,7 +72,19 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
     return NDT_TEXTBOOKS.find((b) => b.id === activeBookId) || null;
   }, [activeBookId]);
 
-  const [currentPageIndex, setCurrentPageIndex] = useState<number>(0);
+  const [currentPageIndex, setCurrentPageIndex] = useState<number>(() =>
+    initialPageNumber && initialPageNumber >= 1 ? initialPageNumber - 1 : 0
+  );
+
+  useEffect(() => {
+    if (!initialBookId) return;
+    const book = NDT_TEXTBOOKS.find((b) => b.id === initialBookId);
+    if (!book) return;
+    setActiveBookId(book.id);
+    if (initialPageNumber && initialPageNumber >= 1 && initialPageNumber <= book.pages.length) {
+      setCurrentPageIndex(initialPageNumber - 1);
+    }
+  }, [initialBookId, initialPageNumber]);
 
   // Reader appearance & tools
   const [paperTheme, setPaperTheme] = useState<PaperTheme>('parchment');
@@ -1130,9 +1144,16 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                         </div>
                       )}
 
-                      {/* Embedded Virtual Lab */}
+                      {/* Embedded Page-Focused Micro-Simulator */}
                       {currentPage.experimentId && (
-                        <InteractiveBookExperiment experimentId={currentPage.experimentId} language={language} />
+                        <InteractiveBookExperiment
+                          experimentId={currentPage.experimentId}
+                          language={language}
+                          scope="lesson"
+                          topicFocus={currentPage.experimentFocus}
+                          lessonTitleAr={currentPage.pageTitleAr}
+                          lessonTitleEn={currentPage.pageTitleEn}
+                        />
                       )}
 
                       {/* Page Self-Assessment Quiz */}

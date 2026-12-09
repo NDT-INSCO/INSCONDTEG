@@ -11,11 +11,14 @@ import {
   ShieldCheck,
   Thermometer,
   Waves,
+  ArrowUpRight,
 } from 'lucide-react';
 import { Language } from '../../types';
 import { PwhtInsideWeldInspectorPanel } from './PwhtInsideWeldLab';
 import type { BookSpatialLiveContext } from '../../data/bookSimulatorsSpatialEngine';
 import { BookSimulatorSpatialAr4d7dPanel } from './BookSimulatorSpatialAr4d7dPanel';
+import { getFullSimulatorTarget } from '../../data/simulatorLessonAlignment';
+import { navigateToFullSimulator } from '../../utils/labLessonBridge';
 
 export type RemainingExperimentId =
   | 'exp-measurement-uncertainty'
@@ -82,6 +85,11 @@ export function isRemainingExperimentId(id: string): id is RemainingExperimentId
 interface RemainingLessonSimulatorsProps {
   experimentId: RemainingExperimentId;
   language: Language;
+  scope?: 'lesson' | 'full';
+  topicFocus?: string;
+  lessonTitleAr?: string;
+  lessonTitleEn?: string;
+  onOpenFullSimulator?: (hash: string) => void;
 }
 
 const ACOUSTIC_MEDIA: Record<
@@ -99,6 +107,11 @@ const ACOUSTIC_MEDIA: Record<
 export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps> = ({
   experimentId,
   language,
+  scope = 'lesson',
+  topicFocus,
+  lessonTitleAr,
+  lessonTitleEn,
+  onOpenFullSimulator,
 }) => {
   const isAr = language === 'ar';
 
@@ -298,12 +311,23 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
     };
   }, [corrPrevMm, corrCurrMm, corrYears, corrReqMm]);
 
-  // 7. Coating Dew-Point Margin & Holiday Voltage Lab
+  // 7. Coating Dew-Point Margin, Holiday Voltage & 4-Element Corrosion Cell Lab
   const [coatAirC, setCoatAirC] = useState(28);
   const [coatRhPct, setCoatRhPct] = useState(68);
   const [coatSteelC, setCoatSteelC] = useState(26);
   const [coatDftUm, setCoatDftUm] = useState(280);
   const [coatVsPct, setCoatVsPct] = useState(72);
+  const [corrCellElements, setCorrCellElements] = useState({
+    anode: true,
+    cathode: true,
+    path: true,
+    electrolyte: true,
+  });
+  const isCorrosionActive =
+    corrCellElements.anode &&
+    corrCellElements.cathode &&
+    corrCellElements.path &&
+    corrCellElements.electrolyte;
 
   const coatMetrics = useMemo(() => {
     // Magnus formula approximation
@@ -359,7 +383,13 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
   }, [itpChecks]);
 
   // 10. Safety ALARA & Qualification Scope Lab
-  const [safeMode, setSafeMode] = useState<'alara' | 'qual'>('alara');
+  const [safeMode, setSafeMode] = useState<'alara' | 'qual'>(() =>
+    topicFocus === 'qual' ? 'qual' : 'alara'
+  );
+  useEffect(() => {
+    if (topicFocus === 'qual') setSafeMode('qual');
+    else if (topicFocus === 'alara') setSafeMode('alara');
+  }, [topicFocus]);
   const [alaraDistM, setAlaraDistM] = useState(12);
   const [alaraMinutes, setAlaraMinutes] = useState(40);
   const [alaraHvls, setAlaraHvls] = useState(2);
@@ -1003,36 +1033,112 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
         </div>
       )}
 
-      {/* 7. COATING DEW-POINT & HOLIDAY LAB */}
-      {experimentId === 'exp-coating-dewpoint-lab' && (
+      {/* 7. COATING DEW-POINT, HOLIDAY OR 4-ELEMENT CORROSION CELL */}
+      {experimentId === 'exp-coating-dewpoint-lab' && topicFocus === 'corrosion_cell' && (
+        <div className="space-y-4" data-testid="coating-corrosion-cell-micro-sim">
+          <div className="text-xs text-slate-300 leading-relaxed">
+            {isAr
+              ? 'اضغط على أي ركن من أركان خلية التآكل الجلفانية لكسر الدائرة وإيقاف التآكل (مبدأ العزل والحماية الكاثودية):'
+              : 'Toggle any of the 4 galvanic corrosion cell elements to break the circuit and halt metal loss:'}
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            {[
+              { key: 'anode', ar: 'المصعد (Anode)', en: 'Anode (Fe → Fe²⁺)' },
+              { key: 'cathode', ar: 'المهبط (Cathode)', en: 'Cathode (O₂ + H₂O)' },
+              { key: 'path', ar: 'المسار المعدني (e⁻)', en: 'Metallic Path (e⁻)' },
+              { key: 'electrolyte', ar: 'الإلكتروليت (رطوبة)', en: 'Electrolyte (Moisture)' },
+            ].map((el) => {
+              const active = corrCellElements[el.key as keyof typeof corrCellElements];
+              return (
+                <button
+                  key={el.key}
+                  type="button"
+                  data-testid={`corr-cell-${el.key}`}
+                  aria-pressed={active}
+                  onClick={() =>
+                    setCorrCellElements((prev) => ({
+                      ...prev,
+                      [el.key]: !prev[el.key as keyof typeof corrCellElements],
+                    }))
+                  }
+                  className={`rounded-xl border p-3 text-start transition cursor-pointer ${
+                    active
+                      ? 'border-rose-500/60 bg-rose-500/15 text-rose-100'
+                      : 'border-emerald-500/50 bg-emerald-500/10 text-emerald-200'
+                  }`}
+                >
+                  <div className="font-bold">{isAr ? el.ar : el.en}</div>
+                  <div className="text-[10px] font-mono mt-1">
+                    {active ? (isAr ? 'مكتمل (نشط)' : 'Connected') : (isAr ? 'معزول / مكسور ✓' : 'Broken / Isolated ✓')}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+          <div
+            className={`rounded-xl border p-3.5 text-xs flex items-center gap-2 ${
+              isCorrosionActive
+                ? 'border-rose-500/50 bg-rose-500/15 text-rose-200'
+                : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
+            }`}
+          >
+            {isCorrosionActive ? <AlertTriangle className="w-4 h-4 shrink-0" /> : <CheckCircle2 className="w-4 h-4 shrink-0" />}
+            <span>
+              {isCorrosionActive
+                ? (isAr
+                    ? 'الخلية مكتملة (الأركان الأربعة نشطة) — يحدث تآكل مستمر وتآكل حفر بالمعدن.'
+                    : 'All 4 cell elements active — active galvanic corrosion proceeds.')
+                : (isAr
+                    ? '✓ تم إيقاف التآكل: غياب أحد الأركان الأربعة يكسر الدائرة الكهروكيميائية كلياً.'
+                    : '✓ Corrosion Halted: removing any single element breaks the electrochemical cell.')}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {experimentId === 'exp-coating-dewpoint-lab' && topicFocus !== 'corrosion_cell' && (
         <div className="space-y-4">
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'حرارة الهواء' : 'Air Temp'}</span><span className="font-mono text-sky-300 font-bold">{coatAirC}°C</span></div>
-              <input type="range" min={10} max={45} step={1} value={coatAirC} onChange={(e) => setCoatAirC(Number(e.target.value))} className="w-full accent-sky-400 cursor-pointer" />
-            </label>
-            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'الرطوبة النسبية RH' : 'Relative Humidity'}</span><span className="font-mono text-purple-300 font-bold">{coatRhPct}%</span></div>
-              <input type="range" min={25} max={95} step={1} value={coatRhPct} onChange={(e) => setCoatRhPct(Number(e.target.value))} className="w-full accent-purple-400 cursor-pointer" />
-            </label>
-            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'حرارة سطح الفولاذ' : 'Steel Temp'}</span><span className="font-mono text-amber-300 font-bold">{coatSteelC}°C</span></div>
-              <input type="range" min={10} max={50} step={1} value={coatSteelC} onChange={(e) => setCoatSteelC(Number(e.target.value))} className="w-full accent-amber-400 cursor-pointer" />
-            </label>
-            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'السمك الجاف DFT' : 'Target DFT'}</span><span className="font-mono text-emerald-300 font-bold">{coatDftUm} µm</span></div>
-              <input type="range" min={100} max={1200} step={20} value={coatDftUm} onChange={(e) => setCoatDftUm(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
-            </label>
+            {topicFocus !== 'holiday' && (
+              <>
+                <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                  <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'حرارة الهواء' : 'Air Temp'}</span><span className="font-mono text-sky-300 font-bold">{coatAirC}°C</span></div>
+                  <input type="range" min={10} max={45} step={1} value={coatAirC} onChange={(e) => setCoatAirC(Number(e.target.value))} className="w-full accent-sky-400 cursor-pointer" />
+                </label>
+                <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                  <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'الرطوبة النسبية RH' : 'Relative Humidity'}</span><span className="font-mono text-purple-300 font-bold">{coatRhPct}%</span></div>
+                  <input type="range" min={25} max={95} step={1} value={coatRhPct} onChange={(e) => setCoatRhPct(Number(e.target.value))} className="w-full accent-purple-400 cursor-pointer" />
+                </label>
+                <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                  <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'حرارة سطح الفولاذ' : 'Steel Temp'}</span><span className="font-mono text-amber-300 font-bold">{coatSteelC}°C</span></div>
+                  <input type="range" min={10} max={50} step={1} value={coatSteelC} onChange={(e) => setCoatSteelC(Number(e.target.value))} className="w-full accent-amber-400 cursor-pointer" />
+                </label>
+              </>
+            )}
+            {topicFocus !== 'dewpoint' && (
+              <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'السمك الجاف DFT' : 'Target DFT'}</span><span className="font-mono text-emerald-300 font-bold">{coatDftUm} µm</span></div>
+                <input type="range" min={100} max={1200} step={20} value={coatDftUm} onChange={(e) => setCoatDftUm(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
+              </label>
+            )}
           </div>
           <div className="grid sm:grid-cols-3 gap-3 text-xs font-mono">
-            <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">{isAr ? 'نقطة الندى T_dp' : 'Dew Point T_dp'}</div><div className="text-sm font-black text-sky-300">{coatMetrics.dewPointC.toFixed(1)} °C (ΔT={coatMetrics.marginC.toFixed(1)}°C)</div></div>
-            <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">{isAr ? 'السمك الرطب WFT (VS 72%)' : 'Required WFT (72% VS)'}</div><div className="text-sm font-black text-amber-300">{coatMetrics.requiredWftUm.toFixed(0)} µm</div></div>
-            <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">{isAr ? 'فحص الثقوب Holiday Test' : 'Holiday Test Voltage'}</div><div className="text-sm font-black text-purple-300">{coatMetrics.isHighVoltageSpark ? `HV Spark ~${coatMetrics.sparkVoltage} V` : 'Low-V Wet Sponge (67.5V)'}</div></div>
+            {topicFocus !== 'holiday' && (
+              <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">{isAr ? 'نقطة الندى T_dp' : 'Dew Point T_dp'}</div><div className="text-sm font-black text-sky-300">{coatMetrics.dewPointC.toFixed(1)} °C (ΔT={coatMetrics.marginC.toFixed(1)}°C)</div></div>
+            )}
+            {topicFocus !== 'dewpoint' && (
+              <>
+                <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">{isAr ? 'السمك الرطب WFT (VS 72%)' : 'Required WFT (72% VS)'}</div><div className="text-sm font-black text-amber-300">{coatMetrics.requiredWftUm.toFixed(0)} µm</div></div>
+                <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">{isAr ? 'فحص الثقوب Holiday Test' : 'Holiday Test Voltage'}</div><div className="text-sm font-black text-purple-300">{coatMetrics.isHighVoltageSpark ? `HV Spark ~${coatMetrics.sparkVoltage} V` : 'Low-V Wet Sponge (67.5V)'}</div></div>
+              </>
+            )}
           </div>
-          <div className={`rounded-xl border p-3 text-xs flex items-center gap-2 ${coatMetrics.passDew ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/50 bg-rose-500/10 text-rose-200'}`}>
-            {coatMetrics.passDew ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <Thermometer className="w-4 h-4 shrink-0" />}
-            <span>{coatMetrics.passDew ? (isAr ? 'شروط الطلاء آمنة: حرارة الفولاذ أعلى من نقطة الندى بـ ≥ 3°C والرطوبة ≤ 85%.' : 'Environmental conditions PASS: Steel ≥ 3°C above dew point & RH ≤ 85%.') : (isAr ? 'توقف عن الدهان! خطر تكثف الرطوبة (ΔT < 3°C أو RH > 85%).' : 'HOLD COATING! Condensation risk (ΔT < 3°C or RH > 85%).')}</span>
-          </div>
+          {topicFocus !== 'holiday' && (
+            <div className={`rounded-xl border p-3 text-xs flex items-center gap-2 ${coatMetrics.passDew ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/50 bg-rose-500/10 text-rose-200'}`}>
+              {coatMetrics.passDew ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <Thermometer className="w-4 h-4 shrink-0" />}
+              <span>{coatMetrics.passDew ? (isAr ? 'شروط الطلاء آمنة: حرارة الفولاذ أعلى من نقطة الندى بـ ≥ 3°C والرطوبة ≤ 85%.' : 'Environmental conditions PASS: Steel ≥ 3°C above dew point & RH ≤ 85%.') : (isAr ? 'توقف عن الدهان! خطر تكثف الرطوبة (ΔT < 3°C أو RH > 85%).' : 'HOLD COATING! Condensation risk (ΔT < 3°C or RH > 85%).')}</span>
+            </div>
+          )}
         </div>
       )}
 
@@ -1040,58 +1146,70 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
       {experimentId === 'exp-rbi-ffs-lab' && (
         <div className="space-y-4">
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'شدة آلية التلف PoF' : 'Damage Rate PoF'}</span><span className="font-mono text-amber-300 font-bold">{rbiPofRaw}/5</span></div>
-              <input type="range" min={1} max={5} step={1} value={rbiPofRaw} onChange={(e) => setRbiPofRaw(Number(e.target.value))} className="w-full accent-amber-400 cursor-pointer" />
-            </label>
-            <div className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5">
-              <label className="text-xs text-slate-200 block">{isAr ? 'فعالية الفحص' : 'Inspection Effectiveness'}</label>
-              <select value={rbiEffectiveness} onChange={(e) => setRbiEffectiveness(e.target.value as any)} className="w-full bg-[#141a45] border border-[#253278] text-sky-300 text-xs rounded-lg p-2 font-bold cursor-pointer">
-                <option value="A">A — Highly Effective (-2)</option>
-                <option value="B">B — Usually Effective (-1)</option>
-                <option value="C">C — Fairly Effective (0)</option>
-                <option value="E">E — Ineffective (0)</option>
-              </select>
-            </div>
-            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'فئة العواقب CoF' : 'Consequence CoF'}</span><span className="font-mono text-rose-300 font-bold">{['A', 'B', 'C', 'D', 'E'][rbiCof - 1]}</span></div>
-              <input type="range" min={1} max={5} step={1} value={rbiCof} onChange={(e) => setRbiCof(Number(e.target.value))} className="w-full accent-rose-400 cursor-pointer" />
-            </label>
-            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'معامل المتانة RSF' : 'API 579 RSF'}</span><span className="font-mono text-emerald-300 font-bold">{ffsRsf.toFixed(2)}</span></div>
-              <input type="range" min={0.60} max={1.00} step={0.02} value={ffsRsf} onChange={(e) => setFfsRsf(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
-            </label>
+            {topicFocus !== 'ffs_rsf' && (
+              <>
+                <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                  <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'شدة آلية التلف PoF' : 'Damage Rate PoF'}</span><span className="font-mono text-amber-300 font-bold">{rbiPofRaw}/5</span></div>
+                  <input type="range" min={1} max={5} step={1} value={rbiPofRaw} onChange={(e) => setRbiPofRaw(Number(e.target.value))} className="w-full accent-amber-400 cursor-pointer" />
+                </label>
+                <div className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5">
+                  <label className="text-xs text-slate-200 block">{isAr ? 'فعالية الفحص' : 'Inspection Effectiveness'}</label>
+                  <select value={rbiEffectiveness} onChange={(e) => setRbiEffectiveness(e.target.value as any)} className="w-full bg-[#141a45] border border-[#253278] text-sky-300 text-xs rounded-lg p-2 font-bold cursor-pointer">
+                    <option value="A">A — Highly Effective (-2)</option>
+                    <option value="B">B — Usually Effective (-1)</option>
+                    <option value="C">C — Fairly Effective (0)</option>
+                    <option value="E">E — Ineffective (0)</option>
+                  </select>
+                </div>
+                <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                  <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'فئة العواقب CoF' : 'Consequence CoF'}</span><span className="font-mono text-rose-300 font-bold">{['A', 'B', 'C', 'D', 'E'][rbiCof - 1]}</span></div>
+                  <input type="range" min={1} max={5} step={1} value={rbiCof} onChange={(e) => setRbiCof(Number(e.target.value))} className="w-full accent-rose-400 cursor-pointer" />
+                </label>
+              </>
+            )}
+            {topicFocus !== 'rbi_matrix' && (
+              <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'معامل المتانة RSF' : 'API 579 RSF'}</span><span className="font-mono text-emerald-300 font-bold">{ffsRsf.toFixed(2)}</span></div>
+                <input type="range" min={0.60} max={1.00} step={0.02} value={ffsRsf} onChange={(e) => setFfsRsf(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
+              </label>
+            )}
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4 items-center">
-            <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-3">
-              <div className="text-[11px] font-bold text-slate-300 mb-2">{isAr ? 'مصفوفة المخاطر 5×5 (PoF × CoF)' : '5×5 RBI Risk Matrix (PoF × CoF)'}</div>
-              <div className="grid grid-cols-5 gap-1 text-[10px] font-mono text-center" dir="ltr">
-                {[5, 4, 3, 2, 1].map((p) =>
-                  [1, 2, 3, 4, 5].map((c) => {
-                    const active = p === rbiMetrics.pofAdj && c === rbiCof;
-                    const s = p * c;
-                    const bg = s >= 16 ? 'bg-rose-500/30 border-rose-500/40' : s >= 10 ? 'bg-orange-500/25 border-orange-500/40' : s >= 5 ? 'bg-amber-500/20 border-amber-500/40' : 'bg-emerald-500/20 border-emerald-500/40';
-                    return (
-                      <div key={`${p}-${c}`} className={`py-2 rounded border ${bg} ${active ? 'ring-2 ring-white font-black text-white' : 'text-slate-400'}`}>
-                        {p}{['A', 'B', 'C', 'D', 'E'][c - 1]}
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-            <div className="space-y-2.5 text-xs">
-              <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3">
-                <div className="font-bold text-amber-300">{isAr ? 'مستوى الخطر الفعلي:' : 'Effective Risk Tier:'} {rbiMetrics.tier.toUpperCase()}</div>
-                <p className="text-slate-300 mt-1">{isAr ? `PoF المعدل = ${rbiMetrics.pofAdj}/5 بعد ائتمان الفحص (${rbiEffectiveness}).` : `Adjusted PoF = ${rbiMetrics.pofAdj}/5 after inspection effectiveness credit (${rbiEffectiveness}).`}</p>
-              </div>
-              <div className={`rounded-xl border p-3 flex items-start gap-2 ${rbiMetrics.ffsPass ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-amber-500/50 bg-amber-500/10 text-amber-200'}`}>
-                {rbiMetrics.ffsPass ? <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" /> : <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />}
-                <div>
-                  <div className="font-bold">{rbiMetrics.ffsPass ? (isAr ? 'API 579 مقبول للخدمة بدون خفض ضغط' : 'API 579 ACCEPTABLE at full MAWP') : (isAr ? `يلزم خفض ضغط التشغيل (Rerate ≤ ${rbiMetrics.mawwpReductionPct}% MAWP)` : `MAWP Rerate Required (≤ ${rbiMetrics.mawwpReductionPct}% MAWP)`)}</div>
+            {topicFocus !== 'ffs_rsf' && (
+              <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-3">
+                <div className="text-[11px] font-bold text-slate-300 mb-2">{isAr ? 'مصفوفة المخاطر 5×5 (PoF × CoF)' : '5×5 RBI Risk Matrix (PoF × CoF)'}</div>
+                <div className="grid grid-cols-5 gap-1 text-[10px] font-mono text-center" dir="ltr">
+                  {[5, 4, 3, 2, 1].map((p) =>
+                    [1, 2, 3, 4, 5].map((c) => {
+                      const active = p === rbiMetrics.pofAdj && c === rbiCof;
+                      const s = p * c;
+                      const bg = s >= 16 ? 'bg-rose-500/30 border-rose-500/40' : s >= 10 ? 'bg-orange-500/25 border-orange-500/40' : s >= 5 ? 'bg-amber-500/20 border-amber-500/40' : 'bg-emerald-500/20 border-emerald-500/40';
+                      return (
+                        <div key={`${p}-${c}`} className={`py-2 rounded border ${bg} ${active ? 'ring-2 ring-white font-black text-white' : 'text-slate-400'}`}>
+                          {p}{['A', 'B', 'C', 'D', 'E'][c - 1]}
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               </div>
+            )}
+            <div className="space-y-2.5 text-xs">
+              {topicFocus !== 'ffs_rsf' && (
+                <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3">
+                  <div className="font-bold text-amber-300">{isAr ? 'مستوى الخطر الفعلي:' : 'Effective Risk Tier:'} {rbiMetrics.tier.toUpperCase()}</div>
+                  <p className="text-slate-300 mt-1">{isAr ? `PoF المعدل = ${rbiMetrics.pofAdj}/5 بعد ائتمان الفحص (${rbiEffectiveness}).` : `Adjusted PoF = ${rbiMetrics.pofAdj}/5 after inspection effectiveness credit (${rbiEffectiveness}).`}</p>
+                </div>
+              )}
+              {topicFocus !== 'rbi_matrix' && (
+                <div className={`rounded-xl border p-3 flex items-start gap-2 ${rbiMetrics.ffsPass ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-amber-500/50 bg-amber-500/10 text-amber-200'}`}>
+                  {rbiMetrics.ffsPass ? <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" /> : <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />}
+                  <div>
+                    <div className="font-bold">{rbiMetrics.ffsPass ? (isAr ? 'API 579 مقبول للخدمة بدون خفض ضغط' : 'API 579 ACCEPTABLE at full MAWP') : (isAr ? `يلزم خفض ضغط التشغيل (Rerate ≤ ${rbiMetrics.mawwpReductionPct}% MAWP)` : `MAWP Rerate Required (≤ ${rbiMetrics.mawwpReductionPct}% MAWP)`)}</div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -1145,14 +1263,16 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
       {/* 10. SAFETY ALARA & QUALIFICATION ELIGIBILITY */}
       {experimentId === 'exp-safety-qualification-lab' && (
         <div className="space-y-4">
-          <div className="flex gap-2">
-            <button type="button" onClick={() => setSafeMode('alara')} className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${safeMode === 'alara' ? 'bg-amber-500 text-slate-950' : 'bg-[#141a45] text-slate-300'}`}>
-              {isAr ? 'ميزانية الأمان الإشعاعي ALARA' : 'ALARA Dose Budget'}
-            </button>
-            <button type="button" onClick={() => setSafeMode('qual')} className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${safeMode === 'qual' ? 'bg-amber-500 text-slate-950' : 'bg-[#141a45] text-slate-300'}`}>
-              {isAr ? 'صلاحيات التأهيل ISO 9712 / SNT-TC-1A' : 'ISO 9712 / SNT-TC-1A Scope'}
-            </button>
-          </div>
+          {topicFocus !== 'alara' && topicFocus !== 'qual' && (
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setSafeMode('alara')} className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${safeMode === 'alara' ? 'bg-amber-500 text-slate-950' : 'bg-[#141a45] text-slate-300'}`}>
+                {isAr ? 'ميزانية الأمان الإشعاعي ALARA' : 'ALARA Dose Budget'}
+              </button>
+              <button type="button" onClick={() => setSafeMode('qual')} className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${safeMode === 'qual' ? 'bg-amber-500 text-slate-950' : 'bg-[#141a45] text-slate-300'}`}>
+                {isAr ? 'صلاحيات التأهيل ISO 9712 / SNT-TC-1A' : 'ISO 9712 / SNT-TC-1A Scope'}
+              </button>
+            </div>
+          )}
 
           {safeMode === 'alara' ? (
             <div className="space-y-3">
@@ -1213,12 +1333,42 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
           )}
         </div>
       )}
-      {/* Unified 3D Spatial, 4D Timeline, 7D Digital Twin & Augmented Reality Lab */}
-      <BookSimulatorSpatialAr4d7dPanel
-        experimentId={experimentId}
-        language={language}
-        liveContext={spatialLiveContext}
-      />
+      {/* Unified 3D Spatial, 4D Timeline, 7D Digital Twin & Augmented Reality Lab — ONLY inside comprehensive simulator mode */}
+      {scope === 'full' ? (
+        <BookSimulatorSpatialAr4d7dPanel
+          experimentId={experimentId}
+          language={language}
+          liveContext={spatialLiveContext}
+        />
+      ) : (() => {
+        const fullTarget = getFullSimulatorTarget(experimentId, topicFocus);
+        return (
+          <div
+            data-testid="lesson-open-full-simulator-bar"
+            className="rounded-2xl border border-cyan-500/30 bg-[#0b122b] px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="min-w-0 space-y-0.5">
+              <div className="text-[11px] font-mono font-bold text-cyan-300">
+                {isAr
+                  ? (lessonTitleAr ? `توضيح مُركَّز: ${lessonTitleAr}` : 'توضيح تفاعلي مُركَّز لموضوع هذه الصفحة فقط')
+                  : (lessonTitleEn ? `Topic Focus: ${lessonTitleEn}` : 'Focused micro-simulation for this lesson topic')}
+              </div>
+              <div className="text-xs text-slate-300">
+                {isAr ? fullTarget.titleAr : fullTarget.titleEn}
+              </div>
+            </div>
+            <button
+              type="button"
+              data-testid="lesson-open-full-simulator-btn"
+              onClick={() => navigateToFullSimulator(fullTarget.practiceHash, fullTarget.workbenchMode, onOpenFullSimulator)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 px-3.5 py-2 text-xs font-black text-slate-950 transition cursor-pointer shrink-0"
+            >
+              <span>{isAr ? 'افتح المحاكي الشامل لهذا الباب' : 'Open Full Simulator'}</span>
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            </button>
+          </div>
+        );
+      })()}
     </div>
   );
 };

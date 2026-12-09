@@ -232,7 +232,7 @@ test('EddyCurrentDeviceConsole Defects Training Mode overlays defect signals and
   assert.ok(arUi.getByTestId('et-defects-tooltip-guide').textContent?.includes('دليل التفسير 1/4'));
 });
 
-test('NdtVirtualLabWorkbench opens full ET/RFT device and book-et links chapters 2-5 to upgraded simulator', () => {
+test('NdtVirtualLabWorkbench opens full ET/RFT device and book-et links chapters 2-5 to topic-matched simulators', () => {
   const wb = render(<NdtVirtualLabWorkbench language="ar" />);
   fireEvent.click(wb.getByTestId('lab-mode-eddy-current-console'));
   assert.ok(wb.getByTestId('eddy-current-device-console'));
@@ -240,16 +240,24 @@ test('NdtVirtualLabWorkbench opens full ET/RFT device and book-et links chapters
 
   const bookEt = NDT_TEXTBOOKS.find((b) => b.id === 'book-et');
   assert.ok(bookEt);
-  for (const pageNum of [2, 3, 4, 5]) {
-    assert.equal(
-      bookEt!.pages.find((p) => p.pageNumber === pageNum)?.experimentId,
-      'exp-et-skin-depth'
-    );
-  }
+  assert.equal(bookEt!.pages.find((p) => p.pageNumber === 2)?.experimentId, 'exp-et-skin-depth');
+  assert.equal(bookEt!.pages.find((p) => p.pageNumber === 3)?.experimentId, 'exp-et-skin-depth');
+  assert.equal(bookEt!.pages.find((p) => p.pageNumber === 4)?.experimentId, 'exp-et-impedance-phase');
+  assert.equal(bookEt!.pages.find((p) => p.pageNumber === 5)?.experimentId, 'exp-et-probes-liftoff');
 
-  const expUi = render(<InteractiveBookExperiment experimentId="exp-et-skin-depth" language="ar" />);
-  assert.ok(expUi.getByTestId('simulator-exp-et-skin-depth'));
-  assert.ok(expUi.getByTestId('et-hardware-chassis'));
+  // Lesson scope renders focused Skin Depth micro-sim instead of the full instrument console
+  const lessonUi = render(
+    <InteractiveBookExperiment experimentId="exp-et-skin-depth" language="ar" scope="lesson" topicFocus="skin_depth" />
+  );
+  assert.ok(lessonUi.getByTestId('simulator-exp-et-skin-depth'));
+  assert.ok(lessonUi.getByTestId('et-skin-depth-micro-sim'));
+  assert.equal(lessonUi.queryByTestId('et-hardware-chassis'), null);
+  cleanup();
+
+  // Full scope renders complete ET hardware console
+  const fullUi = render(<InteractiveBookExperiment experimentId="exp-et-skin-depth" language="ar" scope="full" />);
+  assert.ok(fullUi.getByTestId('simulator-exp-et-skin-depth'));
+  assert.ok(fullUi.getByTestId('et-hardware-chassis'));
 });
 
 test('All 5 Eddy Current NDE-Ed lessons & book-et chapters render dedicated interactive ET simulators in AR & EN', async () => {

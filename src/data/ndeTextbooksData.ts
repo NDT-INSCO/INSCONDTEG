@@ -14,6 +14,7 @@ export interface BookPage {
     descriptionEn: string;
   };
   experimentId?: string; // Links to interactive lab simulator
+  experimentFocus?: string; // Focuses embedded simulator strictly on this page's topic
   quizQuestion?: {
     questionAr: string;
     questionEn: string;
@@ -426,7 +427,8 @@ Governed by three primary physical properties:
 تحكم في عرض الشق (Crack Width) ولزوجة السائل وزاوية التلامس لمشاهدة سرعة الاختراق الشعري وحساب زمن المكوث الأدنى المطلوب لضمان وصول السائل إلى قاع الشق.`,
         contentEn: `Operate the interactive simulator below to analyze penetrant capillary dynamics.
 Adjust crack aperture width, penetrant viscosity, and contact angle to visualize infiltration velocity and minimum dwell time.`,
-        experimentId: 'exp-pt-capillary-lab'
+        experimentId: 'exp-pt-capillary-lab',
+        experimentFocus: 'capillary'
       },
       {
         pageNumber: 3,
@@ -495,7 +497,8 @@ Adjust crack aperture width, penetrant viscosity, and contact angle to visualize
           'Spraying solvent directly into flaws causes over-washing, washing away indications.',
           'Excessively thick developer blankets flaws, suppressing capillary bleed-out.'
         ],
-        experimentId: 'exp-pt-capillary-lab'
+        experimentId: 'exp-pt-capillary-lab',
+        experimentFocus: 'process_cycle'
       },
       {
         pageNumber: 5,
@@ -680,7 +683,8 @@ Fine ferromagnetic particles are attracted and held by the leakage field, formin
 تحكم في زاوية الشق، ونوع التيار (AC تيار متردد للسطح، أو DC تيار مستمر للأعماق)، وشاهد كيف تنجذب الجسيمات لتشكل مؤشراً واضحاً.`,
         contentEn: `Operate the interactive simulator below to analyze magnetic flux distortion and particle attraction.
 Adjust crack angle and current mode (AC for surface vs DC for subsurface) to view flux lines and particle bridge formations.`,
-        experimentId: 'exp-mt-flux-leakage'
+        experimentId: 'exp-mt-flux-leakage',
+        experimentFocus: 'flux_angle'
       },
       {
         pageNumber: 3,
@@ -713,7 +717,8 @@ Adjust crack angle and current mode (AC for surface vs DC for subsurface) to vie
           'Yoke dead-weight lift test (10 lb AC) is mandatory at the start of each work shift.',
           'AC current is the global standard for detecting surface weld cracks.'
         ],
-        experimentId: 'exp-mt-flux-leakage'
+        experimentId: 'exp-mt-flux-leakage',
+        experimentFocus: 'ac_dc_yoke'
       },
       {
         pageNumber: 4,
@@ -783,7 +788,8 @@ Verification: Calibrated gaussmeter must read <= +/-3 Gauss (+/-2 Gauss for crit
           'Arc blow during welding is a primary indicator of excessive residual magnetism.',
           'High-carbon alloys exhibit high retentivity and coercive force, demanding stronger demagnetizing fields.'
         ],
-        experimentId: 'exp-mt-flux-leakage'
+        experimentId: 'exp-mt-flux-leakage',
+        experimentFocus: 'demag'
       },
       {
         pageNumber: 6,
@@ -948,7 +954,8 @@ Sources:
 تحكم في مسافة المفتش عن المصدر (Distance)، وسماكة حاجز التدريع بالرصاص أو الخرسانة، وشاهد كيف تتناقص الجرعة الإشعاعية المقاسة بجهاز المسح (Survey Meter) لتحديد حزام العزل الأمني للحماية.`,
         contentEn: `Operate the interactive simulator below to analyze radiation safety calculations and shielding factors.
 Adjust distance and shield material thickness (lead/concrete) to calculate Geiger counter exposure rates and cordon safety perimeters.`,
-        experimentId: 'exp-rt-shielding-lab'
+        experimentId: 'exp-rt-shielding-lab',
+        experimentFocus: 'shielding'
       },
       {
         pageNumber: 3,
@@ -986,7 +993,9 @@ Adjust distance and shield material thickness (lead/concrete) to calculate Geige
           latex: 'U_g = \\frac{F \\cdot d}{D}, \\quad D = \\text{Source-to-Object Distance}',
           descriptionAr: 'قانون اللاتماثل الهندسي Ug بدلالة حجم بؤرة المصدر F وسماكة المادة d والمسافة D',
           descriptionEn: 'Geometric unsharpness formula Ug = F * d / D'
-        }
+        },
+        experimentId: 'exp-rt-shielding-lab',
+        experimentFocus: 'ug_iqi'
       },
       {
         pageNumber: 4,
@@ -1230,7 +1239,8 @@ Standard 5-Step Darkroom Processing:
 تحكم في تردد الفحص (Frequency) والتوصيلية الكهربائية للمعدن (Conductivity) والنفاذية المغناطيسية لمشاهدة منحنى اضمحلال التيارات الدوامية مع العمق ومسار زاوية الطور على مستوى الممانعة المركبة.`,
         contentEn: `Operate the interactive simulator below to analyze eddy current skin effect and phase analysis.
 Adjust inspection frequency, metal conductivity (% IACS), and permeability to view exponential current decay curves and impedance plane flaw vectors.`,
-        experimentId: 'exp-et-skin-depth'
+        experimentId: 'exp-et-skin-depth',
+        experimentFocus: 'skin_depth'
       },
       {
         pageNumber: 3,
@@ -1269,7 +1279,8 @@ Engineering Rules:
           descriptionAr: 'معادلة عمق التغلغل القياسي للتيارات الدوامية بدلالة التردد والنفاذية والتوصيلية',
           descriptionEn: 'Standard depth of penetration formula delta'
         },
-        experimentId: 'exp-et-skin-depth'
+        experimentId: 'exp-et-skin-depth',
+        experimentFocus: 'skin_depth'
       },
       {
         pageNumber: 4,
@@ -1300,7 +1311,8 @@ Engineering Rules:
           'Phase angle rotation is the primary step in eddy current calibration.',
           'Surface flaws project orthogonal to the horizontal lift-off vector, maximizing signal-to-noise ratio.'
         ],
-        experimentId: 'exp-et-skin-depth'
+        experimentId: 'exp-et-impedance-phase',
+        experimentFocus: 'phase_liftoff'
       },
       {
         pageNumber: 5,
@@ -1336,7 +1348,8 @@ Engineering Rules:
           'Differentiating baffle/support plate signals from flaws requires multi-frequency mixing.',
           'Probe pull speed must remain constant (~1 m/s) using mechanical automated pullers.'
         ],
-        experimentId: 'exp-et-skin-depth'
+        experimentId: 'exp-et-probes-liftoff',
+        experimentFocus: 'bobbin'
       },
       {
         pageNumber: 6,
@@ -1365,7 +1378,8 @@ Engineering Rules:
           'The 40% wall loss tube plugging limit is standard across global petrochemical plants.',
           'When total plugged tubes exceed 10-15% of bundle capacity, bundle replacement (retubing) is mandatory.'
         ],
-        experimentId: 'exp-et-applications-crack-tube'
+        experimentId: 'exp-et-applications-crack-tube',
+        experimentFocus: 'tube_plugging'
       },
       {
         pageNumber: 7,
@@ -1393,7 +1407,8 @@ Engineering Rules:
           'Frequency mixing delivers >95% flaw detectability under support baffles.',
           'Selecting optimal probe fill-factor minimizes wobbling noise.'
         ],
-        experimentId: 'exp-et-advanced-multifreq-pec-rft'
+        experimentId: 'exp-et-advanced-multifreq-pec-rft',
+        experimentFocus: 'multifreq_mix'
       },
       {
         pageNumber: 8,
@@ -2052,7 +2067,8 @@ Three Certification Tiers:
           'Level I personnel are legally prohibited from signing final pass/fail code evaluation reports.',
           'Level II inspectors represent the core operational backbone of field engineering inspection.'
         ],
-        experimentId: 'exp-safety-qualification-lab'
+        experimentId: 'exp-safety-qualification-lab',
+        experimentFocus: 'qual'
       },
       {
         pageNumber: 4,
@@ -2091,7 +2107,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
           descriptionAr: 'معامل شدة الإجهاد K_I ومقارنته بمتانة الكسر الحرجة للمادة K_IC',
           descriptionEn: 'Stress intensity factor equation K_I <= K_IC'
         },
-        experimentId: 'exp-rbi-ffs-lab'
+        experimentId: 'exp-rbi-ffs-lab',
+        experimentFocus: 'rbi_matrix'
       },
       {
         pageNumber: 5,
@@ -3249,7 +3266,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
           'MFL provides rapid volumetric floor screening; UT proving quantifies actual remaining metal thickness.',
           'Critical annular plates under shell-to-bottom welds carry strict minimum thickness rules in API 653.'
         ],
-        experimentId: 'exp-rbi-ffs-lab'
+        experimentId: 'exp-rbi-ffs-lab',
+        experimentFocus: 'rbi_matrix'
       },
       {
         pageNumber: 5,
@@ -3278,7 +3296,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
           descriptionAr: 'معادلة المخاطر الأساسية في برنامج التفتيش المبني على المخاطر API 580',
           descriptionEn: 'Fundamental risk score combining Failure Probability and Consequence'
         },
-        experimentId: 'exp-rbi-ffs-lab'
+        experimentId: 'exp-rbi-ffs-lab',
+        experimentFocus: 'ffs_rsf'
       },
       {
         pageNumber: 6,
@@ -3400,7 +3419,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
           'An unfavorable area ratio (small anode coupled to massive cathode) drives catastrophic localized galvanic attack.',
           'Impressed Current Cathodic Protection (ICCP) and sacrificial anodes must be paired with disbondment-resistant coatings.'
         ],
-        experimentId: 'exp-coating-dewpoint-lab'
+        experimentId: 'exp-coating-dewpoint-lab',
+        experimentFocus: 'corrosion_cell'
       },
       {
         pageNumber: 2,
@@ -3424,7 +3444,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
           'Soluble chloride salt screening (Bresle test per ISO 8502-6) prevents osmotic blistering in immersion tanks.',
           'Always re-check ambient dew point every 4 hours or whenever weather shifts.'
         ],
-        experimentId: 'exp-coating-dewpoint-lab'
+        experimentId: 'exp-coating-dewpoint-lab',
+        experimentFocus: 'dewpoint'
       },
       {
         pageNumber: 3,
@@ -3495,7 +3516,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
           'Verify bare-steel ground return continuity at the farthest weld seam before starting holiday sweeping.',
           'Conductive zinc-rich primers will continuously trigger holiday alarms; test over non-conductive topcoats only.'
         ],
-        experimentId: 'exp-coating-dewpoint-lab'
+        experimentId: 'exp-coating-dewpoint-lab',
+        experimentFocus: 'holiday'
       },
       {
         pageNumber: 6,
@@ -3562,7 +3584,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
 1. Non-Conformance Report (NCR) and Corrective/Preventive Action (CAPA) distinguish immediate disposition (Rework, Repair, Reject, Use-As-Is with design engineering sign-off) from systemic Root-Cause elimination.
 2. Rope Access NDT (IRATA): Demands dual independent anchor and rope systems (working line + backup safety line), pre-use harness/hardware logs, and a practiced rescue plan on site.
 3. Certification Governance: ISO 9712 utilizes independent central Third-Party certification bodies, whereas ASNT SNT-TC-1A relies on employer-based certification structured under a Level III-approved Written Practice.`,
-        experimentId: 'exp-qaqc-itp-lab',
+        experimentId: 'exp-safety-qualification-lab',
+        experimentFocus: 'qual',
         quizQuestion: {
           questionAr: 'في نظام الجودة ITP ووفق مواصفة SSPC-PA 2 للطلاء، أي شرط من الشروط التالية يمثل نقطة توقف إلزامية (Hold Point) ومطلباً بيئياً أساسياً قبل تطبيق الطلاء؟',
           questionEn: 'In QA/QC coating inspection under ITP governance and ISO 8501-1 / SSPC-PA 2, which condition represents an essential pre-application hold verification?',

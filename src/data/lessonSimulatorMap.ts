@@ -149,10 +149,57 @@ export const NDE_ED_LESSON_SIMULATOR_MAP: Record<string, BookExperimentId> = {
   'qaqc-safety-irata': 'exp-safety-qualification-lab',
 };
 
+export const KNOWLEDGE_LESSON_FOCUS_MAP: Record<string, string> = {
+  pt: 'capillary',
+  mt: 'flux_angle',
+  rt: 'shielding',
+  et: 'skin_depth',
+  coating: 'dewpoint',
+  rbi: 'rbi_matrix',
+  safety: 'alara',
+  qualification: 'qual',
+};
+
+export const NDE_ED_LESSON_FOCUS_MAP: Record<string, string> = {
+  'phy-capillary': 'capillary',
+  'phy-magnetism': 'flux_angle',
+  'phy-radiation': 'shielding',
+  'pt-principles': 'capillary',
+  'pt-materials': 'capillary',
+  'pt-control': 'process_cycle',
+  'pt-application': 'process_cycle',
+  'mt-principles': 'flux_angle',
+  'mt-magnetization': 'ac_dc_yoke',
+  'mt-equipment': 'ac_dc_yoke',
+  'rt-physics': 'shielding',
+  'rt-imaging': 'ug_iqi',
+  'rt-technique': 'ug_iqi',
+  'rt-safety': 'alara',
+  'et-principles': 'skin_depth',
+  'et-probes': 'bobbin',
+  'et-impedance': 'phase_liftoff',
+  'et-applications': 'crack_orientation',
+  'et-advanced': 'multifreq_mix',
+  'api-tank-653': 'rbi_matrix',
+  'api-rbi-ffs': 'ffs_rsf',
+  'coat-electrochem': 'corrosion_cell',
+  'coat-dewpoint-blast': 'dewpoint',
+  'coat-holiday-testing': 'holiday',
+  'qaqc-safety-irata': 'qual',
+};
+
 export function getKnowledgeLessonExperimentId(lessonId: string): BookExperimentId {
   return KNOWLEDGE_LESSON_SIMULATOR_MAP[lessonId] ?? 'exp-measurement-uncertainty';
 }
 
+export function getKnowledgeLessonTopicFocus(lessonId: string): string | undefined {
+  return KNOWLEDGE_LESSON_FOCUS_MAP[lessonId];
+}
+
 export function getNdeEdLessonExperimentId(lessonId: string): BookExperimentId {
   return NDE_ED_LESSON_SIMULATOR_MAP[lessonId] ?? 'exp-measurement-uncertainty';
+}
+
+export function getNdeEdLessonTopicFocus(lessonId: string): string | undefined {
+  return NDE_ED_LESSON_FOCUS_MAP[lessonId];
 }

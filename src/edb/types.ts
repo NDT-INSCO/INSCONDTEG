@@ -23,7 +23,7 @@ export type EdbBlock =
   | { type: 'formula'; expression: string; caption?: EdbText }
   | { type: 'callout'; tone: 'info' | 'warning' | 'success'; title?: EdbText; text: EdbText }
   | { type: 'quiz'; id: string; question: EdbText; options: EdbText[]; answer: number; explanation: EdbText }
-  | { type: 'experiment'; experimentId: string; label: EdbText }
+  | { type: 'experiment'; experimentId: string; experimentFocus?: string; label: EdbText }
   | { type: 'source'; publisher?: string; title: string; url: string }
   | { type: 'image'; src: string; alt: EdbText };
 

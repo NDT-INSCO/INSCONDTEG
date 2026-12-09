@@ -46,6 +46,7 @@ import { NdeReferenceTablesView } from './NdeReferenceTablesView';
 import { VirtualLab } from './VirtualLab';
 import { QuickKnowledgeCheckQuiz } from './QuickKnowledgeCheckQuiz';
 import { useDefaultUnitSystem, type GlobalUnitSystem } from '../../utils/unitSystemStore';
+import { consumePendingTextbookTarget, LAB_LESSON_BRIDGE_EVENT } from '../../utils/labLessonBridge';
 
 const DriveReferenceLibrary = lazy(() => import('./DriveReferenceLibrary'));
 
@@ -71,9 +72,17 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
   const [activeTab, setActiveTab] = useState<MainTab>('textbooks');
   const [textbookDisplayMode, setTextbookDisplayMode] = useState<'3d' | 'shelf'>('3d');
 
+  const [initialPendingTarget] = useState(() =>
+    initialBookId ? null : consumePendingTextbookTarget()
+  );
+
   // Synchronized Loaded Textbook & Active Page state for Quick Knowledge Check
-  const [loadedBookId, setLoadedBookId] = useState<string>(initialBookId || NDT_TEXTBOOKS[0].id);
-  const [loadedPageNumber, setLoadedPageNumber] = useState<number>(initialPageNumber || 1);
+  const [loadedBookId, setLoadedBookId] = useState<string>(
+    initialBookId || initialPendingTarget?.bookId || NDT_TEXTBOOKS[0].id
+  );
+  const [loadedPageNumber, setLoadedPageNumber] = useState<number>(
+    initialPageNumber || initialPendingTarget?.pageNumber || 1
+  );
   const [readerJumpTarget, setReaderJumpTarget] = useState<{
     bookId: string;
     pageNumber: number;
@@ -81,6 +90,8 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
   } | null>(
     initialBookId
       ? { bookId: initialBookId, pageNumber: initialPageNumber || 1, nonce: 1 }
+      : initialPendingTarget
+      ? { bookId: initialPendingTarget.bookId, pageNumber: initialPendingTarget.pageNumber, nonce: 1 }
       : null
   );
   const quickCheckSectionRef = useRef<HTMLDivElement>(null);
@@ -96,6 +107,25 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
       nonce: (prev?.nonce || 0) + 1,
     }));
   }, [initialBookId, initialPageNumber]);
+
+  useEffect(() => {
+    const handleBridge = (event: Event) => {
+      const detail = (event as CustomEvent<{ type?: string; bookId?: string; pageNumber?: number }>).detail;
+      if (detail?.type === 'textbookTarget' && detail.bookId) {
+        consumePendingTextbookTarget();
+        setActiveTab('textbooks');
+        setLoadedBookId(detail.bookId);
+        setLoadedPageNumber(detail.pageNumber || 1);
+        setReaderJumpTarget(prev => ({
+          bookId: detail.bookId!,
+          pageNumber: detail.pageNumber || 1,
+          nonce: (prev?.nonce || 0) + 1,
+        }));
+      }
+    };
+    window.addEventListener(LAB_LESSON_BRIDGE_EVENT, handleBridge);
+    return () => window.removeEventListener(LAB_LESSON_BRIDGE_EVENT, handleBridge);
+  }, []);
 
   const loadedTextbook: NdtTextbook = useMemo(() => {
     return NDT_TEXTBOOKS.find(b => b.id === loadedBookId) || NDT_TEXTBOOKS[0];
@@ -566,6 +596,8 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
           {textbookDisplayMode === 'shelf' ? (
             <NdtTextbookReader
               language={language}
+              initialBookId={readerJumpTarget?.bookId}
+              initialPageNumber={readerJumpTarget?.pageNumber}
               onOpenQuiz={onOpenQuiz}
               onOpenIn3DBook={handleOpenBookIn3DSpread}
             />

@@ -12,7 +12,8 @@ import {
   Eye, 
   Flame,
   Atom,
-  Info
+  Info,
+  ArrowUpRight,
 } from 'lucide-react';
 import { Language } from '../../types';
 import {
@@ -29,25 +30,62 @@ import {
 } from './EddyCurrentLessonSimulators';
 import type { BookSpatialLiveContext } from '../../data/bookSimulatorsSpatialEngine';
 import { BookSimulatorSpatialAr4d7dPanel } from './BookSimulatorSpatialAr4d7dPanel';
+import { getFullSimulatorTarget } from '../../data/simulatorLessonAlignment';
+import { navigateToFullSimulator } from '../../utils/labLessonBridge';
 
 interface InteractiveBookExperimentProps {
   experimentId: string;
   language: Language;
+  scope?: 'lesson' | 'full';
+  topicFocus?: string;
+  lessonTitleAr?: string;
+  lessonTitleEn?: string;
+  onOpenFullSimulator?: (hash: string) => void;
 }
 
 export const InteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = ({
   experimentId,
   language,
+  scope = 'lesson',
+  topicFocus,
+  lessonTitleAr,
+  lessonTitleEn,
+  onOpenFullSimulator,
 }) => {
   if (isRemainingExperimentId(experimentId)) {
-    return <RemainingLessonSimulators experimentId={experimentId} language={language} />;
+    return (
+      <RemainingLessonSimulators
+        experimentId={experimentId}
+        language={language}
+        scope={scope}
+        topicFocus={topicFocus}
+        lessonTitleAr={lessonTitleAr}
+        lessonTitleEn={lessonTitleEn}
+        onOpenFullSimulator={onOpenFullSimulator}
+      />
+    );
   }
-  return <CoreInteractiveBookExperiment experimentId={experimentId} language={language} />;
+  return (
+    <CoreInteractiveBookExperiment
+      experimentId={experimentId}
+      language={language}
+      scope={scope}
+      topicFocus={topicFocus}
+      lessonTitleAr={lessonTitleAr}
+      lessonTitleEn={lessonTitleEn}
+      onOpenFullSimulator={onOpenFullSimulator}
+    />
+  );
 };
 
 const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = ({
   experimentId,
   language,
+  scope = 'lesson',
+  topicFocus,
+  lessonTitleAr,
+  lessonTitleEn,
+  onOpenFullSimulator,
 }) => {
   const isAr = language === 'ar';
 
@@ -178,8 +216,14 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
   const [mtTwoDirectionScan, setMtTwoDirectionScan] = useState<boolean>(true);
   const [mtYokeLiftKg, setMtYokeLiftKg] = useState<number>(5.4);
   const [mtResidualGauss, setMtResidualGauss] = useState<number>(1.8);
-  const [mtCyclePct, setMtCyclePct] = useState<number>(60);
+  const [mtCyclePct, setMtCyclePct] = useState<number>(() => (topicFocus === 'demag' ? 88 : 60));
   const [mtIsPlaying, setMtIsPlaying] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (topicFocus === 'demag') {
+      setMtCyclePct(88);
+    }
+  }, [topicFocus]);
 
   useEffect(() => {
     if (!mtIsPlaying || experimentId !== 'exp-mt-flux-leakage') return;
@@ -253,8 +297,51 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
     };
   }, [rtActivityCi, rtDistanceMeters, rtShieldMaterial, rtShieldThicknessMm]);
 
-  // 5. EXPERIMENT: ET FULL DEVICE & INTERNAL/EXTERNAL SIMULATOR
-  // (State managed directly inside EddyCurrentDeviceConsole)
+  // 4B. EXPERIMENT: RT GEOMETRIC UNSHARPNESS Ug & IQI MICRO-SIM (topicFocus === 'ug_iqi')
+  const [rtFocalSpotMm, setRtFocalSpotMm] = useState<number>(2.5); // F (mm)
+  const [rtObjectThicknessMm, setRtObjectThicknessMm] = useState<number>(20); // d (mm)
+  const [rtSodMm, setRtSodMm] = useState<number>(500); // D (mm)
+
+  const rtUgMetrics = useMemo(() => {
+    const ugMm = (rtFocalSpotMm * rtObjectThicknessMm) / Math.max(100, rtSodMm);
+    const maxAsmeUgMm = rtObjectThicknessMm <= 50 ? 0.51 : rtObjectThicknessMm <= 75 ? 0.76 : 1.02;
+    const isUgCompliant = ugMm <= maxAsmeUgMm;
+    const iqiWireSet = rtObjectThicknessMm <= 12 ? 'Set A (0.08–0.25 mm)' : rtObjectThicknessMm <= 32 ? 'Set B (0.25–0.81 mm)' : 'Set C (0.81–2.54 mm)';
+    const requiredWireMm = Math.max(0.1, Number((rtObjectThicknessMm * 0.02).toFixed(2)));
+    return { ugMm, maxAsmeUgMm, isUgCompliant, iqiWireSet, requiredWireMm };
+  }, [rtFocalSpotMm, rtObjectThicknessMm, rtSodMm]);
+
+  // 5. EXPERIMENT: ET SKIN DEPTH δ MICRO-SIMULATOR (scope='lesson')
+  const [etSkinFreqKhz, setEtSkinFreqKhz] = useState<number>(120);
+  const [etSkinAlloyId, setEtSkinAlloyId] = useState<'al_2024' | 'ss_316' | 'inconel_600' | 'carbon_steel'>('al_2024');
+
+  const etSkinMetrics = useMemo(() => {
+    const alloys = {
+      al_2024: { ar: 'ألمنيوم 2024-T3 (32% IACS)', en: 'Aluminum 2024-T3 (32% IACS)', rho: 5.4, muR: 1 },
+      ss_316: { ar: 'فولاذ مقاوم للصدأ 316L (2.3% IACS)', en: 'Stainless 316L (2.3% IACS)', rho: 74.0, muR: 1 },
+      inconel_600: { ar: 'إنكونيل 600 (1.7% IACS)', en: 'Inconel 600 (1.7% IACS)', rho: 103.0, muR: 1 },
+      carbon_steel: { ar: 'صلب كربوني (μr ≈ 70)', en: 'Carbon Steel (μr ≈ 70)', rho: 18.0, muR: 70 },
+    };
+    const alloy = alloys[etSkinAlloyId];
+    const freqHz = Math.max(1000, etSkinFreqKhz * 1000);
+    // Standard depth of penetration delta (mm): 50 * sqrt(rho[uOhm-cm] / (f[Hz] * muR))
+    const deltaMm = 50 * Math.sqrt(alloy.rho / (freqHz * alloy.muR));
+    const effectiveDepth3DeltaMm = deltaMm * 3;
+    const curvePts: string[] = [];
+    for (let i = 0; i <= 32; i++) {
+      const depthNorm = (i / 32) * 3.5; // 0 to 3.5 delta
+      const x = 36 + (i / 32) * 320;
+      const density = Math.exp(-depthNorm);
+      const y = 132 - density * 102;
+      curvePts.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+    }
+    return {
+      alloy,
+      deltaMm,
+      effectiveDepth3DeltaMm,
+      curvePath: curvePts.join(' '),
+    };
+  }, [etSkinFreqKhz, etSkinAlloyId]);
 
   // =========================================================================
   // 6. EXPERIMENT: VT OPTICS & VIEWING COMPLIANCE LAB
@@ -802,7 +889,10 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
   ]);
 
   return (
-    <div className="bg-[#080b1f] border-2 border-amber-500/40 rounded-3xl p-5 sm:p-7 shadow-2xl space-y-6 animate-fadeIn text-slate-100 my-6">
+    <div
+      data-testid={`simulator-${experimentId}`}
+      className="bg-[#080b1f] border-2 border-amber-500/40 rounded-3xl p-5 sm:p-7 shadow-2xl space-y-6 animate-fadeIn text-slate-100 my-6"
+    >
       <div className="flex items-center justify-between pb-3 border-b border-[#1c2452]">
         <div className="flex items-center gap-2">
           <span className="p-1.5 rounded-xl bg-amber-500/20 text-amber-400">
@@ -810,24 +900,34 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
           </span>
           <div>
             <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 block font-mono">
-              {isAr ? 'المعمل التفاعلي الحي المدمج داخل الكتاب' : 'Live Embedded Virtual Laboratory'}
+              {scope === 'full'
+                ? (isAr ? 'المعمل التفاعلي الشامل (3D/4D/AR)' : 'Full Interactive Virtual Laboratory')
+                : (isAr ? 'توضيح تفاعلي لموضوع الصفحة' : 'Page Topic Interactive Illustration')}
             </span>
             <h4 className="text-sm sm:text-base font-black text-white">
-              {experimentId === 'exp-ut-snell-beam' && (isAr ? 'محاكاة انكسار الصوت وقانون سنيل (Snell’s Law Simulator)' : 'Snell’s Law & Sound Beam Simulator')}
-              {experimentId === 'exp-pt-capillary-lab' && (isAr ? 'محاكاة الخاصية الشعرية والضغط الشعري للصبغة' : 'Capillary Pressure & Flaw Penetration Lab')}
-              {experimentId === 'exp-mt-flux-leakage' && (isAr ? 'محاكاة خطوط تسرب الفيض المغناطيسي وتجمع الجسيمات' : 'Magnetic Flux Leakage & Yoke Field Simulator')}
-              {experimentId === 'exp-rt-shielding-lab' && (isAr ? 'محاكاة قانون التربيع العكسي وتدريع الإشعاع (ALARA)' : 'Radiation Inverse Square & Shielding Simulator')}
-              {experimentId === 'exp-et-skin-depth' && (isAr ? 'محاكاة عمق التغلغل القياسي للتيارات الدوامية (Skin Effect)' : 'Eddy Current Skin Depth Simulator')}
-              {experimentId === 'exp-vt-optics-lab' && (isAr ? 'محاكاة شروط وزوايا الفحص البصري (ASME Sec V Art 9)' : 'Visual Inspection Optics & Angle Verification')}
-              {experimentId === 'exp-materials-phase-lab' && (isAr ? 'مستكشف مخطط أطوار الحديد والكربون والمعالجة الحرارية' : 'Iron-Carbon Phase Diagram Explorer')}
-              {experimentId === 'exp-paut-beam-steering' && (isAr ? 'محاكاة التوجيه والتركيز الإلكتروني للمصفوفات الطورية (PAUT Delay Laws)' : 'PAUT Electronic Beam Steering & Delay Laws Lab')}
-              {experimentId === 'exp-tofd-diffraction-lab' && (isAr ? 'محاكاة حيود قمة الشق وتوليد إشارات TOFD (Tip Diffraction & Phase Inversion)' : 'TOFD Flaw Tip Diffraction & Phase Inversion Lab')}
-              {experimentId === 'exp-welding-flaw-evaluator' && (isAr ? 'المقيّم التفاعلي لعيوب اللحام وفق كودات ASME Sec VIII و ASME B31.3 و AWS D1.1' : 'Welding Flaw Evaluation Simulator (ASME & AWS Codes)')}
-              {experimentId === 'exp-ae-kaiser-felicity' && (isAr ? 'محاكاة تأثير كايزر وفيليسيتي ونسبة التحميل (Acoustic Emission Load Ratio)' : 'Acoustic Emission Kaiser & Felicity Ratio Lab')}
-              {experimentId === 'exp-lt-vacuum-leak' && (isAr ? 'محاكاة كاشف تسريب مطياف كتلة الهيليوم (HMSLD Vacuum Leak Rate)' : 'Helium Mass Spectrometer Leak Detection Lab')}
-              {experimentId === 'exp-irt-blackbody-emissivity' && (isAr ? 'محاكاة إشعاع الجسم الأسود وقانون ستيفان-بولتزمان (Stefan-Boltzmann Emissivity)' : 'Stefan-Boltzmann Emissivity & Radiation Physics Lab')}
-              {experimentId === 'exp-irt-electrical-hotspot' && (isAr ? 'مقيّم النقاط الساخنة بالقواطع الكهربائية وفروق الحرارة (ΔT Hotspot Evaluator)' : 'Electrical Hotspot & Delta-T Severity Evaluator (NFPA 70B)')}
-              {isEddyCurrentSubExperimentId(experimentId) && (isAr ? EDDY_CURRENT_SUB_EXPERIMENT_TITLES[experimentId].ar : EDDY_CURRENT_SUB_EXPERIMENT_TITLES[experimentId].en)}
+              {scope !== 'full' && (lessonTitleAr || lessonTitleEn) ? (
+                <span>{isAr ? (lessonTitleAr || lessonTitleEn) : (lessonTitleEn || lessonTitleAr)}</span>
+              ) : (
+                <>
+                  {experimentId === 'exp-ut-snell-beam' && (isAr ? 'محاكاة انكسار الصوت وقانون سنيل (Snell’s Law Simulator)' : 'Snell’s Law & Sound Beam Simulator')}
+                  {experimentId === 'exp-pt-capillary-lab' && (isAr ? 'محاكاة الخاصية الشعرية والضغط الشعري للصبغة' : 'Capillary Pressure & Flaw Penetration Lab')}
+                  {experimentId === 'exp-mt-flux-leakage' && (isAr ? 'محاكاة خطوط تسرب الفيض المغناطيسي وتجمع الجسيمات' : 'Magnetic Flux Leakage & Yoke Field Simulator')}
+                  {experimentId === 'exp-rt-shielding-lab' && (topicFocus === 'ug_iqi'
+                    ? (isAr ? 'توضيح اللاحدة الهندسية (Ug) ومؤشرات الجودة (IQI)' : 'Geometric Unsharpness (Ug) & IQI Sensitivity')
+                    : (isAr ? 'محاكاة قانون التربيع العكسي وتدريع الإشعاع (ALARA)' : 'Radiation Inverse Square & Shielding Simulator'))}
+                  {experimentId === 'exp-et-skin-depth' && (isAr ? 'محاكاة عمق التغلغل القياسي للتيارات الدوامية (Skin Effect)' : 'Eddy Current Skin Depth Simulator')}
+                  {experimentId === 'exp-vt-optics-lab' && (isAr ? 'محاكاة شروط وزوايا الفحص البصري (ASME Sec V Art 9)' : 'Visual Inspection Optics & Angle Verification')}
+                  {experimentId === 'exp-materials-phase-lab' && (isAr ? 'مستكشف مخطط أطوار الحديد والكربون والمعالجة الحرارية' : 'Iron-Carbon Phase Diagram Explorer')}
+                  {experimentId === 'exp-paut-beam-steering' && (isAr ? 'محاكاة التوجيه والتركيز الإلكتروني للمصفوفات الطورية (PAUT Delay Laws)' : 'PAUT Electronic Beam Steering & Delay Laws Lab')}
+                  {experimentId === 'exp-tofd-diffraction-lab' && (isAr ? 'محاكاة حيود قمة الشق وتوليد إشارات TOFD (Tip Diffraction & Phase Inversion)' : 'TOFD Flaw Tip Diffraction & Phase Inversion Lab')}
+                  {experimentId === 'exp-welding-flaw-evaluator' && (isAr ? 'المقيّم التفاعلي لعيوب اللحام وفق كودات ASME Sec VIII و ASME B31.3 و AWS D1.1' : 'Welding Flaw Evaluation Simulator (ASME & AWS Codes)')}
+                  {experimentId === 'exp-ae-kaiser-felicity' && (isAr ? 'محاكاة تأثير كايزر وفيليسيتي ونسبة التحميل (Acoustic Emission Load Ratio)' : 'Acoustic Emission Kaiser & Felicity Ratio Lab')}
+                  {experimentId === 'exp-lt-vacuum-leak' && (isAr ? 'محاكاة كاشف تسريب مطياف كتلة الهيليوم (HMSLD Vacuum Leak Rate)' : 'Helium Mass Spectrometer Leak Detection Lab')}
+                  {experimentId === 'exp-irt-blackbody-emissivity' && (isAr ? 'محاكاة إشعاع الجسم الأسود وقانون ستيفان-بولتزمان (Stefan-Boltzmann Emissivity)' : 'Stefan-Boltzmann Emissivity & Radiation Physics Lab')}
+                  {experimentId === 'exp-irt-electrical-hotspot' && (isAr ? 'مقيّم النقاط الساخنة بالقواطع الكهربائية وفروق الحرارة (ΔT Hotspot Evaluator)' : 'Electrical Hotspot & Delta-T Severity Evaluator (NFPA 70B)')}
+                  {isEddyCurrentSubExperimentId(experimentId) && (isAr ? EDDY_CURRENT_SUB_EXPERIMENT_TITLES[experimentId].ar : EDDY_CURRENT_SUB_EXPERIMENT_TITLES[experimentId].en)}
+                </>
+              )}
             </h4>
           </div>
         </div>
@@ -1236,49 +1336,55 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
       {/* 2. RENDER: PT CAPILLARY LAB */}
       {/* ========================================================================= */}
       {experimentId === 'exp-pt-capillary-lab' && (
-        <div className="space-y-5" data-testid="simulator-exp-pt-capillary-lab">
+        <div className="space-y-5">
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
-              <label className="text-xs font-bold text-slate-200 block">
-                {isAr ? 'نظام الصبغة والطراز:' : 'PT System & Method:'}
-              </label>
-              <select
-                value={ptSystemType}
-                onChange={(e) => setPtSystemType(e.target.value as PtSystemKind)}
-                className="w-full bg-[#141a45] border border-[#253278] text-purple-300 text-xs rounded-lg p-2 font-bold cursor-pointer"
-              >
-                <option value="type1_fluorescent_method_d">Type I Fluorescent (Method D)</option>
-                <option value="type1_water_method_a">Type I Water-Washable (Method A)</option>
-                <option value="type2_visible_solvent_c">Type II Visible Red (Method C)</option>
-              </select>
-            </div>
+            {topicFocus !== 'capillary' && (
+              <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+                <label className="text-xs font-bold text-slate-200 block">
+                  {isAr ? 'نظام الصبغة والطراز:' : 'PT System & Method:'}
+                </label>
+                <select
+                  value={ptSystemType}
+                  onChange={(e) => setPtSystemType(e.target.value as PtSystemKind)}
+                  className="w-full bg-[#141a45] border border-[#253278] text-purple-300 text-xs rounded-lg p-2 font-bold cursor-pointer"
+                >
+                  <option value="type1_fluorescent_method_d">Type I Fluorescent (Method D)</option>
+                  <option value="type1_water_method_a">Type I Water-Washable (Method A)</option>
+                  <option value="type2_visible_solvent_c">Type II Visible Red (Method C)</option>
+                </select>
+              </div>
+            )}
 
-            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
-              <label className="text-xs font-bold text-slate-200 block">
-                {isAr ? 'مادة العينة:' : 'Specimen Alloy:'}
-              </label>
-              <select
-                value={ptAlloyGroup}
-                onChange={(e) => setPtAlloyGroup(e.target.value as 'carbon_steel' | 'austenitic_ss_nickel')}
-                className="w-full bg-[#141a45] border border-[#253278] text-amber-300 text-xs rounded-lg p-2 font-bold cursor-pointer"
-              >
-                <option value="austenitic_ss_nickel">Austenitic SS / Nickel (≤250 ppm)</option>
-                <option value="carbon_steel">Carbon / Low-Alloy Steel</option>
-              </select>
-            </div>
+            {topicFocus !== 'capillary' && topicFocus !== 'process_cycle' && (
+              <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+                <label className="text-xs font-bold text-slate-200 block">
+                  {isAr ? 'مادة العينة:' : 'Specimen Alloy:'}
+                </label>
+                <select
+                  value={ptAlloyGroup}
+                  onChange={(e) => setPtAlloyGroup(e.target.value as 'carbon_steel' | 'austenitic_ss_nickel')}
+                  className="w-full bg-[#141a45] border border-[#253278] text-amber-300 text-xs rounded-lg p-2 font-bold cursor-pointer"
+                >
+                  <option value="austenitic_ss_nickel">Austenitic SS / Nickel (≤250 ppm)</option>
+                  <option value="carbon_steel">Carbon / Low-Alloy Steel</option>
+                </select>
+              </div>
+            )}
 
-            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] flex items-center justify-between gap-2">
-              <label className="flex items-center gap-2 text-xs text-rose-300 font-bold cursor-pointer">
-                <input
-                  type="checkbox"
-                  data-testid="pt-lab-overwash-checkbox"
-                  checked={ptOverWashSim}
-                  onChange={(e) => setPtOverWashSim(e.target.checked)}
-                  className="accent-rose-500"
-                />
-                <span>{isAr ? 'محاكاة الغسيل الجائر بالرش المباشر' : 'Simulate Direct-Spray Over-Wash'}</span>
-              </label>
-            </div>
+            {topicFocus !== 'capillary' && (
+              <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] flex items-center justify-between gap-2">
+                <label className="flex items-center gap-2 text-xs text-rose-300 font-bold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    data-testid="pt-lab-overwash-checkbox"
+                    checked={ptOverWashSim}
+                    onChange={(e) => setPtOverWashSim(e.target.checked)}
+                    className="accent-rose-500"
+                  />
+                  <span>{isAr ? 'محاكاة الغسيل الجائر بالرش المباشر' : 'Simulate Direct-Spray Over-Wash'}</span>
+                </label>
+              </div>
+            )}
 
             <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
               <div className="flex justify-between text-xs">
@@ -1375,21 +1481,23 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
               />
             </div>
 
-            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
-              <div className="flex justify-between text-xs">
-                <label className="font-bold text-slate-200">{isAr ? 'شوائب الهالوجين/الكبريت:' : 'Halogens / Sulfur:'}</label>
-                <span className="font-mono text-amber-300 font-bold">{ptHalogenPpm} ppm</span>
+            {topicFocus !== 'capillary' && topicFocus !== 'process_cycle' && (
+              <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+                <div className="flex justify-between text-xs">
+                  <label className="font-bold text-slate-200">{isAr ? 'شوائب الهالوجين/الكبريت:' : 'Halogens / Sulfur:'}</label>
+                  <span className="font-mono text-amber-300 font-bold">{ptHalogenPpm} ppm</span>
+                </div>
+                <input
+                  type="range"
+                  min={10}
+                  max={550}
+                  step={10}
+                  value={ptHalogenPpm}
+                  onChange={(e) => setPtHalogenPpm(parseInt(e.target.value, 10) || 90)}
+                  className="w-full accent-amber-400 cursor-pointer"
+                />
               </div>
-              <input
-                type="range"
-                min={10}
-                max={550}
-                step={10}
-                value={ptHalogenPpm}
-                onChange={(e) => setPtHalogenPpm(parseInt(e.target.value, 10) || 90)}
-                className="w-full accent-amber-400 cursor-pointer"
-              />
-            </div>
+            )}
           </div>
 
           <div className="grid sm:grid-cols-3 gap-4 text-center">
@@ -1495,117 +1603,129 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
       {/* 3. RENDER: MT FLUX LEAKAGE LAB */}
       {/* ========================================================================= */}
       {experimentId === 'exp-mt-flux-leakage' && (
-        <div className="space-y-5" data-testid="simulator-exp-mt-flux-leakage">
+        <div className="space-y-5">
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-2">
-              <label className="text-xs font-bold text-slate-200 block">
-                {isAr ? 'نوع تيار الحاضنة:' : 'Yoke Current Mode:'}
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  data-testid="mt-lab-ac-btn"
-                  onClick={() => { setMtCurrentMode('AC'); setMtYokeLiftKg(5.4); }}
-                  className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                    mtCurrentMode === 'AC' ? 'bg-amber-500 text-slate-950 font-black' : 'bg-[#151a44] text-slate-300'
-                  }`}
-                >
-                  AC (سطحي 1.5mm)
-                </button>
-                <button
-                  type="button"
-                  data-testid="mt-lab-dc-btn"
-                  onClick={() => { setMtCurrentMode('DC'); setMtYokeLiftKg(19.2); }}
-                  className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                    mtCurrentMode === 'DC' ? 'bg-amber-500 text-slate-950 font-black' : 'bg-[#151a44] text-slate-300'
-                  }`}
-                >
-                  DC (أعماق 6mm)
-                </button>
-              </div>
-            </div>
-
-            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-2">
-              <div className="flex justify-between text-xs">
-                <label className="font-bold text-slate-200">
-                  {isAr ? 'زاوية الشق مع خطوط الفيض:' : 'Flaw Angle to Flux:'}
+            {topicFocus !== 'flux_angle' && topicFocus !== 'demag' && (
+              <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-2">
+                <label className="text-xs font-bold text-slate-200 block">
+                  {isAr ? 'نوع تيار الحاضنة:' : 'Yoke Current Mode:'}
                 </label>
-                <span className="font-mono text-amber-400 font-bold">{mtCrackAngle}°</span>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    data-testid="mt-lab-ac-btn"
+                    onClick={() => { setMtCurrentMode('AC'); setMtYokeLiftKg(5.4); }}
+                    className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                      mtCurrentMode === 'AC' ? 'bg-amber-500 text-slate-950 font-black' : 'bg-[#151a44] text-slate-300'
+                    }`}
+                  >
+                    AC (سطحي 1.5mm)
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="mt-lab-dc-btn"
+                    onClick={() => { setMtCurrentMode('DC'); setMtYokeLiftKg(19.2); }}
+                    className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                      mtCurrentMode === 'DC' ? 'bg-amber-500 text-slate-950 font-black' : 'bg-[#151a44] text-slate-300'
+                    }`}
+                  >
+                    DC (أعماق 6mm)
+                  </button>
+                </div>
               </div>
-              <input
-                type="range"
-                min={0}
-                max={90}
-                value={mtCrackAngle}
-                onChange={(e) => setMtCrackAngle(parseInt(e.target.value, 10) || 0)}
-                className="w-full accent-amber-400 cursor-pointer"
-              />
-              <div className="flex justify-between text-[10px] text-slate-500 font-mono">
-                <span>0° (موازٍ - معدوم)</span>
-                <span>90° (عمودي - أقصى حساسية)</span>
-              </div>
-            </div>
+            )}
 
-            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-2">
-              <div className="flex justify-between text-xs">
-                <label className="font-bold text-slate-200">
-                  {isAr ? 'تباعد ساقي الحاضنة:' : 'Yoke Pole Spacing:'}
-                </label>
-                <span className="font-mono text-sky-400 font-bold">{mtYokeSpacingMm} mm</span>
-              </div>
-              <input
-                type="range"
-                min={75}
-                max={200}
-                value={mtYokeSpacingMm}
-                onChange={(e) => setMtYokeSpacingMm(parseInt(e.target.value, 10) || 130)}
-                className="w-full accent-sky-400 cursor-pointer"
-              />
-              <div className="flex justify-between text-[10px] text-slate-500 font-mono">
-                <span>75 mm (فيض كثيف)</span>
-                <span>200 mm (فيض مشتت)</span>
-              </div>
-            </div>
-
-            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
-              <label className="text-xs font-bold text-slate-200 block">{isAr ? 'وسيط الجسيمات:' : 'Particle Media:'}</label>
-              <select
-                value={mtMediaKind}
-                onChange={(e) => setMtMediaKind(e.target.value as 'wet_fluorescent' | 'dry_visible')}
-                className="w-full bg-[#141a45] border border-[#253278] text-pink-300 text-xs rounded-lg p-2 font-bold cursor-pointer"
-              >
-                <option value="wet_fluorescent">Wet Fluorescent (UV-A 365 nm)</option>
-                <option value="dry_visible">Dry Contrast Powder (White Light)</option>
-              </select>
-            </div>
-
-            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
-              <div className="flex justify-between text-xs">
-                <label className="font-bold text-slate-200">{isAr ? 'المغنطة المتبقية (Gauss):' : 'Residual Gauss:'}</label>
-                <span className="font-mono text-rose-300 font-bold">{mtResidualGauss.toFixed(1)} G</span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={10}
-                step={0.2}
-                value={mtResidualGauss}
-                onChange={(e) => setMtResidualGauss(parseFloat(e.target.value) || 0)}
-                className="w-full accent-rose-400 cursor-pointer"
-              />
-            </div>
-
-            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] flex items-center justify-between gap-2">
-              <label className="flex items-center gap-2 text-xs text-emerald-300 font-bold cursor-pointer">
+            {topicFocus !== 'ac_dc_yoke' && topicFocus !== 'demag' && (
+              <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-2">
+                <div className="flex justify-between text-xs">
+                  <label className="font-bold text-slate-200">
+                    {isAr ? 'زاوية الشق مع خطوط الفيض:' : 'Flaw Angle to Flux:'}
+                  </label>
+                  <span className="font-mono text-amber-400 font-bold">{mtCrackAngle}°</span>
+                </div>
                 <input
-                  type="checkbox"
-                  checked={mtTwoDirectionScan}
-                  onChange={(e) => setMtTwoDirectionScan(e.target.checked)}
-                  className="accent-emerald-400"
+                  type="range"
+                  min={0}
+                  max={90}
+                  value={mtCrackAngle}
+                  onChange={(e) => setMtCrackAngle(parseInt(e.target.value, 10) || 0)}
+                  className="w-full accent-amber-400 cursor-pointer"
                 />
-                <span>{isAr ? 'مسح متعامد 0° + 90°' : '0° + 90° Orthogonal Scan'}</span>
-              </label>
-            </div>
+                <div className="flex justify-between text-[10px] text-slate-500 font-mono">
+                  <span>0° (موازٍ - معدوم)</span>
+                  <span>90° (عمودي - أقصى حساسية)</span>
+                </div>
+              </div>
+            )}
+
+            {topicFocus !== 'flux_angle' && topicFocus !== 'demag' && (
+              <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-2">
+                <div className="flex justify-between text-xs">
+                  <label className="font-bold text-slate-200">
+                    {isAr ? 'تباعد ساقي الحاضنة:' : 'Yoke Pole Spacing:'}
+                  </label>
+                  <span className="font-mono text-sky-400 font-bold">{mtYokeSpacingMm} mm</span>
+                </div>
+                <input
+                  type="range"
+                  min={75}
+                  max={200}
+                  value={mtYokeSpacingMm}
+                  onChange={(e) => setMtYokeSpacingMm(parseInt(e.target.value, 10) || 130)}
+                  className="w-full accent-sky-400 cursor-pointer"
+                />
+                <div className="flex justify-between text-[10px] text-slate-500 font-mono">
+                  <span>75 mm (فيض كثيف)</span>
+                  <span>200 mm (فيض مشتت)</span>
+                </div>
+              </div>
+            )}
+
+            {topicFocus !== 'flux_angle' && topicFocus !== 'demag' && (
+              <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+                <label className="text-xs font-bold text-slate-200 block">{isAr ? 'وسيط الجسيمات:' : 'Particle Media:'}</label>
+                <select
+                  value={mtMediaKind}
+                  onChange={(e) => setMtMediaKind(e.target.value as 'wet_fluorescent' | 'dry_visible')}
+                  className="w-full bg-[#141a45] border border-[#253278] text-pink-300 text-xs rounded-lg p-2 font-bold cursor-pointer"
+                >
+                  <option value="wet_fluorescent">Wet Fluorescent (UV-A 365 nm)</option>
+                  <option value="dry_visible">Dry Contrast Powder (White Light)</option>
+                </select>
+              </div>
+            )}
+
+            {topicFocus !== 'flux_angle' && topicFocus !== 'ac_dc_yoke' && (
+              <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+                <div className="flex justify-between text-xs">
+                  <label className="font-bold text-slate-200">{isAr ? 'المغنطة المتبقية (Gauss):' : 'Residual Gauss:'}</label>
+                  <span className="font-mono text-rose-300 font-bold">{mtResidualGauss.toFixed(1)} G</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={10}
+                  step={0.2}
+                  value={mtResidualGauss}
+                  onChange={(e) => setMtResidualGauss(parseFloat(e.target.value) || 0)}
+                  className="w-full accent-rose-400 cursor-pointer"
+                />
+              </div>
+            )}
+
+            {topicFocus !== 'ac_dc_yoke' && (
+              <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] flex items-center justify-between gap-2">
+                <label className="flex items-center gap-2 text-xs text-emerald-300 font-bold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={mtTwoDirectionScan}
+                    onChange={(e) => setMtTwoDirectionScan(e.target.checked)}
+                    className="accent-emerald-400"
+                  />
+                  <span>{isAr ? 'مسح متعامد 0° + 90°' : '0° + 90° Orthogonal Scan'}</span>
+                </label>
+              </div>
+            )}
           </div>
 
           <div className="p-4 rounded-2xl bg-[#141208] border border-[#3b3211] space-y-3">
@@ -1715,9 +1835,95 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
       )}
 
       {/* ========================================================================= */}
-      {/* 4. RENDER: RT INVERSE SQUARE & SHIELDING LAB */}
+      {/* 4. RENDER: RT INVERSE SQUARE & SHIELDING LAB OR Ug / IQI MICRO-SIM */}
       {/* ========================================================================= */}
-      {experimentId === 'exp-rt-shielding-lab' && (
+      {experimentId === 'exp-rt-shielding-lab' && topicFocus === 'ug_iqi' && (
+        <div className="space-y-5" data-testid="rt-ug-iqi-micro-sim">
+          <div className="grid sm:grid-cols-3 gap-3">
+            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <label className="font-bold text-slate-200">{isAr ? 'البؤرة الفعالة للمصدر F:' : 'Focal Spot Size F:'}</label>
+                <span className="font-mono text-amber-300 font-bold">{rtFocalSpotMm.toFixed(1)} mm</span>
+              </div>
+              <input
+                type="range"
+                data-testid="rt-ug-focal-slider"
+                min={0.5}
+                max={5.0}
+                step={0.1}
+                value={rtFocalSpotMm}
+                onChange={(e) => setRtFocalSpotMm(parseFloat(e.target.value) || 2.5)}
+                className="w-full accent-amber-400 cursor-pointer"
+              />
+            </div>
+
+            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <label className="font-bold text-slate-200">{isAr ? 'سمك العينة عن الفيلم d:' : 'Object-to-Film d:'}</label>
+                <span className="font-mono text-sky-300 font-bold">{rtObjectThicknessMm} mm</span>
+              </div>
+              <input
+                type="range"
+                data-testid="rt-ug-thickness-slider"
+                min={5}
+                max={80}
+                step={1}
+                value={rtObjectThicknessMm}
+                onChange={(e) => setRtObjectThicknessMm(parseInt(e.target.value, 10) || 20)}
+                className="w-full accent-sky-400 cursor-pointer"
+              />
+            </div>
+
+            <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <label className="font-bold text-slate-200">{isAr ? 'بعد المصدر عن الجسم D:' : 'Source-to-Object D:'}</label>
+                <span className="font-mono text-emerald-300 font-bold">{rtSodMm} mm</span>
+              </div>
+              <input
+                type="range"
+                data-testid="rt-ug-sod-slider"
+                min={150}
+                max={1000}
+                step={25}
+                value={rtSodMm}
+                onChange={(e) => setRtSodMm(parseInt(e.target.value, 10) || 500)}
+                className="w-full accent-emerald-400 cursor-pointer"
+              />
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-3 gap-3 text-center">
+            <div className={`p-4 rounded-2xl border ${rtUgMetrics.isUgCompliant ? 'bg-emerald-950/35 border-emerald-500/40' : 'bg-rose-950/35 border-rose-500/50'}`}>
+              <span className="text-[11px] text-slate-400 block mb-1">{isAr ? 'اللاحدة الهندسية Ug = (F·d)/D' : 'Geometric Unsharpness Ug'}</span>
+              <span className={`text-2xl font-black font-mono ${rtUgMetrics.isUgCompliant ? 'text-emerald-300' : 'text-rose-300'}`}>
+                {rtUgMetrics.ugMm.toFixed(3)} mm
+              </span>
+              <span className="text-[10px] text-slate-400 block">
+                {isAr ? `حد ASME الأقصى: ${rtUgMetrics.maxAsmeUgMm} mm` : `ASME Limit: <= ${rtUgMetrics.maxAsmeUgMm} mm`}
+              </span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-[#0e1233] border border-[#1e2759]">
+              <span className="text-[11px] text-slate-400 block mb-1">{isAr ? 'حزمة سلك مؤشر الجودة IQI' : 'Required Wire IQI'}</span>
+              <span className="text-base font-black text-amber-300 font-mono">{rtUgMetrics.iqiWireSet}</span>
+              <span className="text-[10px] text-slate-400 block">
+                {isAr ? `حساسية السلك المطلوبة (2%): ${rtUgMetrics.requiredWireMm} mm` : `2% Wire Target: ${rtUgMetrics.requiredWireMm} mm`}
+              </span>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-[#0e1233] border border-[#1e2759]">
+              <span className="text-[11px] text-slate-400 block mb-1">{isAr ? 'قرار مطابقة الصورة' : 'Image Sharpness Verdict'}</span>
+              <span className={`text-sm font-black ${rtUgMetrics.isUgCompliant ? 'text-emerald-400' : 'text-rose-400'}`}>
+                {rtUgMetrics.isUgCompliant
+                  ? (isAr ? '✓ وضوح هندسي مقبول بالكود' : '✓ Penumbra Within Code')
+                  : (isAr ? '✕ ضبابية مرفوضة: أبعد المصدر D أو صغّر البؤرة F' : '✕ Unsharp: Increase D or Cut F')}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {experimentId === 'exp-rt-shielding-lab' && topicFocus !== 'ug_iqi' && (
         <div className="space-y-6">
           <div className="grid sm:grid-cols-4 gap-3">
             <div className="bg-[#0e1233] p-3 rounded-2xl border border-[#1e2759] space-y-1">
@@ -1807,16 +2013,84 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
       )}
 
       {/* ========================================================================= */}
-      {/* 5. RENDER: ET FULL DEVICE & INTERNAL / EXTERNAL SIMULATOR */}
+      {/* 5. RENDER: ET SKIN DEPTH MICRO-SIMULATOR (LESSON) OR CONSOLE (FULL) */}
       {/* ========================================================================= */}
       {experimentId === 'exp-et-skin-depth' && (
-        <div data-testid="simulator-exp-et-skin-depth">
-          <EddyCurrentDeviceConsole language={language} variant="compact" />
+        <div>
+          {scope === 'full' ? (
+            <EddyCurrentDeviceConsole language={language} variant="compact" />
+          ) : (
+            <div data-testid="et-skin-depth-micro-sim" className="space-y-4">
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+                  <label className="text-xs font-bold text-slate-200 block">
+                    {isAr ? 'المعدن / السبيكة المختبرة:' : 'Conductive Specimen Alloy:'}
+                  </label>
+                  <select
+                    data-testid="et-skin-alloy-select"
+                    value={etSkinAlloyId}
+                    onChange={(e) => setEtSkinAlloyId(e.target.value as any)}
+                    className="w-full bg-[#141a45] border border-[#253278] text-amber-300 text-xs rounded-xl p-2 font-bold cursor-pointer"
+                  >
+                    <option value="al_2024">{isAr ? 'ألمنيوم 2024-T3 (32% IACS)' : 'Aluminum 2024-T3 (32% IACS)'}</option>
+                    <option value="ss_316">{isAr ? 'فولاذ مقاوم للصدأ 316L (2.3% IACS)' : 'Stainless Steel 316L (2.3% IACS)'}</option>
+                    <option value="inconel_600">{isAr ? 'إنكونيل 600 (1.7% IACS)' : 'Inconel 600 (1.7% IACS)'}</option>
+                    <option value="carbon_steel">{isAr ? 'صلب كربوني (μr ≈ 70)' : 'Carbon Steel (μr ≈ 70)'}</option>
+                  </select>
+                </div>
+
+                <div className="bg-[#0e1233] p-3.5 rounded-2xl border border-[#1e2759] space-y-1.5">
+                  <div className="flex justify-between text-xs">
+                    <label htmlFor="et-skin-freq" className="font-bold text-slate-200">
+                      {isAr ? 'تردد الفحص (f):' : 'Excitation Frequency (f):'}
+                    </label>
+                    <span className="font-mono text-emerald-300 font-bold">{etSkinFreqKhz} kHz</span>
+                  </div>
+                  <input
+                    id="et-skin-freq"
+                    data-testid="et-skin-freq-slider"
+                    type="range"
+                    min={1}
+                    max={1000}
+                    step={5}
+                    value={etSkinFreqKhz}
+                    onChange={(e) => setEtSkinFreqKhz(parseInt(e.target.value, 10) || 120)}
+                    className="w-full accent-emerald-400 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] text-slate-500 font-mono">
+                    <span>1 kHz (عميق)</span>
+                    <span>1000 kHz (سطحي)</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-[#050816] border border-[#1c2552] p-3.5 space-y-2" dir="ltr">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                  <span className="text-emerald-300 font-bold">δ = 50 · √(ρ / (f · μr)) = {etSkinMetrics.deltaMm.toFixed(2)} mm</span>
+                  <span className="text-sky-300 font-bold">3δ Effective = {etSkinMetrics.effectiveDepth3DeltaMm.toFixed(2)} mm</span>
+                </div>
+                <svg viewBox="0 0 380 152" className="w-full max-h-44" role="img" aria-label={isAr ? 'منحنى اضمحلال التيارات الدوامية مع العمق' : 'Eddy current exponential skin depth decay curve'}>
+                  <rect x="36" y="20" width="91" height="112" fill="#10b981" fillOpacity="0.12" />
+                  <rect x="127" y="20" width="183" height="112" fill="#38bdf8" fillOpacity="0.06" />
+                  <line x1="36" y1="132" x2="360" y2="132" stroke="#475569" strokeWidth="1.5" />
+                  <line x1="36" y1="18" x2="36" y2="132" stroke="#475569" strokeWidth="1.5" />
+                  <line x1="127" y1="20" x2="127" y2="132" stroke="#10b981" strokeWidth="1.4" strokeDasharray="4 3" />
+                  <line x1="310" y1="20" x2="310" y2="132" stroke="#38bdf8" strokeWidth="1.2" strokeDasharray="4 3" />
+                  <path d={etSkinMetrics.curvePath} fill="none" stroke="#f59e0b" strokeWidth="2.8" />
+                  <circle cx="127" cy={132 - Math.exp(-1) * 102} r="4.5" fill="#10b981" stroke="#ecfdf5" strokeWidth="1.5" />
+                  <text x="131" y="34" fill="#6ee7b7" fontSize="9.5" fontWeight="bold">1δ (36.8% J0)</text>
+                  <text x="313" y="34" fill="#7dd3fc" fontSize="9.5" fontWeight="bold">3δ (5% J0)</text>
+                  <text x="42" y="146" fill="#94a3b8" fontSize="9">0 mm (Surface)</text>
+                  <text x="356" y="146" fill="#94a3b8" fontSize="9" textAnchor="end">Depth x →</text>
+                </svg>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {isEddyCurrentSubExperimentId(experimentId) && (
-        <EddyCurrentLessonSimulators experimentId={experimentId} language={language} />
+        <EddyCurrentLessonSimulators experimentId={experimentId} language={language} topicFocus={topicFocus} />
       )}
 
       {/* ========================================================================= */}
@@ -2822,12 +3096,40 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
           </div>
         </div>
       )}
-      {/* Unified 3D Spatial, 4D Timeline, 7D Digital Twin & Augmented Reality Lab */}
-      <BookSimulatorSpatialAr4d7dPanel
-        experimentId={experimentId}
-        language={language}
-        liveContext={spatialLiveContext}
-      />
+      {/* Unified 3D Spatial, 4D Timeline, 7D Digital Twin & Augmented Reality Lab — ONLY inside comprehensive simulator mode */}
+      {scope === 'full' ? (
+        <BookSimulatorSpatialAr4d7dPanel
+          experimentId={experimentId}
+          language={language}
+          liveContext={spatialLiveContext}
+        />
+      ) : (() => {
+        const fullTarget = getFullSimulatorTarget(experimentId, topicFocus);
+        return (
+          <div
+            data-testid="lesson-open-full-simulator-bar"
+            className="rounded-2xl border border-cyan-500/30 bg-[#0b122b] px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="min-w-0 space-y-0.5">
+              <div className="text-[11px] font-mono font-bold text-cyan-300">
+                {isAr ? 'توضيح تفاعلي مُركَّز لموضوع هذه الصفحة فقط' : 'Focused micro-simulation for this lesson topic'}
+              </div>
+              <div className="text-xs text-slate-300">
+                {isAr ? fullTarget.titleAr : fullTarget.titleEn}
+              </div>
+            </div>
+            <button
+              type="button"
+              data-testid="lesson-open-full-simulator-btn"
+              onClick={() => navigateToFullSimulator(fullTarget.practiceHash, fullTarget.workbenchMode, onOpenFullSimulator)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 px-3.5 py-2 text-xs font-black text-slate-950 transition cursor-pointer shrink-0"
+            >
+              <span>{isAr ? 'افتح المحاكي الشامل لهذا الباب' : 'Open Full Simulator'}</span>
+              <ArrowUpRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            </button>
+          </div>
+        );
+      })()}
     </div>
   );
 };

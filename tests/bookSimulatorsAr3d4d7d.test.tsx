@@ -91,9 +91,9 @@ test('all 28 book simulators have complete 3D, 4D, 7D, and AR spatial definition
   }
 });
 
-test('all 28 book experiments mount unified 3D/4D/7D/AR panel cleanly in Arabic & English', () => {
+test('all 28 book experiments mount unified 3D/4D/7D/AR panel cleanly in full simulator scope in Arabic & English', () => {
   for (const expId of ALL_LESSON_EXPERIMENT_IDS) {
-    const uiAr = render(<InteractiveBookExperiment experimentId={expId} language="ar" />);
+    const uiAr = render(<InteractiveBookExperiment experimentId={expId} language="ar" scope="full" />);
     assert.ok(
       uiAr.getByTestId(`book-spatial-ar-4d-7d-${expId}`),
       `Missing spatial panel for ${expId} (AR)`
@@ -104,7 +104,7 @@ test('all 28 book experiments mount unified 3D/4D/7D/AR panel cleanly in Arabic 
 });
 
 test('user can switch smoothly across 3D cutaway, 4D timeline playback, 7D digital twin matrix, and AR mode', () => {
-  const ui = render(<InteractiveBookExperiment experimentId="exp-ut-snell-beam" language="ar" />);
+  const ui = render(<InteractiveBookExperiment experimentId="exp-ut-snell-beam" language="ar" scope="full" />);
 
   // Starts on 3D Spatial Cutaway
   assert.ok(ui.getByTestId('spatial-3d-controls'));
@@ -133,7 +133,7 @@ test('user can switch smoothly across 3D cutaway, 4D timeline playback, 7D digit
   assert.ok(ui.getByTestId('spatial-ar-controls').textContent?.includes('الواقع المعزز الافتراضية'));
 });
 
-test('EdbFlipbook launches embedded 3D/4D/7D/AR simulator directly on experiment pages', () => {
+test('EdbFlipbook launches focused lesson micro-simulator on experiment pages without mounting full 3D/4D/7D/AR simulator', () => {
   const utBook = NDT_TEXTBOOKS.find((b) => b.id === 'book-ut');
   assert.ok(utBook);
   const expPage = utBook.pages.find((p) => Boolean(p.experimentId));
@@ -152,5 +152,7 @@ test('EdbFlipbook launches embedded 3D/4D/7D/AR simulator directly on experiment
   const launchBtn = ui.getByTestId(`edb-inline-exp-${expPage.experimentId}`);
   fireEvent.click(launchBtn);
   assert.ok(ui.getByTestId(`edb-inline-exp-mount-${expPage.experimentId}`));
-  assert.ok(ui.getByTestId(`book-spatial-ar-4d-7d-${expPage.experimentId}`));
+  assert.ok(ui.getByTestId(`simulator-${expPage.experimentId}`));
+  assert.equal(ui.queryByTestId(`book-spatial-ar-4d-7d-${expPage.experimentId}`), null);
+  assert.ok(ui.getByTestId('lesson-open-full-simulator-btn'));
 });

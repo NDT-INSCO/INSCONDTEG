@@ -298,7 +298,7 @@ const BlockView: React.FC<BlockViewProps> = ({
                 <span className="break-words">{textOf(block.label, language)}</span>
               </span>
               <span className="text-[11px] font-mono shrink-0">
-                {isExpanded ? (isAr ? 'إخفاء 3D/4D/7D/AR ▲' : 'Hide 3D/4D/7D/AR ▲') : (isAr ? 'تشغيل 3D/4D/7D/AR ▼' : 'Launch 3D/4D/7D/AR ▼')}
+                {isExpanded ? (isAr ? 'إخفاء توضيح الصفحة ▲' : 'Hide Page Illustration ▲') : (isAr ? 'تشغيل توضيح الصفحة ▼' : 'Launch Page Illustration ▼')}
               </span>
             </button>
             {onOpenLab && (
@@ -314,7 +314,14 @@ const BlockView: React.FC<BlockViewProps> = ({
           </div>
           {isExpanded && (
             <div data-testid={`edb-inline-exp-mount-${block.experimentId}`}>
-              <InteractiveBookExperiment experimentId={resolvedExpId} language={language} />
+              <InteractiveBookExperiment
+                experimentId={resolvedExpId}
+                language={language}
+                scope="lesson"
+                topicFocus={block.experimentFocus}
+                lessonTitleAr={textOf(block.label, 'ar')}
+                lessonTitleEn={textOf(block.label, 'en')}
+              />
             </div>
           )}
         </div>

@@ -281,7 +281,7 @@ function cleanHtmlText(fragment: string): string {
 function readMetaContent(html: string, key: string, attribute: 'name' | 'property' = 'name'): string {
   const tags = html.match(/<meta\b[^>]*>/gi) ?? [];
   const tag = tags.find(candidate => {
-    const match = candidate.match(new RegExp('\\b' + attribute + '\\s*=\\s*["\\']([^"\\']+)["\\']', 'i'));
+    const match = candidate.match(new RegExp("\\b" + attribute + "\\s*=\\s*['\"]([^'\"]+)['\"]", 'i'));
     return match?.[1]?.toLowerCase() === key.toLowerCase();
   });
   if (!tag) return '';

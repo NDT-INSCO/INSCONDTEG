@@ -29,6 +29,7 @@ const { EducationalAcademy } = await import('../src/components/EducationalAcadem
 const { VirtualEngineer } = await import('../src/components/academy/VirtualEngineer');
 const { VirtualEngineerClassroomBoard } = await import('../src/components/academy/VirtualEngineerClassroomBoard');
 const { SemanticSearchBar } = await import('../src/components/academy/SemanticSearchBar');
+const { LAB_LESSON_BRIDGE_EVENT } = await import('../src/utils/labLessonBridge');
 const { render, cleanup, fireEvent, waitFor } = await import('@testing-library/react');
 
 const OLD_CANNED_TEXT = 'في تقنيات الفحص غير الإتلافي والمعالجة الحرارية، يتم تطبيق مواصفات ASME';
@@ -197,6 +198,83 @@ test('the virtual engineer offers direct academic platform searches beside schol
     assert.ok(links.every(link => link.getAttribute('target') === '_blank'));
   } finally {
     cleanup();
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('tutor citations open their exact textbook page or university course', async () => {
+  const originalFetch = globalThis.fetch;
+  const originalHash = window.location.hash;
+  const query = 'Explain ultrasonic calibration';
+  const citations = [
+    {
+      id: 'book-ut#p7',
+      kind: 'textbook',
+      title: { ar: 'أساسيات الموجات فوق الصوتية', en: 'Ultrasonic Testing Fundamentals' },
+      bookId: 'book-ut',
+      pageNumber: 7,
+      score: 9,
+      reviewed: true,
+      sourceType: 'site-library',
+    },
+    {
+      id: 'course-nde-vt#lesson-2',
+      kind: 'lesson',
+      title: { ar: 'الدرس الثاني في الفحص البصري', en: 'Visual Testing — Lesson 2' },
+      bookId: 'course-nde-vt',
+      courseId: 'course-nde-vt',
+      score: 8,
+      reviewed: true,
+      sourceType: 'university-seed',
+    },
+  ];
+  globalThis.fetch = async input => {
+    const url = String(input);
+    if (url.includes('/api/ai/status')) {
+      return new Response(JSON.stringify(TUTOR_ONLINE), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (url.includes('/api/ai/tutor')) {
+      const events = [
+        { type: 'meta', meta: { model: 'insco-local-1', citations, retrieved: 2, confident: true, elapsedMs: 1, source: 'mixed', provider: 'local' } },
+        { type: 'delta', text: 'Grounded answer from the university and textbook corpus.' },
+        { type: 'done' },
+      ];
+      const body = events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join('');
+      return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } });
+    }
+    return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  const bridgeEvents: Array<{ type?: string; bookId?: string; pageNumber?: number; courseId?: string }> = [];
+  const onBridge = (event: Event) => bridgeEvents.push((event as CustomEvent).detail);
+  window.addEventListener(LAB_LESSON_BRIDGE_EVENT, onBridge);
+  const openedHashes: string[] = [];
+  const ui = render(<VirtualEngineer language="en" route="learn" onOpenHash={hash => openedHashes.push(hash)} />);
+  try {
+    const launcher = buttonWith(ui.container, /Virtual Engineer/);
+    assert.ok(launcher);
+    fireEvent.click(launcher!);
+    const input = ui.container.querySelector('.ve-input input') as HTMLInputElement;
+    assert.ok(input);
+    fireEvent.change(input, { target: { value: query } });
+    fireEvent.submit(input.closest('form')!);
+
+    await waitFor(() => {
+      assert.equal(ui.container.querySelectorAll('[data-testid="ve-open-book-citation"]').length, 1);
+      assert.equal(ui.container.querySelectorAll('[data-testid="ve-open-course-citation"]').length, 1);
+    });
+
+    fireEvent.click(ui.container.querySelector('[data-testid="ve-open-book-citation"]')!);
+    assert.deepEqual(bridgeEvents.at(-1), { type: 'textbookTarget', bookId: 'book-ut', pageNumber: 7 });
+    assert.equal(openedHashes.at(-1), '#encyclopedia');
+
+    fireEvent.click(ui.container.querySelector('[data-testid="ve-open-course-citation"]')!);
+    assert.deepEqual(bridgeEvents.at(-1), { type: 'courseTarget', courseId: 'course-nde-vt' });
+    assert.equal(openedHashes.at(-1), '#courses');
+  } finally {
+    cleanup();
+    window.removeEventListener(LAB_LESSON_BRIDGE_EVENT, onBridge);
+    window.location.hash = originalHash;
     globalThis.fetch = originalFetch;
   }
 });

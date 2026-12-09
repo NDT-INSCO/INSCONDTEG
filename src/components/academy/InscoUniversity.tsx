@@ -26,6 +26,7 @@ import {
   UNIVERSITY_COLLECTORS,
   UNIVERSITY_DEPARTMENTS,
   UNIVERSITY_NEURAL_CELLS,
+  UNIVERSITY_ACADEMIC_PATHWAYS,
 } from '../../data/university';
 import {
   SEED_KNOWLEDGE,
@@ -636,14 +637,54 @@ export const InscoUniversity: React.FC<InscoUniversityProps> = ({
         />
       )}
       {tab === 'curriculum' && (
-        <NdeEdCourseCatalog
-          language={language}
-          onOpenCurriculum={onOpenCurriculum}
-          onOpenTextbook={onOpenTextbook}
-          onOpenLab={onOpenLab}
-          onOpenEdb={onOpenEdb}
-          onOpenLeaderboard={onOpenLeaderboard}
-        />
+        <div className="space-y-5" data-testid="university-academic-pathways">
+          <section className="rounded-2xl border border-amber-500/30 bg-[#10132b] p-4 sm:p-5 space-y-3">
+            <div>
+              <p className="text-[10px] font-mono-code font-bold uppercase tracking-[0.2em] text-amber-400">
+                {isAr ? 'الخريطة الأكاديمية للجامعة' : 'University academic progression'}
+              </p>
+              <h3 className="mt-1 text-lg font-black text-white">
+                {isAr ? 'ست مراحل مترابطة من الأساس إلى البحث المتخصص' : 'Six connected stages — from foundations to specialist research'}
+              </h3>
+              <p className="mt-1 text-xs leading-6 text-slate-400">
+                {isAr
+                  ? 'كل مرحلة لها مخرجات تعلم ودليل إنجاز ومتطلبات سابقة. هذه مسارات تعليمية داخل إنسكو وليست نظام منح شهادات أو اعتماد مهني.'
+                  : 'Each stage defines learning outcomes, evidence of achievement and prerequisites. These are INSCO learning pathways, not a professional certification or accreditation scheme.'}
+              </p>
+            </div>
+            <ol className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {UNIVERSITY_ACADEMIC_PATHWAYS.map(pathway => (
+                <li key={pathway.id} className="rounded-xl border border-[#29315b] bg-[#0b0d1e] p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-md border border-amber-400/30 bg-amber-400/10 px-2 py-1 text-[10px] font-mono-code font-bold text-amber-300">
+                      {isAr ? `المرحلة ${pathway.order} / 6` : `STAGE ${pathway.order} / 6`}
+                    </span>
+                    <span className="text-[9px] font-mono-code text-slate-500">{pathway.id}</span>
+                  </div>
+                  <h4 className="text-sm font-black leading-6 text-white">{isAr ? pathway.titleAr : pathway.titleEn}</h4>
+                  <p className="text-[10px] leading-5 text-slate-400">{isAr ? pathway.audienceAr : pathway.audienceEn}</p>
+                  <p className="text-[11px] leading-5 text-slate-300">{isAr ? pathway.focusAr : pathway.focusEn}</p>
+                  <ul className="list-disc space-y-1 pe-4 text-[10px] leading-5 text-slate-400">
+                    {(isAr ? pathway.outcomesAr : pathway.outcomesEn).map(outcome => <li key={outcome}>{outcome}</li>)}
+                  </ul>
+                  <div className="border-t border-[#29315b] pt-2">
+                    <p className="text-[9px] font-bold text-emerald-300">{isAr ? 'دليل الإنجاز' : 'Evidence of achievement'}</p>
+                    <p className="text-[10px] leading-5 text-slate-400">{isAr ? pathway.evidenceAr : pathway.evidenceEn}</p>
+                  </div>
+                  <p className="text-[9px] leading-5 text-amber-200/80">{isAr ? pathway.boundaryAr : pathway.boundaryEn}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <NdeEdCourseCatalog
+            language={language}
+            onOpenCurriculum={onOpenCurriculum}
+            onOpenTextbook={onOpenTextbook}
+            onOpenLab={onOpenLab}
+            onOpenEdb={onOpenEdb}
+            onOpenLeaderboard={onOpenLeaderboard}
+          />
+        </div>
       )}
 
       {/* ------------- retrieval audit: what actually fed the agents ------------- */}

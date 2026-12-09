@@ -74,6 +74,8 @@ export const NDE_ED_LESSON_SIMULATOR_MAP: Record<string, BookExperimentId> = {
   'phy-waves': 'exp-ut-snell-beam',
   'phy-impedance': 'exp-acoustic-impedance',
   'phy-magnetism': 'exp-mt-flux-leakage',
+  'phy-measurement-uncertainty': 'exp-measurement-uncertainty',
+  'phy-magnetism-basics': 'exp-mt-flux-leakage',
   'phy-radiation': 'exp-rt-shielding-lab',
   'phy-capillary': 'exp-pt-capillary-lab',
   // Visual Testing (VT)
@@ -100,6 +102,7 @@ export const NDE_ED_LESSON_SIMULATOR_MAP: Record<string, BookExperimentId> = {
   'ut-calibration': 'exp-measurement-uncertainty',
   'ut-welds': 'exp-welding-flaw-evaluator',
   'ut-advanced': 'exp-tofd-diffraction-lab',
+  'ut-angle-beam-location': 'exp-ut-snell-beam',
   // Radiographic Testing (RT)
   'rt-physics': 'exp-rt-shielding-lab',
   'rt-imaging': 'exp-rt-shielding-lab',
@@ -181,6 +184,8 @@ export const NDE_ED_LESSON_FOCUS_MAP: Record<string, string> = {
   'phy-waves': 'wave_modes',
   'phy-impedance': 'impedance_mismatch',
   'phy-magnetism': 'flux_angle',
+  'phy-measurement-uncertainty': 'accuracy_repeatability',
+  'phy-magnetism-basics': 'flux_angle',
   'phy-radiation': 'shielding',
   'phy-capillary': 'capillary',
   // Visual Testing (4)
@@ -207,6 +212,7 @@ export const NDE_ED_LESSON_FOCUS_MAP: Record<string, string> = {
   'ut-calibration': 'accuracy_repeatability',
   'ut-welds': 'asme_viii',
   'ut-advanced': 'tofd_sizing',
+  'ut-angle-beam-location': 'critical_angles',
   // Radiographic Testing (5)
   'rt-physics': 'shielding',
   'rt-imaging': 'ug_iqi',

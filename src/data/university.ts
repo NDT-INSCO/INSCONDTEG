@@ -395,6 +395,8 @@ export interface UniversityAcademicPathway {
   evidenceAr: string;
   evidenceEn: string;
   prerequisiteIds: readonly UniversityAcademicPathway['id'][];
+  /** Links to real volume IDs in the lightweight textbook shelf manifest. */
+  recommendedBookIds: readonly string[];
   /** Links only to an existing NDE-Ed level; applied/research pathways stay university-led. */
   curriculumLevelId?: 'academic' | 'level1' | 'level2' | 'level3';
   boundaryAr: string;
@@ -421,6 +423,7 @@ export const UNIVERSITY_ACADEMIC_PATHWAYS: readonly UniversityAcademicPathway[] 
     evidenceEn: 'Foundation assessment, worked problems and a drawing/document reading exercise.',
     prerequisiteIds: [],
     curriculumLevelId: 'academic',
+    recommendedBookIds: ['book-intro', 'book-materials', 'book-vt'],
     boundaryAr: 'لا يمنح تأهيلاً مستقلاً لتنفيذ الفحص أو إصدار قرارات قبول.',
     boundaryEn: 'Does not independently qualify a learner to perform inspections or issue acceptance decisions.',
   },
@@ -439,6 +442,7 @@ export const UNIVERSITY_ACADEMIC_PATHWAYS: readonly UniversityAcademicPathway[] 
     evidenceEn: 'Practical training log, checklists and a supervised task demonstration.',
     prerequisiteIds: ['foundation'],
     curriculumLevelId: 'level1',
+    recommendedBookIds: ['book-vt', 'book-pt', 'book-mt', 'book-ut', 'book-rt', 'book-et'],
     boundaryAr: 'المسار التعليمي لا يحل محل ساعات الخبرة والتدريب والاختبار ومتطلبات جهة الشهادة.',
     boundaryEn: 'This learning path does not replace required experience, training hours, examinations or certification-body rules.',
   },
@@ -457,6 +461,7 @@ export const UNIVERSITY_ACADEMIC_PATHWAYS: readonly UniversityAcademicPathway[] 
     evidenceEn: 'Case studies, data/film interpretation, a technical report and a practical assessment.',
     prerequisiteIds: ['foundation', 'technician-i'],
     curriculumLevelId: 'level2',
+    recommendedBookIds: ['book-ut', 'book-pt', 'book-mt', 'book-rt', 'book-et', 'book-paut-tofd'],
     boundaryAr: 'لا يُفترض أن كل مستوى ثانٍ مخول تلقائياً باعتماد الإجراءات أو تصميمها.',
     boundaryEn: 'A Level II learner is not automatically authorised to approve or design procedures.',
   },
@@ -475,6 +480,7 @@ export const UNIVERSITY_ACADEMIC_PATHWAYS: readonly UniversityAcademicPathway[] 
     evidenceEn: 'Procedure-review dossier, complex case analysis and a documented technical project.',
     prerequisiteIds: ['foundation', 'technician-i', 'technician-ii'],
     curriculumLevelId: 'level3',
+    recommendedBookIds: ['book-intro', 'book-welding-codes', 'book-api-integrity', 'book-ae-lt'],
     boundaryAr: 'لا يُمنح لقب أو صلاحية Level III بمجرد إكمال محتوى الجامعة؛ يلزم استيفاء نظام الشهادة أو الممارسة المكتوبة المعمول به.',
     boundaryEn: 'Completing university content does not confer a Level III title or authority; the applicable certification scheme or employer written practice must be satisfied.',
   },
@@ -492,6 +498,7 @@ export const UNIVERSITY_ACADEMIC_PATHWAYS: readonly UniversityAcademicPathway[] 
     evidenceAr: 'ملف مشروع، ITP، حزمة تقارير، وتحليل حالة صناعية.',
     evidenceEn: 'Project dossier, ITP, report package and an industrial case analysis.',
     prerequisiteIds: ['foundation', 'technician-i'],
+    recommendedBookIds: ['book-materials', 'book-welding-codes', 'book-api-integrity', 'book-coating-qaqc'],
     boundaryAr: 'التطبيقات التعليمية لا تستبدل كود المشروع أو مواصفاته أو موافقات مهندس التصميم.',
     boundaryEn: 'Educational applications do not replace the project code, specifications or design-engineering approvals.',
   },
@@ -509,6 +516,7 @@ export const UNIVERSITY_ACADEMIC_PATHWAYS: readonly UniversityAcademicPathway[] 
     evidenceAr: 'مقترح بحث، مجموعة بيانات موثقة، تقرير تحقق أو ورقة تقنية.',
     evidenceEn: 'Research proposal, documented dataset, validation report or technical paper.',
     prerequisiteIds: ['foundation', 'technician-ii'],
+    recommendedBookIds: ['book-paut-tofd', 'book-ae-lt', 'book-et', 'book-api-integrity'],
     boundaryAr: 'النشر البحثي أو إكمال المسار لا يعني اعتماد طريقة أو جهاز للاستخدام الميداني.',
     boundaryEn: 'Research publication or pathway completion does not approve a method or device for field use.',
   },

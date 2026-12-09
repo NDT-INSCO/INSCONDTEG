@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bot, MessageCircle, Minimize2, Send, Sparkles, X } from 'lucide-react';
+import { Bot, MessageCircle, Minimize2, Send, Sparkles, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { VirtualEngineer3D } from './VirtualEngineer3D';
 import { VirtualEngineerClassroomBoard } from './VirtualEngineerClassroomBoard';
 import type { Language } from '../../types';
-import { fetchTutorStatus, streamTutor } from '../../ai/client';
+import { fetchTutorStatus, streamTutor, submitLocalTutorFeedback, type LocalTutorFeedbackRating } from '../../ai/client';
 import {
   failureMessage,
   TutorCitation,
@@ -73,6 +73,9 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const [googleSearchSuggestionHtml, setGoogleSearchSuggestionHtml] = useState<string | null>(null);
   const [failure, setFailure] = useState<TutorFailure | null>(null);
   const [answerMeta, setAnswerMeta] = useState<Pick<TutorMeta, 'kind' | 'source' | 'provider'> | null>(null);
+  const [feedbackVote, setFeedbackVote] = useState<LocalTutorFeedbackRating | null>(null);
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
+  const [feedbackMessage, setFeedbackMessage] = useState('');
   const history = useRef<TutorMessage[]>([]);
   const abortRef = useRef<AbortController | null>(null);
   const answerRef = useRef('');
@@ -135,6 +138,9 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     setGoogleSearchSuggestionHtml(null);
     setFailure(null);
     setAnswerMeta(null);
+    setFeedbackVote(null);
+    setFeedbackBusy(false);
+    setFeedbackMessage('');
     setLoading(true);
 
     const controller = new AbortController();
@@ -213,6 +219,31 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     }
     setLoading(false);
     setSessionEnded(true);
+  };
+
+
+  const submitFeedback = async (rating: LocalTutorFeedbackRating) => {
+    if (feedbackBusy || feedbackVote || answerMeta?.provider !== 'local') return;
+    const citationIds = [...new Set(citations
+      .filter(citation => citation.kind !== 'web' && citation.sourceType === 'site-library')
+      .map(citation => citation.id)
+      .filter(Boolean))].slice(0, 8);
+    if (!citationIds.length) return;
+
+    setFeedbackBusy(true);
+    const feedbackId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `ve-feedback-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const result = await submitLocalTutorFeedback({ rating, citationIds, feedbackId });
+    if (result.accepted) {
+      setFeedbackVote(rating);
+      setFeedbackMessage(result.persistence === 'filesystem'
+        ? (isAr ? 'شكرًا لتقييمك؛ سيساعد في تحسين ترتيب مراجع إنسكو.' : 'Thanks. Your rating will help improve INSCO source ranking.')
+        : (isAr ? 'شكرًا؛ تم تطبيق تقييمك داخل جلسة الخادم الحالية فقط، لأن التخزين الدائم غير متاح.' : 'Thanks. Your rating was applied in this server session; durable storage is unavailable.'));
+    } else {
+      setFeedbackMessage(isAr ? 'تعذر حفظ التقييم الآن. لم يتم إرسال سؤالك أو إجابتك.' : 'Could not save the rating. Your question and answer were not sent.');
+    }
+    setFeedbackBusy(false);
   };
 
   const continueExplanation = () => {
@@ -322,6 +353,14 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
               {citation.researchProvider && <small> · {researchProviderLabel(citation.researchProvider)}</small>}
               {citation.reviewed === false && !citation.researchProvider && <small> · {isAr ? 'مادة تعليمية غير مراجعة' : 'Unreviewed learning material'}</small>}
             </span>)}
+          </div>}
+          {answerMeta?.provider === 'local' && citations.some(citation => citation.kind !== 'web' && citation.sourceType === 'site-library') && <div className="ve-feedback" data-testid="ve-local-feedback">
+            <span>{isAr ? 'هل ساعدك الشرح؟' : 'Was this explanation helpful?'}</span>
+            <div>
+              <button type="button" data-testid="ve-feedback-helpful" disabled={feedbackBusy || Boolean(feedbackVote)} aria-pressed={feedbackVote === 'helpful'} onClick={() => void submitFeedback('helpful')}><ThumbsUp size={14}/>{isAr ? 'مفيد' : 'Helpful'}</button>
+              <button type="button" data-testid="ve-feedback-not-helpful" disabled={feedbackBusy || Boolean(feedbackVote)} aria-pressed={feedbackVote === 'not_helpful'} onClick={() => void submitFeedback('not_helpful')}><ThumbsDown size={14}/>{isAr ? 'غير مفيد' : 'Not helpful'}</button>
+            </div>
+            {feedbackMessage && <small role="status">{feedbackMessage}</small>}
           </div>}
         </div>}
         {answer && !loading && <div className="ve-next-actions" aria-label={isAr ? 'اختيارات المتعلم' : 'Learner choices'}>

@@ -131,6 +131,76 @@ test('the virtual engineer renders Google Search suggestions and grounded source
   }
 });
 
+test('the virtual engineer offers direct academic platform searches beside scholarly citations', async () => {
+  const originalFetch = globalThis.fetch;
+  const query = 'Find recent PAUT research on corrosion';
+  const citations = [
+    {
+      id: 'crossref-1',
+      kind: 'web',
+      title: { ar: 'بحث Crossref', en: 'Crossref paper record' },
+      bookId: 'crossref-search',
+      score: 0,
+      reviewed: false,
+      sourceType: 'web-search',
+      researchProvider: 'crossref',
+      url: 'https://doi.org/10.1234/example.paut.paper',
+    },
+    {
+      id: 'openalex-1',
+      kind: 'web',
+      title: { ar: 'بحث OpenAlex', en: 'OpenAlex paper record' },
+      bookId: 'openalex-search',
+      score: 0,
+      reviewed: false,
+      sourceType: 'web-search',
+      researchProvider: 'openalex',
+      url: 'https://openalex.org/W123456',
+    },
+  ];
+  globalThis.fetch = async input => {
+    const url = String(input);
+    if (url.includes('/api/ai/status')) {
+      return new Response(JSON.stringify(TUTOR_ONLINE), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (url.includes('/api/ai/tutor')) {
+      const events = [
+        { type: 'meta', meta: { model: 'insco-local-1', citations, retrieved: 2, confident: true, elapsedMs: 1, source: 'web', provider: 'local' } },
+        { type: 'delta', text: 'Scholarly discovery links for PAUT research.' },
+        { type: 'done' },
+      ];
+      const body = events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join('');
+      return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } });
+    }
+    return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  const ui = render(<VirtualEngineer language="en" route="learn" onOpenHash={() => undefined} />);
+  try {
+    const launcher = buttonWith(ui.container, /Virtual Engineer/);
+    assert.ok(launcher);
+    fireEvent.click(launcher!);
+    const input = ui.container.querySelector('.ve-input input') as HTMLInputElement;
+    assert.ok(input);
+    fireEvent.change(input, { target: { value: query } });
+    fireEvent.submit(input.closest('form')!);
+
+    await waitFor(() => {
+      assert.ok(ui.container.querySelector('[data-testid="ve-research-platform-links"]'));
+    });
+    const links = [...ui.container.querySelectorAll('[data-testid="ve-research-platform-links"] a')];
+    const byLabel = (label: string) => links.find(link => link.textContent === label);
+    assert.equal(byLabel('Google Scholar')?.getAttribute('href'), `https://scholar.google.com/scholar?q=${encodeURIComponent(query)}`);
+    assert.equal(byLabel('Semantic Scholar')?.getAttribute('href'), `https://www.semanticscholar.org/search?q=${encodeURIComponent(query)}`);
+    assert.equal(byLabel('OpenAlex')?.getAttribute('href'), `https://openalex.org/works?search=${encodeURIComponent(query)}`);
+    assert.equal(byLabel('Crossref')?.getAttribute('href'), `https://search.crossref.org/?q=${encodeURIComponent(query)}`);
+    assert.ok(links.every(link => link.getAttribute('target') === '_blank'));
+  } finally {
+    cleanup();
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('the virtual engineer uses the honest tutor gateway status instead of canned answers', async () => {
   const ui = render(<VirtualEngineer language="ar" route="learn" onOpenHash={() => undefined} />);
   const launcher = [...ui.container.querySelectorAll('button')].find(button =>

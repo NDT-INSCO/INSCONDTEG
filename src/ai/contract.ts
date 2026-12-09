@@ -187,7 +187,7 @@ export function latestQuestion(request: TutorRequest): string {
 
 export interface TutorCitation {
   id: string;
-  kind: 'textbook' | 'course' | 'lesson';
+  kind: 'textbook' | 'course' | 'lesson' | 'web';
   title: NdeEdText;
   bookId: string;
   pageNumber?: number;
@@ -201,7 +201,7 @@ export interface TutorCitation {
    */
   reviewed?: boolean;
   /** Distinguishes licensed private Drive sources from the public site library. */
-  sourceType?: 'private-drive' | 'site-library' | 'university-seed' | 'university-live';
+  sourceType?: 'private-drive' | 'site-library' | 'university-seed' | 'university-live' | 'web-search';
   url?: string;
 }
 

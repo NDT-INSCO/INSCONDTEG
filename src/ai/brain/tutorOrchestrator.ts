@@ -127,10 +127,13 @@ function needsLiveResearch(question: string, intent: TutorLearningIntent): boole
   return intent === 'standards' || /(?:latest|current|edition|revision|addenda|آخر|أحدث|حالي|إصدار|تعديل)/i.test(question);
 }
 
-export function buildTutorLearningPlan(messages: TutorConversationMessage[]): TutorLearningPlan {
+export function buildTutorLearningPlan(
+  messages: TutorConversationMessage[],
+  pageContextOverride?: TutorPageContext | null
+): TutorLearningPlan {
   const lastRaw = lastUserMessage(messages);
   const currentQuestion = extractQuestion(lastRaw);
-  const page = extractPageContext(lastRaw);
+  const page = pageContextOverride ?? extractPageContext(lastRaw);
   const previousQuestion = previousUserQuestion(messages.slice(0, -1));
   const isFollowUp = currentQuestion.length <= 100 && FOLLOW_UP_CUES.test(currentQuestion.trim());
   const resolvedQuestion = isFollowUp && previousQuestion

@@ -376,7 +376,7 @@ test('a discipline page is nested under the disciplines page and shows its own m
   assert.equal(page.querySelector('[data-testid="curriculum-module-mod_weld_1"]'), null);
 
   fireEvent.click(within(siblings).getByRole('button', { name: /كل التخصصات/ }));
-  assert.deepEqual(opened, ['#academy/disciplines']);
+  assert.deepEqual(opened, ['#academy/disciplines/ndt_advanced/books', '#academy/disciplines']);
 });
 
 test('an unknown discipline link is explained instead of rendering an empty page', () => {

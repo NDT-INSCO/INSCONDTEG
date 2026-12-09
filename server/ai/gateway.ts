@@ -985,7 +985,8 @@ interface TutorPayload {
   googleGroundingSummary: string;
   googleGroundingCitations: AgentCitation[];
   webResearchStatus: 'not_requested' | 'complete' | 'not_configured' | 'failed' | 'skipped_private_content';
-  source: 'reviewed' | 'academy' | 'private-drive' | 'mixed' | 'none' | 'university';
+  hasPrivateContent: boolean;
+  source: 'reviewed' | 'academy' | 'private-drive' | 'mixed' | 'none' | 'university' | 'web';
   documents: number;
 }
 
@@ -1192,11 +1193,15 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
     }));
   const citations = [...libraryCitations, ...webCitations, ...googleTutorCitations];
 
+  const hasWebSources = webSources.length > 0 || googleGroundingCitations.length > 0;
+  const hasLibrarySources = hits.length > 0;
   const source: TutorPayload['source'] = privateHits.length
     ? ((publicHits.length + inContextUniversity) > 0 ? 'mixed' : 'private-drive')
-    : inContextUniversity
-      ? (publicHits.length ? 'mixed' : 'university')
-      : library.source;
+    : hasWebSources
+      ? (hasLibrarySources ? 'mixed' : 'web')
+      : inContextUniversity
+        ? (publicHits.length ? 'mixed' : 'university')
+        : library.source;
   const context = buildContext(hits, request.language);
   const confident = Boolean(context);
   const hint = MODE_HINT[request.mode]?.[request.language] ?? '';
@@ -1261,6 +1266,7 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
     googleGroundingSummary,
     googleGroundingCitations,
     webResearchStatus,
+    hasPrivateContent: privateHits.length > 0,
     documents: library.documents + privateHits.length,
   };
 }
@@ -1335,7 +1341,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
 
   // Licensed/private Drive passages stay on this server and are never forwarded to
   // Gemini, Manus or a public search service.
-  if (payload.source === 'private-drive' || payload.source === 'mixed') {
+  if (payload.hasPrivateContent) {
     const local = composeSelfAnswer({
       question: payload.question,
       language: payload.language,

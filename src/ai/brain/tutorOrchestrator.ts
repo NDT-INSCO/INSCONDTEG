@@ -122,8 +122,8 @@ function determineIntent(question: string, page: TutorPageContext | null, isFoll
 
 function needsLiveResearch(question: string, intent: TutorLearningIntent): boolean {
   if (RESEARCH_CUES.test(question)) return true;
-  // A code or standard question is not automatically a web search. Search when
-  // the user asks for its current edition, revision or a recent formal update.
+  // Code and standard questions benefit from current primary-source discovery;
+  // the tutor still cannot invent paywalled clauses or acceptance values.
   return intent === 'standards' || /(?:latest|current|edition|revision|addenda|آخر|أحدث|حالي|إصدار|تعديل)/i.test(question);
 }
 

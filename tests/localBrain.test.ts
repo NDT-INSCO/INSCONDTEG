@@ -165,8 +165,11 @@ test('every AI surface answers with the outside world cut off', async () => {
   assert.equal(rejectedFeedback.status, 400);
 
   const streamingAgent = await post('/api/ai/agent/chatgpt-stream', { message: 'Explain PAUT', language: 'en', mode: 'auto' });
-  assert.equal(streamingAgent.status, 503);
-  assert.equal((await streamingAgent.json() as { error?: { code?: string } }).error?.code, 'not_configured');
+  assert.equal(streamingAgent.status, 200);
+  const streamingText = await streamingAgent.text();
+  assert.match(streamingText, /event: token/);
+  assert.match(streamingText, /PAUT/);
+  assert.match(streamingText, /insco-local-1/);
 
   const webSearch = await post('/api/ai/research/search', { query: 'PAUT latest research' });
   assert.equal(webSearch.status, 503);

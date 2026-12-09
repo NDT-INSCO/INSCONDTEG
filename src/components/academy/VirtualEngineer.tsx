@@ -281,6 +281,20 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     };
     return labels[isAr ? 'ar' : 'en'][provider];
   };
+  // Show direct platform search links beside returned paper/DOI citations. The query is
+  // only the learner's own question; no page text, conversation history, or private docs.
+  const researchQuery = (lessonTopic.current || lastQuestion.current).trim();
+  const hasScholarlyResults = citations.some(citation =>
+    citation.researchProvider === 'crossref' || citation.researchProvider === 'openalex'
+  );
+  const researchPlatformLinks = hasScholarlyResults && researchQuery.length >= 3
+    ? [
+        { label: 'Google Scholar', url: `https://scholar.google.com/scholar?q=${encodeURIComponent(researchQuery)}` },
+        { label: 'Semantic Scholar', url: `https://www.semanticscholar.org/search?q=${encodeURIComponent(researchQuery)}` },
+        { label: 'OpenAlex', url: `https://openalex.org/works?search=${encodeURIComponent(researchQuery)}` },
+        { label: 'Crossref', url: `https://search.crossref.org/?q=${encodeURIComponent(researchQuery)}` },
+      ]
+    : [];
 
   return <div className="ve-root" dir={isAr ? 'rtl' : 'ltr'}>
     {open && <section className="ve-panel" aria-label={isAr ? 'المهندس الافتراضي' : 'Virtual Engineer'}>
@@ -352,6 +366,12 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
               {citation.url && citation.sourceType === 'web-search' ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a> : citation.title[isAr ? 'ar' : 'en']}
               {citation.researchProvider && <small> · {researchProviderLabel(citation.researchProvider)}</small>}
               {citation.reviewed === false && !citation.researchProvider && <small> · {isAr ? 'مادة تعليمية غير مراجعة' : 'Unreviewed learning material'}</small>}
+            </span>)}
+          </div>}
+          {researchPlatformLinks.length > 0 && <div className="ve-citations" data-testid="ve-research-platform-links">
+            <strong>{isAr ? 'ابحث عن دراسات إضافية على المنصات العلمية' : 'Search for more studies on research platforms'}</strong>
+            {researchPlatformLinks.map(link => <span key={link.label}>
+              <a href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>
             </span>)}
           </div>}
           {answerMeta?.provider === 'local' && citations.some(citation => citation.kind !== 'web' && citation.sourceType === 'site-library') && <div className="ve-feedback" data-testid="ve-local-feedback">

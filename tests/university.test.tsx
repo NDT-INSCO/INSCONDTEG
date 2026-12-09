@@ -33,6 +33,7 @@ const { SEED_KNOWLEDGE, organizeKnowledgeRecords, mergeKnowledgeRecords, normali
 const { UNIVERSITY_DEPARTMENTS, UNIVERSITY_AGENTS, UNIVERSITY_COLLECTORS, UNIVERSITY_NEURAL_CELLS,
         UNIVERSITY_CENTRAL_AGENTS, PLATFORM_AGENT_TARGETS, UNIVERSITY_ACADEMIC_PATHWAYS } = university;
 const pathwayProgressStore = await import('../src/utils/universityAcademicProgress');
+const textbookManifest = await import('../src/data/ndeTextbookManifest');
 
 
 /* --------------------------------- catalog -------------------------------- */
@@ -74,6 +75,17 @@ test('the university exposes six ordered academic pathways with traceable outcom
   assert.ok(UNIVERSITY_ACADEMIC_PATHWAYS.every(pathway =>
     pathway.boundaryAr.length > 25 && pathway.boundaryEn.length > 25
   ));
+});
+
+test('every academic pathway references existing textbook volumes without duplicates', () => {
+  const bookIds = new Set(textbookManifest.NDT_TEXTBOOK_MANIFEST.map(book => book.id));
+  for (const pathway of UNIVERSITY_ACADEMIC_PATHWAYS) {
+    assert.ok(pathway.recommendedBookIds.length > 0, `${pathway.id} must guide learners to library references`);
+    assert.equal(new Set(pathway.recommendedBookIds).size, pathway.recommendedBookIds.length);
+    for (const bookId of pathway.recommendedBookIds) {
+      assert.ok(bookIds.has(bookId), `${pathway.id} references missing book ${bookId}`);
+    }
+  }
 });
 
 test('pathway progress enforces prerequisites, unlocks the next stage, and cascades resets', () => {
@@ -310,7 +322,13 @@ test('the university request normalisers validate strictly', () => {
 test('the university halls render in Arabic and switch tabs', async () => {
   const { render, fireEvent, cleanup, within } = await import('@testing-library/react');
   const { InscoUniversity } = await import('../src/components/academy/InscoUniversity');
-  const ui = render(<InscoUniversity language="ar" />);
+  const openedTextbooks: Array<{ bookId: string; pageNumber: number }> = [];
+  const ui = render(
+    <InscoUniversity
+      language="ar"
+      onOpenTextbook={(bookId, pageNumber) => openedTextbooks.push({ bookId, pageNumber })}
+    />
+  );
   assert.ok(ui.getByText('جامعة إنسكو الروبوتية للإنشاءات الصناعية'));
   // Seven university halls render, including the integrated academic catalogue.
   const tablist = ui.getByRole('tablist', { name: 'أجنحة الجامعة' });
@@ -319,6 +337,8 @@ test('the university halls render in Arabic and switch tabs', async () => {
   window.localStorage.removeItem('insco_university_pathway_progress_v1');
   fireEvent.click(within(tablist).getByRole('tab', { name: /المسارات الأكاديمية/ }));
   assert.ok(ui.getByText(/منظومة المقررات الهندسية الكاملة/));
+  fireEvent.click(ui.getByTestId('university-pathway-book-foundation-book-intro'));
+  assert.deepEqual(openedTextbooks[0], { bookId: 'book-intro', pageNumber: 1 });
   assert.equal(ui.getByTestId('university-pathway-progress-count').textContent?.trim(), '0 / 6 · 0%');
   assert.equal((ui.getByTestId('university-pathway-toggle-technician-i') as HTMLButtonElement).disabled, true);
   fireEvent.click(ui.getByTestId('university-pathway-toggle-foundation'));

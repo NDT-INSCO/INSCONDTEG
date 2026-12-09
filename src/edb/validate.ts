@@ -249,7 +249,7 @@ export function parseEdb(raw: string): { document: EdbDocument | null; result: E
   if (typeof raw !== 'string' || raw.trim().length === 0) {
     return { document: null, result: { valid: false, errors: ['Empty EDB payload'], warnings } };
   }
-  if (raw.length > EDB_MAX_BYTES) {
+  if (new TextEncoder().encode(raw).byteLength > EDB_MAX_BYTES) {
     return { document: null, result: { valid: false, errors: [`EDB payload exceeds ${EDB_MAX_BYTES} characters`], warnings } };
   }
   let parsed: unknown;

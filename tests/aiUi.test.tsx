@@ -56,6 +56,81 @@ test('the virtual engineer identifies the current page section and offers page-a
   }
 });
 
+test('the virtual engineer renders Google Search suggestions and grounded sources separately', async () => {
+  const suggestion = '<style>.chip{font:14px Arial}</style><a href="https://www.google.com/search?q=ultrasonic+testing">Search ultrasonic testing</a>';
+  const googleUrl = 'https://asnt.org/ndt-resources';
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.includes('/api/ai/status')) {
+      return new Response(JSON.stringify({
+        configured: true,
+        reason: 'ok',
+        model: 'test-model',
+        deepModel: 'test-deep-model',
+        limits: { messages: 20 },
+        retrieval: { documents: 12, ready: true },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (url.includes('/api/ai/tutor')) {
+      const meta = {
+        model: 'test-model',
+        citations: [{
+          id: 'google-1',
+          kind: 'web',
+          title: { ar: 'موارد الفحص غير الإتلافي', en: 'NDT resources' },
+          bookId: 'google-search-grounding',
+          score: 0,
+          reviewed: false,
+          sourceType: 'web-search',
+          researchProvider: 'google',
+          url: googleUrl,
+        }],
+        retrieved: 1,
+        confident: true,
+        elapsedMs: 10,
+        source: 'web',
+        googleSearchSuggestionHtml: suggestion,
+      };
+      const events = [
+        { type: 'meta', meta },
+        { type: 'delta', text: 'Grounded explanation from Google sources.' },
+        { type: 'done' },
+      ];
+      const body = events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join('');
+      return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } });
+    }
+    return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  const ui = render(<VirtualEngineer language="en" route="learn" onOpenHash={() => undefined} />);
+  try {
+    const launcher = buttonWith(ui.container, /Virtual Engineer/);
+    assert.ok(launcher);
+    fireEvent.click(launcher!);
+    const input = ui.container.querySelector('.ve-input input') as HTMLInputElement;
+    assert.ok(input, 'tutor input is shown');
+    fireEvent.change(input, { target: { value: 'Explain ultrasonic testing using current sources.' } });
+    fireEvent.submit(input.closest('form')!);
+
+    await waitFor(() => {
+      assert.match(ui.container.textContent || '', /Grounded explanation from Google sources/);
+      assert.ok(ui.container.querySelector('.ve-google-search-suggestions iframe'));
+    });
+
+    const frame = ui.container.querySelector('.ve-google-search-suggestions iframe') as HTMLIFrameElement;
+    assert.equal(frame.getAttribute('srcdoc'), suggestion);
+    assert.match(frame.getAttribute('sandbox') || '', /allow-popups/);
+    assert.doesNotMatch(frame.getAttribute('sandbox') || '', /allow-same-origin|allow-scripts/);
+    const sourceLink = [...ui.container.querySelectorAll('.ve-google-citations a')].find(a => a.getAttribute('href') === googleUrl);
+    assert.ok(sourceLink, 'the Google grounded URL is displayed in the separate citation group');
+    assert.match(ui.container.textContent || '', /Google Search suggestion/);
+  } finally {
+    cleanup();
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('the virtual engineer uses the honest tutor gateway status instead of canned answers', async () => {
   const ui = render(<VirtualEngineer language="ar" route="learn" onOpenHash={() => undefined} />);
   const launcher = [...ui.container.querySelectorAll('button')].find(button =>

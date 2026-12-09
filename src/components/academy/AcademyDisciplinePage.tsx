@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, BookOpen, Clock, Layers, Target, Wrench, FlaskConical, LibraryBig } from 'lucide-react';
+import { Award, BookOpen, Clock, Layers, Target, Wrench, FlaskConical } from 'lucide-react';
 import type { Language } from '../../types';
 import { ENGINEERING_DISCIPLINES } from '../../data/academyCurriculum';
 import { useUserCourseProgress } from '../../utils/userCourseProgressStore';
@@ -185,7 +185,7 @@ export const AcademyDisciplinePage: React.FC<AcademyDisciplinePageProps> = ({
       <nav aria-label={isAr ? 'أقسام التخصص' : 'Discipline areas'} className="grid grid-cols-2 lg:grid-cols-4 gap-2" data-testid="discipline-workspace-tabs">
         {([
           { id: 'study' as const, label: isAr ? 'الدراسة والشرح' : 'Study & lessons', icon: BookOpen },
-          { id: 'books' as const, label: isAr ? 'الكتب والمراجع' : 'Books & references', icon: LibraryBig },
+          { id: 'books' as const, label: isAr ? 'الكتب والمراجع' : 'Books & references', icon: BookOpen },
           { id: 'labs' as const, label: isAr ? 'المعامل والمحاكيات' : 'Labs & simulators', icon: FlaskConical },
           { id: 'exams' as const, label: isAr ? 'الاختبارات والتقييم' : 'Exams & assessment', icon: Award },
         ]).map(item => {

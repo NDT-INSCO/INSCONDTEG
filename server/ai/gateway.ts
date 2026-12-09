@@ -102,7 +102,8 @@ import {
  * so a model or transport change cannot apply to one host only.
  */
 export function readAiEnv(env: NodeJS.ProcessEnv) {
-  const apiKey = (env.GEMINI_API_KEY || env.API_KEY || '').trim();
+  const externalEnabled = resolveAiProvider(env) !== 'local';
+  const apiKey = externalEnabled ? (env.GEMINI_API_KEY || env.API_KEY || '').trim() : '';
   const model = (env.TUTOR_MODEL || '').trim() || TUTOR_MODELS.primary;
   return {
     apiKey,
@@ -177,15 +178,19 @@ export function createAiGateway(edbRoot: string): express.Router {
       provider: AI_PROVIDER,
       localDocuments: library.documents,
       source: library.source,
-      geminiConfigured: Boolean(ai),
-      googleSearchGroundingConfigured: Boolean(ai),
-      manusFallbackConfigured: manusFallbackEnabled,
-      braveSearchConfigured: Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
+      geminiConfigured: EXTERNAL_AI_ENABLED && Boolean(ai),
+      googleSearchGroundingConfigured: EXTERNAL_AI_ENABLED && Boolean(ai),
+      manusFallbackConfigured: EXTERNAL_AI_ENABLED && manusFallbackEnabled,
+      braveSearchConfigured: EXTERNAL_AI_ENABLED && Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
       universityArchiveAvailable: await isUniversityArchiveAvailable(),
     });
   }
 
-const API_KEY = (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim();
+const AI_PROVIDER = resolveAiProvider(process.env);
+const EXTERNAL_AI_ENABLED = AI_PROVIDER !== 'local';
+const API_KEY = EXTERNAL_AI_ENABLED
+  ? (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim()
+  : '';
 const MODEL_CHAIN: string[] = [
   (process.env.TUTOR_MODEL || '').trim() || TUTOR_MODELS.primary,
   ...TUTOR_MODELS.fallbacks,
@@ -232,15 +237,14 @@ const ai: GoogleGenAI | null = API_KEY
  * Gemini client: "Manus is off" must be a fact `/api/ai/status` can state rather than a
  * crash at boot.
  */
-const manus: ManusClient = createManusClient(process.env);
+const manus: ManusClient = createManusClient(EXTERNAL_AI_ENABLED ? process.env : {});
 
-/** Local-first is the default; external credentials are only a fallback in `auto` mode. */
-const AI_PROVIDER = resolveAiProvider(process.env);
+/** External inference can run only after the explicit AI_EXTERNAL_ENABLED opt-in. */
 const LOCAL_FIRST = AI_PROVIDER === 'local' || AI_PROVIDER === 'auto';
 const LOCAL_ONLY = AI_PROVIDER === 'local';
 const taskReceipts = createManusTaskReceipts(process.env);
 const manusFallbackEnabled = manus.configured && manus.autoFallback;
-const externalReady = !LOCAL_ONLY && (Boolean(ai) || manusFallbackEnabled);
+const externalReady = EXTERNAL_AI_ENABLED && !LOCAL_ONLY && (Boolean(ai) || manusFallbackEnabled);
 
 /* ------------------------------------------------------------------ */
 /* rate limiting + budget                                              */
@@ -772,6 +776,18 @@ router.get('/api/ai/selftest', async (req: Request, res: Response) => {
 });
 
 router.post(AGENT_ENDPOINTS.webSearch, async (req: Request, res: Response) => {
+  if (LOCAL_ONLY) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(503).json({
+      error: {
+        code: 'external_search_disabled',
+        message: 'وضع التشغيل المحلي لا يتصل بمحركات بحث خارجية. استخدم مكتبة INSCO الداخلية.',
+      },
+      external: false,
+      localOnly: true,
+    });
+    return;
+  }
   const limit = takeToken(req.ip || req.socket.remoteAddress || 'unknown');
   if (!limit.allowed) {
     if (limit.failure.retryAfterSeconds) res.setHeader('Retry-After', String(limit.failure.retryAfterSeconds));

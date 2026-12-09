@@ -5,6 +5,7 @@ import { mergeBilingualBlocks, parseLanguageBlocks } from '../src/edb/paragraphs
 import { courseToEdb, textbookToEdb } from '../src/edb/convert';
 import { parseEdb, stableStringify, validateEdb } from '../src/edb/validate';
 import { EDB_MAX_BYTES } from '../src/edb/types';
+import { loadEdbDocument, localEdbIndex } from '../src/utils/edbLibrary';
 import { NDE_ED_COURSES, NDE_ED_SOURCE_MAP } from '../src/data/ndeEd';
 import { NDT_TEXTBOOKS } from '../src/data/ndeTextbooksData';
 
@@ -175,4 +176,35 @@ test('EDB payload byte limit measures UTF-8 bytes, not JavaScript character coun
   const multibytePayload = 'ع'.repeat(Math.ceil(EDB_MAX_BYTES / 2) + 1);
   const result = parseEdb(multibytePayload);
   assert.ok(result.result.errors.some(error => error.includes('EDB payload exceeds')));
+});
+
+
+test('EDB book loading deduplicates concurrent requests and caches the validated book', async () => {
+  const entry = localEdbIndex().books.find(item => item.id === 'edb-book-book-ut');
+  assert.ok(entry, 'UT textbook must be present in the local EDB manifest');
+  const document = textbookToEdb(NDT_TEXTBOOKS.find(book => book.id === 'book-ut')!);
+  const originalFetch = globalThis.fetch;
+  let fetchCount = 0;
+  globalThis.fetch = (async () => {
+    fetchCount += 1;
+    return new Response(JSON.stringify(document), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  }) as typeof fetch;
+
+  try {
+    const [first, concurrent] = await Promise.all([
+      loadEdbDocument(entry),
+      loadEdbDocument(entry),
+    ]);
+    assert.equal(first.source, 'file');
+    assert.equal(first.document?.id, document.id);
+    assert.strictEqual(first.document, concurrent.document);
+    const cached = await loadEdbDocument(entry);
+    assert.strictEqual(cached.document, first.document);
+    assert.equal(fetchCount, 1, 'one validated book download should serve all callers');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

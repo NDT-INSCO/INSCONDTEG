@@ -150,11 +150,21 @@ test('the status route says plainly that nothing external is involved', async ()
     external?: boolean;
     configured: boolean;
     brain?: { model: string; documents: number };
+    fallbackAvailable?: boolean;
+    keyShape?: unknown;
+    selfAwareness?: { integrations?: { geminiConfigured?: boolean; googleSearchGroundingConfigured?: boolean; manusFallbackConfigured?: boolean; braveSearchConfigured?: boolean } };
   };
   assert.equal(body.provider, 'local');
   assert.equal(body.external, false);
+  assert.equal(body.fallbackAvailable, false);
   assert.equal(body.configured, true);
+  assert.equal(body.brain?.model, 'insco-local-1');
   assert.equal(body.brain?.documents, corpus.length);
+  assert.equal(body.keyShape, undefined, 'dormant keys must not be reflected as active configuration');
+  assert.equal(body.selfAwareness?.integrations?.geminiConfigured, false);
+  assert.equal(body.selfAwareness?.integrations?.googleSearchGroundingConfigured, false);
+  assert.equal(body.selfAwareness?.integrations?.manusFallbackConfigured, false);
+  assert.equal(body.selfAwareness?.integrations?.braveSearchConfigured, false);
 });
 
 test('the awareness endpoint reports a local engine and ignores dormant remote credentials', async () => {
@@ -164,7 +174,7 @@ test('the awareness endpoint reports a local engine and ignores dormant remote c
     selfAwareness: {
       engine: { id: string; nature: string; sentienceClaim: boolean };
       routing: { selectedProvider: string; localFirst: boolean };
-      integrations: { geminiConfigured: boolean; googleSearchGroundingConfigured: boolean; manusFallbackConfigured: boolean; privateDrive: string };
+      integrations: { geminiConfigured: boolean; googleSearchGroundingConfigured: boolean; manusFallbackConfigured: boolean; braveSearchConfigured: boolean; privateDrive: string };
       capabilities: Array<{ id: string; requiresHumanApproval: boolean }>;
       limitations: string[];
     };
@@ -177,6 +187,7 @@ test('the awareness endpoint reports a local engine and ignores dormant remote c
   assert.equal(body.selfAwareness.integrations.geminiConfigured, false);
   assert.equal(body.selfAwareness.integrations.googleSearchGroundingConfigured, false);
   assert.equal(body.selfAwareness.integrations.manusFallbackConfigured, false);
+  assert.equal(body.selfAwareness.integrations.braveSearchConfigured, false);
   assert.equal(body.selfAwareness.integrations.privateDrive, 'authenticated-request-only');
   assert.ok(body.selfAwareness.capabilities.some(capability => capability.id === 'ndt' && capability.requiresHumanApproval));
   assert.ok(body.selfAwareness.limitations.some(limit => limit.includes('does not self-train')));

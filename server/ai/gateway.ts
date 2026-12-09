@@ -50,6 +50,8 @@ import {
   UpstreamSignal,
 } from '../../src/ai/contract.js';
 import { buildIndex, searchLibrary, type SearchHit } from '../../src/ai/search.js';
+import { getCorpus } from '../../src/ai/corpus.js';
+import { LocalLearningStore } from './localLearning.js';
 import { composeSelfAnswer } from '../../src/ai/selfAnswer.js';
 import { learnedMemory } from './learnedMemory.js';
 import { universityKnowledgeHits, formatUniversityHits, isUniversityArchiveAvailable } from '../university/agentsKnowledge.js';
@@ -140,6 +142,10 @@ export function createAiGateway(edbRoot: string): express.Router {
   let aiLibraryPromise: Promise<TutorLibrary> | null = null;
   let reviewedDocuments = 0;
   let libraryFailure = '';
+  const localLearning = new LocalLearningStore();
+  // Only public, bundled INSCO corpus IDs can receive feedback. Private Drive IDs,
+  // web URLs and arbitrary client-provided identifiers are never recorded.
+  const feedbackDocumentIds = new Set(getCorpus().map(document => document.id));
 
   /**
    * The reviewed corpus if it has anything, the academy corpus if it does not, and
@@ -858,6 +864,7 @@ router.get(TUTOR_ENDPOINTS.status, async (_req: Request, res: Response) => {
       ...(libraryFailure ? { error: libraryFailure } : {}),
     },
     transport: LOCAL_ONLY ? 'local' : API_MODE,
+    learning: localLearning.stats(),
     ...(API_KEY ? { keyShape: { length: API_KEY.length, looksLikeAiStudioKey: /^(AIza[0-9A-Za-z_-]{30,}|AQ\.[0-9A-Za-z_.-]{20,})$/.test(API_KEY) } } : {}),
     ...(lastUpstream ? { lastUpstream } : {}),
     manus: {
@@ -870,6 +877,49 @@ router.get(TUTOR_ENDPOINTS.status, async (_req: Request, res: Response) => {
   };
   res.setHeader('Cache-Control', 'no-store');
   res.json(status);
+});
+
+router.post('/api/ai/feedback', express.json({ limit: '4kb' }), (req: Request, res: Response) => {
+  const limit = takeToken(req.ip || req.socket.remoteAddress || 'unknown');
+  if (!limit.allowed) {
+    if (limit.failure.retryAfterSeconds) res.setHeader('Retry-After', String(limit.failure.retryAfterSeconds));
+    res.status(429).json({ error: { code: 'rate_limited', message: 'Feedback rate limit reached.' } });
+    return;
+  }
+
+  const body = req.body && typeof req.body === 'object' ? req.body as Record<string, unknown> : {};
+  const rating = body.rating;
+  const citationIds = Array.isArray(body.citationIds)
+    ? body.citationIds.filter((id): id is string => typeof id === 'string')
+    : [];
+  const feedbackId = typeof body.feedbackId === 'string' ? body.feedbackId : '';
+  const result = localLearning.record({
+    rating: rating === 'helpful' ? 'helpful' : rating === 'not_helpful' ? 'not_helpful' : 'invalid' as never,
+    citationIds,
+    feedbackId,
+    allowedDocumentIds: feedbackDocumentIds,
+  });
+
+  res.setHeader('Cache-Control', 'no-store');
+  if (!result.accepted) {
+    res.status(400).json({ error: { code: 'invalid_feedback', message: 'Feedback must reference public INSCO library citations from this answer.' } });
+    return;
+  }
+  res.status(202).json({
+    accepted: true,
+    duplicate: result.duplicate,
+    appliedTo: result.appliedTo,
+    persistence: result.persistence,
+  });
+});
+
+/**
+ * Anonymous, source-only feedback loop. The endpoint receives citation IDs and a vote;
+ * it never receives or stores the question, answer, account, IP, attachment or private text.
+ */
+router.get('/api/ai/learning/status', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(localLearning.stats());
 });
 
 /** A compact, secret-free runtime self-model for every connected AI surface. */
@@ -1209,7 +1259,10 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
     }
   }
 
-  const hits = [...publicHits, ...privateHits, ...universityHits]
+  // Anonymous feedback modestly adjusts the order of public local passages. It does
+  // not add facts, change the confidence gate, or affect private Drive records.
+  const learnedPublicHits = localLearning.rankHits([...publicHits, ...universityHits]);
+  const hits = [...learnedPublicHits, ...privateHits]
     .sort((a, b) => b.score - a.score)
     .slice(0, TUTOR_LIMITS.passages);
   const inContextUniversity = hits.filter(hit => universityById.has(hit.document.id)).length;

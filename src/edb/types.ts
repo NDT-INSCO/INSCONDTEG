@@ -128,5 +128,6 @@ export const EDB_FORMAT = 'EDB' as const;
 export const EDB_VERSION = '1.0' as const;
 export const EDB_GENERATOR = 'INSCO-EDB-Builder/1.0';
 export const EDB_MAX_BYTES = 8 * 1024 * 1024;
-export const EDB_MAX_PAGES = 600;
+/** Hard safety ceiling; ordinary books should remain far below this. */
+export const EDB_MAX_PAGES = 5_000;
 export const EDB_MAX_BLOCKS_PER_PAGE = 200;

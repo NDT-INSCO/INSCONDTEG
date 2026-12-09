@@ -511,3 +511,86 @@ test('the search offers to hand the question to the tutor', async () => {
   assert.deepEqual(asked, ['PWHT']);
   cleanup();
 });
+
+
+test('local tutor feedback sends only the public citation IDs and vote, never learner text', async () => {
+  const originalFetch = globalThis.fetch;
+  const feedbackPayloads: Array<Record<string, unknown>> = [];
+  const citation = {
+    id: 'book-ut#p3',
+    kind: 'textbook',
+    title: { ar: 'مبادئ UT', en: 'UT principles' },
+    bookId: 'book-ut',
+    pageNumber: 3,
+    score: 8.2,
+    reviewed: true,
+    sourceType: 'site-library',
+  };
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (url.includes('/api/ai/status')) {
+      return new Response(JSON.stringify({
+        configured: true,
+        reason: 'ok',
+        provider: 'local',
+        external: false,
+        model: 'insco-local-1',
+        deepModel: 'insco-local-1',
+        limits: { messages: 20 },
+        retrieval: { documents: 132, ready: true, source: 'reviewed' },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (url.includes('/api/ai/tutor')) {
+      const events = [
+        { type: 'meta', meta: {
+          model: 'insco-local-1',
+          citations: [citation],
+          retrieved: 1,
+          confident: true,
+          elapsedMs: 1,
+          source: 'reviewed',
+          provider: 'local',
+          kind: 'library',
+        } },
+        { type: 'delta', text: 'Local explanation from INSCO.' },
+        { type: 'done' },
+      ];
+      const body = events.map(event => 'data: ' + JSON.stringify(event) + '\\n\\n').join('');
+      return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } });
+    }
+    if (url.includes('/api/ai/feedback')) {
+      feedbackPayloads.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>);
+      return new Response(JSON.stringify({
+        accepted: true,
+        duplicate: false,
+        appliedTo: 1,
+        persistence: 'memory-only',
+      }), { status: 202, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response('{}', { status: 404 });
+  }) as typeof fetch;
+
+  const ui = render(<VirtualEngineer language="en" route="learn" onOpenHash={() => undefined} />);
+  try {
+    fireEvent.click(buttonWith(ui.container, /Virtual Engineer/)!);
+    const input = ui.container.querySelector('.ve-input input[aria-label="Your question"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'Explain UT principles without sending my text.' } });
+    fireEvent.click(ui.container.querySelector('button[aria-label="Send"]') as HTMLButtonElement);
+
+    await waitFor(() => {
+      assert.match(ui.container.textContent || '', /Local explanation from INSCO/);
+      assert.ok(ui.container.querySelector('[data-testid="ve-local-feedback"]'));
+    });
+    fireEvent.click(ui.container.querySelector('[data-testid="ve-feedback-helpful"]') as HTMLButtonElement);
+    await waitFor(() => assert.match(ui.container.textContent || '', /Your rating was applied in this server session/));
+
+    assert.equal(feedbackPayloads.length, 1);
+    assert.deepEqual(Object.keys(feedbackPayloads[0]).sort(), ['citationIds', 'feedbackId', 'rating']);
+    assert.equal(feedbackPayloads[0].rating, 'helpful');
+    assert.deepEqual(feedbackPayloads[0].citationIds, ['book-ut#p3']);
+    assert.doesNotMatch(JSON.stringify(feedbackPayloads), /Explain UT principles|Local explanation from INSCO/);
+  } finally {
+    cleanup();
+    globalThis.fetch = originalFetch;
+  }
+});

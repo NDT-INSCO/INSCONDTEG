@@ -750,6 +750,9 @@ router.get('/api/ai/selftest', async (req: Request, res: Response) => {
   const hits = library.retrieve(question);
   const composed = composeTutorAnswer({ question, hits, language, mode });
   const selfAwareness = await runtimeSelfAwareness();
+  const researchMeta = payload.googleSearchSuggestionHtml
+    ? { googleSearchSuggestionHtml: payload.googleSearchSuggestionHtml }
+    : {};
   res.setHeader('Cache-Control', 'no-store');
   res.json({
     engine: BRAIN_MODEL,
@@ -1397,7 +1400,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
     if (local) {
       sendLocalTutorAnswer(res, streaming, local.text + researchNotice, {
         model: 'insco-library', citations: payload.citations, retrieved: payload.citations.length,
-        confident: true, elapsedMs: 0, source: payload.source, kind: 'library', steps: local.steps, selfAwareness,
+        confident: true, elapsedMs: 0, source: payload.source, kind: 'library', steps: local.steps, selfAwareness, ...researchMeta,
       });
       return;
     }
@@ -1405,7 +1408,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
       ? 'لا توجد مقاطع مطابقة كافية في المكتبة للإجابة بأمان.'
       : 'There are not enough matching library passages to answer safely.') + researchNotice, {
       model: 'insco-library', citations: payload.citations, retrieved: payload.citations.length,
-      confident: false, elapsedMs: 0, source: payload.source, selfAwareness,
+      confident: false, elapsedMs: 0, source: payload.source, selfAwareness, ...researchMeta,
     });
     return;
   }
@@ -1432,6 +1435,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
       source: payload.source,
       provider: 'local',
       selfAwareness,
+      ...researchMeta,
     });
     return;
   }
@@ -1452,6 +1456,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
       source: payload.source,
       provider: 'local',
       selfAwareness,
+      ...researchMeta,
     });
     return;
   }
@@ -1490,6 +1495,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
         source: payload.source,
         provider: 'local',
         selfAwareness,
+        ...researchMeta,
       });
       return;
     }
@@ -1504,6 +1510,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
         source: payload.source,
         provider: 'local',
         selfAwareness,
+        ...researchMeta,
       });
       return;
     }
@@ -1527,7 +1534,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
   // Fail closed in both protocols, including the legacy JSON endpoint.
   if (!payload.confident && AI_PROVIDER !== 'auto') {
     const message = tutorRefusal(payload.language, payload.source);
-    const meta = { model: MODEL_CHAIN[0], citations: [], retrieved: 0, confident: false, elapsedMs: 0, source: payload.source };
+    const meta = { model: MODEL_CHAIN[0], citations: [], retrieved: 0, confident: false, elapsedMs: 0, source: payload.source, ...researchMeta };
     res.setHeader('Cache-Control', 'no-store');
     if (!streaming) { res.json({ text: message, content: message, meta }); return; }
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
@@ -1552,6 +1559,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
     elapsedMs: 0,
     source: payload.source,
     selfAwareness,
+    ...researchMeta,
   };
   const selfModelInstructions = selfAwarenessInstruction(selfAwareness, payload.language);
   const effectiveSystem = `${payload.system}\n\n${selfModelInstructions}`;

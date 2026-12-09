@@ -34,6 +34,26 @@ const suggestions = {
   ar: ['اشرح مبدأ UT', 'كيف أقرأ A-Scan؟', 'اشرح معايرة DAC'],
   en: ['Explain UT principles', 'How do I read an A-scan?', 'Explain DAC calibration'],
 };
+type LivePageContext = { title: string; url: string; heading: string; selectedText: string; nearbyText: string; contentType: string };
+
+const readLivePageContext = (route: string, isAr: boolean): LivePageContext => {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return { title: route, url: route, heading: '', selectedText: '', nearbyText: '', contentType: '' };
+  const root = document.querySelector('[data-portal="academy"]') ?? document.querySelector('main') ?? document.body;
+  const headings = Array.from(root.querySelectorAll<HTMLElement>('h1,h2,h3,h4,[role="heading"]'));
+  const visible = headings.filter(node => { const r = node.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.top <= Math.min(window.innerHeight * .48, 360); });
+  const heading = visible[visible.length - 1] ?? headings.find(node => { const r = node.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+  const selectedText = window.getSelection()?.toString().trim().slice(0, 1200) ?? '';
+  const section = heading?.closest('section,article,[data-testid]') ?? heading?.parentElement ?? root;
+  const nearbyText = (section?.textContent || root.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 1500);
+  const point = typeof document.elementFromPoint === 'function'
+    ? document.elementFromPoint(Math.round(window.innerWidth / 2), Math.round(window.innerHeight * .42))
+    : null;
+  const visual = point?.closest('img,svg,canvas,table,[role="img"],[role="application"]');
+  const tag = visual?.tagName.toLowerCase();
+  const contentType = tag === 'table' ? (isAr ? 'جدول' : 'table') : tag === 'img' ? (isAr ? 'صورة' : 'image') : tag === 'canvas' ? (isAr ? 'محاكاة تفاعلية' : 'interactive simulation') : visual ? (isAr ? 'رسم أو مخطط' : 'diagram or chart') : (isAr ? 'نص الدرس' : 'lesson text');
+  return { title: document.title || route, url: window.location.pathname + window.location.hash, heading: heading?.innerText?.trim().slice(0, 240) ?? '', selectedText, nearbyText, contentType };
+};
+
 
 export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }) => {
   const isAr = language === 'ar';
@@ -41,6 +61,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(true);
   const [question, setQuestion] = useState('');
+  const [pageContext, setPageContext] = useState<LivePageContext>(() => readLivePageContext(route, language === 'ar'));
   const [answer, setAnswer] = useState('');
   const [sessionEnded, setSessionEnded] = useState(false);
   const lastQuestion = useRef('');
@@ -49,6 +70,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<TutorStatus | null>(null);
   const [citations, setCitations] = useState<TutorCitation[]>([]);
+  const [googleSearchSuggestionHtml, setGoogleSearchSuggestionHtml] = useState<string | null>(null);
   const [failure, setFailure] = useState<TutorFailure | null>(null);
   const [answerMeta, setAnswerMeta] = useState<Pick<TutorMeta, 'kind' | 'source' | 'provider'> | null>(null);
   const history = useRef<TutorMessage[]>([]);
@@ -67,6 +89,29 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   }, [open, status]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  useEffect(() => {
+    const refresh = () => {
+      const next = readLivePageContext(route, isAr);
+      setPageContext(previous =>
+        previous.title === next.title &&
+        previous.url === next.url &&
+        previous.heading === next.heading &&
+        previous.selectedText === next.selectedText &&
+        previous.nearbyText === next.nearbyText &&
+        previous.contentType === next.contentType
+          ? previous
+          : next
+      );
+    };
+    refresh();
+    let frame = 0;
+    const onScroll = () => { if (frame) window.cancelAnimationFrame(frame); frame = window.requestAnimationFrame(() => { frame = 0; refresh(); }); };
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    window.addEventListener('hashchange', refresh); window.addEventListener('popstate', refresh); window.addEventListener('resize', refresh);
+    document.addEventListener('selectionchange', refresh);
+    return () => { if (frame) window.cancelAnimationFrame(frame); window.removeEventListener('scroll', onScroll, true); window.removeEventListener('hashchange', refresh); window.removeEventListener('popstate', refresh); window.removeEventListener('resize', refresh); document.removeEventListener('selectionchange', refresh); };
+  }, [route, isAr]);
 
   const ask = async (raw: string, focusOverride?: 'ascan' | 'dac' | 'ut') => {
     const q = raw.trim();
@@ -87,6 +132,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     answerRef.current = '';
     recordedRef.current = false;
     setCitations([]);
+    setGoogleSearchSuggestionHtml(null);
     setFailure(null);
     setAnswerMeta(null);
     setLoading(true);
@@ -94,17 +140,14 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     const controller = new AbortController();
     abortRef.current = controller;
 
-    const currentPage = typeof window === 'undefined'
-      ? route
-      : `${route} | ${window.location.hash || 'academy'}`;
-    const contextualQuestion = isAr
-      ? `سياق المتعلم الحالي داخل أكاديمية INSCO: ${currentPage}. أنت المهندس الافتراضي ومهمتك شرح NDT للتعلم. أجب عن سؤال المتعلم مع ربط الشرح بسياق الصفحة الحالية متى كان ذلك مناسباً. وضّح الافتراضات وحدود الإجابة، ولا تصدر قرار قبول/رفض تشغيلياً ولا تخترع مرجعاً.\n\nسؤال المتعلم: ${q}`
-      : `Learner context in INSCO Academy: ${currentPage}. You are the virtual NDT learning engineer. Answer the learner's question and relate the explanation to the current page when relevant. State assumptions and limits; do not issue operational accept/reject decisions or invent references.\n\nLearner question: ${q}`;
-    sentQuestionRef.current = contextualQuestion;
-
+    const liveContext = readLivePageContext(route, isAr);
+    setPageContext(liveContext);
+    // Keep the learner's question separate from structured page context so a
+    // long selected passage cannot push the actual question out of the request.
+    sentQuestionRef.current = q;
     const messages: TutorMessage[] = [
       ...history.current.slice(-18),
-      { role: 'user', content: contextualQuestion },
+      { role: 'user', content: q },
     ];
     const liveStatus = status ?? await fetchTutorStatus();
     setStatus(liveStatus);
@@ -118,12 +161,13 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     // A stopped or replaced stream must never write into a newer answer.
     const isCurrent = () => abortRef.current === controller;
     await streamTutor(
-      { messages, language: tutorLanguage, mode: 'explain' },
+      { messages, language: tutorLanguage, mode: 'explain', pageContext: liveContext },
       {
         signal: controller.signal,
         onMeta: meta => {
           if (!isCurrent()) return;
           setCitations(meta.citations);
+          setGoogleSearchSuggestionHtml(meta.googleSearchSuggestionHtml ?? null);
           setAnswerMeta({ kind: meta.kind, source: meta.source, provider: meta.provider });
         },
         onDelta: chunk => {
@@ -183,8 +227,8 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const sourceLabel = (source: TutorMeta['source']) => {
     if (!source) return '';
     const labels = {
-      ar: { reviewed: 'مصادر تعليمية مُراجَعة', academy: 'مكتبة الأكاديمية', private: 'مصادر خاصة', mixed: 'مصادر متعددة', none: 'دون مراجع مسترجعة', university: 'أرشيف الجامعة الروبوتية' },
-      en: { reviewed: 'Reviewed learning sources', academy: 'Academy library', private: 'Private sources', mixed: 'Mixed sources', none: 'No retrieved sources', university: 'Robotic University archive' },
+      ar: { reviewed: 'مصادر تعليمية مُراجَعة', academy: 'مكتبة الأكاديمية', private: 'مصادر خاصة', mixed: 'مصادر متعددة', none: 'دون مراجع مسترجعة', university: 'أرشيف الجامعة الروبوتية', web: 'بحث ويب موثّق الروابط' },
+      en: { reviewed: 'Reviewed learning sources', academy: 'Academy library', private: 'Private sources', mixed: 'Mixed sources', none: 'No retrieved sources', university: 'Robotic University archive', web: 'Web research links' },
     };
     return labels[isAr ? 'ar' : 'en'][source === 'private-drive' ? 'private' : source];
   };
@@ -196,6 +240,17 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     setOpen(false);
   };
 
+  const googleCitations = citations.filter(citation => citation.researchProvider === 'google');
+  const otherCitations = citations.filter(citation => citation.researchProvider !== 'google');
+  const researchProviderLabel = (provider: TutorCitation['researchProvider']) => {
+    if (!provider) return '';
+    const labels = {
+      ar: { brave: 'بحث Brave', crossref: 'فهرس Crossref', openalex: 'فهرس OpenAlex', google: 'بحث Google' },
+      en: { brave: 'Brave Search', crossref: 'Crossref index', openalex: 'OpenAlex index', google: 'Google Search' },
+    };
+    return labels[isAr ? 'ar' : 'en'][provider];
+  };
+
   return <div className="ve-root" dir={isAr ? 'rtl' : 'ltr'}>
     {open && <section className="ve-panel" aria-label={isAr ? 'المهندس الافتراضي' : 'Virtual Engineer'}>
       <header className="ve-header"><div className="ve-avatar"><Bot size={21}/></div><div className="ve-heading"><strong>INSCO Virtual Engineer</strong><small>{isAr ? 'مدرّب الأكاديمية · ' + route : 'Academy tutor · ' + route}</small></div>
@@ -203,6 +258,15 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
         <button type="button" onClick={handleClose} aria-label={isAr ? 'إغلاق' : 'Close'}><X size={18}/></button></header>
       {expanded && <div className="ve-body">
         <div className="ve-welcome"><Sparkles size={17}/><p>{isAr ? 'أهلاً بك! اسألني عن محتوى الدرس، وسأستخدم مدرس INSCO ومكتبته المتاحة للإجابة.' : 'Welcome! Ask about the lesson and I’ll use the INSCO tutor and its available library.'}</p></div>
+        <div className="ve-page-context" aria-live="polite">
+          <div><strong>{isAr ? 'أنت الآن في:' : 'You are viewing:'}</strong> {pageContext.heading || pageContext.title}</div>
+          <small>{pageContext.contentType} · {pageContext.url}</small>
+          <div className="ve-context-actions">
+            <button type="button" disabled={loading} onClick={() => void ask(isAr ? 'اشرح الصفحة الحالية كاملة، وحدد أهدافها وأقسامها والعلاقات العلمية بين أجزائها.' : 'Explain the entire current page, its objectives, sections and scientific relationships.')}>{isAr ? 'اشرح الصفحة كلها' : 'Explain this page'}</button>
+            <button type="button" disabled={loading} onClick={() => void ask(isAr ? 'اشرح الجزء الظاهر أمامي الآن بالتفصيل العلمي واربطه بعنوان القسم والنص المحيط.' : 'Explain the section currently visible in scientific detail, grounded in its heading and surrounding text.')}>{isAr ? 'اشرح الجزء الحالي' : 'Explain current section'}</button>
+            {pageContext.selectedText && <button type="button" disabled={loading} onClick={() => void ask(isAr ? 'اشرح النص الذي حددته تحديداً جملة جملة مع المصطلحات والآليات والأمثلة.' : 'Explain the exact text I selected sentence by sentence, including terminology, mechanisms and examples.')}>{isAr ? 'اشرح النص المحدد' : 'Explain selected text'}</button>}
+          </div>
+        </div>
         <div className="ve-classroom" aria-label={isAr ? 'المهندس يشرح على السبورة' : 'Engineer teaching at the whiteboard'}>
           <VirtualEngineerClassroomBoard isAr={isAr} answer={answer} lesson={lessonFocus} onAsk={(prompt, focus) => { setLessonFocus(focus); void ask(prompt, focus); }} />
           <div className={`ve-instructor ${loading ? "is-thinking" : answer ? "is-speaking" : "is-idle"}`} aria-label={isAr ? "مهندس ثلاثي الأبعاد يشير إلى السبورة" : "3D instructor pointing at the whiteboard"} role="img">
@@ -234,7 +298,31 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
         <div className="ve-chips">{suggestions[isAr ? 'ar' : 'en'].map(item => <button key={item} type="button" disabled={loading} onClick={() => void ask(item)}>{item}</button>)}</div>
         {answer && <div className="ve-answer"><strong>{isAr ? 'شرح المهندس' : 'Engineer explanation'}</strong><p>{answer}</p>
           {answerMeta?.source && <small className="ve-disclaimer">{sourceLabel(answerMeta.source)}{answerMeta.kind === 'library' ? (isAr ? ' · إجابة مستخرجة من المكتبة' : ' · library-composed answer') : ''}</small>}
-          {citations.length > 0 && <div className="ve-citations"><strong>{isAr ? 'المراجع المستخدمة' : 'Sources used'}</strong>{citations.slice(0, 4).map((citation, index) => <span key={citation.id || index}>{citation.title[isAr ? 'ar' : 'en']}</span>)}</div>}
+          {googleSearchSuggestionHtml && <div className="ve-google-search-suggestions">
+            <strong>{isAr ? 'اقتراح بحث Google' : 'Google Search suggestion'}</strong>
+            <iframe
+              title={isAr ? 'اقتراح البحث من Google' : 'Google Search suggestion'}
+              srcDoc={googleSearchSuggestionHtml}
+              sandbox="allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
+              referrerPolicy="no-referrer"
+              loading="eager"
+            />
+          </div>}
+          {googleCitations.length > 0 && <div className="ve-citations ve-google-citations">
+            <strong>{isAr ? 'مصادر Google المستخدمة' : 'Google grounded sources'}</strong>
+            {googleCitations.slice(0, 6).map((citation, index) => <span key={citation.id || index}>
+              {citation.url ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a> : citation.title[isAr ? 'ar' : 'en']}
+              <small> · {researchProviderLabel('google')}</small>
+            </span>)}
+          </div>}
+          {otherCitations.length > 0 && <div className="ve-citations">
+            <strong>{isAr ? 'مراجع إنسكو والبحث البديل' : 'INSCO and alternative research sources'}</strong>
+            {otherCitations.slice(0, 8).map((citation, index) => <span key={citation.id || index}>
+              {citation.url && citation.sourceType === 'web-search' ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a> : citation.title[isAr ? 'ar' : 'en']}
+              {citation.researchProvider && <small> · {researchProviderLabel(citation.researchProvider)}</small>}
+              {citation.reviewed === false && !citation.researchProvider && <small> · {isAr ? 'مادة تعليمية غير مراجعة' : 'Unreviewed learning material'}</small>}
+            </span>)}
+          </div>}
         </div>}
         {answer && !loading && <div className="ve-next-actions" aria-label={isAr ? 'اختيارات المتعلم' : 'Learner choices'}>
           <p>{isAr ? (sessionEnded ? 'ينتهي الشرح عند هذه النقطة.' : 'تحب نعمل إيه بعد الجزء ده؟') : (sessionEnded ? 'The explanation ends here.' : 'What would you like to do next?')}</p>

@@ -133,6 +133,27 @@ test('merged textbook overviews link to a single canonical page without duplicat
   assert.ok(ui.getByText('Corrosion Under Insulation (CUI), Chloride SCC & HTHA'));
 });
 
+
+test('technical acceptance guidance avoids universal thresholds and blanket code claims', () => {
+  const page = (bookId: string, pageNumber: number) =>
+    NDT_TEXTBOOKS.find(book => book.id === bookId)?.pages.find(item => item.pageNumber === pageNumber);
+  const et = page('book-et', 6)!;
+  const vt = page('book-vt', 6)!;
+  const pwht = page('book-materials', 6)!;
+  const ffs = page('book-api-integrity', 5)!;
+  const cui = page('book-api-integrity', 3)!;
+  assert.ok(et && vt && pwht && ffs && cui);
+  assert.doesNotMatch(et.contentEn, /Fully acceptable for continued service|Wall loss < 20%/i);
+  assert.doesNotMatch(vt.contentEn, /Unconditionally rejected across all welding codes/i);
+  assert.doesNotMatch(pwht.contentEn, /1 hour per inch|<= 220°C\/hr|200-225 HB for NACE/i);
+  assert.doesNotMatch(ffs.contentEn, /RSFa defaults to 0\.90|typically 0\.90/i);
+  assert.doesNotMatch(cui.contentEn, /Active in carbon steel between -12°C and 175°C/i);
+  assert.match(et.contentEn, /no single wall-loss percentage/i);
+  assert.match(vt.contentEn, /current code text/i);
+  assert.match(pwht.contentEn, /governing code edition/i);
+  assert.match(ffs.contentEn, /allowable RSFa/i);
+});
+
 test('BookViewer supports Studio White theme and NdeEncyclopediaView switches cleanly to Shelf view', () => {
   const bv = render(<BookViewer language="en" initialBookId="book-coating-qaqc" />);
   fireEvent.click(bv.getByTestId('bookviewer-theme-studio'));

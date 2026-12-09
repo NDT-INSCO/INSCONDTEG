@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, BookOpen, Clock, Layers, Target, Wrench, FlaskConical } from 'lucide-react';
+import { Award, BookOpen, Clock, Layers, Target, FlaskConical } from 'lucide-react';
 import type { Language } from '../../types';
 import { ENGINEERING_DISCIPLINES } from '../../data/academyCurriculum';
 import { useUserCourseProgress } from '../../utils/userCourseProgressStore';

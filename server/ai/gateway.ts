@@ -519,7 +519,8 @@ const SYSTEM: Record<'ar' | 'en', string> = {
   ar: [
     'أنت مدرّس في أكاديمية إنسكو للفحص غير الإتلافي (NDT) والمعالجة الحرارية.',
     'قواعد ملزمة:',
-    '1) أجب فقط من المقاطع المرفقة، واذكر بوضوح إن كانت من المكتبة المراجَعة أو من مادة الأكاديمية غير المراجَعة. إن لم يكفِ السياق فقل بصراحة: «لا أجد هذا في مكتبة إنسكو» واقترح ما يمكن البحث عنه.',
+    '1) أجب من المقاطع المرفقة، ويمكنك استخدام كتلة نتائج الويب العامة المنفصلة عند وجودها للأسئلة الحديثة؛ ميّز مصادر المكتبة المراجَعة عن مادة الأكاديمية غير المراجَعة وعن مقتطفات الويب. إن لم يكفِ الدليل فصرّح بذلك.',
+    '1أ) مقتطفات البحث ليست صفحات كاملة ولا تثبت صحة المحتوى. لا تدّعِ أنك فتحت المصدر أو تحققت من نصه الكامل؛ أرفق الرابط الفعلي، وفضّل الجهات الرسمية، وميّز تاريخ النشر عن تاريخ النفاذ.',
     '2) لا تخترع نص بند كود ولا رقم بند ولا نسبة قبول. عند ذكر كود، اذكر رقم البند فقط إن ورد في المقاطع.',
     '3) بعد كل فكرة استشهد بمعرّف المقطع بين قوسين مربعين مثل [edb-course-nde-ut#p3].',
     '4) هذه مادة دراسة ذاتية، وليست شهادة ولا تأهيلاً. لا تدّعِ اعتماداً من ASNT أو ISO.',
@@ -529,7 +530,8 @@ const SYSTEM: Record<'ar' | 'en', string> = {
   en: [
     'You are a tutor at the INSCO academy for non-destructive testing and heat treatment.',
     'Binding rules:',
-    '1) Answer only from the supplied passages and identify whether they are from the reviewed library or the unreviewed academy corpus. If the context is insufficient, say plainly "I cannot find this in the INSCO library" and suggest what to search for.',
+    '1) Answer from the supplied passages; for current questions you may also use the separately labelled public web-search block. Distinguish reviewed library material, unreviewed academy material, and public web snippets. State when the evidence is insufficient.',
+    '1a) Search snippets are not full pages and do not prove their contents. Never claim that you opened or verified the full source; cite only the supplied URL, prefer official publishers, and distinguish publication from effective dates.',
     '2) Never invent code clause text, clause numbers or acceptance percentages. Cite a clause number only when it appears in the passages.',
     '3) After each claim, cite the passage id in square brackets, e.g. [edb-course-nde-ut#p3].',
     '4) This is self-study material, not a certificate or a qualification. Never claim ASNT or ISO accreditation.',
@@ -1248,8 +1250,8 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
     return;
   }
 
-  // Licensed/private Drive passages stay on this server: when present, answer from the
-  // retrieved library locally and never forward their text to Gemini or Manus.
+  // Licensed/private Drive passages stay on this server and are never forwarded to
+  // Gemini, Manus or a public search service.
   if (payload.source === 'private-drive' || payload.source === 'mixed') {
     const local = composeSelfAnswer({
       question: payload.question,
@@ -1258,26 +1260,29 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
       corpusSize: payload.documents,
       privatePassages: payload.hits.filter(hit => hit.document.id.startsWith('drive:')).length,
     });
+    const researchNotice = payload.learningPlan.shouldUseLiveResearch
+      ? '\n\n' + buildLocalResearchNotice([], payload.webResearchStatus, payload.language)
+      : '';
     if (local) {
-      sendLocalTutorAnswer(res, streaming, local.text, {
+      sendLocalTutorAnswer(res, streaming, local.text + researchNotice, {
         model: 'insco-library', citations: payload.citations, retrieved: payload.citations.length,
         confident: true, elapsedMs: 0, source: payload.source, kind: 'library', steps: local.steps, selfAwareness,
       });
       return;
     }
-    sendLocalTutorAnswer(res, streaming, payload.language === 'ar'
+    sendLocalTutorAnswer(res, streaming, (payload.language === 'ar'
       ? 'لا توجد مقاطع مطابقة كافية في المكتبة للإجابة بأمان.'
-      : 'There are not enough matching library passages to answer safely.', {
-      model: 'insco-library', citations: [], retrieved: 0, confident: false, elapsedMs: 0, source: payload.source, selfAwareness,
+      : 'There are not enough matching library passages to answer safely.') + researchNotice, {
+      model: 'insco-library', citations: payload.citations, retrieved: payload.citations.length,
+      confident: false, elapsedMs: 0, source: payload.source, selfAwareness,
     });
     return;
   }
 
-  // Local-first: quote the INSCO corpus when the local composer can support an answer.
-  // In `auto`, only an uncertain local result proceeds to a configured external provider.
-  if (LOCAL_FIRST) {
-    const started = Date.now();
-    const composed = payload.confident
+  // If the learner explicitly asked for current research, do not quietly answer from
+  // old training material when the live search was unavailable or returned nothing.
+  if (payload.learningPlan.shouldUseLiveResearch && payload.webSources.length === 0) {
+    const local = payload.confident
       ? composeTutorAnswer({
           question: payload.question,
           hits: payload.hits,
@@ -1285,6 +1290,55 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
           mode: payload.mode as 'explain' | 'compare' | 'code' | 'practice',
         })
       : null;
+    const notice = buildLocalResearchNotice([], payload.webResearchStatus, payload.language);
+    const text = local ? local.text + '\n\n' + notice : notice;
+    sendLocalTutorAnswer(res, streaming, text, {
+      model: BRAIN_MODEL,
+      citations: payload.citations,
+      retrieved: payload.citations.length,
+      confident: Boolean(local),
+      elapsedMs: 0,
+      source: payload.source,
+      provider: 'local',
+      selfAwareness,
+    });
+    return;
+  }
+
+  // Without a configured synthesis model, show the actual search snippets and links
+  // honestly. The local engine must not pretend it has read the full web pages.
+  if (
+    payload.learningPlan.shouldUseLiveResearch &&
+    payload.webSources.length > 0 &&
+    (LOCAL_ONLY || !externalReady)
+  ) {
+    sendLocalTutorAnswer(res, streaming, buildLocalResearchNotice(payload.webSources, 'complete', payload.language), {
+      model: BRAIN_MODEL,
+      citations: payload.citations,
+      retrieved: payload.citations.length,
+      confident: payload.confident,
+      elapsedMs: 0,
+      source: payload.source,
+      provider: 'local',
+      selfAwareness,
+    });
+    return;
+  }
+
+  // Local-first: answer from the INSCO corpus when it can support a stable question.
+  // Live research with usable snippets proceeds to the configured model for synthesis.
+  if (LOCAL_FIRST) {
+    const started = Date.now();
+    const composed = payload.learningPlan.shouldUseLiveResearch
+      ? null
+      : payload.confident
+        ? composeTutorAnswer({
+            question: payload.question,
+            hits: payload.hits,
+            language: payload.language,
+            mode: payload.mode as 'explain' | 'compare' | 'code' | 'practice',
+          })
+        : null;
     if (composed) {
       sendLocalTutorAnswer(res, streaming, composed.text, {
         model: BRAIN_MODEL,
@@ -1302,7 +1356,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
     if (LOCAL_ONLY || !externalReady) {
       sendLocalTutorAnswer(res, streaming, tutorRefusal(payload.language, payload.source), {
         model: BRAIN_MODEL,
-        citations: [],
+        citations: payload.citations,
         retrieved: payload.citations.length,
         confident: false,
         elapsedMs: Date.now() - started,

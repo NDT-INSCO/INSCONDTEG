@@ -82,6 +82,14 @@ test('every address resolves to one portal and comes back unchanged', () => {
       },
     },
     {
+      hash: '#academy/disciplines/ndt_advanced/exams',
+      check: route => {
+        assert.equal(route.page, 'discipline');
+        assert.equal((route as { disciplineId: string }).disciplineId, 'ndt_advanced');
+        assert.equal((route as { area?: string }).area, 'exams');
+      },
+    },
+    {
       hash: '#academy/practice',
       check: route => {
         assert.equal(route.page, 'section');
@@ -357,12 +365,18 @@ test('a discipline page is nested under the disciplines page and shows its own m
     'page'
   );
 
+  // Four stable destinations keep every resource inside the selected discipline.
+  const workspaceTabs = ui.getByTestId('discipline-workspace-tabs');
+  assert.equal(within(workspaceTabs).getAllByRole('button').length, 4);
+  fireEvent.click(within(workspaceTabs).getByRole('button', { name: /الكتب والمراجع/ }));
+  assert.deepEqual(opened, ['#academy/disciplines/ndt_advanced/books']);
+
   // Its own curriculum, and only its own: the first module of the discipline.
   assert.ok(page.querySelector('[data-testid="curriculum-module-mod_adv_ut"]'));
   assert.equal(page.querySelector('[data-testid="curriculum-module-mod_weld_1"]'), null);
 
   fireEvent.click(within(siblings).getByRole('button', { name: /كل التخصصات/ }));
-  assert.deepEqual(opened, ['#academy/disciplines']);
+  assert.deepEqual(opened, ['#academy/disciplines/ndt_advanced/books', '#academy/disciplines']);
 });
 
 test('an unknown discipline link is explained instead of rendering an empty page', () => {

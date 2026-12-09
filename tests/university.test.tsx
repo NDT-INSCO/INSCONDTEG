@@ -31,7 +31,7 @@ const contract = await import('../src/ai/universityContract');
 const { SEED_KNOWLEDGE, organizeKnowledgeRecords, mergeKnowledgeRecords, normaliseKnowledgeRecord,
         recordCompleteness, buildLabTeachingPack, filterKnowledgeRecords, knowledgeStats } = knowledge;
 const { UNIVERSITY_DEPARTMENTS, UNIVERSITY_AGENTS, UNIVERSITY_COLLECTORS, UNIVERSITY_NEURAL_CELLS,
-        UNIVERSITY_CENTRAL_AGENTS, PLATFORM_AGENT_TARGETS } = university;
+        UNIVERSITY_CENTRAL_AGENTS, PLATFORM_AGENT_TARGETS, UNIVERSITY_ACADEMIC_PATHWAYS } = university;
 
 /* --------------------------------- catalog -------------------------------- */
 
@@ -46,6 +46,32 @@ test('there are exactly twelve specialisations with unique archive codes', () =>
     assert.ok(department.ar.length > 3 && department.en.length > 3);
     assert.ok(department.tracksAr.length >= 3 && department.tracksEn.length >= 3);
   }
+});
+
+test('the university exposes six ordered academic pathways with traceable outcomes and prerequisites', () => {
+  assert.equal(UNIVERSITY_ACADEMIC_PATHWAYS.length, 6);
+  const ids = new Set(UNIVERSITY_ACADEMIC_PATHWAYS.map(pathway => pathway.id));
+  assert.equal(ids.size, 6);
+  UNIVERSITY_ACADEMIC_PATHWAYS.forEach((pathway, index) => {
+    assert.equal(pathway.order, index + 1);
+    assert.ok(pathway.titleAr.length > 5 && pathway.titleEn.length > 5);
+    assert.ok(pathway.audienceAr.length > 10 && pathway.audienceEn.length > 10);
+    assert.ok(pathway.outcomesAr.length >= 3 && pathway.outcomesEn.length >= 3);
+    assert.ok(pathway.evidenceAr.length > 10 && pathway.evidenceEn.length > 10);
+    for (const prerequisite of pathway.prerequisiteIds) {
+      assert.ok(ids.has(prerequisite), `${pathway.id} has an unknown prerequisite ${prerequisite}`);
+      const required = UNIVERSITY_ACADEMIC_PATHWAYS.find(item => item.id === prerequisite)!;
+      assert.ok(required.order < pathway.order, `${pathway.id} cannot depend on a later stage`);
+    }
+  });
+  assert.equal(UNIVERSITY_ACADEMIC_PATHWAYS[0].prerequisiteIds.length, 0);
+  assert.deepEqual(
+    UNIVERSITY_ACADEMIC_PATHWAYS.slice(0, 4).map(pathway => pathway.curriculumLevelId),
+    ['academic', 'level1', 'level2', 'level3'],
+  );
+  assert.ok(UNIVERSITY_ACADEMIC_PATHWAYS.every(pathway =>
+    pathway.boundaryAr.length > 25 && pathway.boundaryEn.length > 25
+  ));
 });
 
 test('every specialisation has exactly two internet collectors and one neural cell', () => {
@@ -236,9 +262,15 @@ test('the university halls render in Arabic and switch tabs', async () => {
   const { InscoUniversity } = await import('../src/components/academy/InscoUniversity');
   const ui = render(<InscoUniversity language="ar" />);
   assert.ok(ui.getByText('جامعة إنسكو الروبوتية للإنشاءات الصناعية'));
-  // seven TABS render
+  // Seven university halls render, including the integrated academic catalogue.
   const tablist = ui.getByRole('tablist', { name: 'أجنحة الجامعة' });
-  assert.equal(within(tablist).getAllByRole('tab').length, 6);
+  assert.equal(within(tablist).getAllByRole('tab').length, 7);
+  // Academic pathways expose both the NDE-Ed core and INSCO advanced tracks.
+  fireEvent.click(within(tablist).getByRole('tab', { name: /المسارات الأكاديمية/ }));
+  assert.ok(ui.getByText(/منظومة المقررات الهندسية الكاملة/));
+  assert.ok(ui.getByText(/علوم NDE-Ed الأساسية/));
+  assert.ok(ui.getByText(/المقررات المتقدمة والهندسية/));
+
   // jump to the archive hall
   fireEvent.click(within(tablist).getByRole('tab', { name: /الأرشيف العلمي/ }));
   assert.ok(ui.getByText(/«المُنظِّم» — روبوت التنظيم والهيكلة والأرشفة/));

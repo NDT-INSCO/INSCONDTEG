@@ -1985,20 +1985,8 @@ Adjust temperature and carbon content to observe microstructural transitions fro
         chapterTitleEn: 'Chapter 4: Comprehensive Welding Flaws Catalog',
         pageTitleAr: 'شروخ الهيدروجين، نقص الانصهار، ونقص التغلغل',
         pageTitleEn: 'Hydrogen Induced Cracking, Lack of Fusion & Lack of Penetration',
-        contentAr: `عيوب اللحام هي الأكثر شيوعاً في الصناعات النفطية:
-1. الشقوق الهيدروجينية الباردة (Hydrogen-Induced Cold Cracking - HICC):
-   - أخطر عيوب اللحام؛ تحدث في المنطقة المتأثرة بالحرارة (HAZ) بعد ساعات أو أيام من انتهاء اللحام (Delayed Cracking).
-   - تتطلب ثلاثة شروط متزامنة: بنية مجهرية حساسة (مارتنسيت)، إجهادات شد متبقية عالية، وتواجد ذرات هيدروجين ذائبة (من رطوبة إلكترودات اللحام).
-   - الوقاية: تجفيف ألكترودات اللحام في أفران خاصة، واستخدام التسخين المسبق (Preheat)، وتطبيق المعالجة الحرارية بعد اللحام PWHT.
-2. نقص الانصهار (Lack of Fusion - LOF):
-   - فشل التحام معدن اللحام مع المعدن الأساسي (Sidewall LOF) أو بين تمريرات اللحام المتعاقبة (Inter-run LOF) بسبب تيار لحام منخفض جداً أو سرعة انتقال عالية أو زاوية قطب خاطئة.
-3. نقص التغلغل عند الجذر (Incomplete Penetration - LOP):
-   - عدم وصول معدن اللحام لكامل عمق أخدود الجذر بسبب فتحة جذر ضيقة أو شفة جذر عريضة جداً.`,
-        contentEn: `Welding defect mechanisms:
-1. Hydrogen-Induced Cold Cracking (HICC): Delayed underbead cracking in the HAZ. Requires susceptible microstructure (martensite), tensile stress, and diffusible hydrogen from moist consumables. Prevented via low-hydrogen electrodes, preheat, and PWHT.
-2. Lack of Fusion (LOF): Non-bonding between weld metal and parent groove sidewall due to insufficient heat input or improper electrode manipulation.
-3. Incomplete Penetration (LOP): Failure of weld puddle to fuse completely through the root face aperture.`,
-        keyPointsAr: [
+        contentAr: `قد تتكون في اللحام انقطاعات مستوية أو حجمية، مثل الشروخ الهيدروجينية ونقص الانصهار ونقص التغلغل. يجب وصف موقعها واتجاهها وشكلها، ثم اختيار طريقة فحص قادرة على إظهارها. هذا الملخص يعرّف أمثلة شائعة فقط؛ ويُراجع التصنيف التفصيلي ومورفولوجيا العيوب في مرجع فحص اللحام، بينما يشرح كل كتاب NDT مظهر العيب بالطريقة الخاصة به.`,        contentEn: `Welds may contain planar or volumetric discontinuities, including hydrogen cracking, lack of fusion and incomplete penetration. Describe their location, orientation and morphology before selecting an examination method capable of revealing them. This is an introductory overview; detailed weld-flaw classification belongs in the welding reference, while each NDT volume explains the method-specific appearance.`,
+        relatedReferences: [{ bookId: 'book-welding-codes', pageNumber: 2, labelAr: 'مرجع تصنيف عيوب اللحام', labelEn: 'Weld discontinuity classification reference' }],        keyPointsAr: [
           'فحص الـ NDT للشروخ الباردة يجب أن يتم بعد مرور 24 إلى 48 ساعة على الأقل من اكتمال اللحام للصلب عالي المقاومة.',
           'الشقوق ونقص الانصهار هي عيوب خطية مستوية مرفوضة قطعياً في جميع الكودات الهندسية.'
         ],

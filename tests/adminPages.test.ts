@@ -113,7 +113,7 @@ test('Pages bearer uses shared live records and supports protected quotes, notic
   });
   const original = worker({ ADMIN_PAGES_ENABLED: 'false' });
   const a = worker();
-  const b = worker({ GEMINI_API_KEY: 'fixture-factory-key' });
+  const b = worker({ GEMINI_API_KEY: 'fixture-factory-key', AI_PROVIDER: 'gemini', AI_EXTERNAL_ENABLED: 'true' });
   const incoming = await original('/api/rfq', { origin: HOST, method: 'POST', body: {
     companyName: 'Fixture customer', contactName: 'Test operator', phone: '+20 100 000 0000', email: 'fixture@example.test',
   } });

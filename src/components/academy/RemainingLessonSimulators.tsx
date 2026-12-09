@@ -87,6 +87,7 @@ interface RemainingLessonSimulatorsProps {
   language: Language;
   scope?: 'lesson' | 'full';
   topicFocus?: string;
+  initialPreset?: Record<string, number | string | boolean>;
   lessonTitleAr?: string;
   lessonTitleEn?: string;
   onOpenFullSimulator?: (hash: string) => void;
@@ -109,6 +110,7 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
   language,
   scope = 'lesson',
   topicFocus,
+  initialPreset,
   lessonTitleAr,
   lessonTitleEn,
   onOpenFullSimulator,
@@ -396,6 +398,61 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
   const [qualScheme, setQualScheme] = useState<'iso9712' | 'snttc1a'>('iso9712');
   const [qualLevel, setQualLevel] = useState<'L1' | 'L2' | 'L3'>('L2');
   const [changedEmployer, setChangedEmployer] = useState(false);
+  const [api571Mechanism, setApi571Mechanism] = useState<'cui' | 'sulfidation' | 'htha' | 'mic'>('cui');
+  const [ncrCapas, setNcrCapas] = useState({ rootCause: false, containment: true, preventiveAction: false });
+
+  useEffect(() => {
+    if (topicFocus === 'p91_martensite') {
+      setPwhtAlloy('p91_p5b');
+      setPwhtSoakTemp(760);
+    } else if (topicFocus === 'hydrogen_bakeout') {
+      setPwhtIsPlaying(false);
+      setPwhtCyclePct(12);
+    }
+    if (topicFocus === 'pod_uncertainty') {
+      setDecisionRule('guard_band');
+    }
+    if (!initialPreset) return;
+    if (typeof initialPreset.trueThicknessMm === 'number') setTrueThicknessMm(initialPreset.trueThicknessMm);
+    if (typeof initialPreset.velocityBiasPct === 'number') setVelocityBiasPct(initialPreset.velocityBiasPct);
+    if (typeof initialPreset.randomJitterMm === 'number') setRandomJitterMm(initialPreset.randomJitterMm);
+    if (initialPreset.decisionRule === 'simple' || initialPreset.decisionRule === 'guard_band') setDecisionRule(initialPreset.decisionRule);
+    if (typeof initialPreset.vtHiLoMm === 'number') setVtHiLoMm(initialPreset.vtHiLoMm);
+    if (typeof initialPreset.vtUndercutMm === 'number') setVtUndercutMm(initialPreset.vtUndercutMm);
+    if (typeof initialPreset.vtCapMm === 'number') setVtCapMm(initialPreset.vtCapMm);
+    if (typeof initialPreset.vtToeDeg === 'number') setVtToeDeg(initialPreset.vtToeDeg);
+    if (typeof initialPreset.acMedium1 === 'string') setAcMedium1(initialPreset.acMedium1);
+    if (typeof initialPreset.acMedium2 === 'string') setAcMedium2(initialPreset.acMedium2);
+    if (typeof initialPreset.acFreqMhz === 'number') setAcFreqMhz(initialPreset.acFreqMhz);
+    if (typeof initialPreset.weldVolts === 'number') setWeldVolts(initialPreset.weldVolts);
+    if (typeof initialPreset.weldAmps === 'number') setWeldAmps(initialPreset.weldAmps);
+    if (typeof initialPreset.weldSpeedMmMin === 'number') setWeldSpeedMmMin(initialPreset.weldSpeedMmMin);
+    if (initialPreset.weldProcess === 'gtaw' || initialPreset.weldProcess === 'smaw' || initialPreset.weldProcess === 'saw') setWeldProcess(initialPreset.weldProcess);
+    if (typeof initialPreset.pwhtWallMm === 'number') setPwhtWallMm(initialPreset.pwhtWallMm);
+    if (initialPreset.pwhtAlloy === 'cs_p1' || initialPreset.pwhtAlloy === 'p91_p5b') setPwhtAlloy(initialPreset.pwhtAlloy);
+    if (typeof initialPreset.pwhtHeatRate === 'number') setPwhtHeatRate(initialPreset.pwhtHeatRate);
+    if (typeof initialPreset.pwhtSoakTemp === 'number') setPwhtSoakTemp(initialPreset.pwhtSoakTemp);
+    if (typeof initialPreset.pwhtSoakMin === 'number') setPwhtSoakMin(initialPreset.pwhtSoakMin);
+    if (typeof initialPreset.pwhtTcSpread === 'number') setPwhtTcSpread(initialPreset.pwhtTcSpread);
+    if (typeof initialPreset.corrPrevMm === 'number') setCorrPrevMm(initialPreset.corrPrevMm);
+    if (typeof initialPreset.corrCurrMm === 'number') setCorrCurrMm(initialPreset.corrCurrMm);
+    if (typeof initialPreset.corrYears === 'number') setCorrYears(initialPreset.corrYears);
+    if (typeof initialPreset.corrReqMm === 'number') setCorrReqMm(initialPreset.corrReqMm);
+    if (typeof initialPreset.coatAirC === 'number') setCoatAirC(initialPreset.coatAirC);
+    if (typeof initialPreset.coatRhPct === 'number') setCoatRhPct(initialPreset.coatRhPct);
+    if (typeof initialPreset.coatSteelC === 'number') setCoatSteelC(initialPreset.coatSteelC);
+    if (typeof initialPreset.coatDftUm === 'number') setCoatDftUm(initialPreset.coatDftUm);
+    if (typeof initialPreset.rbiPofRaw === 'number') setRbiPofRaw(initialPreset.rbiPofRaw);
+    if (initialPreset.rbiEffectiveness === 'A' || initialPreset.rbiEffectiveness === 'B' || initialPreset.rbiEffectiveness === 'C' || initialPreset.rbiEffectiveness === 'E') setRbiEffectiveness(initialPreset.rbiEffectiveness);
+    if (typeof initialPreset.rbiCof === 'number') setRbiCof(initialPreset.rbiCof);
+    if (typeof initialPreset.ffsRsf === 'number') setFfsRsf(initialPreset.ffsRsf);
+    if (typeof initialPreset.alaraDistM === 'number') setAlaraDistM(initialPreset.alaraDistM);
+    if (typeof initialPreset.alaraMinutes === 'number') setAlaraMinutes(initialPreset.alaraMinutes);
+    if (typeof initialPreset.alaraHvls === 'number') setAlaraHvls(initialPreset.alaraHvls);
+    if (initialPreset.qualScheme === 'iso9712' || initialPreset.qualScheme === 'snttc1a') setQualScheme(initialPreset.qualScheme);
+    if (initialPreset.qualLevel === 'L1' || initialPreset.qualLevel === 'L2' || initialPreset.qualLevel === 'L3') setQualLevel(initialPreset.qualLevel);
+    if (typeof initialPreset.changedEmployer === 'boolean') setChangedEmployer(initialPreset.changedEmployer);
+  }, [experimentId, topicFocus, initialPreset]);
 
   const safetyQualMetrics = useMemo(() => {
     // Reference 40 Ci Ir-192 beam attenuated by HVLs
@@ -655,27 +712,43 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
                 <option value="aws_d11">AWS D1.1 Structural</option>
               </select>
             </div>
+            {topicFocus !== 'fillet_throat' && (
+              <>
+                <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                  <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'تدرج Hi-Lo' : 'Hi-Lo Misalignment'}</span><span className="font-mono text-amber-300 font-bold">{vtHiLoMm.toFixed(1)} mm</span></div>
+                  <input type="range" min={0} max={3.5} step={0.1} value={vtHiLoMm} onChange={(e) => setVtHiLoMm(Number(e.target.value))} className="w-full accent-amber-400 cursor-pointer" />
+                </label>
+                <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                  <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'عمق القطع السفلي Undercut' : 'Undercut Depth'}</span><span className="font-mono text-rose-300 font-bold">{vtUndercutMm.toFixed(1)} mm</span></div>
+                  <input type="range" min={0} max={2.0} step={0.1} value={vtUndercutMm} onChange={(e) => setVtUndercutMm(Number(e.target.value))} className="w-full accent-rose-400 cursor-pointer" />
+                </label>
+              </>
+            )}
             <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'تدرج Hi-Lo' : 'Hi-Lo Misalignment'}</span><span className="font-mono text-amber-300 font-bold">{vtHiLoMm.toFixed(1)} mm</span></div>
-              <input type="range" min={0} max={3.5} step={0.1} value={vtHiLoMm} onChange={(e) => setVtHiLoMm(Number(e.target.value))} className="w-full accent-amber-400 cursor-pointer" />
+              <div className="flex justify-between text-xs text-slate-200"><span>{topicFocus === 'fillet_throat' ? (isAr ? 'ساق لحام الزاوية Leg' : 'Fillet Leg Size') : (isAr ? 'تاج اللحام Cap Height' : 'Cap Reinforcement')}</span><span className="font-mono text-sky-300 font-bold">{vtCapMm.toFixed(1)} mm</span></div>
+              <input type="range" min={0.5} max={12} step={0.5} value={vtCapMm} onChange={(e) => setVtCapMm(Number(e.target.value))} className="w-full accent-sky-400 cursor-pointer" />
             </label>
-            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'عمق القطع السفلي Undercut' : 'Undercut Depth'}</span><span className="font-mono text-rose-300 font-bold">{vtUndercutMm.toFixed(1)} mm</span></div>
-              <input type="range" min={0} max={2.0} step={0.1} value={vtUndercutMm} onChange={(e) => setVtUndercutMm(Number(e.target.value))} className="w-full accent-rose-400 cursor-pointer" />
-            </label>
-            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'تاج اللحام Cap Height' : 'Cap Reinforcement'}</span><span className="font-mono text-sky-300 font-bold">{vtCapMm.toFixed(1)} mm</span></div>
-              <input type="range" min={0.5} max={5.5} step={0.1} value={vtCapMm} onChange={(e) => setVtCapMm(Number(e.target.value))} className="w-full accent-sky-400 cursor-pointer" />
-            </label>
-            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'زاوية أصبع اللحام Toe Angle' : 'Weld Toe Angle'}</span><span className="font-mono text-emerald-300 font-bold">{vtToeDeg}°</span></div>
-              <input type="range" min={85} max={155} step={1} value={vtToeDeg} onChange={(e) => setVtToeDeg(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
-            </label>
+            {topicFocus !== 'fillet_throat' && (
+              <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'زاوية أصبع اللحام Toe Angle' : 'Weld Toe Angle'}</span><span className="font-mono text-emerald-300 font-bold">{vtToeDeg}°</span></div>
+                <input type="range" min={85} max={155} step={1} value={vtToeDeg} onChange={(e) => setVtToeDeg(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
+              </label>
+            )}
             <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
               <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'سماكة اللوح' : 'Plate Thickness'}</span><span className="font-mono text-slate-300 font-bold">{vtPlateMm} mm</span></div>
               <input type="range" min={8} max={36} step={1} value={vtPlateMm} onChange={(e) => setVtPlateMm(Number(e.target.value))} className="w-full accent-slate-400 cursor-pointer" />
             </label>
           </div>
+
+          {topicFocus === 'fillet_throat' && (
+            <div className="rounded-xl border border-amber-500/35 bg-[#0d1438] p-3.5 text-xs flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="font-bold text-amber-300">{isAr ? 'حساب الحنجرة الفعلية للحام الزاوية (Actual Throat = 0.707 × Leg)' : 'Fillet Effective Throat (a = 0.707 × Leg)'}</div>
+                <div className="text-slate-300 mt-0.5">{isAr ? `الساق المقاسة ${vtCapMm.toFixed(1)} mm تعطي حنجرة نظرية ${(vtCapMm * 0.707).toFixed(2)} mm` : `Measured Leg ${vtCapMm.toFixed(1)} mm yields ${(vtCapMm * 0.707).toFixed(2)} mm theoretical throat`}</div>
+              </div>
+              <span className="font-mono font-black text-emerald-300">{(vtCapMm * 0.707).toFixed(2)} mm</span>
+            </div>
+          )}
 
           <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-4" dir="ltr">
             <svg viewBox="0 0 600 130" className="w-full h-32">
@@ -717,26 +790,34 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
       {experimentId === 'exp-acoustic-impedance' && (
         <div className="space-y-4">
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5">
-              <label className="text-xs text-slate-200 block">{isAr ? 'الوسط الأول' : 'Medium 1'}</label>
-              <select value={acMedium1} onChange={(e) => setAcMedium1(e.target.value)} className="w-full bg-[#141a45] border border-[#253278] text-sky-300 text-xs rounded-lg p-2 font-bold cursor-pointer">
-                {Object.entries(ACOUSTIC_MEDIA).map(([k, m]) => <option key={k} value={k}>{m[language]}</option>)}
-              </select>
-            </div>
-            <div className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5">
-              <label className="text-xs text-slate-200 block">{isAr ? 'الوسط الثاني' : 'Medium 2'}</label>
-              <select value={acMedium2} onChange={(e) => setAcMedium2(e.target.value)} className="w-full bg-[#141a45] border border-[#253278] text-amber-300 text-xs rounded-lg p-2 font-bold cursor-pointer">
-                {Object.entries(ACOUSTIC_MEDIA).map(([k, m]) => <option key={k} value={k}>{m[language]}</option>)}
-              </select>
-            </div>
-            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'التردد (MHz)' : 'Frequency'}</span><span className="font-mono text-emerald-300 font-bold">{acFreqMhz.toFixed(1)} MHz</span></div>
-              <input type="range" min={1} max={10} step={0.5} value={acFreqMhz} onChange={(e) => setAcFreqMhz(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
-            </label>
-            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'قطر البلورة (mm)' : 'Element Dia'}</span><span className="font-mono text-purple-300 font-bold">{acDiaMm} mm</span></div>
-              <input type="range" min={6} max={24} step={1} value={acDiaMm} onChange={(e) => setAcDiaMm(Number(e.target.value))} className="w-full accent-purple-400 cursor-pointer" />
-            </label>
+            {topicFocus !== 'near_field_spread' && (
+              <>
+                <div className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5">
+                  <label className="text-xs text-slate-200 block">{isAr ? 'الوسط الأول' : 'Medium 1'}</label>
+                  <select value={acMedium1} onChange={(e) => setAcMedium1(e.target.value)} className="w-full bg-[#141a45] border border-[#253278] text-sky-300 text-xs rounded-lg p-2 font-bold cursor-pointer">
+                    {Object.entries(ACOUSTIC_MEDIA).map(([k, m]) => <option key={k} value={k}>{m[language]}</option>)}
+                  </select>
+                </div>
+                <div className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5">
+                  <label className="text-xs text-slate-200 block">{isAr ? 'الوسط الثاني' : 'Medium 2'}</label>
+                  <select value={acMedium2} onChange={(e) => setAcMedium2(e.target.value)} className="w-full bg-[#141a45] border border-[#253278] text-amber-300 text-xs rounded-lg p-2 font-bold cursor-pointer">
+                    {Object.entries(ACOUSTIC_MEDIA).map(([k, m]) => <option key={k} value={k}>{m[language]}</option>)}
+                  </select>
+                </div>
+              </>
+            )}
+            {topicFocus !== 'impedance_mismatch' && (
+              <>
+                <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                  <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'التردد (MHz)' : 'Frequency'}</span><span className="font-mono text-emerald-300 font-bold">{acFreqMhz.toFixed(1)} MHz</span></div>
+                  <input type="range" min={1} max={10} step={0.5} value={acFreqMhz} onChange={(e) => setAcFreqMhz(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
+                </label>
+                <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                  <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'قطر البلورة (mm)' : 'Element Dia'}</span><span className="font-mono text-purple-300 font-bold">{acDiaMm} mm</span></div>
+                  <input type="range" min={6} max={24} step={1} value={acDiaMm} onChange={(e) => setAcDiaMm(Number(e.target.value))} className="w-full accent-purple-400 cursor-pointer" />
+                </label>
+              </>
+            )}
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
             <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">Z1 / Z2</div><div className="text-sm font-black text-sky-300">{acousticMetrics.z1.toFixed(2)} / {acousticMetrics.z2.toFixed(2)} MRayl</div></div>
@@ -759,50 +840,62 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
       {experimentId === 'exp-welding-heat-wps' && (
         <div className="space-y-4">
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'الجهد (V)' : 'Voltage (V)'}</span><span className="font-mono text-amber-300 font-bold">{weldVolts} V</span></div>
-              <input type="range" min={12} max={36} step={1} value={weldVolts} onChange={(e) => setWeldVolts(Number(e.target.value))} className="w-full accent-amber-400 cursor-pointer" />
-            </label>
-            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'التيار (A)' : 'Current (A)'}</span><span className="font-mono text-sky-300 font-bold">{weldAmps} A</span></div>
-              <input type="range" min={60} max={360} step={5} value={weldAmps} onChange={(e) => setWeldAmps(Number(e.target.value))} className="w-full accent-sky-400 cursor-pointer" />
-            </label>
-            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'سرعة السحب (mm/min)' : 'Travel Speed'}</span><span className="font-mono text-emerald-300 font-bold">{weldSpeedMmMin} mm/min</span></div>
-              <input type="range" min={60} max={450} step={10} value={weldSpeedMmMin} onChange={(e) => setWeldSpeedMmMin(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
-            </label>
-            <div className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5">
-              <label className="text-xs text-slate-200 block">{isAr ? 'العملية ومعامل الكفاءة η' : 'Process & Efficiency η'}</label>
-              <select value={weldProcess} onChange={(e) => setWeldProcess(e.target.value as any)} className="w-full bg-[#141a45] border border-[#253278] text-amber-300 text-xs rounded-lg p-2 font-bold cursor-pointer">
-                <option value="gtaw">GTAW (η = 0.6)</option>
-                <option value="smaw">SMAW / GMAW (η = 0.8)</option>
-                <option value="saw">SAW (η = 1.0)</option>
-              </select>
-            </div>
-            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'سمك عينة PQR' : 'PQR Coupon T'}</span><span className="font-mono text-purple-300 font-bold">{pqrThickMm} mm</span></div>
-              <input type="range" min={6} max={32} step={1} value={pqrThickMm} onChange={(e) => setPqrThickMm(Number(e.target.value))} className="w-full accent-purple-400 cursor-pointer" />
-            </label>
-            <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
-              <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'سمك الإنتاج الفعلي' : 'Production Thickness'}</span><span className="font-mono text-rose-300 font-bold">{prodThickMm} mm</span></div>
-              <input type="range" min={3} max={60} step={1} value={prodThickMm} onChange={(e) => setProdThickMm(Number(e.target.value))} className="w-full accent-rose-400 cursor-pointer" />
-            </label>
+            {topicFocus !== 'wps_pqr_scope' && (
+              <>
+                <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                  <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'الجهد (V)' : 'Voltage (V)'}</span><span className="font-mono text-amber-300 font-bold">{weldVolts} V</span></div>
+                  <input type="range" min={12} max={36} step={1} value={weldVolts} onChange={(e) => setWeldVolts(Number(e.target.value))} className="w-full accent-amber-400 cursor-pointer" />
+                </label>
+                <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                  <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'التيار (A)' : 'Current (A)'}</span><span className="font-mono text-sky-300 font-bold">{weldAmps} A</span></div>
+                  <input type="range" min={60} max={360} step={5} value={weldAmps} onChange={(e) => setWeldAmps(Number(e.target.value))} className="w-full accent-sky-400 cursor-pointer" />
+                </label>
+                <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                  <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'سرعة السحب (mm/min)' : 'Travel Speed'}</span><span className="font-mono text-emerald-300 font-bold">{weldSpeedMmMin} mm/min</span></div>
+                  <input type="range" min={60} max={450} step={10} value={weldSpeedMmMin} onChange={(e) => setWeldSpeedMmMin(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
+                </label>
+                <div className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5">
+                  <label className="text-xs text-slate-200 block">{isAr ? 'العملية ومعامل الكفاءة η' : 'Process & Efficiency η'}</label>
+                  <select value={weldProcess} onChange={(e) => setWeldProcess(e.target.value as any)} className="w-full bg-[#141a45] border border-[#253278] text-amber-300 text-xs rounded-lg p-2 font-bold cursor-pointer">
+                    <option value="gtaw">GTAW (η = 0.6)</option>
+                    <option value="smaw">SMAW / GMAW (η = 0.8)</option>
+                    <option value="saw">SAW (η = 1.0)</option>
+                  </select>
+                </div>
+              </>
+            )}
+            {topicFocus !== 'heat_input' && (
+              <>
+                <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                  <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'سمك عينة PQR' : 'PQR Coupon T'}</span><span className="font-mono text-purple-300 font-bold">{pqrThickMm} mm</span></div>
+                  <input type="range" min={6} max={32} step={1} value={pqrThickMm} onChange={(e) => setPqrThickMm(Number(e.target.value))} className="w-full accent-purple-400 cursor-pointer" />
+                </label>
+                <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
+                  <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'سمك الإنتاج الفعلي' : 'Production Thickness'}</span><span className="font-mono text-rose-300 font-bold">{prodThickMm} mm</span></div>
+                  <input type="range" min={3} max={60} step={1} value={prodThickMm} onChange={(e) => setProdThickMm(Number(e.target.value))} className="w-full accent-rose-400 cursor-pointer" />
+                </label>
+              </>
+            )}
           </div>
           <div className="grid sm:grid-cols-2 gap-3 text-xs">
-            <div className={`rounded-xl border p-3.5 flex items-center gap-2.5 ${weldHeatMetrics.passHeat ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/50 bg-rose-500/10 text-rose-200'}`}>
-              <Flame className="w-5 h-5 shrink-0" />
-              <div>
-                <div className="font-black">HI = {weldHeatMetrics.heatInputKjMm.toFixed(2)} kJ/mm (Arc = {weldHeatMetrics.arcEnergyKjMm.toFixed(2)} kJ/mm)</div>
-                <div className="opacity-85">{weldHeatMetrics.passHeat ? (isAr ? `ضمن حد WPS (${wpsMaxHeat} kJ/mm)` : `Within WPS limit (≤ ${wpsMaxHeat} kJ/mm)`) : (isAr ? `تجاوز حد WPS — ارفع سرعة اللحام أو خفض التيار` : `Exceeds WPS max heat input — increase travel speed or reduce current`)}</div>
+            {topicFocus !== 'wps_pqr_scope' && (
+              <div className={`rounded-xl border p-3.5 flex items-center gap-2.5 ${weldHeatMetrics.passHeat ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/50 bg-rose-500/10 text-rose-200'}`}>
+                <Flame className="w-5 h-5 shrink-0" />
+                <div>
+                  <div className="font-black">HI = {weldHeatMetrics.heatInputKjMm.toFixed(2)} kJ/mm (Arc = {weldHeatMetrics.arcEnergyKjMm.toFixed(2)} kJ/mm)</div>
+                  <div className="opacity-85">{weldHeatMetrics.passHeat ? (isAr ? `ضمن حد WPS (${wpsMaxHeat} kJ/mm)` : `Within WPS limit (≤ ${wpsMaxHeat} kJ/mm)`) : (isAr ? `تجاوز حد WPS — ارفع سرعة اللحام أو خفض التيار` : `Exceeds WPS max heat input — increase travel speed or reduce current`)}</div>
+                </div>
               </div>
-            </div>
-            <div className={`rounded-xl border p-3.5 flex items-center gap-2.5 ${weldHeatMetrics.passThick ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/50 bg-rose-500/10 text-rose-200'}`}>
-              {weldHeatMetrics.passThick ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <AlertTriangle className="w-5 h-5 shrink-0" />}
-              <div>
-                <div className="font-black">{isAr ? 'نطاق سماكة PQR المؤهل (ASME IX):' : 'ASME IX Qualified Range:'} {weldHeatMetrics.minQualifiedT}–{weldHeatMetrics.maxQualifiedT} mm</div>
-                <div className="opacity-85">{weldHeatMetrics.passThick ? (isAr ? `سمك الإنتاج ${prodThickMm}mm مغطى بالـ PQR` : `Production ${prodThickMm}mm is covered`) : (isAr ? `سمك الإنتاج ${prodThickMm}mm خارج النطاق — يلزم PQR جديد` : `Out of 2T qualified range — requalification required`)}</div>
+            )}
+            {topicFocus !== 'heat_input' && (
+              <div className={`rounded-xl border p-3.5 flex items-center gap-2.5 ${weldHeatMetrics.passThick ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/50 bg-rose-500/10 text-rose-200'}`}>
+                {weldHeatMetrics.passThick ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <AlertTriangle className="w-5 h-5 shrink-0" />}
+                <div>
+                  <div className="font-black">{isAr ? 'نطاق سماكة PQR المؤهل (ASME IX):' : 'ASME IX Qualified Range:'} {weldHeatMetrics.minQualifiedT}–{weldHeatMetrics.maxQualifiedT} mm</div>
+                  <div className="opacity-85">{weldHeatMetrics.passThick ? (isAr ? `سمك الإنتاج ${prodThickMm}mm مغطى بالـ PQR` : `Production ${prodThickMm}mm is covered`) : (isAr ? `سمك الإنتاج ${prodThickMm}mm خارج النطاق — يلزم PQR جديد` : `Out of 2T qualified range — requalification required`)}</div>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       )}
@@ -999,6 +1092,43 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
       {/* 6. CORROSION & REMAINING LIFE */}
       {experimentId === 'exp-corrosion-remaining-life' && (
         <div className="space-y-4">
+          {topicFocus === 'api_damage_571' && (
+            <div className="rounded-xl border border-amber-500/35 bg-[#0e1233] p-3.5 space-y-2 text-xs">
+              <div className="font-bold text-amber-300">
+                {isAr ? 'آلية التلف الحاكمة وفق API RP 571 وتقنية الفحص المناسبة:' : 'API RP 571 Damage Mechanism & Optimal NDE Method:'}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { id: 'cui', ar: 'التآكل تحت العزل (CUI)', en: 'CUI (Under Insulation)' },
+                  { id: 'sulfidation', ar: 'تآكل الكبريتيد عالي الحرارة', en: 'High-Temp Sulfidation' },
+                  { id: 'htha', ar: 'الهجوم الهيدروجيني HTHA', en: 'HTHA (Hydrogen Attack)' },
+                  { id: 'mic', ar: 'التآكل الميكروبي MIC', en: 'MIC (Localized Pitting)' },
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setApi571Mechanism(m.id as any)}
+                    className={`px-2.5 py-1.5 rounded-lg border font-bold cursor-pointer ${
+                      api571Mechanism === m.id
+                        ? 'bg-amber-500 text-slate-950 border-amber-400'
+                        : 'bg-[#141a45] text-slate-300 border-[#253278]'
+                    }`}
+                  >
+                    {isAr ? m.ar : m.en}
+                  </button>
+                ))}
+              </div>
+              <p className="text-slate-300 leading-relaxed">
+                {api571Mechanism === 'cui'
+                  ? (isAr ? 'التقنية الموصى بها: الأشعة المماسية/المحوسبة (RT Profile) أو التيارات الدوامية النبضية (PEC) دون إزالة العزل بالكامل.' : 'Recommended NDE: Profile RT or Pulsed Eddy Current (PEC) without full insulation stripping.')
+                  : api571Mechanism === 'sulfidation'
+                    ? (isAr ? 'التقنية الموصى بها: قياس السماكة بالموجات فوق الصوتية عالية الحرارة مع تحقق PMI لمحتوى الكروم/السيليكون.' : 'Recommended NDE: High-temp UT thickness grid plus PMI verification of Cr/Si alloy content.')
+                    : api571Mechanism === 'htha'
+                      ? (isAr ? 'التقنية الموصى بها: دمج PAUT + TOFD مع تحليل تشتت الموجات أو TFM لأن الشروخ تبدأ مجهرية بين الحبيبات (AUBT/TOFD/PAUT).' : 'Recommended NDE: Combined AUBT, TOFD, and TFM/PAUT — simple UT thickness meters miss early intergranular micro-fissuring.')
+                      : (isAr ? 'التقنية الموصى بها: مسح B-Scan/C-Scan بالموجات فوق الصوتية أو MFL في قاع الخزان لكشف النُقَر الموضعية العميقة.' : 'Recommended NDE: Ultrasonic C-scan corrosion mapping or MFL floor scanning to catch deep localized pits.')}
+              </p>
+            </div>
+          )}
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <label className="bg-[#0e1233] p-3 rounded-xl border border-[#1e2759] space-y-1.5 block">
               <div className="flex justify-between text-xs text-slate-200"><span>{isAr ? 'السمك السابق t_prev' : 'Prev Thickness'}</span><span className="font-mono text-sky-300 font-bold">{corrPrevMm.toFixed(1)} mm</span></div>
@@ -1218,6 +1348,34 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
       {/* 9. QA/QC ITP AUDITOR */}
       {experimentId === 'exp-qaqc-itp-lab' && (
         <div className="space-y-4">
+          {topicFocus === 'ncr_capa' && (
+            <div className="rounded-xl border border-amber-500/35 bg-[#0e1233] p-3.5 space-y-2.5 text-xs">
+              <div className="font-bold text-amber-300">
+                {isAr ? 'بوابات إغلاق تقرير عدم المطابقة والإجراء التصحيحي (NCR & CAPA Closure):' : 'NCR Containment & CAPA Root-Cause Closure Gates:'}
+              </div>
+              <div className="grid sm:grid-cols-3 gap-2">
+                {[
+                  { key: 'containment', ar: 'عزل وتعليم القطعة غير المطابقة', en: 'Hold / Tag Non-Conforming Part' },
+                  { key: 'rootCause', ar: 'تحليل السبب الجذري (5-Why)', en: 'Root Cause Investigation (5-Why)' },
+                  { key: 'preventiveAction', ar: 'إجراء وقائي ومنع التكرار', en: 'Preventive CAPA Verification' },
+                ].map((c) => {
+                  const ok = ncrCapas[c.key as keyof typeof ncrCapas];
+                  return (
+                    <button
+                      key={c.key}
+                      type="button"
+                      onClick={() => setNcrCapas((prev) => ({ ...prev, [c.key]: !prev[c.key as keyof typeof ncrCapas] }))}
+                      className={`rounded-lg border p-2.5 text-start font-bold cursor-pointer ${
+                        ok ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200' : 'border-rose-500/40 bg-rose-500/10 text-rose-200'
+                      }`}
+                    >
+                      {isAr ? c.ar : c.en}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
             {[
               { key: 'mtc', ar: 'شهادة الخامة EN 10204 3.1 MTC', en: 'Material Cert EN 10204 3.1 MTC' },

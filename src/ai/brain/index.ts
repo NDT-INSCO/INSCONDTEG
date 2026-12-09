@@ -4,14 +4,15 @@
  * `AI_PROVIDER` decides which engine serves the four AI surfaces (tutor, copilot, community
  * assist, site manager):
  *
- * - `auto` **(default)** — try INSCO's local brain and reviewed knowledge first; use a
- *            configured provider only when the local answer is not sufficiently grounded.
- * - `local` — never call external providers, even when keys exist.
- * - `gemini` — explicitly prefer Google's models.
- * - `manus` — explicitly prefer Manus tasks (which may incur provider cost).
+ * - `local` **(default)** — use only the bundled INSCO corpus, rules and site data.
+ * - `auto` — local first, with external inference only when the operator explicitly
+ *            enables `AI_EXTERNAL_ENABLED=true`.
+ * - `gemini` / `manus` — optional remote modes, also gated by that explicit flag.
  *
- * This is a retrieval-and-rules engine, not a fine-tuned neural model. `auto` keeps that
- * local answer path first, while making external inference an opt-in-by-need fallback.
+ * The local brain is a retrieval-and-rules engine, not a fine-tuned neural model. It
+ * works without provider keys. External providers are disabled unless an operator
+ * deliberately opts in; merely leaving old keys or AI_PROVIDER=auto in the environment
+ * cannot turn them on.
  */
 export * from './text.js';
 export * from './intent.js';
@@ -23,11 +24,17 @@ export const BRAIN_MODEL = 'insco-local-1';
 
 export type AiProvider = 'local' | 'gemini' | 'manus' | 'auto';
 
-/** Read the provider from the environment; an unset or invalid value uses local-first auto mode. */
+/**
+ * Local-only is the safe default. A stale AI_PROVIDER=auto value or an old provider
+ * key must not silently enable network calls; remote inference requires a separate,
+ * deliberate operator opt-in.
+ */
 export function resolveAiProvider(env: NodeJS.ProcessEnv | Record<string, string | undefined>): AiProvider {
-  const raw = String((env as Record<string, string | undefined>).AI_PROVIDER ?? '')
-    .trim()
-    .toLowerCase();
+  const settings = env as Record<string, string | undefined>;
+  const externalEnabled = String(settings.AI_EXTERNAL_ENABLED ?? '').trim().toLowerCase() === 'true';
+  if (!externalEnabled) return 'local';
+
+  const raw = String(settings.AI_PROVIDER ?? '').trim().toLowerCase();
   if (raw === 'gemini' || raw === 'manus' || raw === 'auto' || raw === 'local') return raw;
   return 'auto';
 }

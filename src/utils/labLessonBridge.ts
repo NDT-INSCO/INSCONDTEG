@@ -8,6 +8,7 @@ export const LAB_LESSON_BRIDGE_EVENT = 'insco:lab-lesson-bridge';
 
 const PENDING_WORKBENCH_MODE_KEY = 'insco_pending_workbench_mode_v1';
 const PENDING_TEXTBOOK_TARGET_KEY = 'insco_pending_textbook_target_v1';
+const PENDING_COURSE_TARGET_KEY = 'insco_pending_course_target_v1';
 
 export interface PendingTextbookTarget {
   bookId: string;
@@ -84,6 +85,47 @@ export function consumePendingTextbookTarget(): PendingTextbookTarget | null {
     // Ignore
   }
   return null;
+}
+
+export function setPendingCourseTarget(courseId: string): void {
+  const normalized = courseId.trim().slice(0, 180);
+  if (!normalized) return;
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(PENDING_COURSE_TARGET_KEY, normalized);
+    }
+  } catch {
+    // Ignore storage quota / restricted iframe errors
+  }
+  emitBridgeEvent({ type: 'courseTarget', courseId: normalized });
+}
+
+export function consumePendingCourseTarget(): string | null {
+  try {
+    if (typeof sessionStorage === 'undefined') return null;
+    const courseId = sessionStorage.getItem(PENDING_COURSE_TARGET_KEY);
+    if (courseId) {
+      sessionStorage.removeItem(PENDING_COURSE_TARGET_KEY);
+      return courseId;
+    }
+  } catch {
+    // Ignore
+  }
+  return null;
+}
+
+export function navigateToCompanionCourse(
+  courseId: string,
+  onNavigate?: (courseId: string) => void
+): void {
+  setPendingCourseTarget(courseId);
+  if (onNavigate) {
+    onNavigate(courseId);
+    return;
+  }
+  if (typeof window !== 'undefined') {
+    window.location.hash = '#academy/learn/courses';
+  }
 }
 
 export function navigateToFullSimulator(

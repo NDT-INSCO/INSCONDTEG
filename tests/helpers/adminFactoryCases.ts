@@ -89,7 +89,12 @@ test('the Gemini adapter sends only design context and uses text-only, non-store
     const delta = { event_type: 'step.delta', delta: { type: 'text', text } };
     return new Response(`data: ${JSON.stringify(delta)}\n\ndata: [DONE]\n\n`, { headers: { 'Content-Type': 'text/event-stream' } });
   });
-  const draft = createFactoryDrafter({ API_KEY: 'test-key-not-a-secret', FACTORY_AI_MODEL: 'test-model' });
+  const draft = createFactoryDrafter({
+    API_KEY: 'test-key-not-a-secret',
+    FACTORY_AI_MODEL: 'test-model',
+    AI_PROVIDER: 'gemini',
+    AI_EXTERNAL_ENABLED: 'true',
+  });
   assert.ok(draft);
   assert.deepEqual(await draft(request, null, new AbortController().signal), proposed);
   assert.equal(requests[0].model, 'test-model');

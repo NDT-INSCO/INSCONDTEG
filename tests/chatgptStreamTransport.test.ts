@@ -1,3 +1,7 @@
+// These tests exercise the optional remote transport deliberately; production defaults local.
+process.env.AI_EXTERNAL_ENABLED = 'true';
+process.env.AI_PROVIDER = 'gemini';
+
 import assert from 'node:assert/strict';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';

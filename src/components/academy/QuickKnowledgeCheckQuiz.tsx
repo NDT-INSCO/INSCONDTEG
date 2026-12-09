@@ -21,6 +21,7 @@ import {
   recordQuickCheckAnswer,
   resetQuickCheckBookProgress,
 } from '../../utils/textbookKnowledgeCheckBank';
+import { QuizDistractorDiscussion } from './QuizDistractorDiscussion';
 
 export interface QuickKnowledgeCheckQuizProps {
   language: Language;
@@ -629,6 +630,21 @@ export const QuickKnowledgeCheckQuiz: React.FC<QuickKnowledgeCheckQuizProps> = (
                 {currentQuestion.formulaLatex}
               </div>
             )}
+
+            <QuizDistractorDiscussion
+              language={language}
+              question={isAr ? currentQuestion.questionAr : currentQuestion.questionEn}
+              options={optionsList}
+              selectedIndex={selectedOption}
+              correctIndex={currentQuestion.correctIndex}
+              explanation={isAr ? currentQuestion.explanationAr : currentQuestion.explanationEn}
+              optionFeedback={
+                isAr ? currentQuestion.optionFeedbackAr : currentQuestion.optionFeedbackEn
+              }
+              codeReference={activeStandards || activeDiscipline}
+              mistakeSim={currentQuestion.mistakeSim}
+              disciplineId={activeDiscipline}
+            />
           </div>
         )}
 

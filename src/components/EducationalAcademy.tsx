@@ -105,6 +105,7 @@ import {
 } from '../utils/simulationHistoryStore';
 import { SimulatorLessonCompanionBar } from './academy/SimulatorLessonCompanionBar';
 import {
+  consumePendingCourseTarget,
   consumePendingTextbookTarget,
   LAB_LESSON_BRIDGE_EVENT,
 } from '../utils/labLessonBridge';
@@ -196,7 +197,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
     moduleId?: string;
   }>({});
 
-  const [courseTarget, setCourseTarget] = useState<string | undefined>(undefined);
+  const [courseTarget, setCourseTarget] = useState<string | undefined>(() => consumePendingCourseTarget() ?? undefined);
   const [edbTarget, setEdbTarget] = useState<string | undefined>(undefined);
   const [edbTargetPage, setEdbTargetPage] = useState<number | undefined>(undefined);
   const [textbookTarget, setTextbookTarget] = useState<{ bookId: string; pageNumber: number } | undefined>(() =>
@@ -239,16 +240,26 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
       const pendingBook = consumePendingTextbookTarget();
       if (pendingBook) {
         setTextbookTarget(pendingBook);
+        setActiveSubTab('encyclopedia');
+      }
+      const pendingCourse = consumePendingCourseTarget();
+      if (pendingCourse) {
+        setCourseTarget(pendingCourse);
+        setActiveSubTab('courses');
       }
       const tab = readAcademyTab(window.location.hash);
       if (tab) setActiveSubTab(tab);
     };
     const handleBridge = (event: Event) => {
-      const detail = (event as CustomEvent<{ type?: string; bookId?: string; pageNumber?: number }>).detail;
+      const detail = (event as CustomEvent<{ type?: string; bookId?: string; pageNumber?: number; courseId?: string }>).detail;
       if (detail?.type === 'textbookTarget' && detail.bookId) {
         consumePendingTextbookTarget();
         setTextbookTarget({ bookId: detail.bookId, pageNumber: detail.pageNumber || 1 });
         setActiveSubTab('encyclopedia');
+      } else if (detail?.type === 'courseTarget' && detail.courseId) {
+        consumePendingCourseTarget();
+        setCourseTarget(detail.courseId);
+        setActiveSubTab('courses');
       }
     };
     window.addEventListener('hashchange', applyHash);
@@ -311,7 +322,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
   const [aiStatus, setAiStatus] = useState<TutorStatus | null>(null);
   const [aiCitations, setAiCitations] = useState<TutorCitation[]>([]);
   // How the answer was produced, and the steps it took — honest labels, never assumptions.
-  const [aiKind, setAiKind] = useState<'model' | 'library' | undefined>(undefined);
+  const [aiKind, setAiKind] = useState<TutorMeta['kind'] | undefined>(undefined);
   const [aiSteps, setAiSteps] = useState<string[]>([]);
   // Which library answered: reviewed courses, the academy corpus, or nothing. The
   // label under the answer depends on it, and it is never assumed to be "reviewed".
@@ -1765,32 +1776,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
         {/* Sub-Tab 7: Veo Video Generator */}
         {/* Sub-Tab 7: جامعة إنسكو الروبوتية — The Robotic University */}
         {activeSubTab === 'university' && (
-          <InscoUniversity
-            language={language}
-            onOpenCurriculum={(disciplineId, levelId, moduleId) => {
-              const discipline = ENGINEERING_DISCIPLINES.find(item => item.id === disciplineId);
-              const found = discipline?.levels.findIndex(level => level.levelId === levelId) ?? -1;
-              handleNavigateToCurriculumModule(disciplineId, found >= 0 ? found : 0, moduleId);
-            }}
-            onOpenTextbook={(bookId, pageNumber) => {
-              setTextbookTarget({ bookId, pageNumber });
-              setActiveSubTab('encyclopedia');
-              window.scrollTo({ top: 320, behavior: 'smooth' });
-            }}
-            onOpenLab={() => {
-              setActiveSubTab('workshops');
-              window.scrollTo({ top: 380, behavior: 'smooth' });
-            }}
-            onOpenEdb={courseId => {
-              setEdbTarget(`edb-course-${courseId}`);
-              setActiveSubTab('edb');
-              window.scrollTo({ top: 380, behavior: 'smooth' });
-            }}
-            onOpenLeaderboard={() => {
-              setActiveSubTab('leaderboard');
-              window.scrollTo({ top: 380, behavior: 'smooth' });
-            }}
-          />
+          <InscoUniversity language={language} />
         )}
 
         {activeSubTab === 'video_gen' && (

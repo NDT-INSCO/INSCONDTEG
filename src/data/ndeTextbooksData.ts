@@ -111,7 +111,9 @@ Key wave modes include:
           latex: '\\lambda = \\frac{V}{f}',
           descriptionAr: 'حساب الطول الموجي λ بدلالة سرعة الصوت V وتردد المحول f',
           descriptionEn: 'Acoustic wavelength lambda calculation from velocity V and frequency f'
-        }
+        },
+        experimentId: 'exp-ut-snell-beam',
+        experimentFocus: 'wave_modes'
       },
       {
         pageNumber: 2,
@@ -141,7 +143,9 @@ Couplant gel is mandatory to displace trapped air between probe and workpiece.`,
           latex: 'R = \\left(\\frac{Z_2 - Z_1}{Z_2 + Z_1}\\right)^2, \\quad T = \\frac{4 Z_1 Z_2}{(Z_1 + Z_2)^2}',
           descriptionAr: 'معامل الانعكاس الطاقي R ومعامل النفاذ T بين وسطين صوتيين',
           descriptionEn: 'Acoustic power reflection coefficient R and transmission coefficient T'
-        }
+        },
+        experimentId: 'exp-acoustic-impedance-reflection',
+        experimentFocus: 'impedance_mismatch'
       },
       {
         pageNumber: 3,
@@ -171,7 +175,9 @@ Selecting incident angles between 28° and 56° yields pure refracted shear wave
           latex: '\\frac{\\sin \\theta_1}{V_1} = \\frac{\\sin \\theta_2}{V_2}',
           descriptionAr: 'قانون سنيل للانكسار الصوتي لحساب زاوية انكسار الصوت في الفولاذ',
           descriptionEn: 'Snell’s Law for acoustic refraction between wedge and test piece'
-        }
+        },
+        experimentId: 'exp-ut-snell-beam',
+        experimentFocus: 'critical_angles'
       },
       {
         pageNumber: 4,
@@ -179,11 +185,12 @@ Selecting incident angles between 28° and 56° yields pure refracted shear wave
         chapterTitleEn: 'Chapter 3: Interactive Virtual Laboratory',
         pageTitleAr: 'معمل محاكاة قانون سنيل ومسار الشعاع الصوتي في الفولاذ',
         pageTitleEn: 'Snell’s Law & Sound Beam Refraction Virtual Lab',
-        contentAr: `قم بتشغيل المعمل التفاعلي أدناه لاختبار سلوك الشعاع الصوتي المنكسر داخل إسفين الفحص وقطعة الفولاذ.
+        contentAr: `قم بتشغيل المعمل التفاعلي أدناه لاختبار سلوك الشعاع الصوتي المنكسر داخل إسفين الأكريليك (PMMA) وعينة اختبار الفولاذ.
 يمكنك تحريك شريط زاوية السقوط داخل الإسفين (Incident Angle) ومشاهدة تغير زاوية انكسار موجة القص وموجة الضغط لحظياً، مع تحديد الزوايا الحرجة الأولى والثانية ومسار ارتداد الصوت من السطح السفلي (Skip Distance / V-Path).`,
         contentEn: `Operate the virtual laboratory below to analyze acoustic refraction and sound path geometry.
 Adjust the incident wedge angle slider to watch real-time refracted shear and longitudinal waves, boundary critical transitions, and weld V-path skip reflections.`,
-        experimentId: 'exp-ut-snell-beam'
+        experimentId: 'exp-ut-snell-beam',
+        experimentFocus: 'snell_skip'
       },
       {
         pageNumber: 5,
@@ -215,7 +222,9 @@ Extends beyond the near field. Sound pressure attenuates predictably and smoothl
           latex: 'N = \\frac{D^2 \\cdot f}{4 V} = \\frac{D^2}{4 \\lambda}, \\quad \\sin \\gamma = 1.22 \\frac{\\lambda}{D}',
           descriptionAr: 'حساب طول الحقل القريب N وزاوية تباعد الحزمة الصوتية γ',
           descriptionEn: 'Near field length N and half-angle beam divergence gamma'
-        }
+        },
+        experimentId: 'exp-ut-near-field-spread',
+        experimentFocus: 'near_field_spread'
       },
       {
         pageNumber: 6,
@@ -302,7 +311,9 @@ DGS / AVG systems compare echoes against theoretical flat-bottom hole (FBH) disk
         keyPointsEn: [
           'Planar defects (cracks, LOF) exhibit highest stress intensity factors.',
           'Rejection combines echo amplitude severity with physical flaw length.'
-        ]
+        ],
+        experimentId: 'exp-welding-flaw-evaluator',
+        experimentFocus: 'code_comparison'
       },
       {
         pageNumber: 9,
@@ -335,8 +346,38 @@ DGS / AVG systems compare echoes against theoretical flat-bottom hole (FBH) disk
         chapterTitleEn: 'Chapter 9: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في فحص الموجات فوق الصوتية',
         pageTitleEn: 'Ultrasonic Testing Comprehensive Review Exam',
-        contentAr: `اختبر استيعابك للمفاهيم الهندسية الواردة في هذا الكتاب الدراسي من خلال الإجابة على السؤال المعياري أدناه والاطلاع على التفسير المعتمد.`,
-        contentEn: `Verify your mastery of ultrasonic engineering principles with this standardized review question and accredited explanation.`,
+        contentAr: `الخلاصة الهندسية المركّزة لفحص الموجات فوق الصوتية (UT) ومصفوفة المعايرة:
+1. معادلات ومقارنات رئيسية:
+   - الطول الموجي λ = V/f، والحقل القريب N = D²·f/(4V)، وقفزة الشعاع الكاملة Full Skip = 2·t·tan(θ).
+   - المقارنة المعيارية: تقنية DAC تستخدم ثقباً جانبياً (SDH) وتقيس هبوط السعة مع العمق، بينما تقنية DGS/AVG تقيس المكافئ الدائري لـ ثقب مسدود القاع (FBH)، ومقياس AWS D1.1 يستخدم معامل التقييم d = a − b − c.
+2. مثال حسابي محلول: لمجس زاوية 60° (D = 12 mm, f = 4 MHz) في عينة اختبار فولاذية سماكتها t = 25 mm (V_s = 3240 m/s):
+   - λ = 3240 / 4×10⁶ = 0.81 mm (أدنى كشف نظري ≈ 0.40 mm).
+   - طول الحقل القريب N = (12² × 4) / (4 × 3.24) = 44.4 mm.
+   - مسافة القفزة النصفية Half-Skip = 25 × tan(60°) = 43.3 mm والقفزة الكاملة = 86.6 mm.
+3. أبرز 3 أخطاء ميدانية:
+   - التقييم بالسعة داخل منطقة الحقل القريب (N) حيث يتذبذب الضغط الصوتي بشدة.
+   - إهمال فرق النقل (Transfer Correction dB) بين كتلة المعايرة وعينة الاختبار الخشنة أو المكسوة بالدهان.
+   - عدم تصحيح سرعة الصوت عند فحص أنبوب ساخن، مما يحرف حساب العمق بنسبة ~1% لكل 55°م.`,
+        contentEn: `Engineering Capstone Synthesis for Ultrasonic Testing (UT):
+1. Core Equation & Technique Comparison Matrix:
+   - Wavelength lambda = V/f, Near Field N = D^2 * f / (4V), Full V-path Skip = 2 * t * tan(theta).
+   - ASME DAC uses Side-Drilled Holes (SDH) to track amplitude loss over sound path, whereas DGS/AVG references theoretical Flat-Bottom Holes (FBH) and AWS D1.1 computes dB rating d = a - b - c.
+2. Worked Numerical Calculation: For a 12 mm, 4 MHz, 60-deg shear probe on a 25 mm steel test specimen (Vs = 3240 m/s):
+   - Wavelength lambda = 3240 / 4,000,000 = 0.81 mm (theoretical resolution limit lambda/2 = 0.40 mm).
+   - Near Field length N = (12^2 * 4) / (4 * 3.24) = 44.4 mm.
+   - Half-Skip surface distance = 25 * tan(60 deg) = 43.3 mm; Full Skip = 86.6 mm.
+3. Top 3 Field Pitfalls:
+   - Amplitude sizing inside the unstable Near Field zone (N).
+   - Omitting transfer loss (dB) compensation between smooth calibration blocks and rough field surfaces.
+   - Ignoring velocity drop (~1% per 55 deg C) on hot piping, skewing flaw depth and skip leg registration.`,
+        keyPointsAr: [
+          'مراجعة ما قبل الامتحان: افصل دائماً بين معايرة المدى (V1/V2) وضبط الحساسية (SDH 80% FSH) وتعويض النقل.',
+          'تأكد من مسح المعدن الأساسي بزاوية 0° أولاً قبل أي مسح بزاوية للتأكد من خلو الأنبوب من الانفصال الصفائحي.'
+        ],
+        keyPointsEn: [
+          'Exam checklist: keep range calibration (V1/V2), DAC sensitivity (80% FSH on SDH), and transfer correction distinct.',
+          'Always verify base metal with a 0-deg straight beam lamination scan prior to angle-beam weld interrogation.'
+        ],
         quizQuestion: {
           questionAr: 'إذا كان تردد المحول 4 MHz وسرعة موجات القص في الفولاذ 3240 m/s، فما هو الطول الموجي λ وما هو أصغر عيب يمكن كشفه نظرياً؟',
           questionEn: 'If probe frequency is 4 MHz and shear velocity in steel is 3240 m/s, what is wavelength lambda and the smallest theoretically detectable flaw?',
@@ -590,8 +631,36 @@ The following are unconditionally rejectable:
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في فحص السوائل النافذة',
         pageTitleEn: 'Liquid Penetrant Testing Review Examination',
-        contentAr: `اختبر استيعابك للمفاهيم الهندسية الواردة في هذا الكتاب الدراسي من خلال الإجابة على السؤال المعياري أدناه.`,
-        contentEn: `Verify your mastery of penetrant testing engineering principles with this standardized review question.`,
+        contentAr: `الخلاصة الهندسية المركّزة لفحص السوائل النافذة (PT) ومصفوفة المعايرة:
+1. مصفوفة اختيار عائلة الفحص (AMS 2644 / ASME Sec V Art 6):
+   - النوع الفلوري Type I (UV-A >= 1000 uW/cm² تحت إضاءة محيطة <= 21.5 Lux) يمتاز بأعلى حساسية للعيوب الدقيقة مقارنة بالصبغة المرئية Type II (>= 1076 Lux).
+   - طرق الإزالة: Method A بالماء، Method C بالمذيب العضوي ميدانياً، وMethod B/D بالمستحلبات البعدية.
+2. مثال حسابي وميزانية زمنية ميدانية لعينة اختبار لحام (سماكة 16 mm، حرارة 22°م):
+   - التجفيف بعد التنظيف الأولي >= 5 دقائق، زمن المكوث Dwell = 15 دقيقة، زمن التظهير والتقييم = 10 إلى 30 دقيقة.
+   - بموجب ASME Sec VIII App. 8: أي دلالة ذات صلة (> 1.5 mm) خطية (الطول > 3 × العرض) تُرفض مهما كان طولها، وتُرفض الدلالة الدائرية > 5 mm أو >= 4 دلالات دائرية متراصفة بتباعد <= 1.5 mm.
+3. أبرز 3 أخطاء ميدانية:
+   - رش المذيب مباشرة على عينة الاختبار أثناء الإزالة (Over-washing) مما يسحب النافذ من داخل الشَقّ ويولّد نتيجة سلبية كاذبة.
+   - وضع طبقة كثيفة جداً من المظهر مما يحجب النزف الشعري الدقيق.
+   - الفحص على أسطح حديدية أو فولاذ مقاوم للصدأ بمحاليل تحتوي كلوريدات أو كبريتات تتجاوز حدود ASME Sec V (1% أو الحدود التعاقدية المنخفضة).`,
+        contentEn: `Engineering Capstone Synthesis for Liquid Penetrant Testing (PT):
+1. AMS 2644 & Illumination Comparison Matrix:
+   - Type I Fluorescent requires darkened booths (<= 21.5 lux ambient) and >= 1000 uW/cm^2 UV-A at 365 nm, delivering superior sensitivity over Type II Visible Dye (>= 1076 lux white light).
+   - Excess removal: Method A (water washable), Method C (portable solvent wipe), Method B/D (lipophilic/hydrophilic post-emulsified).
+2. Worked Field Sequence & Code Threshold Example (16 mm weld specimen at 22 deg C):
+   - Pre-clean dry >= 5 min, Penetrant dwell = 15 min, Developer evaluation window = 10 to 30 min.
+   - ASME Sec VIII App. 8 evaluates indications > 1.5 mm: ANY relevant linear indication (L > 3W) is rejected; rounded indications > 5.0 mm or >= 4 aligned within 1.5 mm edge-to-edge are rejected.
+3. Top 3 Field Pitfalls:
+   - Spraying solvent directly onto the specimen during Method C removal, flushing penetrant out of tight cracks (false negative).
+   - Over-applying thick chalky developer coats that smother fine capillary bleed-out.
+   - Neglecting low-halogen/sulfur certification on austenitic stainless steel and nickel-alloy components.`,
+        keyPointsAr: [
+          'معادلة لابلاس ΔP = 2γ cos(θ) / r تفسر سبب حاجة الشقوق فائقة الضيق لزمن مكوث أطول في الفولاذ.',
+          'ميّز دائماً بين الدلالة الخطية (L > 3W) والدائرية (L <= 3W) مع إثبات عدم الصلة بإعادة الفحص.'
+        ],
+        keyPointsEn: [
+          'Laplace pressure Delta P = 2*gamma*cos(theta)/r explains why ultra-tight fatigue cracks require longer dwell times.',
+          'Always measure bleed-out morphology strictly: linear (L > 3W) vs rounded (L <= 3W) under calibrated lighting.'
+        ],
         quizQuestion: {
           questionAr: 'ما هو السبب الهندسي الصارم لمنع رش مذيب التنظيف (Solvent Remover) مباشرة على سطح القطعة أثناء إزالة السائل النافذ في Method C؟',
           questionEn: 'Why is spraying solvent remover directly onto test parts strictly prohibited during excess penetrant removal in Method C?',
@@ -854,8 +923,36 @@ AWS D1.1 Structural Welding:
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في فحص الجسيمات المغناطيسية',
         pageTitleEn: 'Magnetic Particle Testing Review Examination',
-        contentAr: `اختبر استيعابك للمفاهيم الهندسية الواردة في هذا الكتاب الدراسي من خلال الإجابة على السؤال المعياري أدناه.`,
-        contentEn: `Verify your mastery of magnetic particle engineering principles with this standardized review question.`,
+        contentAr: `الخلاصة الهندسية المركّزة لفحص الجسيمات المغناطيسية (MT) ومصفوفة المقارنة:
+1. مقارنة تقنيات التمغنط والأساليب:
+   - التيار المتردد AC يركّز المجال عند السطح (Skin Effect) بقدرة رفع 10 lbs (4.5 kg) لالتقاط شقوق السطح والكلال بأعلى حساسية، بينما التيار المستمر/المقوّم نصف موجياً HWDC يصل لأعماق تحت السطح بقدرة رفع 40 lbs (18.1 kg).
+   - التمغنط الطولي (Coil / Yoke بين القطبين) يكشف الشقوق العرضية، والتمغنط الدائري (Head Shot / Prods / Central Conductor) يكشف الشقوق الطولية الموازية للمحور.
+2. مثال حسابي محلول لعينة اختبار أنبوبية بملف تمغنط (Coil Shot):
+   - عينة فولاذية طولها L = 300 mm وقطرها D = 75 mm، فتكون النسبة L/D = 300 / 75 = 4.
+   - طبقاً لقاعدة الملف منخفض الملء (ASME Sec V Art 7): Ampere-Turns (NI) = 35,000 / (L/D + 2) = 35,000 / 6 ≈ 5,833 A-turns؛ فبملف من 5 لفات نحتاج تياراً ≈ 1,167 أمبير (مع التحقق بمؤشر اتجاه المجال Pie Gauge / QQI).
+3. أبرز 3 أخطاء ميدانية:
+   - الاعتماد على اتجاه تمغنط واحد فقط؛ يجب الفحص باتجاهين متعامدين تقريباً (تفاوت زاوية 45°–90°) لتفادي عمى التوازي.
+   - تطبيق التيار بعد جفاف المعلق الرطب (Dry Method vs Wet Method) أو حرق الملامسات في الفحص بالأقطاب (Prod Arc Burns).
+   - إهمال إزالة التمغنط (Demagnetization) قبل اللحام الميداني مما يسبب انحراف القوس الكهربائي (Arc Blow) أو التصاق برادة التآكل بالمحامل.`,
+        contentEn: `Engineering Capstone Synthesis for Magnetic Particle Testing (MT):
+1. Technique & Field Direction Matrix:
+   - AC Yoke (10 lb / 4.5 kg lift check) concentrates surface flux via Skin Effect for sharp surface-breaking crack sensitivity; DC/HWDC (40 lb / 18.1 kg lift check) penetrates deeper subsurface discontinuities.
+   - Longitudinal magnetization (Yoke/Coil) detects transverse flaws perpendicular to flux; circular magnetization (Head Shot/Prods/Central Conductor) detects axial longitudinal flaws.
+2. Worked Numerical Calculation (Coil Shot on Tubular Specimen):
+   - Steel bar L = 300 mm, D = 75 mm -> L/D = 4.
+   - Per low-fill-factor coil rule: Ampere-Turns NI = 35,000 / (L/D + 2) = 35,000 / 6 = 5,833 A-turns. With a 5-turn coil, required current = 1,167 A, verified via Pie Gauge / QQI artificial flaw shims.
+3. Top 3 Field Pitfalls:
+   - Inspecting in a single direction; flaws parallel to magnetic flux lines produce zero leakage field.
+   - Applying wet fluorescent bath after magnetizing current stops (residual method lower sensitivity) or creating copper/steel arc burns with prods.
+   - Omitting demagnetization (< 3 Gauss residual) prior to weld repair, causing severe magnetic arc blow.`,
+        keyPointsAr: [
+          'تحقق من اتجاه وكثافة التدفق بمؤشر Pie Gauge أو شريحة QQI، ولا تكتفِ برفع الوزن الميت وحده عند تعقد الهندسة.',
+          'الفحص بالفولاذ المقاوم للصدأ الأوستنيتي (FCC) غير ممكن بطريقة MT لانعدام النفاذية الفيرومغناطيسية.'
+        ],
+        keyPointsEn: [
+          'Verify directional flux adequacy with Pie Gauge or QQI shims alongside daily yoke dead-weight checks.',
+          'Non-ferromagnetic austenitic stainless steels (FCC) and aluminum alloys cannot be inspected via MT.'
+        ],
         quizQuestion: {
           questionAr: 'ما هي قدرة الرفع الميكانيكية بالوزن الميت (Dead-Weight Lifting Power) المطلوبة لحاضنة التيار المتردد (AC Yoke) للتأكد من كفاءتها طبقاً لكود ASME Sec V Art 7؟',
           questionEn: 'What is the required dead-weight lifting capacity for an AC yoke per ASME Section V Article 7?',
@@ -1032,7 +1129,9 @@ Standard 5-Step Darkroom Processing:
         keyPointsEn: [
           'Densitometers must be calibrated against certified step tablets every 90 days.',
           'Overheating developer solutions above 24°C produces chemical fog and coarse graininess.'
-        ]
+        ],
+        experimentId: 'exp-rt-shielding-lab',
+        experimentFocus: 'film_density'
       },
       {
         pageNumber: 5,
@@ -1147,8 +1246,38 @@ Standard 5-Step Darkroom Processing:
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في فحص التصوير الإشعاعي',
         pageTitleEn: 'Radiographic Testing Review Examination',
-        contentAr: `اختبر استيعابك للمفاهيم الهندسية الواردة في هذا الكتاب الدراسي من خلال الإجابة على السؤال المعياري أدناه.`,
-        contentEn: `Verify your mastery of radiographic testing engineering principles with this standardized review question.`,
+        contentAr: `الخلاصة الهندسية المركّزة للتصوير الإشعاعي (RT) ومصفوفة المعايرة:
+1. مصفوفة المصادر والضوابط (ASME Sec V Art 2 & ALARA):
+   - Ir-192 (0.31–0.61 MeV، نصف عمر 73.8 يوماً، فولاذ 10–50 mm) مقابل Co-60 (1.17/1.33 MeV، نصف عمر 5.27 سنة، فولاذ 50–150 mm) مقابل Se-75 (الأنابيب الرقيقة والفولاذ المقاوم للصدأ).
+   - نطاق الكثافة البصرية: 1.8–4.0 H&D للأشعة السينية X-Ray و 2.0–4.0 H&D لجاما، بتفاوت -15% إلى +30% مقارنة بمجاور مؤشر جودة الصورة IQI.
+2. مثال حسابي محلول للاتماثل الهندسي Ug وقانون التربيع العكسي:
+   - مصدر Ir-192 ببؤرة F = 2.5 mm يصوّر أنبوباً بسمك d = 25 mm على مسافة مصدر-جسم D = 450 mm:
+     Ug = (F × d) / D = (2.5 × 25) / 450 = 0.139 mm <= 0.51 mm (مقبول وفق ASME Sec V).
+   - بالسلامة الإشعاعية: إذا كانت الجرعة 80 mR/hr على بُعد 2 m، فتصبح عند 10 m: 80 × (2/10)² = 3.2 mR/hr.
+3. أبرز 3 أخطاء ميدانية:
+   - وضع IQI السلكي أو الثقب دون حرف الرصاص (F) عند التصوير على جانب الفيلم، أو إهمال التحقق من الكثافة في الحوائط المتغيرة السماكة.
+   - الخلط بين عيوب اللحام (نقص التغلغل في محور الجذر vs نقص الانصهار على حافة درز اللحام) وعلامات التحميل الساكن/الثني في الغرفة المظلمة.
+   - عدم إجراء مسح صفري بجهاز Geiger المعاير حول حاوية المصدر (Camera) قبل الاقتراب بعد كل لقطة.`,
+        contentEn: `Engineering Capstone Synthesis for Radiographic Testing (RT):
+1. Source, Density & Sensitivity Matrix (ASME Sec V Art 2):
+   - Ir-192 (0.3-0.6 MeV, T1/2 = 73.8 days, 10-50 mm steel) vs Co-60 (1.17/1.33 MeV, T1/2 = 5.27 yr, 50-150 mm steel) vs Se-75 (thin-wall stainless piping).
+   - Optical film density bounds: 1.8-4.0 H&D (X-ray) and 2.0-4.0 H&D (Gamma), within -15% to +30% of IQI area density.
+2. Worked Numerical Calculations (Geometric Unsharpness Ug & Inverse Square Law):
+   - Given Ir-192 focal spot F = 2.5 mm, object thickness d = 25 mm, source-to-object distance D = 450 mm:
+     Ug = (2.5 * 25) / 450 = 0.139 mm (compliant with <= 0.51 mm limit for t <= 50 mm).
+   - Radiation safety: Dose rate 80 mR/hr at 2 m drops to 80 * (2/10)^2 = 3.2 mR/hr at 10 m.
+3. Top 3 Field Pitfalls:
+   - Placing a film-side IQI without the lead letter "F" or omitting step-wedge densitometer verification.
+   - Confusing film artifacts (crimp marks, static discharge, fixer spots) with planar sidewall lack of fusion or root LOP.
+   - Approaching the exposure camera without executing a 360-deg survey meter sweep to confirm source retraction.`,
+        keyPointsAr: [
+          'العيوب الحجمية أو الفجوات تظهر داكنة على الفيلم بينما شوائب التنجستن تظهر بيضاء ساطعة.',
+          'مضاعفة مسافة الأمان تقلل معدل الجرعة إلى الربع (1/4) وتبقى الحزمة الموجهة (Collimator) خط الدفاع الهندسي الأول.'
+        ],
+        keyPointsEn: [
+          'Metal-loss voids appear darker on film while high-density tungsten inclusions appear bright white.',
+          'Doubling standoff cuts dose rate to 25%; always verify source lock with a calibrated survey meter.'
+        ],
         quizQuestion: {
           questionAr: 'ما هو النطاق المسموح به معيارياً لكثافة الفيلم الإشعاعي المنقولة (Transmitted Density) لصور أشعة جاما حسب ASME Section V Article 2؟',
           questionEn: 'What is the acceptable film optical density range for Gamma radiographs under ASME Section V Article 2?',
@@ -1416,8 +1545,40 @@ Engineering Rules:
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في فحص التيارات الدوامية',
         pageTitleEn: 'Eddy Current Testing Review Examination',
-        contentAr: `اختبر استيعابك للمفاهيم الهندسية الواردة في هذا الكتاب الدراسي من خلال الإجابة على السؤال المعياري أدناه.`,
-        contentEn: `Verify your mastery of eddy current engineering principles with this standardized review question.`,
+        contentAr: `الخلاصة الهندسية المركّزة لفحص التيارات الدوامية (ET) ومصفوفة المقارنة:
+1. مصفوفة اختيار التردد والمجسات (ASME Sec V Art 8 & Art 17):
+   - تردد عالٍ (100–500 kHz) لفحص شقوق السطح وقياس سماكة الطلاء غير الموصل.
+   - تردد متوسط مع مزج متعدد الترددات (Bobbin + Rotating Array) لأنابيب المبادلات الحرارية غير المغناطيسية لطرح إشارة لوح التثبيت.
+   - تقنية RFT / NFT / PEC: فحص الأنابيب الكربونية المغناطيسية أو الفولاذ المعزول حرارياً (CUI) حيث يفشل التيار الدوامي التقليدي لارتفاع النفاذية μ_r.
+2. مثال حسابي محلول لعمق التغلغل القياسي وزاوية الطور:
+   - أنبوب ستانلس ستيل 304 (مقاومية ρ = 72 uΩ·cm، نفاذية نسبية μ_r = 1.0) عند تردد f = 100 kHz:
+     δ = 50 · sqrt(72 / (100,000 × 1.0)) = 50 · sqrt(0.00072) ≈ 1.34 mm؛ وعند عمق 3δ تنخفض كثافة التيار إلى ~5% (حد الاختراق الفعال).
+   - عيب داخلي ID يسبق عيب خارجي OD في زاوية الطور على مستوى المعاوقة، ووفق API 510 يُسد الأنبوب عند >= 40% فقدان جدار أو أي شَقّ.
+3. أبرز 3 أخطاء ميدانية:
+   - إهمال عزل إشارة رفع المجس (Lift-off) في زاوية الطور الأفقية مما يخلط بين ترنح المجس والعيوب السطحية.
+   - استخدام مجس Bobbin قياسي لفحص شقوق محيطية (Circumferential Cracks) لا تقطع خطوط التيار الدوامي؛ مما يستلزم مجساً دواراً أو مصفوفة ECA.
+   - تشغيل ET تقليدي على فولاذ فيرومغناطيسي دون تشبع مغناطيسي كافٍ أو تحوّل إلى RFT/PEC.`,
+        contentEn: `Engineering Capstone Synthesis for Eddy Current Testing (ET):
+1. Frequency & Technique Selection Matrix (ASME Sec V Art 8 / Art 17):
+   - High frequency (100-500 kHz) targets tight surface cracks and non-conductive paint lift-off thickness.
+   - Multi-frequency Bobbin + Array mixing screens non-ferromagnetic heat-exchanger tubes while cancelling support plate interference.
+   - RFT / NFT / PEC handle ferromagnetic carbon-steel tubing and insulated CUI screening where high permeability restricts standard ET depth.
+2. Worked Numerical Calculation (Standard Depth of Penetration delta):
+   - 304 Stainless Steel (resistivity rho = 72 uOhm*cm, mu_r = 1.0) at f = 100 kHz:
+     delta = 50 * sqrt(72 / (100,000 * 1.0)) = 1.34 mm; effective detection depth reaches ~3 * delta = 4.0 mm (5% field strength).
+   - ID flaws show smaller phase lag than OD flaws; tubes with >= 40% wall loss or any crack require mechanical plugging.
+3. Top 3 Field Pitfalls:
+   - Failing to align Lift-Off horizontal on the impedance plane before flaw calibration, masking probe wobble errors.
+   - Relying on standard axial Bobbin probes for circumferential cracks (induced loops run parallel to circumferential cracks; rotating/array coils are required).
+   - Inspecting ferromagnetic tubes without saturation or RFT, causing severe permeability noise.`,
+        keyPointsAr: [
+          'مراجعة ما قبل الامتحان: تذكّر أن زيادة التردد تقلل عمق التغلغل δ وتزيد زاوية الفصل الطوري بين عيوب ID وOD.',
+          'معدل الملء الهندسي للمجس (Fill Factor = d_probe² / d_tube²) يجب أن يكون مرتفعاً (~80%+) لتقليل تشويش الترنح.'
+        ],
+        keyPointsEn: [
+          'Exam takeaway: raising test frequency reduces penetration depth delta while expanding phase separation between ID and OD defects.',
+          'Maintain high probe Fill Factor (>= 0.80) and verify calibration standards at 2-4 hr intervals.'
+        ],
         quizQuestion: {
           questionAr: 'ماذا يُمثل عمق التغلغل القياسي للتيارات الدوامية (Standard Depth of Penetration - δ)؟',
           questionEn: 'What does the Standard Depth of Penetration (delta) represent in eddy current testing?',
@@ -1507,7 +1668,9 @@ ASME Section V Article 9 parameters:
           latex: 'E = \\frac{I}{d^2} \\cos \\theta \\quad [\\text{Lux}], \\quad 1\\text{ fc} = 10.76\\text{ Lux}',
           descriptionAr: 'قانون الإضاءة الساقطة E بدلالة شدة المصدر I والمسافة d وزاوية السقوط θ',
           descriptionEn: 'Illumination inverse square law E = (I / d²) * cos(theta)'
-        }
+        },
+        experimentId: 'exp-vt-optics-lab',
+        experimentFocus: 'lighting_lux'
       },
       {
         pageNumber: 2,
@@ -1519,7 +1682,8 @@ ASME Section V Article 9 parameters:
 تحكم في مسافة عين المفتش، وزاوية الرؤية، وشدة الإضاءة باللوكس لمشاهدة التنبيه الفوري بالامتثال للمعايير أو مخالفة شروط التفتيش.`,
         contentEn: `Operate the interactive simulator below to evaluate ASME Sec V Art 9 visual compliance.
 Adjust viewing distance, line-of-sight angle, and surface illumination lux to inspect real-time code compliance validation.`,
-        experimentId: 'exp-vt-optics-lab'
+        experimentId: 'exp-vt-optics-lab',
+        experimentFocus: 'optics_distance_angle'
       },
       {
         pageNumber: 3,
@@ -1533,7 +1697,7 @@ Adjust viewing distance, line-of-sight angle, and surface illumination lux to in
      * زاوية شطب الحافة (Bevel Angle 0° to 60°).
      * عدم المحاذاة أو التفاوت الخارجي (Misalignment / High-Low).
      * ارتفاع تقوية تاج اللحام (Weld Reinforcement Height).
-     * عمق التقويض (Undercut Depth).
+     * عمق التقويض والتحزّز الحافي (Undercut Depth) عند حافة درز اللحام.
      * أبعاد ساق اللحام التراكبي (Fillet Weld Leg Length).
 2. مقياس هاي-لو (Hi-Lo Gauge):
    - مقياس مخصص لفحص ومحاذاة الأنابيب قبل اللحام؛ يقيس التفاوت الداخلي بين جداري الأنبوبين (Internal Misalignment) وعرض فتحة الجذر (Root Gap).
@@ -1545,12 +1709,14 @@ Adjust viewing distance, line-of-sight angle, and surface illumination lux to in
 3. Fillet Weld Gauges: Measures concave and convex fillet weld throat and leg dimensions.`,
         keyPointsAr: [
           'يجب معايرة مقاييس اللحام دورياً والتأكد من عدم تآكل حواف القياس الحادة.',
-          'عمق التقويض (Undercut) لا يجوز تقديره بالعين المجردة؛ بل يجب قياسه بالمقياس الإبري المعتمد.'
+          'عمق التحزّز الحافي (Undercut) لا يجوز تقديره بالعين المجردة؛ بل يجب قياسه بالمقياس الإبري المعتمد.'
         ],
         keyPointsEn: [
           'Weld gauges must be verified periodically for zero-point accuracy and mechanical wear.',
           'Undercut depth must never be guessed visually; precision dial or needle gauges are required.'
-        ]
+        ],
+        experimentId: 'exp-vt-weld-geometry',
+        experimentFocus: 'hi_lo_undercut'
       },
       {
         pageNumber: 4,
@@ -1671,8 +1837,36 @@ Adjust viewing distance, line-of-sight angle, and surface illumination lux to in
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في الفحص البصري والهندسي',
         pageTitleEn: 'Visual Testing Review Examination',
-        contentAr: `اختبر استيعابك للمفاهيم الهندسية الواردة في هذا الكتاب الدراسي من خلال الإجابة على السؤال المعياري أدناه.`,
-        contentEn: `Verify your mastery of visual testing engineering principles with this standardized review question.`,
+        contentAr: `الخلاصة الهندسية المركّزة للفحص البصري والهندسي (VT) ومصفوفة المعايرة:
+1. حدود الظروف الهندسية وقياس اللحام:
+   - شروط الفحص المباشر (ASME Sec V Art 9): مسافة عين <= 24 بوصة (600 mm)، زاوية نظر >= 30°، شدة إضاءة >= 100 fc (1076 Lux)، واختبار حدة رؤية Jaeger J1/J2 سنوياً.
+   - المقارنة المعيارية للتحزّز الحافي (Undercut): ASME B31.3 العادي <= 1 mm أو t/4 (وقيمة 0 mm في الخدمة الدورية الشديدة)؛ AWS D1.1 الساكن <= 1 mm (و <= 0.25 mm للديناميكي المتعامد مع الشد).
+2. مثال حسابي محلول للإضاءة والوحدة الهندسية لحام الزاوية:
+   - مصباح بقوة I = 1500 شمعة (cd) على مسافة d = 0.8 m وبزاوية ميل θ = 30° يعطي إضاءة E = (1500 / 0.8²) × cos(30°) = 2343.75 × 0.866 ≈ 2030 Lux (تتجاوز 1076 Lux المطلوبة).
+   - لحام زاوية متساوي الساقين leg = 10 mm يمتلك حلقاً نظرياً Theoretical Throat = 0.707 × 10 = 7.07 mm.
+3. أبرز 3 أخطاء ميدانية:
+   - استخدام إضاءة رأسية مباشرة تُنتج وهجاً على حافة درز اللحام بدلاً من الإضاءة الجانبية المائلة (Oblique Lighting).
+   - قراءة Bridge Cam Gauge دون تصفير المقياس أو تثبيت قاعدته على المعدن الأساسي المستوي.
+   - السماح بتمرير الطلاء الأولي قبل توقيع تقرير VT النهائي، ما يطمس الشروخ السطحية والتحزّز الحافي.`,
+        contentEn: `Engineering Capstone Synthesis for Visual & Optical Testing (VT):
+1. Compliance & Code Threshold Matrix:
+   - Direct VT (ASME Sec V Art 9): Eye distance <= 24 in (600 mm), angle >= 30 deg, illumination >= 100 fc (1076 lux), annual Jaeger J1/J2 acuity + Ishihara color screening.
+   - Undercut Comparison: ASME B31.3 Normal <= 1 mm or t/4 (0 mm in Severe Cyclic); AWS D1.1 Static <= 1 mm (and <= 0.25 mm in cyclically loaded tensile joints).
+2. Worked Numerical Calculations (Illumination Law & Fillet Throat):
+   - Lamp intensity I = 1500 cd at distance d = 0.8 m and incident angle theta = 30 deg yields E = (1500 / 0.8^2) * cos(30) = 2030 lux (>= 1076 lux compliant).
+   - Equal-leg 10 mm fillet weld has theoretical throat = 0.707 * 10 = 7.07 mm.
+3. Top 3 Field Pitfalls:
+   - Aiming perpendicular flashlight beams that cause specular glare rather than oblique grazing shadows.
+   - Misreading Cambridge/Bridge Cam gauges without zero-checking or seating the reference base flat on parent metal.
+   - Applying shop primer before final post-weld VT clearance, concealing undercut and weld toe cracks.`,
+        keyPointsAr: [
+          'مراجعة ما قبل الامتحان: احفظ الأرقام الثلاثة في ASME Art 9 (24 بوصة، 30°، 1076 Lux) وعامل 0.707 لحساب حلق لحام الزاوية.',
+          'التحقق من صلاحية WPS/WPQ وتجهيز الجذر قبل اللحام يمنع أكثر من 80% من عيوب التفتيش البعدي.'
+        ],
+        keyPointsEn: [
+          'Exam recall: ASME Art 9 limits (24 in max, 30 deg min, 1076 lux min) and 0.707 * leg fillet throat conversion.',
+          'Verifying fit-up, root gap, and Hi-Lo prior to welding prevents over 80% of downstream NDE rejections.'
+        ],
         quizQuestion: {
           questionAr: 'ما هي الحدود القصوى للمسافة والحدود الدنيا للزاوية في الفحص البصري المباشر طبقاً لـ ASME Section V Article 9؟',
           questionEn: 'What are the distance and angle requirements for direct visual inspection under ASME Section V Article 9?',
@@ -1744,12 +1938,16 @@ Adjust viewing distance, line-of-sight angle, and surface illumination lux to in
 3. Body-Centered Tetragonal (BCT): Martensite formed by rapid quenching from austenite. Trapped carbon atoms distort the lattice, producing extreme hardness and severe brittleness, demanding tempering and PWHT.`,
         keyPointsAr: [
           'الفولاذ المقاوم للصدأ الأوستنيتي (FCC) غير مغناطيسي ولا يمكن فحصه بالجسيمات المغناطيسية (MT).',
-          'التسخين المسبق (Preheat) يبطئ معدل التبريد ويمنع تشكل طور المارتنسيت الهش المسبب للشروخ الباردة.'
+          'التسخين المسبق (Preheat) يبطئ معدل التبريد ويمنع تشكل طور المارتنسيت الهش المسبب للشروخ الباردة.',
+          'مخطط WRC-1992 يحسب رقم الفيريت (FN) في لحام الفولاذ المقاوم للصدأ الأوستنيتي بدلالة مكافئ الكروم والنيكل (Cr_eq / Ni_eq) للحفاظ على 5–12 FN ومنع تشققات التصلد الساخنة وهشاشة طور سيجما.'
         ],
         keyPointsEn: [
           'Austenitic stainless steels (FCC) are non-magnetic, ruling out magnetic particle testing (MT).',
-          'Preheating retards cooling rates, preventing formation of crack-susceptible martensite.'
-        ]
+          'Preheating retards cooling rates, preventing formation of crack-susceptible martensite.',
+          'WRC-1992 Ferrite Number (FN) diagrams balance Cr_eq and Ni_eq in stainless welds (target 5-12 FN) to prevent hot solidification cracking and sigma-phase embrittlement.'
+        ],
+        experimentId: 'exp-materials-phase-lab',
+        experimentFocus: 'ferrite_pmi'
       },
       {
         pageNumber: 2,
@@ -1761,7 +1959,8 @@ Adjust viewing distance, line-of-sight angle, and surface illumination lux to in
 تحكم في درجة الحرارة ونسبة الكربون (Carbon %) وشاهد تحول الفيريت والبيرلايت إلى أوستنيت ومارتنسيت، وتعرف على نطاقات درجات حرارة التسخين والمعالجة الحرارية بعد اللحام PWHT.`,
         contentEn: `Operate the interactive simulator below to explore steel phase transformations.
 Adjust temperature and carbon content to observe microstructural transitions from ferrite/pearlite to austenite and martensite, highlighting PWHT stress relief bands.`,
-        experimentId: 'exp-materials-phase-lab'
+        experimentId: 'exp-materials-phase-lab',
+        experimentFocus: 'phase_diagram'
       },
       {
         pageNumber: 3,
@@ -1847,7 +2046,9 @@ Adjust temperature and carbon content to observe microstructural transitions fro
         keyPointsEn: [
           'CUI accounts for over 40% of unpredicted piping leaks in global petrochemical complexes.',
           'Nelson Curves in API 941 delineate safe operating temperature and hydrogen partial pressure limits to prevent HTHA.'
-        ]
+        ],
+        experimentId: 'exp-corrosion-remaining-life',
+        experimentFocus: 'api_damage_571'
       },
       {
         pageNumber: 6,
@@ -1861,23 +2062,26 @@ Adjust temperature and carbon content to observe microstructural transitions fro
 1. معدل التسخين (Heating Rate): لا يتجاوز عادة 220°م/ساعة فوق 427°م (800°F).
 2. درجة حرارة النقع والتثبيت (Soaking / Holding Temperature): تتراوح بين 595°م إلى 650°م (1100°F - 1200°F) لمعظم أنواع الفولاذ الكربوني P-No 1.
 3. زمن التثبيت (Holding Time): ساعة واحدة لكل بوصة (25 ملم) من سماكة الجدار، بحد أدنى 15 دقيقة.
-4. معدل التبريد المحكوم (Controlled Cooling Rate): لا يتجاوز 260°م/ساعة حتى الوصول لدرجة 427°م، ثم تبريد حر في الهواء الساكن.`,
+4. معدل التبريد المحكوم (Controlled Cooling Rate): لا يتجاوز 260°م/ساعة حتى الوصول لدرجة 427°م، ثم تبريد حر في الهواء الساكن.
+5. التحقق الميداني بعد المعالجة: التحقق من التجانس السبيكي عبر التعرف الموجب على المواد (PMI بتقنية XRF أو OES) وقياس الصلادة (UCI / Leeb / Brinell) للتأكد من انخفاض الصلادة أسفل 200–225 HB في الخدمة الحامضية.`,
         contentEn: `Post Weld Heat Treatment (PWHT) per ASME Section VIII UCS-56:
 Relieves locked-in residual stresses from weld thermal contraction, tempers hard HAZ martensite, and restores fracture ductility.
 Standard Cycle:
 1. Heating Rate: Controlled to <= 220°C/hr above 427°C (800°F).
 2. Soaking Temperature: 595°C to 650°C (1100°F - 1200°F) for P-No 1 carbon steels.
 3. Soaking Time: 1 hour per inch (25 mm) of thickness, minimum 15 minutes.
-4. Controlled Cooling Rate: <= 260°C/hr down to 427°C, followed by calm air cooling.`,
+4. Controlled Cooling Rate: <= 260°C/hr down to 427°C, followed by calm air cooling.
+5. Post-PWHT Verification: Positive Material Identification (PMI via XRF/OES for alloy P-No verification) paired with portable hardness testing (UCI/Leeb/Brinell <= 200-225 HB for NACE sour service).`,
         keyPointsAr: [
-          'إجراء فحص الصلادة (Hardness Testing) بعد الـ PWHT إلزامي للتأكد من ألا تتجاوز الصلادة 200 إلى 225 HB (برينل) طبقاً لـ NACE MR0175.',
+          'إجراء فحص الصلادة (Hardness Testing: UCI / Leeb / Brinell) بعد الـ PWHT إلزامي للتأكد من ألا تتجاوز الصلادة 200 إلى 225 HB طبقاً لـ NACE MR0175.',
           'التسخين أو التبريد السريع جداً يولد صدمة حرارية وإجهادات تفوق الإجهادات الأصلية!'
         ],
         keyPointsEn: [
-          'Post-PWHT hardness testing is mandatory; maximum hardness must remain <= 200-225 HB per NACE MR0175.',
+          'Post-PWHT hardness testing (UCI / Leeb / Brinell) is mandatory; maximum hardness must remain <= 200-225 HB per NACE MR0175.',
           'Excessive heating or cooling rates cause thermal shock and crack induction.'
         ],
-        experimentId: 'exp-pwht-thermal-lab'
+        experimentId: 'exp-pwht-thermal-lab',
+        experimentFocus: 'soak_curve'
       },
       {
         pageNumber: 7,
@@ -1911,7 +2115,9 @@ Standard Cycle:
           latex: '\\text{Remaining Life } = \\frac{t_{\\text{actual}} - t_{\\text{min}}}{\\text{Corrosion Rate}}',
           descriptionAr: 'معادلة حساب العمر المتبقي للمعدات والأنابيب النفطية طبقاً لمواصفة API 510/570',
           descriptionEn: 'API 510/570 remaining operational life equation'
-        }
+        },
+        experimentId: 'exp-corrosion-remaining-life',
+        experimentFocus: 'remaining_life'
       },
       {
         pageNumber: 8,
@@ -1919,8 +2125,38 @@ Standard Cycle:
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في علم المواد وتشكيل العيوب',
         pageTitleEn: 'Materials Science & Flaw Formation Review Exam',
-        contentAr: `اختبر استيعابك للمفاهيم الهندسية الواردة في هذا الكتاب الدراسي من خلال الإجابة على السؤال المعياري أدناه.`,
-        contentEn: `Verify your mastery of materials science and metallurgy principles with this standardized review question.`,
+        contentAr: `الخلاصة الهندسية المركّزة لعلم المواد وهندسة الفلزات ومصفوفة التحول:
+1. مصفوفة البنى المجهرية والتقنيات الميدانية:
+   - الفيريت (BCC): مغناطيسي، يقبل فحص MT/UT، معرض للتحول الهش DBTT في البرودة الشديدة.
+   - الأوستنيت (FCC - 304/316L): غير مغناطيسي، يُفحص بـ PT/ET ويُراقب برقم الفيريت WRC-1992 (هدف 5–12 FN) وبأجهزة PMI (XRF/OES) لتأكيد السبيكة.
+   - المارتنسيت (BCT): طور صلد هش ينتج عن التبريد السريع ويتطلب مراجعة PWHT مع فحص الصلادة (UCI / Leeb <= 200–225 HB).
+2. مثال حسابي محلول لزمن PWHT ورقم الفيريت:
+   - وعاء P-No 1 بسماكة جدار 38 mm (1.5 in) يتطلب زمن تثبيت PWHT = 1.5 × 60 = 90 دقيقة عند 595–650°م بمعدل تسخين <= 220°م/س فوق 427°م.
+   - سبيكة أوستنيتية بمكافئ Cr_eq = 22.0 و Ni_eq = 12.5 تقع على مخطط WRC-1992 ضمن ~8 FN (منطقة آمنة ضد التشقق الساخن).
+3. أبرز 3 أخطاء ميدانية:
+   - فحص الشروخ الهيدروجينية الباردة (HICC) مباشرة بعد اللحام دون انتظار 24–48 ساعة في الفولاذ عالي المقاومة.
+   - فحص أنبوب فولاذ مقاوم للصدأ بالجسيمات المغناطيسية أو غفلة خلط خامة P-No 11 (Cr-Mo) مع P-No 1 دون PMI.
+   - فحص PWHT لصلب P91 فوق درجة AC1 مما يدمر بنية المارتنسيت المراجعة أو يسبب تنقراً حرارياً.`,
+        contentEn: `Engineering Capstone Synthesis for Materials Science & Metallurgy:
+1. Microstructure & Metallurgical Verification Matrix:
+   - Ferrite (BCC): Ferromagnetic (MT/UT compatible), exhibits DBTT brittle shift at low temperatures.
+   - Austenite (FCC, 300-series): Non-magnetic (requires PT/ET); controlled via WRC-1992 Ferrite Number (5-12 FN) and verified via PMI (XRF/OES).
+   - Martensite (BCT): Hard brittle quench phase requiring PWHT tempering and portable hardness verification (UCI/Leeb <= 200-225 HB).
+2. Worked Numerical Calculations (PWHT Soak & WRC-1992 FN):
+   - A 38 mm (1.5 in) P-No 1 vessel shell requires 1.5 * 60 = 90 min soak at 595-650 deg C with controlled heating <= 220 deg C/hr above 427 deg C.
+   - Stainless weld metal with Cr_eq = 22.0 and Ni_eq = 12.5 maps to ~8 FN on WRC-1992, resisting solidification hot cracking.
+3. Top 3 Field Pitfalls:
+   - Performing final NDT immediately after welding high-strength steels before the 24-48 hr delayed HICC window.
+   - Omitting PMI checks on Cr-Mo / duplex spools, leading to mixed-alloy failures or incorrect PWHT temperatures.
+   - Exceeding lower critical transformation temperature (AC1) during P91 PWHT, severely degrading creep strength.`,
+        keyPointsAr: [
+          'اربط دائماً بين البنية البلورية (BCC/FCC/BCT) واختيار طريقة NDT (MT vs PT/ET) ومتطلبات PWHT والصلادة.',
+          'أداة PMI السريعة (XRF) تحمي من خطأ خلط السبائك قبل أي لحام أو معالجة حرارية.'
+        ],
+        keyPointsEn: [
+          'Always link crystal structure (BCC/FCC/BCT) directly to NDT method capability, WRC-1992 FN, and PWHT/hardness limits.',
+          'Rapid PMI screening prevents costly alloy mix-ups before weld deposition or post-weld heat treatment.'
+        ],
         quizQuestion: {
           questionAr: 'ما هي الشروط الثلاثة المتزامنة اللازمة لحدوث الشروخ الهيدروجينية الباردة (HICC) في المنطقة المتأثرة بالحرارة (HAZ)؟',
           questionEn: 'What are the three concurrent conditions required to produce Hydrogen-Induced Cold Cracking (HICC)?',
@@ -2015,20 +2251,30 @@ Standard Cycle:
    - التصوير الإشعاعي (RT) للمسامية والخبث ونقص التغلغل مع سجل فيلم دائم.
 3. العيوب المستوية الشديدة الخطورة (Planar Flaws):
    - الموجات فوق الصوتية (UT / PAUT / TOFD) للشروخ ونقص الانصهار مع تحديد دقيق للعمق.
+4. طرق المسح التخصصي والتكميلي (IRT, LRUT/GWUT, PMI):
+   - التصوير الحراري بالأشعة تحت الحمراء (IRT): يكشف فقدان البطانة الحرارية، النقاط الكهربائية الساخنة، ورطوبة CUI بقياس فرق درجات الحرارة وانبعاثية السطح (Emissivity).
+   - الموجات الموجهة طويلة المدى (LRUT / GWUT): تفحص عشرات الأمتار من الأنابيب المعزولة من طوق إثارة واحد ببحث فقدان المقطع العرضي >= 5–9%.
+   - التعرف الموجب على المواد (PMI via XRF / OES) وقياس الصلادة المحمول للتحقق من فئة السبيكة بعد التركيب أو المعالجة الحرارية.
 مبدأ الطرق المكملة (Complementary Methods):
 في المشاريع الإستراتيجية كالمحطات النووية والمنصات البحرية، يُلزم الكود بالدمج بين طريقتين مكملتين (مثل VT + MT للسطح مع PAUT + TOFD للحجم).`,
         contentEn: `No single method detects all flaws; selection depends on defect orientation and metallurgy:
 - Surface flaws: PT for all non-porous media; MT for ferromagnetic steel; ET for coated surfaces.
 - Internal volumetric voids (gas, slag): Radiography (RT) provides permanent archived film records.
 - Hazardous planar cracks/fusion defects: Ultrasonic testing (UT / PAUT / TOFD) delivers precise 3D volumetric sizing.
+- Specialty Screening & Verification Methods (IRT, LRUT/GWUT, PMI):
+  * Infrared Thermography (IRT): Detects refractory breakdown, electrical hot spots, and trapped CUI moisture via emissivity-calibrated Delta-T mapping.
+  * Long-Range Ultrasonic Testing (LRUT / Guided Wave UT): Screens tens of meters of insulated/buried piping from a single collar ring, flagging >= 5-9% cross-sectional wall loss.
+  * Positive Material Identification (PMI via XRF/OES) & portable hardness (UCI/Leeb) verify alloy chemistry and PWHT tempering.
 Complementary Methods: Critical nuclear and offshore assets mandate dual inspection (e.g. VT + MT for surfaces combined with PAUT + TOFD for volumetric inspection).`,
         keyPointsAr: [
           'تكلفة الفحص، وسهولة الوصول من جهة واحدة أو جهتين، ومخاطر السلامة الإشعاعية تحكم القرار النهائي.',
-          'طريقة PAUT تحل محل التصوير الإشعاعي RT في العديد من المنشآت الحديثة لتفادي إخلاء الموقع ومخاطر الإشعاع.'
+          'طريقة PAUT تحل محل التصوير الإشعاعي RT في العديد من المنشآت الحديثة لتفادي إخلاء الموقع ومخاطر الإشعاع.',
+          'أسلوباً LRUT و IRT أداتا مسح سريع (Screening) تستلزمان التأكيد الموضعي بـ UT أو PAUT عند رصد شذوذ.'
         ],
         keyPointsEn: [
           'Access constraints, cost, and radiation safety govern final method selection.',
-          'Phased Array UT is increasingly replacing film RT to eliminate evacuation and radiation hazards.'
+          'Phased Array UT is increasingly replacing film RT to eliminate evacuation and radiation hazards.',
+          'LRUT and IRT act as high-coverage screening methods requiring targeted local UT/PAUT proving of flagged anomalies.'
         ]
       },
       {
@@ -2174,7 +2420,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
           'Level III written approval of inspection procedures is a statutory contractual requirement.',
           'Incomplete inspection reports are legally void in industrial arbitration and insurance claims.'
         ],
-        experimentId: 'exp-qaqc-itp-lab'
+        experimentId: 'exp-qaqc-itp-lab',
+        experimentFocus: 'itp_gates'
       },
       {
         pageNumber: 7,
@@ -2211,8 +2458,38 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في فلسفة NDT والمعايير العالمية',
         pageTitleEn: 'NDT Philosophy & Global Standards Review Exam',
-        contentAr: `اختبر استيعابك للمفاهيم الهندسية الواردة في هذا الكتاب الدراسي من خلال الإجابة على السؤال المعياري أدناه.`,
-        contentEn: `Verify your mastery of NDT philosophy and international certification frameworks with this standardized review question.`,
+        contentAr: `الخلاصة الهندسية المركّزة لفلسفة التقييم غير الإتلافي ومنظومات المعايير الدولية:
+1. مصفوفة المقارنة والتفريق المعياري:
+   - التدرج الهندسي: NDT (رصد الإشارة) ← NDI (حكم قبول/رفض وفق الكود) ← NDE / FFS (التقييم الحجمي وميكانيكا الكسر وفق API 579).
+   - منظومات التأهيل: SNT-TC-1A (شهادة صاحب العمل عبر الممارسة المكتوبة Written Practice) مقابل ISO 9712 (شهادة مركزية مستقلة قابلة للنقل تجدد كل 5 سنوات).
+   - الكود الحاكم: ASME Sec V يشرح كيفية الفحص والمعايرة، بينما ASME VIII / B31.3 / API 1104 / AWS D1.1 يحدد حدود القبول.
+2. مثال حسابي محلول لميكانيكا الكسر (LEFM):
+   - شرخ سطحي عمقه a = 6 mm (معامل شكل Y = 1.12) تحت إجهاد شد اسمي σ = 180 MPa في صلب متانته الحرجة K_IC = 45 MPa·√m:
+     K_I = 1.12 × 180 × sqrt(π × 0.006) = 201.6 × 0.1373 = 27.68 MPa·√m < K_IC (مستقر حالياً لكن يلزمه مراقبة أو إصلاح).
+3. أبرز 3 أخطاء ميدانية:
+   - سماح المستوى الأول (Level I) بتوقيع تقارير القبول النهائي دون مراجعة المستوى الثاني.
+   - تطبيق إجراء فحص دون مراجعة المتغيرات الجوهرية (Essential Variables) لإصدار الكود المتعاقد عليه.
+   - الخلط بين طرق المسح السريع (LRUT / IRT) والقياس الدقيق للسمك أو العمق دون تحقق تكميلي.`,
+        contentEn: `Engineering Capstone Synthesis for NDT Scope, Philosophy & Standards:
+1. Standards, Roles & Tiers Comparison Matrix:
+   - Progression: NDT (signal acquisition) -> NDI (code pass/fail ruling) -> NDE/FFS (3D flaw sizing + API 579 fracture mechanics).
+   - Qualification: ASNT SNT-TC-1A (employer-based Written Practice, non-portable) vs ISO 9712 (independent 3rd-party portable certification, 5-year renewal).
+   - Code Separation: ASME Sec V governs HOW to test; Sec VIII / B31.3 / API 1104 / AWS D1.1 govern ACCEPTANCE criteria.
+2. Worked Numerical Calculation (LEFM Stress Intensity K_I):
+   - Given surface crack depth a = 6 mm (0.006 m), shape factor Y = 1.12, tensile stress sigma = 180 MPa, critical K_IC = 45 MPa*sqrt(m):
+     K_I = 1.12 * 180 * sqrt(pi * 0.006) = 27.68 MPa*sqrt(m) < 45 MPa*sqrt(m) (stable; triggers FFS/monitoring plan).
+3. Top 3 Field Pitfalls:
+   - Allowing Level I technicians to sign final NDI pass/fail acceptance dispositions.
+   - Using outdated code editions or altering essential procedure variables without Level III approval.
+   - Relying on LRUT or IRT screening signatures without local UT/PAUT verification.`,
+        keyPointsAr: [
+          'مراجعة ما قبل الامتحان: تذكّر دائماً أن الانقطاع (Discontinuity) يصبح عيباً (Defect) فقط عند تجاوزه حدود الكود المعمول به.',
+          'أداة الاختيار الهندسي تبدأ بسؤال: هل العيب سطحي أم داخلي؟ مسطّح أم حجمي؟ والمادة مغناطيسية أم لا؟'
+        ],
+        keyPointsEn: [
+          'Exam foundation: a discontinuity becomes a rejectable defect only when it violates the governing construction code.',
+          'Always verify code edition, Level II sign-off authority, and complementary NDT method pairing.'
+        ],
         quizQuestion: {
           questionAr: 'ما هو الفارق الأساسي بين منظومة تأهيل المفتشين ASNT SNT-TC-1A ومنظومة ISO 9712 الدولية؟',
           questionEn: 'What is the governing distinction between ASNT SNT-TC-1A and ISO 9712 qualification frameworks?',
@@ -2325,7 +2602,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
           descriptionAr: 'معادلة حساب تأخيرات الطور لقوانين البؤرة (Focal Law Delays) لتوجيه وتركيز حزمة PAUT',
           descriptionEn: 'Phased Array focal law delay equation for combined beam steering and focusing'
         },
-        experimentId: 'exp-paut-beam-steering'
+        experimentId: 'exp-paut-beam-steering',
+        experimentFocus: 'focal_laws'
       },
       {
         pageNumber: 3,
@@ -2358,7 +2636,9 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
         keyPointsEn: [
           'S-Scan sweeps 40° to 70° from a single probe position for optimal sidewall fusion detection.',
           'Optical encoders are mandatory under ASME codes for semi-automated inspection repeatability.'
-        ]
+        ],
+        experimentId: 'exp-paut-beam-steering',
+        experimentFocus: 'fmc_tfm'
       },
       {
         pageNumber: 4,
@@ -2393,7 +2673,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
           descriptionAr: 'معادلة TOFD لحساب عمق الشق (d) من زمن الوصول (t) ونصف المسافة بين المجسين (s)',
           descriptionEn: 'TOFD depth sizing equation based on transit time t and half-PCS spacing s'
         },
-        experimentId: 'exp-tofd-diffraction-lab'
+        experimentId: 'exp-tofd-diffraction-lab',
+        experimentFocus: 'tofd_sizing'
       },
       {
         pageNumber: 5,
@@ -2429,7 +2710,9 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
         keyPointsEn: [
           'Vertical sizing accuracy in TOFD reaches +/- 0.3 mm, completely amplitude-independent.',
           'Hybrid PAUT + TOFD deployment ensures 100% volumetric weld coverage with zero blind zones.'
-        ]
+        ],
+        experimentId: 'exp-tofd-diffraction-lab',
+        experimentFocus: 'tofd_deadzone'
       },
       {
         pageNumber: 6,
@@ -2506,8 +2789,36 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في تقنيات PAUT و TOFD المتقدمة',
         pageTitleEn: 'PAUT & TOFD Advanced Review Exam',
-        contentAr: `اختبر استيعابك للمفاهيم الهندسية الواردة في هذا الكتاب الدراسي من خلال الإجابة على السؤال المعياري أدناه.`,
-        contentEn: `Verify your technical mastery of phased array ultrasonic testing and time of flight diffraction with this standardized review question.`,
+        contentAr: `الخلاصة الهندسية المركّزة لتقنيات الموجات المتقدمة (PAUT & TOFD) ومصفوفة المقارنة:
+1. مصفوفة المقارنة التقنية والكودية (ISO 13588 / ISO 10863 / ASME CC 2235):
+   - تقنية PAUT: تركز على التغطية الحجمية بزوايا متعددة (S-Scan 40°–70°) ومعايرة TCG/ACG لحساسية السعة؛ ممتازة في تغطية الجذر والمنطقة السطحية الميتة.
+   - تقنية TOFD: تعتمد على زمن طيران موجات الحيود الطولية وتحديد الارتفاع الشاقولي (±0.3 mm) استناداً إلى انقلاب الطور 180° دون تأثر بزاوية العيب؛ وتعتمد في الجدار الرقيق على ISO 10863 وASME VIII Appendix 12 / CC 2235.
+2. مثال حسابي محلول لضبط PCS وارتفاع الشَقّ في TOFD:
+   - أنبوب بسمك t = 30 mm بمجسات طولية 60° (c_L = 5920 m/s): نقطة التقاطع عند 2/3 السماكة = 20 mm ← نصف المسافة s = 20 · tan(60°) ≈ 34.6 mm، فتصبح مسافة PCS = 2s ≈ 69.3 mm.
+   - إذا بلغ زمن وصول القمة العلوية t_u = 12.2 us (انقلاب طور سالب) والقاع السفلي t_l = 13.8 us (طور موجب)، يُحسب d_u = 0.5·sqrt((5.92×12.2)² - 69.3²) ≈ 10.1 mm و d_l = 0.5·sqrt((5.92×13.8)² - 69.3²) ≈ 21.7 mm ← الارتفاع الشاقولي Δd = 11.6 mm.
+3. أبرز 3 أخطاء ميدانية:
+   - إهمال التحقق من مسافة المشفّر الحركي (±1% عبر 500 mm) أو انزلاق العجلة على سطح خشن فيتشوه رسم C-Scan.
+   - استخدام TOFD منفرداً دون فحص PAUT مكمل للمنطقة الميتة السطحية تحت الموجة الجانبية (< 4–6 mm).
+   - نسيان مطابقة سرعة ودرجة حرارة إسفين الأكريليك (PMMA) مع عينة الاختبار أثناء معايرة تأخير الإسفين (Wedge Delay).`,
+        contentEn: `Engineering Capstone Synthesis for Advanced UT (PAUT & TOFD):
+1. PAUT vs TOFD Comparison & Code Matrix (ISO 13588 / ISO 10863 / ASME CC 2235):
+   - PAUT provides multi-angle bevel interrogation (S-Scan 40-70 deg), E-Scan mapping, and TCG/ACG sensitivity equalization across near-surface and root zones.
+   - TOFD delivers +/- 0.3 mm orientation-independent vertical crack height sizing using longitudinal tip diffraction and 180-deg phase inversion. Together under ASME CC 2235 / ISO 13588 & 10863 they form a complete RT replacement.
+2. Worked Numerical Calculation (TOFD PCS & Flaw Height Sizing):
+   - On t = 30 mm steel using 60-deg L-wave probes (c = 5.92 mm/us), intersecting at 2/3 wall (20 mm) gives half-PCS s = 20 * tan(60) = 34.6 mm -> PCS = 69.3 mm.
+   - With upper tip t_u = 12.2 us (inverted phase) and lower tip t_l = 13.8 us: d_u = 0.5*sqrt((5.92*12.2)^2 - 69.3^2) ≈ 10.1 mm, d_l ≈ 21.7 mm -> flaw height Delta d = 11.6 mm.
+3. Top 3 Field Pitfalls:
+   - Omitting encoder step calibration (<= +/- 1% over 500 mm) or wheel slip, distorting flaw length maps.
+   - Running standalone TOFD without complementary PAUT/MT to inspect the near-surface lateral-wave dead zone.
+   - Using an acrylic (PMMA) wedge delay calibration on hot piping without recalibrating velocity/delay at test temperature.`,
+        keyPointsAr: [
+          'مراجعة ما قبل الامتحان: انقلاب الطور 180° يفصل القمة العلوية للشرخ (-) عن القاع السفلي (+) والموجة الجانبية (+).',
+          'فحص حافة درز اللحام بـ PAUT مع الارتفاع الشاقولي بـ TOFD يحقق 100% تغطية بموجب Code Case 2235.'
+        ],
+        keyPointsEn: [
+          'Exam anchor: 180-deg phase inversion separates the upper tip (-) from the lateral wave (+) and lower tip (+).',
+          'Pair PAUT for dead-zone/fusion coverage with TOFD for fracture-mechanics height sizing per ASME CC 2235.'
+        ],
         quizQuestion: {
           questionAr: 'في فحص TOFD لوصلات اللحام، ما هي الخاصية الفريدة التي تميز إشارة حيود القمة العلوية للشرخ (Upper Tip) عن الموجة الجانبية؟',
           questionEn: 'In TOFD weld examination, what unique physical property distinguishes the upper flaw tip diffraction signal from the lateral wave?',
@@ -2671,7 +2982,9 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
         keyPointsEn: [
           'UW-51 completely prohibits lack of fusion and incomplete penetration under full radiography.',
           'Maximum allowable slag length for plate thickness <= 19 mm is strictly 6 mm.'
-        ]
+        ],
+        experimentId: 'exp-welding-flaw-evaluator',
+        experimentFocus: 'asme_viii'
       },
       {
         pageNumber: 4,
@@ -2701,7 +3014,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
    - Zero tolerance for any planar flaw (incomplete penetration and lack of fusion completely prohibited), along with zero undercut depth tolerance.
 3. Category M Fluid Service (Lethal Toxic Fluids):
    - Enforces severe cyclic integrity to eliminate catastrophic environmental exposure.`,
-        experimentId: 'exp-welding-flaw-evaluator'
+        experimentId: 'exp-welding-flaw-evaluator',
+        experimentFocus: 'b31_3'
       },
       {
         pageNumber: 5,
@@ -2734,7 +3048,9 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
         keyPointsEn: [
           'AWS D1.1 restricts undercut depth to 0.25 mm in cyclically loaded tensile joints to arrest fatigue propagation.',
           'Complete fusion across all weld runs and parent bevels is mandatory without exception.'
-        ]
+        ],
+        experimentId: 'exp-welding-flaw-evaluator',
+        experimentFocus: 'aws_d1_1'
       },
       {
         pageNumber: 6,
@@ -2771,7 +3087,9 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
         keyPointsEn: [
           'A WPS defines allowable operational ranges, whereas a PQR documents actual values and destructive lab coupon results.',
           'Any deviation beyond essential variable limits legally invalidates the procedure, requiring a fresh PQR.'
-        ]
+        ],
+        experimentId: 'exp-welding-heat-wps',
+        experimentFocus: 'wps_pqr_scope'
       },
       {
         pageNumber: 7,
@@ -2816,8 +3134,39 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في تفتيش اللحام ومعايير القبول الهندسية',
         pageTitleEn: 'Welding Quality & Codes Review Exam',
-        contentAr: `اختبر استيعابك للمفاهيم الهندسية الواردة في هذا الكتاب الدراسي من خلال الإجابة على السؤال المعياري أدناه.`,
-        contentEn: `Verify your technical mastery of welding inspection and international acceptance codes with this standardized review question.`,
+        contentAr: `الخلاصة الهندسية المركّزة لتفتيش اللحام ومعايير القبول الدولية ومصفوفة الكودات:
+1. مصفوفة المقارنة المعيارية للعيوب الخطية/المستوية (صفيحة t = 18 mm):
+   - ASME VIII Div 1 UW-51 (أوعية الضغط): أي شَقّ أو LOF أو LOP مرفوض؛ الخبث الممدود <= 6.0 mm (و t/3 لـ 19–57 mm، وبحد أقصى 19 mm).
+   - ASME B31.3 Table 341.3.2 (أنابيب العمليات): الخدمة العادية تسمح بـ LOP محلي <= 1 mm عمقاً (أو 0.2t) بطول <= 38 mm في 150 mm، بينما الخدمة الدورية الشديدة و Category M ترفض LOP/LOF والتحزّز الحافي كلياً.
+   - API 1104 (خطوط الأنابيب): يُسمح بنقص اختراق فردي <= 25 mm في الجذر وفق شروط الصلاحية، مع رفض الشقوق والخبث المتصل.
+   - AWS D1.1 Clause 6 (الإنشاءات الفولاذية): التحزّز الحافي <= 1 mm للأحمال الإستاتيكية (و <= 0.25 mm للديناميكية المتعامدة مع الشد).
+2. مثال حسابي محلول للدخل الحراري ومعدل السماح بالكود:
+   - لحام SMAW بتيار I = 135 A، وجهد V = 24 V، وسرعة انتقال v = 160 mm/min:
+     Heat Input = (V × I × 60) / (1000 × v) = (24 × 135 × 60) / (160,000) = 1.215 kJ/mm (يراجع مع حد ASME Sec IX PQR عند تأهيل الصدم Charpy).
+3. أبرز 3 أخطاء ميدانية:
+   - تطبيق معايير الخدمة العادية B31.3 على خطوط الفئة الخطرة Category M أو الدورية الشديدة.
+   - المباشرة بإصلاح اللحام بعد حفر العيب دون إجراء PT/MT لحفرة الحفر للتحقق من إزالة جذور الشَقّ.
+   - الخلط بين تأهيل الإجراء PQR (متغير P-Number/PWHT) وتأهيل اللحام الفردي WPQ.`,
+        contentEn: `Engineering Capstone Synthesis for Welding Quality & Acceptance Codes:
+1. Cross-Code Acceptance Comparison Matrix (for 18 mm weld):
+   - ASME Sec VIII Div 1 UW-51: Zero cracks/LOF/LOP; elongated slag <= 6.0 mm (t/3 for 19-57 mm, max 19 mm).
+   - ASME B31.3 Table 341.3.2: Normal Service permits minor root LOP <= 1 mm (or 0.2t) up to 38 mm in 150 mm; Severe Cyclic & Category M enforce zero LOP/LOF and zero undercut.
+   - API 1104 (Pipelines): Individual IP <= 25 mm governed by length/aggregate charts; AWS D1.1 Clause 6 limits cyclic tensile undercut to <= 0.25 mm.
+2. Worked Numerical Calculation (Arc Welding Heat Input per ASME Sec IX):
+   - SMAW pass at I = 135 A, V = 24 V, travel speed v = 160 mm/min:
+     Heat Input = (24 * 135 * 60) / (1000 * 160) = 1.215 kJ/mm (must stay within supplementary essential variable ceiling for Charpy impact-tested PQR).
+3. Top 3 Field Pitfalls:
+   - Applying B31.3 Normal Fluid acceptance charts to Category M toxic or Severe Cyclic piping welds.
+   - Re-welding an excavated NCR groove without first proving 100% crack-tip removal by PT or MT.
+   - Confusing Procedure Qualification (PQR) essential variables with Welder Performance (WPQ) continuity logs.`,
+        keyPointsAr: [
+          'مراجعة ما قبل الامتحان: قارن دائماً بين تشدد ASME VIII/B31.3 Severe Cyclic ومرونة B31.3 Normal / API 1104 في نقص التغلغل الجذري.',
+          'مراقبة المتغيرات الجوهرية للـ WPS ومطابقة الدخل الحراري تحمي الوصلة من انخفاض متانة الصدم.'
+        ],
+        keyPointsEn: [
+          'Exam contrast: UW-51 & B31.3 Severe Cyclic enforce zero LOP/LOF tolerance, whereas Normal Service & API 1104 grant quantified LOP limits.',
+          'Always verify excavation PT/MT clearance before depositing NCR weld repairs.'
+        ],
         quizQuestion: {
           questionAr: 'وفقاً لاشتراطات كود ASME Section VIII Div 1 UW-51 للفحص الإشعاعي الكامل، ما هو الحد الأقصى المسموح لخَبث اللحام المتطاول (Elongated Slag) في صفيحة فولاذية بسماكة 15 ملم؟',
           questionEn: 'According to ASME Section VIII Div 1 UW-51 under full radiography, what is the maximum allowable individual elongated slag inclusion length in a 15 mm thick steel plate?',
@@ -3014,7 +3363,9 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
         keyPointsEn: [
           'A minimum of three non-collinear sensors is geometrically required for 2D surface source triangulation.',
           'Persistent spatial hit clustering provides definitive engineering evidence of localized active defect growth.'
-        ]
+        ],
+        experimentId: 'exp-ae-kaiser-felicity',
+        experimentFocus: 'tdoa_location'
       },
       {
         pageNumber: 5,
@@ -3042,7 +3393,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
    - Clusters graded into evaluation severity tiers (Class I, II, III) dictating mandatory follow-up.
 3. Targeted Follow-Up NDT:
    - Conventional UT/PAUT inspectors are deployed exclusively to localized AE cluster coordinates, saving immense shutdown downtime.`,
-        experimentId: 'exp-ae-kaiser-felicity'
+        experimentId: 'exp-ae-kaiser-felicity',
+        experimentFocus: 'kaiser_felicity'
       },
       {
         pageNumber: 6,
@@ -3109,7 +3461,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
    - External envelope flooded with helium; inward migration reveals micro-fissures instantly.
 3. Atmospheric Sniffer Probe Technique:
    - Vessel pressurized with helium/air mixture. Sniffer wand scanned at max 25 mm/s traverse within 3 mm of joint seam per ASME Sec V Art 10.`,
-        experimentId: 'exp-lt-vacuum-leak'
+        experimentId: 'exp-lt-vacuum-leak',
+        experimentFocus: 'flow_regimes'
       },
       {
         pageNumber: 8,
@@ -3117,8 +3470,36 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في فحص الانبعاث الصوتي واختبارات التسريب',
         pageTitleEn: 'Acoustic Emission & Leak Testing Review Exam',
-        contentAr: `اختبر استيعابك للمفاهيم الهندسية الواردة في هذا الكتاب الدراسي من خلال الإجابة على السؤال المعياري أدناه.`,
-        contentEn: `Verify your technical mastery of acoustic emission and leak testing principles with this standardized review question.`,
+        contentAr: `الخلاصة الهندسية المركّزة للانبعاث الصوتي واختبار التسريب (AE & LT) ومصفوفة المعايرة:
+1. مصفوفة المقارنة والتشخيص:
+   - الانبعاث الصوتي (AE - ASME Sec V Art 11/12): فحص سلبي يلتقط نمو الشقوق النشطة عند 150 kHz؛ يحكم على الحالة عبر تأثير كايزر، ونسبة فيليسيتي (FR < 1.0 = تلف نشط)، والتجمع المكاني (TDOA بـ >= 3 مجسات).
+   - اختبار التسريب (LT - ASME Sec V Art 10): حساسيات متدرجة من فقاعات الصابون (~10^-2 mbar·L/s) إلى مطياف كتلة الهيليوم HMSLD (~10^-12 mbar·L/s)، وتحول نمط التدفق حسب رقم كنودسن Kn = λ / d.
+2. مثال حسابي محلول لنسبة فيليسيتي ومعادلة TDOA:
+   - وعاء ضغط فولاذي تحمّل سابقاً ضغطاً 12.0 MPa؛ عند إعادة الاختبار ظهرت انبعاثات متكررة عند ضغط 10.2 MPa ← نسبة فيليسيتي FR = 10.2 / 12.0 = 0.85 < 1.0 (مؤشر تحليلي تشخيصي على وجود عيب نشط يستدعي فحص UT/PAUT موضعي).
+   - في التثليث المستوي بسرعة موجة تمددية S0 = 5400 m/s، فارق زمن وصول 200 us بين مجسين يكافئ فارق مسافة Δr = 5.4 × 200 = 1080 mm لرسم القطع الزائد.
+3. أبرز 3 أخطاء ميدانية:
+   - الخلط بين الضوضاء الهيدروليكية أو احتكاك المساند وانبعاث الشقوق الحقيقية أثناء فترات الثبات (Load Hold).
+   - تحريك مسبار المشمام (Sniffer Probe) بسرعة > 25 mm/s أو إبعاده > 3 mm عن اللحام مما يفوّت تسريب الهيليوم.
+   - البدء باختبار التخلخل والهيليوم قبل تنظيف الرطوبة والزيوت التي تسد الثقوب المجهرية مؤقتاً (Liquid Plugging).`,
+        contentEn: `Engineering Capstone Synthesis for Acoustic Emission (AE) & Leak Testing (LT):
+1. Diagnostic & Sensitivity Comparison Matrix:
+   - AE Surveillance (ASME Sec V Art 11/12): Passive 150 kHz monitoring during stepped hydrotest holds; evaluates Kaiser vs Felicity Ratio (FR < 1.0 flags active damage) and 3+ sensor TDOA spatial clustering.
+   - Leak Testing (ASME Sec V Art 10): Scales from Bubble Solution (~1e-2 mbar*L/s) up to Helium Mass Spectrometry HMSLD (1e-12 mbar*L/s); Knudsen number Kn = lambda/d governs viscous vs molecular flow (Graham's Law).
+2. Worked Numerical Calculations (Felicity Ratio & TDOA Path Delta):
+   - Vessel previously loaded to 12.0 MPa begins emitting significant AE bursts at 10.2 MPa during reload -> Felicity Ratio FR = 10.2 / 12.0 = 0.85 (< 1.0, active structural defect).
+   - Using S0 Lamb velocity 5400 m/s, a 200 us TDOA delay defines a hyperbolic path difference Delta r = 5.4 mm/us * 200 us = 1080 mm.
+3. Top 3 Field Pitfalls:
+   - Misclassifying flow turbulence or saddle friction as crack growth instead of isolating emissions during pressure Hold plateaus.
+   - Scanning an atmospheric helium sniffer faster than 25 mm/s or farther than 3 mm from the weld seam.
+   - Testing wet or oil-contaminated welds where capillary liquid temporarily plugs microscopic leak paths.`,
+        keyPointsAr: [
+          'مراجعة ما قبل الامتحان: تذكّر أن نمو الشقوق يستمر أثناء ثبات الضغط (Hold Period) بينما تتوقف ضوضاء التطبيع.',
+          'الهيليوم (M=4) ينفذ بالتدفق الجزيئي بنحو 2.7 ضعف سرعة الهواء وتوفر خلفيته المنخفضة (5 ppm) تبايناً مثالياً.'
+        ],
+        keyPointsEn: [
+          'Exam anchor: true crack creep keeps emitting during constant-pressure holds; normal Kaiser noise ceases.',
+          'Helium (M = 4, 5 ppm ambient) diffuses ~2.7x faster than air under molecular flow for unmatched sniffer sensitivity.'
+        ],
         quizQuestion: {
           questionAr: 'في فحص الانبعاث الصوتي (AE)، إذا بدأت الانبعاثات الصوتية في الظهور عند حمل ميكانيكي أقل من أقصى حمل تعرضت له المعدة سابقاً، فماذا تسمى هذه الظاهرة وما دلالتها؟',
           questionEn: 'In Acoustic Emission (AE), when acoustic signals occur at a stress level below the previously sustained peak load, what is this phenomenon called and what does it indicate?',
@@ -3196,7 +3577,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
           descriptionAr: 'معادلة العمر المتبقي Remaining Life بدلالة السماكة الفعلية والحد الأدنى ومعدل التآكل',
           descriptionEn: 'Remaining life equation using actual thickness, code t_min, and governing corrosion rate'
         },
-        experimentId: 'exp-corrosion-remaining-life'
+        experimentId: 'exp-corrosion-remaining-life',
+        experimentFocus: 'remaining_life'
       },
       {
         pageNumber: 2,
@@ -3242,7 +3624,9 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
         keyPointsEn: [
           'Chloride SCC requires an austenitic alloy, tensile stress, aqueous chlorides, and typically T > 60°C.',
           'API RP 941 Nelson Curves govern safe hydrogen partial pressure and temperature envelopes for Cr-Mo steels.'
-        ]
+        ],
+        experimentId: 'exp-corrosion-remaining-life',
+        experimentFocus: 'api_damage_571'
       },
       {
         pageNumber: 4,
@@ -3347,8 +3731,40 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
         chapterTitleEn: 'Chapter 8: API Integrity Self-Assessment',
         pageTitleAr: 'أسئلة مراجعة حسابات العمر المتبقي و API 571/579',
         pageTitleEn: 'API Remaining Life, Damage Mechanisms & FFS Assessment',
-        contentAr: `تحقق من إتقانك لمفاهيم وحسابات معايير API من خلال التقييم الشامل أدناه.`,
-        contentEn: `Verify your analytical fluency across API 510, 570, 571, 653, and API 579 assessment protocols below.`,
+        contentAr: `الخلاصة الهندسية المركّزة لسلامة المعدات وأكواد API 510/570/653 و FFS ومصفوفة المعايرة:
+1. مصفوفة المعايير والتشخيص المتكامل:
+   - API 510 (أوعية الضغط) و API 570 (أنابيب العمليات): مقارنة السماكة المقاسة مع t_min واختيار معدل التآكل الحاكم max(LTCR, STCR)، مع تحديد موعد الفحص عند نصف العمر المتبقي (RL/2).
+   - API 571 (آليات التلف): ربط CUI (-12° إلى 175°م) بفحص PEC/Profile RT، والتشقق الكلوريدي Cl-SCC (> 60°م بالستانلس) بـ PT الفلوري/ET، وHTHA (منحنيات نيلسون API 941) بـ PAUT/TOFD.
+   - API 653 (الخزانات) و API 580/579: مسح MFL للقاع + إثبات UT، وتقييم عامل القوة المتبقية RSF >= 0.90 في API 579-1 Levels 1–3.
+2. مثال حسابي محلول لـ LTCR مقابل STCR والعمر المتبقي في أنبوب عملية:
+   - أنبوب تأسست سماكته عند التشغيل الأول عام 2016 بـ 12.0 mm، وقيس عام 2022 بـ 10.2 mm، وعام 2026 بـ 9.0 mm (t_min = 6.5 mm):
+     * LTCR = (12.0 − 9.0) / 10 = 0.30 mm/yr، بينما STCR = (10.2 − 9.0) / 4 = 0.30 mm/yr (لو زاد STCR إلى 0.45 mm/yr يعتمد كحاكم).
+     * العمر المتبقي = (9.0 − 6.5) / 0.30 = 8.33 سنوات ← أقصى فترة للفحص بقاعدة نصف العمر = 4.16 سنوات.
+3. أبرز 3 أخطاء ميدانية:
+   - استخدام المتوسط الحسابي لقراءات السماكة في منطقة التآكل النقري الموضعي مما يُخفي الخسف العميق.
+   - إهمال التمدد بعد نقاط الحقن (3 أقطار قبلها و10 أقطار بعدها على الأقل) والأرجل الميتة في اختيار مواقع CML.
+   - عدم تحديث خطة IOW / RBI بعد تغيير ظروف التشغيل أو تجاوز حدود الكلوريد ودرجة الحرارة.`,
+        contentEn: `Engineering Capstone Synthesis for API Integrity & Fitness-For-Service:
+1. Codes, Damage & Integrity Matrix:
+   - API 510 (Vessels) & API 570 (Piping): Verify t_actual > t_min using governing max(LTCR, STCR); cap next UT thickness interval at half remaining life (RL/2).
+   - API RP 571 Mechanisms: Pair CUI (-12 to 175 deg C) with PEC/Profile RT; Chloride SCC (> 60 deg C stainless) with Fluorescent PT/ET; HTHA (API 941 Nelson Curves) with high-frequency PAUT/TOFD.
+   - API 653 Tanks & API 580/579: Screen floors with MFL + UT proving, test lap welds with vacuum box, and assess RSF >= 0.90 under API 579-1 FFS.
+2. Worked Numerical Calculation (LTCR vs STCR & Remaining Life):
+   - Pipe baseline 12.0 mm (2016), measured 10.2 mm (2022), and 9.0 mm (2026) with t_min = 6.5 mm:
+     * LTCR = (12.0 - 9.0)/10 = 0.30 mm/yr; STCR = (10.2 - 9.0)/4 = 0.30 mm/yr (always govern with higher rate if accelerating).
+     * Remaining Life = (9.0 - 6.5) / 0.30 = 8.33 yr -> half-life thickness interval = 4.16 yr.
+3. Top 3 Field Pitfalls:
+   - Averaging localized pitting readings across healthy shell thickness, masking impending perforation.
+   - Failing to cover 3D upstream to 10D downstream of injection points and dead-legs in CML layouts.
+   - Treating MFL tank floor calls as final depth without ultrasonic A-scan thickness proving.`,
+        keyPointsAr: [
+          'مراجعة ما قبل الامتحان: عند وجود تآكل متسارع يؤخذ STCR، وتظل قاعدة نصف العمر الحد الحذر لتمديد فترات الفحص.',
+          'معامل القوة المتبقية RSF < 0.90 يستدعي إما خفض الضغط (MAWP Rerating) أو الإصلاح المعتمد.'
+        ],
+        keyPointsEn: [
+          'Exam anchor: STCR governs when corrosion accelerates; remaining life is halved (RL/2) to bound maximum thickness intervals.',
+          'RSF below 0.90 (RSFa) in API 579-1 triggers MAWP derating, repair, or Level 3 FEA re-evaluation.'
+        ],
         quizQuestion: {
           questionAr: 'جدار وعاء ضغط سماكته المقاسة الحالية 14.0 مم، والحد الأدنى المطلوب t_min هو 10.0 مم، ومعدل التآكل الحاكم 0.5 مم/سنة. ما العمر المتبقي وما أقصى فترة مقبولة لقياس السماكة بالاعتماد على قاعدة نصف العمر (API 510)؟',
           questionEn: 'A pressure vessel shell measures 14.0 mm with t_min = 10.0 mm and a governing corrosion rate of 0.5 mm/yr. What is the remaining life and maximum half-life thickness inspection interval per API 510?',
@@ -3541,7 +3957,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
           'Always verify Heat Number hard-stamping transfer before cutting plate or pipe spools.',
           'EN 10204 2.2 reflects non-specific batch averages, whereas 3.1/3.2 provide specific heat-traceable mechanical and chemical results.'
         ],
-        experimentId: 'exp-qaqc-itp-lab'
+        experimentId: 'exp-qaqc-itp-lab',
+        experimentFocus: 'itp_gates'
       },
       {
         pageNumber: 7,
@@ -3568,7 +3985,8 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
           descriptionAr: 'حساب الارتياب الموسع Expanded Uncertainty بضرب الجذر التربيعي لمجموع تباين المصادر في معامل التغطية k',
           descriptionEn: 'Expanded measurement uncertainty U = k * u_combined across independent error sources'
         },
-        experimentId: 'exp-measurement-uncertainty'
+        experimentId: 'exp-measurement-uncertainty',
+        experimentFocus: 'accuracy_repeatability'
       },
       {
         pageNumber: 8,
@@ -3579,11 +3997,20 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
         contentAr: `تكتمل منظومة المهندس المحترف بإدارة الحيود عن المواصفات وإجراءات السلامة والتأهيل:
 1. تقرير عدم المطابقة (NCR) والإجراء التصحيحي والوقائي (CAPA): توثيق الحيود الهندسي، تحديد الإجراء الفوري (Repair / Rework / Use-As-Is بموافقة التصميم / Reject)، ثم تحليل السبب الجذري (5-Whys / Fishbone) لمنع التكرار.
 2. الوصول بالحبال (IRATA): يتطلب خطَي حبال مستقلين (Main Working Line + Backup Safety Line)، فحص معدات الوقاية الشخصية PPE يومياً، وخطة إنقاذ موثقة قبل البدء بالعمل.
-3. تأهيل الأفراد: ISO 9712 يعتمد على هيئة شهادات مركزية مستقلة، بينما ASNT SNT-TC-1A يعتمد على نظام تأهيل صاحب العمل عبر الممارسة المكتوبة (Written Practice).`,
+3. تأهيل الأفراد ومثال حسابي على الطلاء:
+   - لسمك طلاء جاف مستهدف DFT = 250 µm بنسبة مواد صلبة VS = 65%، تكون سماكة الفيلم الرطب المطلوبة WFT = 250 / 0.65 ≈ 385 µm؛ ويجب أن تتجاوز حرارة الركيزة نقطة الندى بـ >= 3°C مع درجة سفع Sa 2.5 وتأكيد ITP Hold Point قبل الرش.`,
         contentEn: `Quality closure and safe field access complete the engineering inspection lifecycle:
 1. Non-Conformance Report (NCR) and Corrective/Preventive Action (CAPA) distinguish immediate disposition (Rework, Repair, Reject, Use-As-Is with design engineering sign-off) from systemic Root-Cause elimination.
 2. Rope Access NDT (IRATA): Demands dual independent anchor and rope systems (working line + backup safety line), pre-use harness/hardware logs, and a practiced rescue plan on site.
-3. Certification Governance: ISO 9712 utilizes independent central Third-Party certification bodies, whereas ASNT SNT-TC-1A relies on employer-based certification structured under a Level III-approved Written Practice.`,
+3. Qualification & Worked Coating Math: ISO 9712 uses independent central certification whereas SNT-TC-1A relies on employer-based Written Practice. For target DFT = 250 µm at 65% volume solids, required WFT = 250 / 0.65 = 385 µm after verifying >= 3°C dew-point margin and Sa 2.5 hold point.`,
+        keyPointsAr: [
+          'لا تستخدم كاشف الجهد العالي NACE SP0188 فوق طلاءات الزنك الموصلة، واضبط الجهد على سماكة الطلاء العازل.',
+          'نقطة التوقف H توقف العمل تماماً حتى التوقيع المكتوب، بينما نقطة الشهود W تتيح المتابعة بعد الإخطار الرسمي.'
+        ],
+        keyPointsEn: [
+          'Verify substrate dew-point margin (>= 3 deg C) and SSPC-PA 2 5-spot gauge averages before closing coating hold points.',
+          'Hold Points (H) strictly halt work pending written sign-off; Witness Points (W) require prior documented notification.'
+        ],
         experimentId: 'exp-safety-qualification-lab',
         experimentFocus: 'qual',
         quizQuestion: {

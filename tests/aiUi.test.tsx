@@ -29,10 +29,253 @@ const { EducationalAcademy } = await import('../src/components/EducationalAcadem
 const { VirtualEngineer } = await import('../src/components/academy/VirtualEngineer');
 const { VirtualEngineerClassroomBoard } = await import('../src/components/academy/VirtualEngineerClassroomBoard');
 const { SemanticSearchBar } = await import('../src/components/academy/SemanticSearchBar');
+const { LAB_LESSON_BRIDGE_EVENT } = await import('../src/utils/labLessonBridge');
 const { render, cleanup, fireEvent, waitFor } = await import('@testing-library/react');
 
 const OLD_CANNED_TEXT = 'في تقنيات الفحص غير الإتلافي والمعالجة الحرارية، يتم تطبيق مواصفات ASME';
 
+
+test('the virtual engineer identifies the current page section and offers page-aware prompts', () => {
+  const ui = render(
+    <div data-portal="academy">
+      <main>
+        <h1>Ultrasonic Testing</h1>
+        <section><h2>Angle Beam Sound Path</h2><p>Refracted shear waves travel through the test piece and reflect from boundaries.</p></section>
+        <VirtualEngineer language="en" route="learn" onOpenHash={() => undefined} />
+      </main>
+    </div>
+  );
+  try {
+    const launcher = buttonWith(ui.container, /Virtual Engineer/);
+    assert.ok(launcher);
+    fireEvent.click(launcher!);
+    assert.match(ui.container.textContent || '', /Angle Beam Sound Path/);
+    assert.match(ui.container.textContent || '', /Explain this page/);
+    assert.match(ui.container.textContent || '', /Explain current section/);
+  } finally {
+    cleanup();
+  }
+});
+
+test('the virtual engineer renders Google Search suggestions and grounded sources separately', async () => {
+  const suggestion = '<style>.chip{font:14px Arial}</style><a href="https://www.google.com/search?q=ultrasonic+testing">Search ultrasonic testing</a>';
+  const googleUrl = 'https://asnt.org/ndt-resources';
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.includes('/api/ai/status')) {
+      return new Response(JSON.stringify({
+        configured: true,
+        reason: 'ok',
+        model: 'test-model',
+        deepModel: 'test-deep-model',
+        limits: { messages: 20 },
+        retrieval: { documents: 12, ready: true },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (url.includes('/api/ai/tutor')) {
+      const meta = {
+        model: 'test-model',
+        citations: [{
+          id: 'google-1',
+          kind: 'web',
+          title: { ar: 'موارد الفحص غير الإتلافي', en: 'NDT resources' },
+          bookId: 'google-search-grounding',
+          score: 0,
+          reviewed: false,
+          sourceType: 'web-search',
+          researchProvider: 'google',
+          url: googleUrl,
+        }],
+        retrieved: 1,
+        confident: true,
+        elapsedMs: 10,
+        source: 'web',
+        googleSearchSuggestionHtml: suggestion,
+      };
+      const events = [
+        { type: 'meta', meta },
+        { type: 'delta', text: 'Grounded explanation from Google sources.' },
+        { type: 'done' },
+      ];
+      const body = events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join('');
+      return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } });
+    }
+    return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  const ui = render(<VirtualEngineer language="en" route="learn" onOpenHash={() => undefined} />);
+  try {
+    const launcher = buttonWith(ui.container, /Virtual Engineer/);
+    assert.ok(launcher);
+    fireEvent.click(launcher!);
+    const input = ui.container.querySelector('.ve-input input') as HTMLInputElement;
+    assert.ok(input, 'tutor input is shown');
+    fireEvent.change(input, { target: { value: 'Explain ultrasonic testing using current sources.' } });
+    fireEvent.submit(input.closest('form')!);
+
+    await waitFor(() => {
+      assert.match(ui.container.textContent || '', /Grounded explanation from Google sources/);
+      assert.ok(ui.container.querySelector('.ve-google-search-suggestions iframe'));
+    });
+
+    const frame = ui.container.querySelector('.ve-google-search-suggestions iframe') as HTMLIFrameElement;
+    assert.equal(frame.getAttribute('srcdoc'), suggestion);
+    assert.match(frame.getAttribute('sandbox') || '', /allow-popups/);
+    assert.doesNotMatch(frame.getAttribute('sandbox') || '', /allow-same-origin|allow-scripts/);
+    const sourceLink = [...ui.container.querySelectorAll('.ve-google-citations a')].find(a => a.getAttribute('href') === googleUrl);
+    assert.ok(sourceLink, 'the Google grounded URL is displayed in the separate citation group');
+    assert.match(ui.container.textContent || '', /Google Search suggestion/);
+  } finally {
+    cleanup();
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('the virtual engineer offers direct academic platform searches beside scholarly citations', async () => {
+  const originalFetch = globalThis.fetch;
+  const query = 'Find recent PAUT research on corrosion';
+  const citations = [
+    {
+      id: 'crossref-1',
+      kind: 'web',
+      title: { ar: 'بحث Crossref', en: 'Crossref paper record' },
+      bookId: 'crossref-search',
+      score: 0,
+      reviewed: false,
+      sourceType: 'web-search',
+      researchProvider: 'crossref',
+      url: 'https://doi.org/10.1234/example.paut.paper',
+    },
+    {
+      id: 'openalex-1',
+      kind: 'web',
+      title: { ar: 'بحث OpenAlex', en: 'OpenAlex paper record' },
+      bookId: 'openalex-search',
+      score: 0,
+      reviewed: false,
+      sourceType: 'web-search',
+      researchProvider: 'openalex',
+      url: 'https://openalex.org/W123456',
+    },
+  ];
+  globalThis.fetch = async input => {
+    const url = String(input);
+    if (url.includes('/api/ai/status')) {
+      return new Response(JSON.stringify(TUTOR_ONLINE), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (url.includes('/api/ai/tutor')) {
+      const events = [
+        { type: 'meta', meta: { model: 'insco-local-1', citations, retrieved: 2, confident: true, elapsedMs: 1, source: 'web', provider: 'local' } },
+        { type: 'delta', text: 'Scholarly discovery links for PAUT research.' },
+        { type: 'done' },
+      ];
+      const body = events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join('');
+      return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } });
+    }
+    return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  const ui = render(<VirtualEngineer language="en" route="learn" onOpenHash={() => undefined} />);
+  try {
+    const launcher = buttonWith(ui.container, /Virtual Engineer/);
+    assert.ok(launcher);
+    fireEvent.click(launcher!);
+    const input = ui.container.querySelector('.ve-input input') as HTMLInputElement;
+    assert.ok(input);
+    fireEvent.change(input, { target: { value: query } });
+    fireEvent.submit(input.closest('form')!);
+
+    await waitFor(() => {
+      assert.ok(ui.container.querySelector('[data-testid="ve-research-platform-links"]'));
+    });
+    const links = [...ui.container.querySelectorAll('[data-testid="ve-research-platform-links"] a')];
+    const byLabel = (label: string) => links.find(link => link.textContent === label);
+    assert.equal(byLabel('Google Scholar')?.getAttribute('href'), `https://scholar.google.com/scholar?q=${encodeURIComponent(query)}`);
+    assert.equal(byLabel('Semantic Scholar')?.getAttribute('href'), `https://www.semanticscholar.org/search?q=${encodeURIComponent(query)}`);
+    assert.equal(byLabel('OpenAlex')?.getAttribute('href'), `https://openalex.org/works?search=${encodeURIComponent(query)}`);
+    assert.equal(byLabel('Crossref')?.getAttribute('href'), `https://search.crossref.org/?q=${encodeURIComponent(query)}`);
+    assert.ok(links.every(link => link.getAttribute('target') === '_blank'));
+  } finally {
+    cleanup();
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('tutor citations open their exact textbook page or university course', async () => {
+  const originalFetch = globalThis.fetch;
+  const query = 'Explain ultrasonic calibration';
+  const citations = [
+    {
+      id: 'book-ut#p7',
+      kind: 'textbook',
+      title: { ar: 'أساسيات الموجات فوق الصوتية', en: 'Ultrasonic Testing Fundamentals' },
+      bookId: 'book-ut',
+      pageNumber: 7,
+      score: 9,
+      reviewed: true,
+      sourceType: 'site-library',
+    },
+    {
+      id: 'course-nde-vt#lesson-2',
+      kind: 'lesson',
+      title: { ar: 'الدرس الثاني في الفحص البصري', en: 'Visual Testing — Lesson 2' },
+      bookId: 'course-nde-vt',
+      courseId: 'course-nde-vt',
+      score: 8,
+      reviewed: true,
+      sourceType: 'university-seed',
+    },
+  ];
+  globalThis.fetch = async input => {
+    const url = String(input);
+    if (url.includes('/api/ai/status')) {
+      return new Response(JSON.stringify(TUTOR_ONLINE), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (url.includes('/api/ai/tutor')) {
+      const events = [
+        { type: 'meta', meta: { model: 'insco-local-1', citations, retrieved: 2, confident: true, elapsedMs: 1, source: 'mixed', provider: 'local' } },
+        { type: 'delta', text: 'Grounded answer from the university and textbook corpus.' },
+        { type: 'done' },
+      ];
+      const body = events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join('');
+      return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } });
+    }
+    return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  const bridgeEvents: Array<{ type?: string; bookId?: string; pageNumber?: number; courseId?: string }> = [];
+  const onBridge = (event: Event) => bridgeEvents.push((event as CustomEvent).detail);
+  window.addEventListener(LAB_LESSON_BRIDGE_EVENT, onBridge);
+  const openedHashes: string[] = [];
+  const ui = render(<VirtualEngineer language="en" route="learn" onOpenHash={hash => openedHashes.push(hash)} />);
+  try {
+    const launcher = buttonWith(ui.container, /Virtual Engineer/);
+    assert.ok(launcher);
+    fireEvent.click(launcher!);
+    const input = ui.container.querySelector('.ve-input input') as HTMLInputElement;
+    assert.ok(input);
+    fireEvent.change(input, { target: { value: query } });
+    fireEvent.submit(input.closest('form')!);
+
+    await waitFor(() => {
+      assert.equal(ui.container.querySelectorAll('[data-testid="ve-open-book-citation"]').length, 1);
+      assert.equal(ui.container.querySelectorAll('[data-testid="ve-open-course-citation"]').length, 1);
+    });
+
+    fireEvent.click(ui.container.querySelector('[data-testid="ve-open-book-citation"]')!);
+    assert.deepEqual(bridgeEvents.at(-1), { type: 'textbookTarget', bookId: 'book-ut', pageNumber: 7 });
+    assert.equal(window.location.hash, '#academy/learn/encyclopedia');
+
+    fireEvent.click(ui.container.querySelector('[data-testid="ve-open-course-citation"]')!);
+    assert.deepEqual(bridgeEvents.at(-1), { type: 'courseTarget', courseId: 'course-nde-vt' });
+    assert.equal(window.location.hash, '#academy/learn/courses');
+  } finally {
+    cleanup();
+    window.removeEventListener(LAB_LESSON_BRIDGE_EVENT, onBridge);
+    globalThis.fetch = originalFetch;
+  }
+});
 
 test('the virtual engineer uses the honest tutor gateway status instead of canned answers', async () => {
   const ui = render(<VirtualEngineer language="ar" route="learn" onOpenHash={() => undefined} />);
@@ -413,4 +656,159 @@ test('the search offers to hand the question to the tutor', async () => {
   fireEvent.click(button!);
   assert.deepEqual(asked, ['PWHT']);
   cleanup();
+});
+
+
+test('local tutor feedback sends only the public citation IDs and vote, never learner text', async () => {
+  const originalFetch = globalThis.fetch;
+  const feedbackPayloads: Array<Record<string, unknown>> = [];
+  const citation = {
+    id: 'book-ut#p3',
+    kind: 'textbook',
+    title: { ar: 'مبادئ UT', en: 'UT principles' },
+    bookId: 'book-ut',
+    pageNumber: 3,
+    score: 8.2,
+    reviewed: true,
+    sourceType: 'site-library',
+  };
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (url.includes('/api/ai/status')) {
+      return new Response(JSON.stringify({
+        configured: true,
+        reason: 'ok',
+        provider: 'local',
+        external: false,
+        model: 'insco-local-1',
+        deepModel: 'insco-local-1',
+        limits: { messages: 20 },
+        retrieval: { documents: 132, ready: true, source: 'reviewed' },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (url.includes('/api/ai/tutor')) {
+      const events = [
+        { type: 'meta', meta: {
+          model: 'insco-local-1',
+          citations: [citation],
+          retrieved: 1,
+          confident: true,
+          elapsedMs: 1,
+          source: 'reviewed',
+          provider: 'local',
+          kind: 'library',
+        } },
+        { type: 'delta', text: 'Local explanation from INSCO.' },
+        { type: 'done' },
+      ];
+      const body = events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join('');
+      return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } });
+    }
+    if (url.includes('/api/ai/feedback')) {
+      feedbackPayloads.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>);
+      return new Response(JSON.stringify({
+        accepted: true,
+        duplicate: false,
+        appliedTo: 1,
+        persistence: 'memory-only',
+      }), { status: 202, headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response('{}', { status: 404 });
+  }) as typeof fetch;
+
+  const ui = render(<VirtualEngineer language="en" route="learn" onOpenHash={() => undefined} />);
+  try {
+    fireEvent.click(buttonWith(ui.container, /Virtual Engineer/)!);
+    const input = ui.container.querySelector('.ve-input input[aria-label="Your question"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'Explain UT principles without sending my text.' } });
+    fireEvent.click(ui.container.querySelector('button[aria-label="Send"]') as HTMLButtonElement);
+
+    await waitFor(() => {
+      assert.match(ui.container.textContent || '', /Local explanation from INSCO/);
+      assert.ok(ui.container.querySelector('[data-testid="ve-local-feedback"]'));
+    });
+    fireEvent.click(ui.container.querySelector('[data-testid="ve-feedback-helpful"]') as HTMLButtonElement);
+    await waitFor(() => assert.match(ui.container.textContent || '', /Your rating was applied in this server session/));
+
+    assert.equal(feedbackPayloads.length, 1);
+    assert.deepEqual(Object.keys(feedbackPayloads[0]).sort(), ['citationIds', 'feedbackId', 'rating']);
+    assert.equal(feedbackPayloads[0].rating, 'helpful');
+    assert.deepEqual(feedbackPayloads[0].citationIds, ['book-ut#p3']);
+    assert.doesNotMatch(JSON.stringify(feedbackPayloads), /Explain UT principles|Local explanation from INSCO/);
+  } finally {
+    cleanup();
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test('the virtual engineer separates a directly opened webpage from internal book citations and hides unrelated UT teaching UI', async () => {
+  const originalFetch = globalThis.fetch;
+  const externalUrl = 'https://www.asme.org/codes-standards';
+  const citations = [
+    {
+      id: 'direct-page',
+      kind: 'web',
+      title: { ar: 'List of ASME Codes & Standards', en: 'List of ASME Codes & Standards' },
+      bookId: 'direct-page',
+      score: 0,
+      reviewed: false,
+      sourceType: 'web-search',
+      researchProvider: 'direct',
+      url: externalUrl,
+    },
+    {
+      id: 'book-welding-codes#p6',
+      kind: 'textbook',
+      title: { ar: 'تأهيل إجراءات اللحام', en: 'Welding Procedure Qualification' },
+      bookId: 'book-welding-codes',
+      pageNumber: 6,
+      score: 8,
+      reviewed: true,
+      sourceType: 'site-library',
+      url: externalUrl,
+    },
+  ];
+  globalThis.fetch = async input => {
+    const url = String(input);
+    if (url.includes('/api/ai/status')) {
+      return new Response(JSON.stringify(TUTOR_ONLINE), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (url.includes('/api/ai/tutor')) {
+      const events = [
+        { type: 'meta', meta: { model: 'insco-local-1', citations, retrieved: 2, confident: true, elapsedMs: 1, source: 'mixed', provider: 'local', kind: 'page' } },
+        { type: 'delta', text: 'شرح بوابة معايير ASME ومجالاتها وأدوات البحث عن المواصفات.' },
+        { type: 'done' },
+      ];
+      const body = events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join('');
+      return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } });
+    }
+    return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  const ui = render(<VirtualEngineer language="ar" route="encyclopedia" onOpenHash={() => undefined} />);
+  try {
+    fireEvent.click(buttonWith(ui.container, /المهندس الافتراضي/)!);
+    const input = ui.container.querySelector('.ve-input input') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'اشرحلي الصفحة دي ' + externalUrl } });
+    fireEvent.submit(input.closest('form')!);
+
+    await waitFor(() => {
+      assert.ok(ui.container.querySelector('[data-testid="ve-direct-page-citations"]'));
+      assert.match(ui.container.textContent || '', /بوابة معايير ASME/);
+    });
+
+    const directLink = ui.container.querySelector('[data-testid="ve-direct-page-citations"] a');
+    assert.equal(directLink?.getAttribute('href'), externalUrl);
+    const bookTitle = [...ui.container.querySelectorAll('.ve-citations:not(.ve-direct-page-citations) span')]
+      .find(node => /تأهيل إجراءات اللحام/.test(node.textContent || ''));
+    assert.ok(bookTitle, 'the internal book citation remains visible');
+    assert.equal(bookTitle?.querySelector('a'), null, 'a local book title must not link out to an unrelated external URL');
+    assert.ok(ui.container.querySelector('[data-testid="ve-open-book-citation"]'), 'the book citation opens its exact internal page');
+    assert.equal(ui.container.querySelector('.ve-classroom'), null, 'the UT A-Scan board must stay hidden for an ASME standards page');
+    assert.match(ui.container.textContent || '', /كيف أبحث عن معيار ASME محدد/);
+  } finally {
+    cleanup();
+    globalThis.fetch = originalFetch;
+  }
 });

@@ -21,7 +21,8 @@ delete process.env.GEMINI_API_KEY;
 delete process.env.API_KEY;
 process.env.MANUS_API_KEY = MANUS_KEY;
 process.env.MANUS_AGENT_PROFILE = 'lite';
-// The local engine is the default now; this file is about the external second engine.
+// This file explicitly exercises the optional external second engine.
+process.env.AI_EXTERNAL_ENABLED = 'true';
 process.env.AI_PROVIDER = 'auto';
 process.env.MANUS_AUTO_FALLBACK = 'true';
 process.env.TUTOR_RATE_PER_MINUTE = '10';
@@ -116,7 +117,16 @@ const realFetch = globalThis.fetch.bind(globalThis);
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url =
     typeof input === 'string' ? input : input instanceof URL ? input.href : String((input as Request).url);
-  if (new URL(url).origin !== 'https://api.manus.ai') return realFetch(input, init);
+  const parsedUrl = new URL(url);
+  // Tutor fallback tests should not depend on public scholarly API availability.
+  // The unmatched question below deliberately exercises the empty-index path.
+  if (parsedUrl.origin === 'https://api.crossref.org' && parsedUrl.pathname === '/works') {
+    return json({ message: { items: [] } });
+  }
+  if (parsedUrl.origin === 'https://api.openalex.org' && parsedUrl.pathname === '/works') {
+    return json({ results: [] });
+  }
+  if (parsedUrl.origin !== 'https://api.manus.ai') return realFetch(input, init);
   assert.equal(init?.redirect, 'error');
   return handleManus(url, init);
 }) as typeof fetch;

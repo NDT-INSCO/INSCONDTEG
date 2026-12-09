@@ -46,7 +46,6 @@ import { NDE_ED_REVIEW_REGISTER, REVIEW_STAGE_LABEL, reviewFor, reviewedCourseId
 import {
   NdeEdProgressState,
   getCourseProgress,
-  getLessonPrerequisiteStatus,
   markExerciseRevealed,
   overallAllCoursesProgress,
   overallNdeEdProgress,
@@ -59,6 +58,7 @@ import {
 import { loadEdbIndex, textOf } from '../../utils/edbLibrary';
 import { getNdeEdLessonQuizPack } from '../../data/curriculumLessonQuizzes';
 import { PostLessonQuizPanel } from './PostLessonQuizPanel';
+import { QuizDistractorDiscussion } from './QuizDistractorDiscussion';
 import { InteractiveBookExperiment } from './InteractiveBookExperiment';
 import { getNdeEdLessonExperimentId, getNdeEdLessonTopicFocus } from '../../data/lessonSimulatorMap';
 
@@ -187,22 +187,17 @@ const LessonRow: React.FC<{
   language: Language;
   completed: boolean;
   quizCorrect: boolean;
-  locked?: boolean;
-  lockedReason?: string;
   onOpen: () => void;
-}> = ({ lesson, index, language, completed, quizCorrect, locked = false, lockedReason, onOpen }) => {
+}> = ({ lesson, index, language, completed, quizCorrect, onOpen }) => {
   const isAr = language === 'ar';
   return (
     <button
       type="button"
       onClick={onOpen}
-      disabled={locked}
-      aria-disabled={locked}
-      title={locked ? lockedReason : undefined}
-      className={`w-full flex items-start gap-3 rounded-xl border border-[#29315b] bg-[#0b0d1e] p-3 text-start transition ${locked ? 'cursor-not-allowed opacity-55' : 'hover:border-amber-400/60'}`}
+      className="w-full flex items-start gap-3 rounded-xl border border-[#29315b] bg-[#0b0d1e] p-3 text-start hover:border-amber-400/60 transition"
     >
       <span className="mt-0.5 shrink-0">
-        {completed ? <CheckCircle2 className="w-5 h-5 text-emerald-400" aria-label={isAr ? 'مكتمل' : 'Complete'} /> : locked ? <ShieldAlert className="w-5 h-5 text-amber-400" aria-label={isAr ? 'متطلبات سابقة' : 'Prerequisites required'} /> : <Circle className="w-5 h-5 text-slate-600" aria-hidden="true" />}
+        {completed ? <CheckCircle2 className="w-5 h-5 text-emerald-400" aria-label={isAr ? 'مكتمل' : 'Complete'} /> : <Circle className="w-5 h-5 text-slate-600" aria-hidden="true" />}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 text-[10px] text-slate-500">
@@ -212,7 +207,6 @@ const LessonRow: React.FC<{
         </span>
         <span className="block text-sm font-bold text-slate-100 mt-1">{textOf(lesson.title, language)}</span>
         <span className="block text-[11px] text-slate-400 mt-1 leading-5">{textOf(lesson.summary, language)}</span>
-        {locked && <span className="mt-1 block text-[10px] leading-5 text-amber-300">{lockedReason || (isAr ? 'أكمل المتطلبات السابقة لفتح هذا الدرس' : 'Complete the prerequisites to unlock this lesson')}</span>}
       </span>
       <ChevronRight className={`w-4 h-4 text-slate-500 shrink-0 mt-1 ${isAr ? 'rotate-180' : ''}`} />
     </button>
@@ -301,10 +295,24 @@ const AssessmentView: React.FC<{
               ))}
             </div>
             {submitted && (
-              <p className="text-[11px] leading-6 text-slate-300">
-                <span className="font-bold text-amber-300">{isAr ? 'التفسير: ' : 'Explanation: '}</span>
-                {textOf(question.explanation, language)}
-              </p>
+              <div className="space-y-2.5">
+                <p className="text-[11px] leading-6 text-slate-300">
+                  <span className="font-bold text-amber-300">{isAr ? 'التفسير: ' : 'Explanation: '}</span>
+                  {textOf(question.explanation, language)}
+                </p>
+                <QuizDistractorDiscussion
+                  language={language}
+                  question={textOf(question.question, language)}
+                  options={question.options.map((opt) => textOf(opt, language))}
+                  selectedIndex={selected}
+                  correctIndex={question.answer}
+                  explanation={textOf(question.explanation, language)}
+                  optionFeedback={question.optionFeedback?.map((fb) => textOf(fb, language))}
+                  mistakeSim={question.mistakeSim}
+                  disciplineId={course.code}
+                  lessonId={item.lessonId}
+                />
+              </div>
             )}
           </section>
         );
@@ -496,29 +504,17 @@ export const NdeEdCourseCatalog: React.FC<NdeEdCourseCatalogProps> = ({
                 <h3 className="text-sm font-black text-white flex items-center gap-2"><ListChecks className="w-4 h-4 text-amber-400" />{isAr ? 'الدروس' : 'Lessons'}</h3>
                 <span className="text-[10px] text-slate-500">{progress.completed}/{progress.total}</span>
               </div>
-              {course.lessons.map((item, index) => {
-                const prerequisiteStatus = getLessonPrerequisiteStatus(item.id, state);
-                const missingTitles = prerequisiteStatus.missing
-                  .map(id => ALL_COURSES.flatMap(candidate => candidate.lessons).find(candidate => candidate.id === id))
-                  .filter((candidate): candidate is NdeEdLesson => Boolean(candidate))
-                  .map(candidate => textOf(candidate.title, language));
-                const lockedReason = missingTitles.length
-                  ? (isAr ? `المتطلبات السابقة: ${missingTitles.join('، ')}` : `Prerequisites: ${missingTitles.join(', ')}`)
-                  : (isAr ? 'يوجد ارتباط متطلب سابق غير صالح؛ يلزم إصلاح المنهج قبل فتح الدرس.' : 'A prerequisite link is invalid; the curriculum link must be fixed before this lesson can open.');
-                return (
-                  <LessonRow
-                    key={item.id}
-                    lesson={item}
-                    index={index}
-                    language={language}
-                    completed={state.completedLessons.includes(item.id)}
-                    quizCorrect={Boolean(state.quizAnswers[item.id]?.correct)}
-                    locked={!prerequisiteStatus.available}
-                    lockedReason={lockedReason}
-                    onOpen={() => setLessonId(item.id)}
-                  />
-                );
-              })}
+              {course.lessons.map((item, index) => (
+                <LessonRow
+                  key={item.id}
+                  lesson={item}
+                  index={index}
+                  language={language}
+                  completed={state.completedLessons.includes(item.id)}
+                  quizCorrect={Boolean(state.quizAnswers[item.id]?.correct)}
+                  onOpen={() => setLessonId(item.id)}
+                />
+              ))}
             </section>
           </div>
 
@@ -920,9 +916,21 @@ const LessonPlayer: React.FC<LessonPlayerProps> = ({
         {!checked ? (
           <button type="button" disabled={selected === undefined} onClick={checkAnswer} className="rounded-lg bg-amber-500 px-3 py-2 text-xs font-black text-slate-950 disabled:opacity-40">{isAr ? 'تحقق من الإجابة' : 'Check answer'}</button>
         ) : (
-          <div role="status" className="space-y-2">
+          <div role="status" className="space-y-3">
             <p className={`text-xs font-bold ${saved?.correct ? 'text-emerald-300' : 'text-amber-300'}`}>{saved?.correct ? (isAr ? 'إجابة صحيحة' : 'Correct') : (isAr ? 'راجع الفكرة وحاول مرة أخرى' : 'Review the idea and try again')}</p>
             <p className="text-xs text-slate-300 leading-6">{textOf(lesson.quiz.explanation, language)}</p>
+            <QuizDistractorDiscussion
+              language={language}
+              question={textOf(lesson.quiz.question, language)}
+              options={lesson.quiz.options.map((opt) => textOf(opt, language))}
+              selectedIndex={selected}
+              correctIndex={lesson.quiz.answer}
+              explanation={textOf(lesson.quiz.explanation, language)}
+              optionFeedback={lesson.quiz.optionFeedback?.map((fb) => textOf(fb, language))}
+              mistakeSim={lesson.quiz.mistakeSim}
+              disciplineId={course.code}
+              lessonId={lesson.id}
+            />
             <button type="button" onClick={() => { setChecked(false); setSelected(undefined); }} className="text-xs text-amber-400 underline">{isAr ? 'إعادة المحاولة' : 'Try again'}</button>
           </div>
         )}
@@ -961,13 +969,7 @@ const LessonPlayer: React.FC<LessonPlayerProps> = ({
           </button>
         ) : <span />}
         {next ? (
-          <button
-            type="button"
-            onClick={() => onNextLesson(next.id)}
-            disabled={!getLessonPrerequisiteStatus(next.id, state).available}
-            title={!getLessonPrerequisiteStatus(next.id, state).available ? (isAr ? 'أكمل المتطلبات السابقة أولاً' : 'Complete the prerequisites first') : undefined}
-            className="rounded-lg bg-amber-500 px-3 py-2 text-xs font-black text-slate-950 flex items-center gap-1 disabled:cursor-not-allowed disabled:opacity-40"
-          >
+          <button type="button" onClick={() => onNextLesson(next.id)} className="rounded-lg bg-amber-500 px-3 py-2 text-xs font-black text-slate-950 flex items-center gap-1">
             {isAr ? 'الدرس التالي' : 'Next lesson'}{isAr ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
           </button>
         ) : (

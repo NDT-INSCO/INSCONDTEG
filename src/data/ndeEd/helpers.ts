@@ -1,4 +1,4 @@
-import { NdeEdQuiz, NdeEdReviewStatus, NdeEdText } from './types.js';
+import { MistakeSimSpec, NdeEdQuiz, NdeEdReviewStatus, NdeEdText } from './types.js';
 
 export const t = (ar: string, en: string): NdeEdText => ({ ar, en });
 
@@ -6,6 +6,7 @@ export interface QuizMeta {
   category?: 'knowledge' | 'understanding' | 'application' | 'critical_thinking';
   difficulty?: 'easy' | 'medium' | 'hard';
   optionFeedback?: NdeEdText[];
+  mistakeSim?: MistakeSimSpec;
   referenceNote?: NdeEdText;
   reviewStatus?: NdeEdReviewStatus;
 }

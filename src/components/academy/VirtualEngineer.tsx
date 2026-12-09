@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bot, MessageCircle, Minimize2, Send, Sparkles, X } from 'lucide-react';
+import { Bot, MessageCircle, Minimize2, Send, Sparkles, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { VirtualEngineer3D } from './VirtualEngineer3D';
 import { VirtualEngineerClassroomBoard } from './VirtualEngineerClassroomBoard';
 import type { Language } from '../../types';
-import { fetchTutorStatus, streamTutor } from '../../ai/client';
+import { fetchTutorStatus, streamTutor, submitLocalTutorFeedback, type LocalTutorFeedbackRating } from '../../ai/client';
+import { navigateToCompanionCourse, navigateToCompanionTextbook } from '../../utils/labLessonBridge';
 import {
   failureMessage,
   TutorCitation,
@@ -34,6 +35,26 @@ const suggestions = {
   ar: ['اشرح مبدأ UT', 'كيف أقرأ A-Scan؟', 'اشرح معايرة DAC'],
   en: ['Explain UT principles', 'How do I read an A-scan?', 'Explain DAC calibration'],
 };
+type LivePageContext = { title: string; url: string; heading: string; selectedText: string; nearbyText: string; contentType: string };
+
+const readLivePageContext = (route: string, isAr: boolean): LivePageContext => {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return { title: route, url: route, heading: '', selectedText: '', nearbyText: '', contentType: '' };
+  const root = document.querySelector('[data-portal="academy"]') ?? document.querySelector('main') ?? document.body;
+  const headings = Array.from(root.querySelectorAll<HTMLElement>('h1,h2,h3,h4,[role="heading"]'));
+  const visible = headings.filter(node => { const r = node.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.top <= Math.min(window.innerHeight * .48, 360); });
+  const heading = visible[visible.length - 1] ?? headings.find(node => { const r = node.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+  const selectedText = window.getSelection()?.toString().trim().slice(0, 1200) ?? '';
+  const section = heading?.closest('section,article,[data-testid]') ?? heading?.parentElement ?? root;
+  const nearbyText = (section?.textContent || root.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 1500);
+  const point = typeof document.elementFromPoint === 'function'
+    ? document.elementFromPoint(Math.round(window.innerWidth / 2), Math.round(window.innerHeight * .42))
+    : null;
+  const visual = point?.closest('img,svg,canvas,table,[role="img"],[role="application"]');
+  const tag = visual?.tagName.toLowerCase();
+  const contentType = tag === 'table' ? (isAr ? 'جدول' : 'table') : tag === 'img' ? (isAr ? 'صورة' : 'image') : tag === 'canvas' ? (isAr ? 'محاكاة تفاعلية' : 'interactive simulation') : visual ? (isAr ? 'رسم أو مخطط' : 'diagram or chart') : (isAr ? 'نص الدرس' : 'lesson text');
+  return { title: document.title || route, url: window.location.pathname + window.location.hash, heading: heading?.innerText?.trim().slice(0, 240) ?? '', selectedText, nearbyText, contentType };
+};
+
 
 export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }) => {
   const isAr = language === 'ar';
@@ -41,6 +62,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(true);
   const [question, setQuestion] = useState('');
+  const [pageContext, setPageContext] = useState<LivePageContext>(() => readLivePageContext(route, language === 'ar'));
   const [answer, setAnswer] = useState('');
   const [sessionEnded, setSessionEnded] = useState(false);
   const lastQuestion = useRef('');
@@ -49,8 +71,12 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<TutorStatus | null>(null);
   const [citations, setCitations] = useState<TutorCitation[]>([]);
+  const [googleSearchSuggestionHtml, setGoogleSearchSuggestionHtml] = useState<string | null>(null);
   const [failure, setFailure] = useState<TutorFailure | null>(null);
   const [answerMeta, setAnswerMeta] = useState<Pick<TutorMeta, 'kind' | 'source' | 'provider'> | null>(null);
+  const [feedbackVote, setFeedbackVote] = useState<LocalTutorFeedbackRating | null>(null);
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
+  const [feedbackMessage, setFeedbackMessage] = useState('');
   const history = useRef<TutorMessage[]>([]);
   const abortRef = useRef<AbortController | null>(null);
   const answerRef = useRef('');
@@ -67,6 +93,29 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   }, [open, status]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  useEffect(() => {
+    const refresh = () => {
+      const next = readLivePageContext(route, isAr);
+      setPageContext(previous =>
+        previous.title === next.title &&
+        previous.url === next.url &&
+        previous.heading === next.heading &&
+        previous.selectedText === next.selectedText &&
+        previous.nearbyText === next.nearbyText &&
+        previous.contentType === next.contentType
+          ? previous
+          : next
+      );
+    };
+    refresh();
+    let frame = 0;
+    const onScroll = () => { if (frame) window.cancelAnimationFrame(frame); frame = window.requestAnimationFrame(() => { frame = 0; refresh(); }); };
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    window.addEventListener('hashchange', refresh); window.addEventListener('popstate', refresh); window.addEventListener('resize', refresh);
+    document.addEventListener('selectionchange', refresh);
+    return () => { if (frame) window.cancelAnimationFrame(frame); window.removeEventListener('scroll', onScroll, true); window.removeEventListener('hashchange', refresh); window.removeEventListener('popstate', refresh); window.removeEventListener('resize', refresh); document.removeEventListener('selectionchange', refresh); };
+  }, [route, isAr]);
 
   const ask = async (raw: string, focusOverride?: 'ascan' | 'dac' | 'ut') => {
     const q = raw.trim();
@@ -87,24 +136,28 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     answerRef.current = '';
     recordedRef.current = false;
     setCitations([]);
+    setGoogleSearchSuggestionHtml(null);
     setFailure(null);
     setAnswerMeta(null);
+    setFeedbackVote(null);
+    setFeedbackBusy(false);
+    setFeedbackMessage('');
     setLoading(true);
 
     const controller = new AbortController();
     abortRef.current = controller;
 
-    const currentPage = typeof window === 'undefined'
-      ? route
-      : `${route} | ${window.location.hash || 'academy'}`;
-    const contextualQuestion = isAr
-      ? `سياق المتعلم الحالي داخل أكاديمية INSCO: ${currentPage}. أنت المهندس الافتراضي ومهمتك شرح NDT للتعلم. أجب عن سؤال المتعلم مع ربط الشرح بسياق الصفحة الحالية متى كان ذلك مناسباً. وضّح الافتراضات وحدود الإجابة، ولا تصدر قرار قبول/رفض تشغيلياً ولا تخترع مرجعاً.\n\nسؤال المتعلم: ${q}`
-      : `Learner context in INSCO Academy: ${currentPage}. You are the virtual NDT learning engineer. Answer the learner's question and relate the explanation to the current page when relevant. State assumptions and limits; do not issue operational accept/reject decisions or invent references.\n\nLearner question: ${q}`;
-    sentQuestionRef.current = contextualQuestion;
-
+    const explicitPageUrl = q.match(/https?:\/\/[^\s<>"']+/i)?.[0]?.replace(/[),.;!?؟،\]}]+$/g, '') ?? null;
+    const liveContext: LivePageContext = explicitPageUrl
+      ? { title: isAr ? 'صفحة ويب خارجية مطلوبة' : 'Requested external webpage', url: explicitPageUrl, heading: isAr ? 'رابط خارجي قيد القراءة' : 'External link requested', selectedText: '', nearbyText: '', contentType: isAr ? 'صفحة ويب خارجية' : 'external webpage' }
+      : readLivePageContext(route, isAr);
+    setPageContext(liveContext);
+    // Keep the learner's question separate from structured page context so a
+    // long selected passage cannot push the actual question out of the request.
+    sentQuestionRef.current = q;
     const messages: TutorMessage[] = [
       ...history.current.slice(-18),
-      { role: 'user', content: contextualQuestion },
+      { role: 'user', content: q },
     ];
     const liveStatus = status ?? await fetchTutorStatus();
     setStatus(liveStatus);
@@ -118,12 +171,13 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     // A stopped or replaced stream must never write into a newer answer.
     const isCurrent = () => abortRef.current === controller;
     await streamTutor(
-      { messages, language: tutorLanguage, mode: 'explain' },
+      { messages, language: tutorLanguage, mode: 'explain', pageContext: liveContext },
       {
         signal: controller.signal,
         onMeta: meta => {
           if (!isCurrent()) return;
           setCitations(meta.citations);
+          setGoogleSearchSuggestionHtml(meta.googleSearchSuggestionHtml ?? null);
           setAnswerMeta({ kind: meta.kind, source: meta.source, provider: meta.provider });
         },
         onDelta: chunk => {
@@ -171,6 +225,31 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     setSessionEnded(true);
   };
 
+
+  const submitFeedback = async (rating: LocalTutorFeedbackRating) => {
+    if (feedbackBusy || feedbackVote || answerMeta?.provider !== 'local') return;
+    const citationIds = [...new Set(citations
+      .filter(citation => citation.kind !== 'web' && citation.sourceType === 'site-library')
+      .map(citation => citation.id)
+      .filter(Boolean))].slice(0, 8);
+    if (!citationIds.length) return;
+
+    setFeedbackBusy(true);
+    const feedbackId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `ve-feedback-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const result = await submitLocalTutorFeedback({ rating, citationIds, feedbackId });
+    if (result.accepted) {
+      setFeedbackVote(rating);
+      setFeedbackMessage(result.persistence === 'filesystem'
+        ? (isAr ? 'شكرًا لتقييمك؛ سيساعد في تحسين ترتيب مراجع إنسكو.' : 'Thanks. Your rating will help improve INSCO source ranking.')
+        : (isAr ? 'شكرًا؛ تم تطبيق تقييمك داخل جلسة الخادم الحالية فقط، لأن التخزين الدائم غير متاح.' : 'Thanks. Your rating was applied in this server session; durable storage is unavailable.'));
+    } else {
+      setFeedbackMessage(isAr ? 'تعذر حفظ التقييم الآن. لم يتم إرسال سؤالك أو إجابتك.' : 'Could not save the rating. Your question and answer were not sent.');
+    }
+    setFeedbackBusy(false);
+  };
+
   const continueExplanation = () => {
     void ask(isAr ? 'كمّل من النقطة التي انتهيت عندها، واشرح الجزء التالي فقط ثم انتظر اختياري.' : 'Continue from where you stopped. Explain only the next part, then wait for my choice.');
   };
@@ -183,8 +262,8 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const sourceLabel = (source: TutorMeta['source']) => {
     if (!source) return '';
     const labels = {
-      ar: { reviewed: 'مصادر تعليمية مُراجَعة', academy: 'مكتبة الأكاديمية', private: 'مصادر خاصة', mixed: 'مصادر متعددة', none: 'دون مراجع مسترجعة', university: 'أرشيف الجامعة الروبوتية' },
-      en: { reviewed: 'Reviewed learning sources', academy: 'Academy library', private: 'Private sources', mixed: 'Mixed sources', none: 'No retrieved sources', university: 'Robotic University archive' },
+      ar: { reviewed: 'مصادر تعليمية مُراجَعة', academy: 'مكتبة الأكاديمية', private: 'مصادر خاصة', mixed: 'مصادر متعددة', none: 'دون مراجع مسترجعة', university: 'أرشيف الجامعة الروبوتية', web: 'بحث ويب موثّق الروابط' },
+      en: { reviewed: 'Reviewed learning sources', academy: 'Academy library', private: 'Private sources', mixed: 'Mixed sources', none: 'No retrieved sources', university: 'Robotic University archive', web: 'Web research links' },
     };
     return labels[isAr ? 'ar' : 'en'][source === 'private-drive' ? 'private' : source];
   };
@@ -196,14 +275,69 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     setOpen(false);
   };
 
+  const directPageCitations = citations.filter(citation => citation.researchProvider === 'direct');
+  const googleCitations = citations.filter(citation => citation.researchProvider === 'google');
+  const otherCitations = citations.filter(citation => citation.researchProvider !== 'google' && citation.researchProvider !== 'direct');
+  const researchProviderLabel = (provider: TutorCitation['researchProvider']) => {
+    if (!provider) return '';
+    const labels = {
+      ar: { brave: 'بحث Brave', crossref: 'فهرس Crossref', openalex: 'فهرس OpenAlex', google: 'بحث Google', direct: 'صفحة مفتوحة مباشرة' },
+      en: { brave: 'Brave Search', crossref: 'Crossref index', openalex: 'OpenAlex index', google: 'Google Search', direct: 'Directly opened page' },
+    };
+    return labels[isAr ? 'ar' : 'en'][provider];
+  };
+  // Show direct platform search links beside returned paper/DOI citations. The query is
+  // only the learner's own question; no page text, conversation history, or private docs.
+  const researchQuery = (lessonTopic.current || lastQuestion.current).trim();
+  const hasScholarlyResults = citations.some(citation =>
+    citation.researchProvider === 'crossref' || citation.researchProvider === 'openalex'
+  );
+  const asmePageRequested = /asme\.org\/codes-standards/i.test(`${lastQuestion.current} ${pageContext.url}`);
+  const externalPageRequested = /https?:\/\//i.test(lastQuestion.current) || /external webpage/i.test(pageContext.contentType);
+  const weldingPage = /(?:WPS|PQR|weld(?:ing)?|لحام|تأهيل إجراءات)/i.test(`${pageContext.title} ${pageContext.heading}`);
+  const suggestionsForQuestion = asmePageRequested
+    ? (isAr
+        ? ['ما الفرق بين الكود والمعيار؟', 'كيف أبحث عن معيار ASME محدد؟', 'كيف أختار الإصدار المعتمد للمشروع؟']
+        : ['What is the difference between a code and a standard?', 'How do I find a specific ASME standard?', 'How do I choose the project governing edition?'])
+    : externalPageRequested
+      ? (isAr
+          ? ['لخص أهم النقاط في الصفحة', 'اشرح المصطلحات الأساسية', 'كيف أطبق ما تعرضه الصفحة؟']
+          : ['Summarize the key points on this page', 'Explain the important terms', 'How can I apply this page in practice?'])
+      : weldingPage
+        ? (isAr
+            ? ['اشرح الفرق بين WPS وPQR', 'ما المتغيرات الجوهرية في ASME IX؟', 'كيف أراجع سجل تأهيل إجراء اللحام؟']
+            : ['Explain the difference between WPS and PQR', 'What are the essential variables in ASME IX?', 'How do I review a welding procedure qualification record?'])
+        : suggestions[isAr ? 'ar' : 'en'];
+  const simulatorTopic = lessonTopic.current || lastQuestion.current;
+  const boardQuery = `${simulatorTopic} ${pageContext.heading}`;
+  const showNdtBoard = /(?:\bUT\b|\bPAUT\b|\bTOFD\b|\bDAC\b|A[\s-]?Scan|ultrasonic|ultrasound|(?:موجة|موجات|الموجة)\s+فوق|مسار\s+الموجة|فحص بالموجات)/i.test(boardQuery);
+  const showSimulatorAction = /(?:\bUT\b|\bPAUT\b|\bTOFD\b|\bRT\b|\bMT\b|\bPT\b|\bVT\b|\bET\b|\bDAC\b|\bV1\b|\bV2\b|A[\s-]?Scan|ultrasonic|radiograph|calibrat|معايرة|معاير|(?:موجة|موجات|الموجة)\s+فوق|مسار\s+الموجة|فحص بالموجات|أشعة|جسيمات مغناطيسية|سوائل متغلغلة)/i.test(simulatorTopic);
+  const researchPlatformLinks = hasScholarlyResults && researchQuery.length >= 3
+    ? [
+        { label: 'Google Scholar', url: `https://scholar.google.com/scholar?q=${encodeURIComponent(researchQuery)}` },
+        { label: 'Semantic Scholar', url: `https://www.semanticscholar.org/search?q=${encodeURIComponent(researchQuery)}` },
+        { label: 'OpenAlex', url: `https://openalex.org/works?search=${encodeURIComponent(researchQuery)}` },
+        { label: 'Crossref', url: `https://search.crossref.org/?q=${encodeURIComponent(researchQuery)}` },
+      ]
+    : [];
+
   return <div className="ve-root" dir={isAr ? 'rtl' : 'ltr'}>
     {open && <section className="ve-panel" aria-label={isAr ? 'المهندس الافتراضي' : 'Virtual Engineer'}>
       <header className="ve-header"><div className="ve-avatar"><Bot size={21}/></div><div className="ve-heading"><strong>INSCO Virtual Engineer</strong><small>{isAr ? 'مدرّب الأكاديمية · ' + route : 'Academy tutor · ' + route}</small></div>
         <button type="button" onClick={() => setExpanded(v => !v)} aria-label={isAr ? 'تصغير' : 'Minimize'}><Minimize2 size={17}/></button>
         <button type="button" onClick={handleClose} aria-label={isAr ? 'إغلاق' : 'Close'}><X size={18}/></button></header>
       {expanded && <div className="ve-body">
-        <div className="ve-welcome"><Sparkles size={17}/><p>{isAr ? 'أهلاً بك! اسألني عن محتوى الدرس، وسأستخدم مدرس INSCO ومكتبته المتاحة للإجابة.' : 'Welcome! Ask about the lesson and I’ll use the INSCO tutor and its available library.'}</p></div>
-        <div className="ve-classroom" aria-label={isAr ? 'المهندس يشرح على السبورة' : 'Engineer teaching at the whiteboard'}>
+        <div className="ve-welcome"><Sparkles size={17}/><p>{isAr ? 'أهلاً بك! اسألني عن محتوى الدرس أو أرسل رابط صفحة عامة لقراءتها وشرح محتواها.' : 'Welcome! Ask about the lesson or paste a public webpage link for me to read and explain.'}</p></div>
+        <div className="ve-page-context" aria-live="polite">
+          <div><strong>{isAr ? 'أنت الآن في:' : 'You are viewing:'}</strong> {pageContext.heading || pageContext.title}</div>
+          <small>{pageContext.contentType} · {pageContext.url}</small>
+          <div className="ve-context-actions">
+            <button type="button" disabled={loading} onClick={() => void ask(isAr ? 'اشرح الصفحة الحالية كاملة، وحدد أهدافها وأقسامها والعلاقات العلمية بين أجزائها.' : 'Explain the entire current page, its objectives, sections and scientific relationships.')}>{isAr ? 'اشرح الصفحة كلها' : 'Explain this page'}</button>
+            <button type="button" disabled={loading} onClick={() => void ask(isAr ? 'اشرح الجزء الظاهر أمامي الآن بالتفصيل العلمي واربطه بعنوان القسم والنص المحيط.' : 'Explain the section currently visible in scientific detail, grounded in its heading and surrounding text.')}>{isAr ? 'اشرح الجزء الحالي' : 'Explain current section'}</button>
+            {pageContext.selectedText && <button type="button" disabled={loading} onClick={() => void ask(isAr ? 'اشرح النص الذي حددته تحديداً جملة جملة مع المصطلحات والآليات والأمثلة.' : 'Explain the exact text I selected sentence by sentence, including terminology, mechanisms and examples.')}>{isAr ? 'اشرح النص المحدد' : 'Explain selected text'}</button>}
+          </div>
+        </div>
+        {showNdtBoard && <div className="ve-classroom" aria-label={isAr ? 'المهندس يشرح على السبورة' : 'Engineer teaching at the whiteboard'}>
           <VirtualEngineerClassroomBoard isAr={isAr} answer={answer} lesson={lessonFocus} onAsk={(prompt, focus) => { setLessonFocus(focus); void ask(prompt, focus); }} />
           <div className={`ve-instructor ${loading ? "is-thinking" : answer ? "is-speaking" : "is-idle"}`} aria-label={isAr ? "مهندس ثلاثي الأبعاد يشير إلى السبورة" : "3D instructor pointing at the whiteboard"} role="img">
             <VirtualEngineer3D speaking={loading && Boolean(answer)} thinking={loading} lesson={lessonFocus} />
@@ -228,19 +362,76 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
             </svg>
             <div className={`ve-speech-indicator ${loading ? 'is-thinking' : answer ? 'is-speaking' : ''}`}><span/>{loading ? (isAr ? 'بيحضّر الشرح' : 'Preparing') : answer ? (isAr ? 'بيشرح' : 'Explaining') : (isAr ? 'جاهز للشرح' : 'Ready to teach')}</div>
           </div>
-        </div>
+        </div>}
         {status === null && <small className="ve-disclaimer">{isAr ? 'جارٍ التحقق من اتصال المدرّس…' : 'Checking tutor availability…'}</small>}
         {status && !status.configured && status.reason !== 'unreachable' && <small className="ve-disclaimer">{isAr ? 'الرد من مكتبة إنسكو التعليمية عند عدم توفر نموذج خارجي.' : 'The INSCO learning library may answer when no external model is configured.'}</small>}
-        <div className="ve-chips">{suggestions[isAr ? 'ar' : 'en'].map(item => <button key={item} type="button" disabled={loading} onClick={() => void ask(item)}>{item}</button>)}</div>
+        <div className="ve-chips">{suggestionsForQuestion.map(item => <button key={item} type="button" disabled={loading} onClick={() => void ask(item)}>{item}</button>)}</div>
         {answer && <div className="ve-answer"><strong>{isAr ? 'شرح المهندس' : 'Engineer explanation'}</strong><p>{answer}</p>
-          {answerMeta?.source && <small className="ve-disclaimer">{sourceLabel(answerMeta.source)}{answerMeta.kind === 'library' ? (isAr ? ' · إجابة مستخرجة من المكتبة' : ' · library-composed answer') : ''}</small>}
-          {citations.length > 0 && <div className="ve-citations"><strong>{isAr ? 'المراجع المستخدمة' : 'Sources used'}</strong>{citations.slice(0, 4).map((citation, index) => <span key={citation.id || index}>{citation.title[isAr ? 'ar' : 'en']}</span>)}</div>}
+          {answerMeta?.source && <small className="ve-disclaimer">{answerMeta.kind === 'page' ? (isAr ? 'قراءة مباشرة للصفحة الخارجية' : 'Direct webpage reading') : sourceLabel(answerMeta.source)}{answerMeta.kind === 'library' ? (isAr ? ' · إجابة مستخرجة من المكتبة' : ' · library-composed answer') : ''}</small>}
+          {directPageCitations.length > 0 && <div className="ve-citations ve-direct-page-citations" data-testid="ve-direct-page-citations">
+            <strong>{isAr ? 'الصفحة الخارجية التي قرأها المهندس' : 'External page read by the engineer'}</strong>
+            {directPageCitations.slice(0, 1).map(citation => <span key={citation.id}>
+              {citation.url ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a> : citation.title[isAr ? 'ar' : 'en']}
+              <small> · {researchProviderLabel('direct')}</small>
+            </span>)}
+          </div>}
+          {googleSearchSuggestionHtml && <div className="ve-google-search-suggestions">
+            <strong>{isAr ? 'اقتراح بحث Google' : 'Google Search suggestion'}</strong>
+            <iframe
+              title={isAr ? 'اقتراح البحث من Google' : 'Google Search suggestion'}
+              srcDoc={googleSearchSuggestionHtml}
+              sandbox="allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
+              referrerPolicy="no-referrer"
+              loading="eager"
+            />
+          </div>}
+          {googleCitations.length > 0 && <div className="ve-citations ve-google-citations">
+            <strong>{isAr ? 'مصادر Google المستخدمة' : 'Google grounded sources'}</strong>
+            {googleCitations.slice(0, 6).map((citation, index) => <span key={citation.id || index}>
+              {citation.url ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a> : citation.title[isAr ? 'ar' : 'en']}
+              <small> · {researchProviderLabel('google')}</small>
+            </span>)}
+          </div>}
+          {otherCitations.length > 0 && <div className="ve-citations">
+            <strong>{isAr ? 'مراجع إنسكو والبحث البديل' : 'INSCO and alternative research sources'}</strong>
+            {otherCitations.slice(0, 8).map((citation, index) => <span key={citation.id || index}>
+              {citation.url && citation.sourceType !== 'private-drive' && (citation.kind === 'web' || citation.sourceType === 'web-search')
+                ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a>
+                : citation.title[isAr ? 'ar' : 'en']}
+              {citation.researchProvider && <small> · {researchProviderLabel(citation.researchProvider)}</small>}
+              {citation.reviewed === false && !citation.researchProvider && <small> · {isAr ? 'مادة تعليمية غير مراجعة' : 'Unreviewed learning material'}</small>}
+              {citation.kind === 'textbook' && citation.sourceType !== 'private-drive' && citation.bookId && <button
+                type="button"
+                data-testid="ve-open-book-citation"
+                onClick={() => navigateToCompanionTextbook(citation.bookId, citation.pageNumber || 1)}
+              >{isAr ? 'افتح الصفحة في الكتاب' : 'Open page in book'} · {citation.pageNumber || 1}</button>}
+              {(citation.kind === 'course' || citation.kind === 'lesson') && citation.sourceType !== 'private-drive' && (citation.courseId || citation.bookId) && <button
+                type="button"
+                data-testid="ve-open-course-citation"
+                onClick={() => navigateToCompanionCourse(citation.courseId || citation.bookId)}
+              >{isAr ? 'افتح المقرر' : 'Open course'}</button>}
+            </span>)}
+          </div>}
+          {researchPlatformLinks.length > 0 && <div className="ve-citations" data-testid="ve-research-platform-links">
+            <strong>{isAr ? 'ابحث عن دراسات إضافية على المنصات العلمية' : 'Search for more studies on research platforms'}</strong>
+            {researchPlatformLinks.map(link => <span key={link.label}>
+              <a href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>
+            </span>)}
+          </div>}
+          {answerMeta?.provider === 'local' && citations.some(citation => citation.kind !== 'web' && citation.sourceType === 'site-library') && <div className="ve-feedback" data-testid="ve-local-feedback">
+            <span>{isAr ? 'هل ساعدك الشرح؟' : 'Was this explanation helpful?'}</span>
+            <div>
+              <button type="button" data-testid="ve-feedback-helpful" disabled={feedbackBusy || Boolean(feedbackVote)} aria-pressed={feedbackVote === 'helpful'} onClick={() => void submitFeedback('helpful')}><ThumbsUp size={14}/>{isAr ? 'مفيد' : 'Helpful'}</button>
+              <button type="button" data-testid="ve-feedback-not-helpful" disabled={feedbackBusy || Boolean(feedbackVote)} aria-pressed={feedbackVote === 'not_helpful'} onClick={() => void submitFeedback('not_helpful')}><ThumbsDown size={14}/>{isAr ? 'غير مفيد' : 'Not helpful'}</button>
+            </div>
+            {feedbackMessage && <small role="status">{feedbackMessage}</small>}
+          </div>}
         </div>}
         {answer && !loading && <div className="ve-next-actions" aria-label={isAr ? 'اختيارات المتعلم' : 'Learner choices'}>
           <p>{isAr ? (sessionEnded ? 'ينتهي الشرح عند هذه النقطة.' : 'تحب نعمل إيه بعد الجزء ده؟') : (sessionEnded ? 'The explanation ends here.' : 'What would you like to do next?')}</p>
           <div>
             <button type="button" onClick={continueExplanation}>{isAr ? 'نكمل الجزء التالي' : 'Continue'}</button>
-            <button type="button" onClick={showSimulator}>{isAr ? 'ورّيني المحاكي' : 'Show me the simulator'}</button>
+            {showSimulatorAction && <button type="button" onClick={showSimulator}>{isAr ? 'ورّيني المحاكي' : 'Show me the simulator'}</button>}
             <button type="button" onClick={() => setSessionEnded(true)}>{isAr ? 'نكتفي هنا' : 'That’s enough'}</button>
           </div>
         </div>}

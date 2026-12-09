@@ -82,7 +82,7 @@ test('ChatGPT API errors remain readable by Pages instead of surfacing as Failed
   assert.equal(response.status, 503, 'the no-key test server reports configuration honestly');
   assert.equal(response.headers.get('access-control-allow-origin'), PAGES_SITE_ORIGIN);
   const body = await response.json() as { error?: { code?: string } };
-  assert.equal(body.error?.code, 'not_configured');
+  assert.equal(body.error?.code, 'external_search_disabled', 'live research is explicitly unavailable in the keyless local runtime');
 });
 
 test('the status route is readable from the Pages origin', async () => {

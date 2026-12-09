@@ -13,6 +13,7 @@
  */
 import express from 'express';
 import { createUniversityRouter } from '../server/university/gateway.js';
+import { resolveAiProvider } from '../src/ai/brain/index.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -26,9 +27,11 @@ app.use((_req, res, next) => {
   next();
 });
 
+const universityExternalEnabled = resolveAiProvider(process.env) !== 'local';
+
 app.use(
   createUniversityRouter({
-    apiKey: process.env.GEMINI_API_KEY || process.env.API_KEY || '',
+    apiKey: universityExternalEnabled ? (process.env.GEMINI_API_KEY || process.env.API_KEY || '') : '',
     model: (process.env.UNIVERSITY_MODEL || '').trim() || undefined,
     ratePerMinute: Math.max(1, parseInt(process.env.UNIVERSITY_RATE_PER_MINUTE || '10', 10)),
   })

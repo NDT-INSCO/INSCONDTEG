@@ -46,7 +46,8 @@ afterEach(() => {
 
 test('userCourseProgressStore persists per-user NDT course module completions in localStorage and isolates users', () => {
   const allModules = getAllNdtCourseModules();
-  assert.equal(allModules.length, 26);
+  const totalCount = allModules.length;
+  assert.equal(totalCount, 56);
 
   const initial = readUserCourseProgress();
   assert.equal(initial.activeUserId, 'current_student_user');
@@ -66,8 +67,8 @@ test('userCourseProgressStore persists per-user NDT course module completions in
 
   const summary = getUserProgressSummary(activeProfile);
   assert.equal(summary.completedCount, 3);
-  assert.equal(summary.totalCount, 26);
-  assert.equal(summary.percent, Math.round((3 / 26) * 100));
+  assert.equal(summary.totalCount, totalCount);
+  assert.equal(summary.percent, Math.round((3 / totalCount) * 100));
 
   // Add a second custom trainee and switch to them
   const withNewUser = addProgressUser({
@@ -136,14 +137,15 @@ test('Academy dashboard displays a progress bar for each user, persists module c
   assert.equal(toggleBtn.getAttribute('aria-pressed'), 'true');
 
   // Active user's progress bar in the Academy dashboard updates immediately
-  const expectedPctOne = Math.round((1 / 26) * 100);
+  const totalCount = getAllNdtCourseModules().length;
+  const expectedPctOne = Math.round((1 / totalCount) * 100);
   assert.equal(
     ui.getByTestId('user-progress-bar-current_student_user').getAttribute('aria-valuenow'),
     String(expectedPctOne)
   );
   assert.match(
     ui.getByTestId('user-progress-count-current_student_user').textContent || '',
-    /1\/26/
+    new RegExp(`1/${totalCount}`)
   );
 
   // Remount Academy dashboard to verify localStorage persistence across reloads
@@ -195,10 +197,14 @@ test('UserCourseProgressDashboard supports adding a user in Arabic RTL, toggling
     submitLessonQuizAttempt(weldPack, answers);
   });
 
-  const expectedThreePct = Math.round((3 / 26) * 100);
+  const totalCount = getAllNdtCourseModules().length;
+  const expectedThreePct = Math.round((3 / totalCount) * 100);
   assert.equal(
     ui.getByTestId(`user-progress-bar-${yasser.id}`).getAttribute('aria-valuenow'),
     String(expectedThreePct)
   );
-  assert.match(ui.getByTestId(`user-progress-count-${yasser.id}`).textContent || '', /3\/26/);
+  assert.match(
+    ui.getByTestId(`user-progress-count-${yasser.id}`).textContent || '',
+    new RegExp(`3/${totalCount}`)
+  );
 });

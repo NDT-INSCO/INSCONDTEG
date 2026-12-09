@@ -4,8 +4,14 @@ on:
   pull_request:
     paths:
       - '.github/workflows/ai-unit.yml'
+      - '.github/workflows/verify.yml'
+      - '.github/workflows/account-privacy.yml'
       - 'src/ai/**'
       - 'server/university/**'
+      - 'server/ai/gateway.ts'
+      - 'tests/localBrain.test.ts'
+      - 'tests/aiUi.test.tsx'
+      - 'tests/webResearchGateway.test.ts'
       - 'tests/agentBrain.test.ts'
       - 'tests/capabilityRegistry.test.ts'
       - 'tests/conversationMemory.test.ts'

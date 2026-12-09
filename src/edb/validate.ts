@@ -264,18 +264,21 @@ export function parseEdb(raw: string): { document: EdbDocument | null; result: E
 
 /** Deterministic JSON serialisation (sorted keys, JSON-compatible undefined handling). */
 export function stableStringify(value: unknown): string {
-  const isOmittedJsonValue = (item: unknown) =>
-    item === undefined || typeof item === 'function' || typeof item === 'symbol';
-
   if (Array.isArray(value)) {
-    return `[${value.map(item => isOmittedJsonValue(item) ? 'null' : stableStringify(item)).join(',')}]`;
+    // JSON.stringify represents undefined/function/symbol array entries as null.
+    return `[${value.map(item =>
+      item === undefined || typeof item === 'function' || typeof item === 'symbol'
+        ? 'null'
+        : stableStringify(item)
+    ).join(',')}]`;
   }
   if (isObject(value)) {
-    return `{${Object.keys(value)
-      .filter(key => !isOmittedJsonValue(value[key]))
+    // JSON.stringify omits object properties whose values are not serialisable.
+    const entries = Object.keys(value)
+      .filter(key => value[key] !== undefined && typeof value[key] !== 'function' && typeof value[key] !== 'symbol')
       .sort()
-      .map(key => `${JSON.stringify(key)}:${stableStringify(value[key])}`)
-      .join(',')}}`;
+      .map(key => `${JSON.stringify(key)}:${stableStringify(value[key])}`);
+    return `{${entries.join(',')}}`;
   }
   return JSON.stringify(value) ?? 'null';
 }

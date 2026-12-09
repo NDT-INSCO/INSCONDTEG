@@ -4,7 +4,7 @@ export type LocalText = Record<Language, string>;
 
 const text = (ar: string, en: string): LocalText => ({ ar, en });
 
-export type PracticalMethod = 'VT' | 'PT' | 'MT' | 'UT' | 'RT' | 'ET';
+export type PracticalMethod = 'VT' | 'PT' | 'MT' | 'UT' | 'RT' | 'ET' | 'PAUT' | 'TOFD' | 'PWHT' | 'COAT' | 'CORR';
 
 export interface PPACriterion {
   id: string;
@@ -183,9 +183,99 @@ export const PRACTICAL_TASKS: PracticalTask[] = [
       { id: 'c5', label: text('حدود القرار والتقرير', 'Decision boundary and reporting'), evidence: text('يذكر أن قرار القبول/الرفض يتبع الكود والإجراء المعتمد.', 'States acceptance/rejection follows approved code/procedure.'), critical: true },
     ],
   },
+  {
+    id: 'pa-paut-sscan-tcg',
+    method: 'PAUT',
+    title: text('معايرة PAUT وتنفيذ مسح قطاعي S-Scan مشفّر لوصلة لحام', 'PAUT calibration and encoded S-Scan weld examination'),
+    objective: text('ضبط قانون البؤرة وتأخير الإسفين ومعايرة TCG والمشفّر ثم تنفيذ مسح قطاعي موثّق للوصلة.', 'Configure focal law, wedge delay, TCG curve and encoder step, then run a documented sectorial scan.'),
+    specimen: text('كتلة SDH مرجعية ولوحة لحام تناكبي V-bevel بسماكة معلومة.', 'SDH calibration block and a V-bevel butt-welded plate of known thickness.'),
+    equipment: ['PAUT phased array instrument', '5 MHz 16/64-element probe', 'acrylic wedge', 'wheel encoder', 'SDH block', 'couplant'],
+    procedureNote: text('يحدد المُقيِّم مدى الزوايا (مثل 40°–70°) ومرجع البؤرة قبل البدء؛ يُمنع إصدار حكم قبول كودي نهائي.', 'The assessor sets the angular sweep (e.g. 40°-70°) and focal depth beforehand; no final code acceptance ruling is issued.'),
+    safety: text('سطح خالٍ من الرايش والنتوءات، تثبيت كابل المجس، التحقق من صلاحية المعايرة.', 'Burr-free scan surface, secured probe cable, verified block traceability.'),
+    estimatedMinutes: 55,
+    criteria: [
+      { id: 'c1', label: text('ضبط قانون البؤرة وتغطية الشطب', 'Sets focal law and bevel coverage'), evidence: text('يطابق تخطيط الحزمة مع سماكة وزاوية شطب عينة الاختبار.', 'Ray-tracing overlay covers root, bevel and cap of the specimen.'), critical: true },
+      { id: 'c2', label: text('معايرة تأخير الإسفين والسرعة', 'Calibrates wedge delay and velocity'), evidence: text('أخطاء العمق والزمن على الثقوب المرجعية ضمن ±1.0 mm.', 'Reference reflector depth and sound-path error within ±1.0 mm.'), critical: true },
+      { id: 'c3', label: text('إنشاء منحنى TCG وتحقق المشفّر', 'Builds TCG curve and verifies encoder'), evidence: text('قمم SDH عند 80% FSH ±5% وخطأ المشفّر <= ±1% على 500 mm.', 'SDH peaks equalized at 80% FSH ±5% and encoder error <= ±1% over 500 mm.'), critical: true },
+      { id: 'c4', label: text('ربط موضع S-Scan و C-Scan', 'Correlates S-Scan and C-Scan coordinates'), evidence: text('يحدد موقع الدلالة الإحداثي ويميز انعكاس الجذر الهندسي.', 'Reports index/scan coordinates and distinguishes root geometry.'), critical: false },
+      { id: 'c5', label: text('حفظ البيانات الخام وحدود القرار', 'Archives raw A-scan data and decision scope'), evidence: text('يحفظ ملف المسح ويصرّح بأن القرار الكودي يتبع الإجراء المعتمد.', 'Saves raw scan data and states code disposition requires approved procedure.'), critical: true },
+    ],
+  },
+  {
+    id: 'pa-tofd-pcs-diffraction',
+    method: 'TOFD',
+    title: text('ضبط مسافة PCS ومعايرة TOFD وقياس ارتفاع الشق عبر طور الحيود', 'TOFD PCS setup, calibration and tip-diffraction height sizing'),
+    objective: text('حساب وتثبيت مسافة فصل المجسين PCS وضبط الموجة الجانبية وإشارات الحيود لقياس الارتفاع Δd بدقة.', 'Compute and fix Probe Center Separation (PCS), calibrate lateral/backwall waves, and size flaw height Delta d.'),
+    specimen: text('كتلة TOFD مرجعية بشقوق محززة ولحام تناكبي سميك الجدار.', 'TOFD notch calibration block and thick-wall butt-welded plate.'),
+    equipment: ['TOFD pulser-receiver', 'matched longitudinal angle probes', 'PCS frame & encoder', 'couplant', 'ruler'],
+    procedureNote: text('يحدد المُقيِّم السماكة وزوايا المجسات وعمق التركيز قبل حساب PCS؛ التقييم تدريبي فقط.', 'Assessor specifies wall thickness, probe angles and focal depth before PCS calculation; strictly for training records.'),
+    safety: text('ضمان ثبات إطار المجسات، نظافة السطح، وحماية المشفر من الانزلاق.', 'Secure probe frame clamping, clean scan track, prevent encoder slip.'),
+    estimatedMinutes: 50,
+    criteria: [
+      { id: 'c1', label: text('حساب وضبط مسافة PCS', 'Computes and sets PCS spacing'), evidence: text('يحسب PCS عند 2/3 السماكة ويضبط الإطار ضمن ±1.0 mm.', 'Calculates PCS for 2/3 wall focus and sets frame within ±1.0 mm.'), critical: true },
+      { id: 'c2', label: text('ضبط سعة الموجة الجانبية وصدى القاع', 'Sets Lateral Wave and Backwall gains'), evidence: text('الموجة الجانبية عند 40–80% والطور واضح غير مشبع.', 'Lateral wave visible at 40-80% FSH without RF clipping.'), critical: true },
+      { id: 'c3', label: text('تحديد انقلاب الطور في القمة العلوية', 'Identifies 180° phase inversion at upper tip'), evidence: text('يشير بصرياً إلى انعكاس قطبية القمة العلوية مقارنة بالجانبية.', 'Points out opposite polarity of upper tip relative to lateral wave.'), critical: true },
+      { id: 'c4', label: text('قياس العمق والارتفاع Δd', 'Calculates flaw depth and vertical height'), evidence: text('يسجل d_upper و d_lower والارتفاع داخل ±0.5 mm.', 'Logs d_upper, d_lower and height within ±0.5 mm.'), critical: false },
+      { id: 'c5', label: text('تحديد المنطقة الميتة السطحية والقاعية', 'Reports lateral and backwall dead zones'), evidence: text('يذكر ضرورة PAUT/UT التكميلي لتغطية المنطقة الميتة.', 'States complementary PAUT/UT need across near-surface and backwall dead zones.'), critical: true },
+    ],
+  },
+  {
+    id: 'pa-pwht-tc-chart',
+    method: 'PWHT',
+    title: text('تجهيز الثيرموكابل ومراجعة مخطط المعالجة الحرارية PWHT وفحص الصلادة', 'Thermocouple attachment, PWHT chart audit and hardness check'),
+    objective: text('تثبيت المزدوجات الحرارية والتحقق من معدلات التسخين والنقع والتبريد على المخطط الحراري وفحص الصلادة بعد المعالجة.', 'Verify thermocouple placement, heating/soak/cooling rates on thermal chart, and post-PWHT hardness.'),
+    specimen: text('وصلة لحام أنبوبية مجهزة للمعالجة الحرارية المحلية وعينة اختبار صلادة.', 'Pipe weld prepared for local PWHT and post-treatment hardness verification block.'),
+    equipment: ['capacitive discharge thermocouple welder', 'calibrated chart recorder', 'ceramic heating pads', 'insulation blanket', 'portable UCI/Leeb hardness tester'],
+    procedureNote: text('يحدد المُقيِّم فئة المعدن P-Number والسمك المتحكم وحدود الصلادة حسب المواصفة.', 'Assessor specifies P-Number, governing thickness and NACE/ASME hardness limits beforehand.'),
+    safety: text('عزل كهربائي للحصائر الحرارية، إبعاد المواد القابلة للاشتعال، وارتداء القفازات الحرارية.', 'Electrical isolation of heater leads, clear flammables, wear high-temp PPE.'),
+    estimatedMinutes: 45,
+    criteria: [
+      { id: 'c1', label: text('تركيب الثيرموكابل وعرض نطاق النقع', 'Checks thermocouple layout and soak band'), evidence: text('يلحم المزدوجات بشكل صحيح ويغطي نطاق النقع والعزل الكافي.', 'Spot-welds thermocouples properly and verifies soak/gradient insulation width.'), critical: true },
+      { id: 'c2', label: text('تدقيق معدل التسخين والنقع والتبريد', 'Audits heating rate, soak time and cooling rate'), evidence: text('يقارن المخطط المسجل بحدود ASME UCS-56 بدقة.', 'Verifies recorded chart slope and soak duration against ASME UCS-56.'), critical: true },
+      { id: 'c3', label: text('معايرة جهاز الصلادة قبل القراءة', 'Verifies portable hardness tester on test block'), evidence: text('يسجل قراءة المرجع ضمن تسامح الكتلة قبل قياس اللحام.', 'Logs reference block readings within tolerance before testing the weld.'), critical: true },
+      { id: 'c4', label: text('أخذ قراءات معدن الأساس وHAZ واللحام', 'Measures base metal, HAZ and weld cap'), evidence: text('يسجل القراءات الثلاث بوضوح في مناطق متسقة ومصقولة.', 'Records clean ground spots across base, HAZ and weld deposit.'), critical: false },
+      { id: 'c5', label: text('عدم الخلط بين الصلادة ومطابقة الإجراء', 'States procedural acceptance limits'), evidence: text('يشير إلى مرجع NACE MR0175/الكود لقبول القيمة النهائية.', 'References NACE/code clause rather than guessing acceptance.'), critical: true },
+    ],
+  },
+  {
+    id: 'pa-coat-dewpoint-dft',
+    method: 'COAT',
+    title: text('فحص نقطة الندى ودرجة السفع ISO 8501-1 وسماكة الطلاء SSPC-PA 2', 'Dew point margin, ISO 8501-1 blast grade and SSPC-PA 2 DFT check'),
+    objective: text('قياس هامش نقطة الندى، تقييم نظافة السفع وعمق الخشونة، وقياس سمك الفيلم الجاف وفق SSPC-PA 2.', 'Measure dew-point margin, verify blast cleanliness and anchor profile, and log DFT spots per SSPC-PA 2.'),
+    specimen: text('لوح فولاذي مسفوع ومطلي بطبقة أساس وإيبوكسي بسمك معروف.', 'Blasted steel test panel coated with known primer/epoxy system.'),
+    equipment: ['sling/digital hygrometer', 'IR/contact steel thermometer', 'replica tape & spring micrometer', 'ISO 8501-1 visual guide', 'Type 2 DFT gauge & shims'],
+    procedureNote: text('يحدد المُقيِّم منطقة الفحص ومستوى تقييد SSPC-PA 2 ونطاق DFT المستهدف.', 'Assessor specifies test area, SSPC-PA 2 restriction level and target DFT range.'),
+    safety: text('قفازات ونظارات سلامة أثناء فحص الأسطح المسفوعة، دون ملامسة مذيبات طازجة.', 'Gloves and safety glasses around abrasive blast surfaces; avoid wet solvent fumes.'),
+    estimatedMinutes: 40,
+    criteria: [
+      { id: 'c1', label: text('التحقق من هامش نقطة الندى (>= 3°C)', 'Verifies >= 3°C steel-to-dew-point margin'), evidence: text('يحسب Ts - Tdp ويسجل الرطوبة النسبية قبل الإذن بالرش.', 'Computes Ts - Tdp and logs RH before authorizing coating.'), critical: true },
+      { id: 'c2', label: text('تقييم درجة السفع وخشونة السطح', 'Grades blast cleanliness and anchor profile'), evidence: text('يطابق ISO 8501-1 ويقيس Replica Tape بدقة ميكرونية.', 'Matches visual standard and records calibrated replica tape profile.'), critical: true },
+      { id: 'c3', label: text('معايرة جهاز DFT وتصحيح BMR', 'Zeroes/adjusts DFT gauge with shims & BMR'), evidence: text('يضبط الجهاز على شريحة مرجعية فوق ركيزة ممثلة.', 'Adjusts Type 2 gauge on certified shims over representative blast profile.'), critical: true },
+      { id: 'c4', label: text('تطبيق إحصاء SSPC-PA 2 (5 نقاط × 3 قراءات)', 'Executes SSPC-PA 2 5-spot sampling'), evidence: text('يسجل متوسط كل بقعة والمتوسط العام للمنطقة بالـ µm.', 'Records 3 gauge readings per spot across 5 spots plus overall area mean.'), critical: false },
+      { id: 'c5', label: text('ذكر ضوابط الالتصاق والفجوات Holiday', 'Notes downstream adhesion/holiday hold gates'), evidence: text('يذكر شروط جفاف الطلاء قبل اختبار D4541 أو SP0188.', 'States cure requirements before pull-off adhesion or holiday testing.'), critical: true },
+    ],
+  },
+  {
+    id: 'pa-corr-tml-rl',
+    method: 'CORR',
+    title: text('مسح نقاط قياس السماكة TML وحساب معدل التآكل والعمر المتبقي', 'TML ultrasonic thickness survey, corrosion rate and remaining life'),
+    objective: text('معايرة مقياس السماكة المزدوج ومسح شبكة TML بدقة، ثم حساب STCR/LTCR والعمر المتبقي وموعد الفحص.', 'Calibrate dual-element thickness gauge, execute a TML grid survey, and compute STCR/LTCR and remaining life.'),
+    specimen: text('لوح خطوات معايرة وعينة أنبوبية متآكلة من الداخل بتوزيع موضعي.', 'Step wedge block and internally corroded pipe spool specimen.'),
+    equipment: ['dual-element UT thickness gauge (A-scan capable)', '5-step calibration block', 'couplant', 'TML grid template', 'surface temp thermometer'],
+    procedureNote: text('يحدد المُقيِّم السماكة الأساسية وتاريخ الفحص السابق وقيمة t_min المعتمدة.', 'Assessor supplies baseline wall thickness, prior inspection date and engineering t_min.'),
+    safety: text('التأكد من درجة حرارة السطح واختيار مجس وهلام حراري ملائمين عند اللزوم.', 'Verify surface temperature and apply high-temp probe/couplant when elevated.'),
+    estimatedMinutes: 35,
+    criteria: [
+      { id: 'c1', label: text('معايرة ثنائية النقاط (نحيف/سميك) والتحقق من الصدأ', 'Performs 2-point calibration and checks coating mode'), evidence: text('يتحقق من الصفر والخطية على درجتين معلومتين ويستبعد خطأ الطلاء.', 'Verifies zero and gain across two known steps, accounting for any coating layer.'), critical: true },
+      { id: 'c2', label: text('مسح شبكة TML وتسجيل أعمق فقدان موضعي', 'Scans TML grid and captures minimum pit wall'), evidence: text('يستخدم قراءة القيمة الصغرى ولا يكتفي بالمتوسط لإخفاء النقر.', 'Logs minimum captured spot reading rather than masking pits by averaging.'), critical: true },
+      { id: 'c3', label: text('التحقق من شكل موجة A-Scan (تفادي التضاعف)', 'Verifies A-Scan waveform against doubling'), evidence: text('يضبط البوابة وتجنب مضاعفة السماكة على الحفر الخلفية الخشنة.', 'Adjusts gate/gain cleanly to prevent backwall doubling errors.'), critical: false },
+      { id: 'c4', label: text('حساب معدل التآكل والعمر المتبقي ونصف العمر', 'Computes CR, Remaining Life and Half-Life'), evidence: text('يختار المعدل الأكبر (STCR vs LTCR) ويحسب (t_act - t_min)/CR.', 'Selects governing rate (STCR vs LTCR) and computes remaining life and half-life interval.'), critical: true },
+      { id: 'c5', label: text('إحالة النقص الحرج لتقييم FFS', 'Flags sub-t_min zones for API 579 FFS review'), evidence: text('يصرّح بعدم إقرار صلاحية التشغيل ذاتياً عند الاقتراب من t_min.', 'States engineering API 579 FFS authority is required when approaching t_min.'), critical: true },
+    ],
+  },
 ];
 
-export const PRACTICAL_METHODS: PracticalMethod[] = ['VT', 'PT', 'MT', 'UT', 'RT', 'ET'];
+export const PRACTICAL_METHODS: PracticalMethod[] = ['VT', 'PT', 'MT', 'UT', 'RT', 'ET', 'PAUT', 'TOFD', 'PWHT', 'COAT', 'CORR'];
 
 /** 0 = not observed, 1 = needs coaching, 2 = meets, 3 = exceeds (independent + explains why). */
 export const PPA_SCALE = [

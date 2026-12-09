@@ -1,6 +1,8 @@
 import { ENGINEERING_DISCIPLINES } from './academyCurriculum';
 import { NdeEdCourse, NdeEdLesson } from './ndeEd';
 import { KnowledgeLesson } from './academyKnowledge';
+import { ADVANCED_MODULE_QUIZZES_PART1 } from './curriculum/enrichment/advancedModuleQuizzesPart1';
+import { ADVANCED_MODULE_QUIZZES_PART2 } from './curriculum/enrichment/advancedModuleQuizzesPart2';
 
 export type LessonQuizSourceKind = 'curriculum_module' | 'nde_ed_lesson' | 'knowledge_lesson';
 
@@ -1593,6 +1595,8 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
       ),
     },
   ],
+  ...ADVANCED_MODULE_QUIZZES_PART1,
+  ...ADVANCED_MODULE_QUIZZES_PART2,
 };
 
 function calculateMaxPackXp(questionCount: number): number {

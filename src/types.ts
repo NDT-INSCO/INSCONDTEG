@@ -83,6 +83,66 @@ export interface StandardEntry {
 
 /* --------------------------------------------------------------- curriculum */
 
+export interface ModuleExplanationSection {
+  titleAr: string;
+  titleEn: string;
+  bodyAr: string;
+  bodyEn: string;
+  pitfallAr?: string;
+  pitfallEn?: string;
+}
+
+export interface ModuleWorkedExample {
+  id: string;
+  titleAr: string;
+  titleEn: string;
+  scenarioAr: string;
+  scenarioEn: string;
+  formula?: string;
+  stepsAr: string[];
+  stepsEn: string[];
+  conclusionAr: string;
+  conclusionEn: string;
+}
+
+export interface CodeClauseGuideEntry {
+  clause: string;
+  codeName: string;
+  titleAr: string;
+  titleEn: string;
+  ruleAr: string;
+  ruleEn: string;
+  applicationTipAr?: string;
+  applicationTipEn?: string;
+}
+
+export interface CodeHandlingDrill {
+  id: string;
+  titleAr: string;
+  titleEn: string;
+  scenarioAr: string;
+  scenarioEn: string;
+  dataReadout: string;
+  questionAr: string;
+  questionEn: string;
+  optionsAr: string[];
+  optionsEn: string[];
+  correctIndex: number;
+  governingClause: string;
+  explanationAr: string;
+  explanationEn: string;
+}
+
+export interface ModuleCodeTraining {
+  primaryCode: string;
+  codeRoleAr: string;
+  codeRoleEn: string;
+  editionNoteAr: string;
+  editionNoteEn: string;
+  clauseGuide: CodeClauseGuideEntry[];
+  drills: CodeHandlingDrill[];
+}
+
 export interface CurriculumModule {
   id: string;
   titleAr: string;
@@ -93,6 +153,13 @@ export interface CurriculumModule {
   keyTopics?: string[];
   learningOutcomesAr?: string[];
   learningOutcomesEn?: string[];
+  technicalSummaryAr?: string;
+  technicalSummaryEn?: string;
+  explanationSections?: ModuleExplanationSection[];
+  workedExamples?: ModuleWorkedExample[];
+  codeTraining?: ModuleCodeTraining;
+  reviewNoteAr?: string;
+  reviewNoteEn?: string;
   flashcardDeckId?: string;
   quizId?: string;
 }

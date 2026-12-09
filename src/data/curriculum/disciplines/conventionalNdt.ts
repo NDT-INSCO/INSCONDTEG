@@ -1,5 +1,9 @@
 import { EngineeringDiscipline } from '../types';
 import { conventionalNdtLevel1 } from '../levels/conventionalLevel1';
+import {
+  applyModuleTeachingPatches,
+  CONVENTIONAL_TEACHING_PATCHES,
+} from '../enrichment/conventionalTeaching';
 
 export const conventionalNdtDiscipline: EngineeringDiscipline = {
   id: 'conventional_ndt',
@@ -51,7 +55,8 @@ export const conventionalNdtDiscipline: EngineeringDiscipline = {
         'Master ionizing radiation physics, exponential photon attenuation laws, and biological dose equivalents',
         'Conduct laboratory physics experiments measuring acoustic velocity and attenuation across diverse alloys'
       ],
-      modules: [
+      modules: applyModuleTeachingPatches(
+        [
         {
           id: 'mod_c_acad_1',
           titleAr: 'الوحدة الأكاديمية 1: فيزياء الموجات الصوتية الميكانيكية ومعادلات سنيل',
@@ -135,6 +140,8 @@ export const conventionalNdtDiscipline: EngineeringDiscipline = {
           ]
         }
       ],
+        CONVENTIONAL_TEACHING_PATCHES
+      ),
       keyFormulas: [
         {
           nameAr: 'قانون سنيل لانكسار الموجات الصوتية',
@@ -214,7 +221,8 @@ export const conventionalNdtDiscipline: EngineeringDiscipline = {
         'Interpret industrial radiographic films verifying wire IQI 2% sensitivity and optical density (1.8 - 4.0)',
         'Draft method-specific NDT field instructions and formally sign off official inspection certificates'
       ],
-      modules: [
+      modules: applyModuleTeachingPatches(
+        [
         {
           id: 'mod_c2_1',
           titleAr: 'الوحدة 1: تحليل وتفسير مؤشرات العيوب الحجمية والخطية ومعايرة الأجهزة',
@@ -272,6 +280,8 @@ export const conventionalNdtDiscipline: EngineeringDiscipline = {
           ]
         }
       ],
+        CONVENTIONAL_TEACHING_PATCHES
+      ),
       keyFormulas: [
         {
           nameAr: 'حساب زاوية تشتت الحزمة الصوتية في المجال البعيد',
@@ -333,7 +343,8 @@ export const conventionalNdtDiscipline: EngineeringDiscipline = {
         'Design specialized inspection methodologies for exotic alloys and high-temperature operating units',
         'Administer written and practical qualification exams for Level I and Level II candidates'
       ],
-      modules: [
+      modules: applyModuleTeachingPatches(
+        [
         {
           id: 'mod_c3_1',
           titleAr: 'الوحدة 1: صياغة الممارسة المكتوبة واعتماد الإجراءات الهندسية (ASME Sec V Art. 1)',
@@ -387,6 +398,8 @@ export const conventionalNdtDiscipline: EngineeringDiscipline = {
           ]
         }
       ],
+        CONVENTIONAL_TEACHING_PATCHES
+      ),
       keyFormulas: [
         {
           nameAr: 'معامل شدة الإجهاد عند قمة الشرخ (Stress Intensity Factor)',

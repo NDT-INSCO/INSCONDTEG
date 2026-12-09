@@ -1,4 +1,8 @@
 import { CurriculumLevel } from '../../../types';
+import {
+  applyModuleTeachingPatches,
+  CONVENTIONAL_TEACHING_PATCHES,
+} from '../enrichment/conventionalTeaching';
 
 /**
  * Level 1 — supervised technician stage for the conventional NDT discipline.
@@ -41,7 +45,8 @@ export const conventionalNdtLevel1: CurriculumLevel = {
     'Report any unexpected indication or equipment fault to the Level II immediately',
     'Respect competence limits: no final interpretation, no acceptance signature, no procedure revision'
   ],
-  modules: [
+  modules: applyModuleTeachingPatches(
+    [
     {
       id: 'mod_c_vt',
       titleAr: 'الوحدة VT-1: الفحص البصري — الإدراك والإضاءة وتوثيق اللحام',
@@ -216,6 +221,8 @@ export const conventionalNdtLevel1: CurriculumLevel = {
       quizId: 'rt-imaging-q1'
     }
   ],
+    CONVENTIONAL_TEACHING_PATCHES
+  ),
   keyFormulas: [
     { nameAr: 'قاعدة L/D لشدة تيار MT', nameEn: 'MT current from L/D rule', formula: 'I ≈ (L/D) × 25 mm equivalent', noteAr: 'تطبيق تقريبي للأسطح الممغنطة بالخيط المرن', noteEn: 'Approximation for flexible-cable magnetisation' },
     { nameAr: 'قانون التربيع العكسي للإشعاع', nameEn: 'Inverse-square exposure law', formula: 't₂ = t₁ × (D₂/D₁)²', noteAr: 'لنفس كثافة الفيلم والفيلم المستخدم', noteEn: 'For the same film density and film type' },

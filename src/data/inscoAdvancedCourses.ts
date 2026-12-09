@@ -425,7 +425,7 @@ export const ADVANCED_NDE_COURSES: NdeEdCourse[] = [
           explanation: { ar: 'ظاهرة فيليسيتي (FR < 1.0) هي المؤشر التشخيصي الأساسي في AE لوجود تلف نشط يتفاقم.', en: 'A Felicity Ratio below 1.0 confirms loss of material stress-memory caused by active flaw progression.' },
         },
         sources: ['adv-src-ae'],
-        curriculum: { disciplineId: 'ndt_advanced', levelId: 'level1', moduleId: 'mod_adv_ut' },
+        curriculum: { disciplineId: 'ndt_advanced', levelId: 'level1', moduleId: 'mod_adv_ae_lt' },
         textbook: { bookId: 'book-ae-lt', pageNumber: 2 },
       },
       {
@@ -470,7 +470,7 @@ export const ADVANCED_NDE_COURSES: NdeEdCourse[] = [
           explanation: { ar: 'يوفر كسر القلم (0.5 مم 2H) مصدر نبضة مرنة متكرر لفحص سلامة التركيب والاقتران.', en: 'A 0.5 mm 2H lead break supplies a reproducible broadband elastic impulse for channel verification.' },
         },
         sources: ['adv-src-ae'],
-        curriculum: { disciplineId: 'ndt_advanced', levelId: 'level1', moduleId: 'mod_adv_ut' },
+        curriculum: { disciplineId: 'ndt_advanced', levelId: 'level1', moduleId: 'mod_adv_ae_lt' },
         textbook: { bookId: 'book-ae-lt', pageNumber: 4 },
       },
       {
@@ -515,7 +515,7 @@ export const ADVANCED_NDE_COURSES: NdeEdCourse[] = [
           explanation: { ar: 'معدل التسريب القياسي يُعبَّر عنه بحاصل ضرب الضغط والحجم مقسوماً على الزمن (mbar·L/s).', en: 'Standard leak rate represents pressure-volume gas throughput per unit time (mbar·L/s).' },
         },
         sources: ['adv-src-lt'],
-        curriculum: { disciplineId: 'ndt_advanced', levelId: 'level1', moduleId: 'mod_adv_ut' },
+        curriculum: { disciplineId: 'ndt_advanced', levelId: 'level1', moduleId: 'mod_adv_ae_lt' },
         textbook: { bookId: 'book-ae-lt', pageNumber: 7 },
       },
       {
@@ -567,7 +567,7 @@ export const ADVANCED_NDE_COURSES: NdeEdCourse[] = [
           explanation: { ar: 'الأسطح اللامعة ذات ε منخفضة تعكس الأشعة المحيطة بدلاً من إشعاع حرارتها الذاتية؛ لذا يلزم تصحيح ε قبل تقييم شدة التسخين.', en: 'Low-emissivity metals act as thermal mirrors reflecting surroundings; compensating ε is mandatory for valid temperature measurements.' },
         },
         sources: ['adv-src-irt'],
-        curriculum: { disciplineId: 'ndt_advanced', levelId: 'level1', moduleId: 'mod_adv_ut' },
+        curriculum: { disciplineId: 'ndt_advanced', levelId: 'level1', moduleId: 'mod_adv_ae_lt' },
         textbook: { bookId: 'book-ae-lt', pageNumber: 1 },
       },
     ],

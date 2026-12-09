@@ -90,7 +90,19 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
-    const refresh = () => setPageContext(readLivePageContext(route, isAr));
+    const refresh = () => {
+      const next = readLivePageContext(route, isAr);
+      setPageContext(previous =>
+        previous.title === next.title &&
+        previous.url === next.url &&
+        previous.heading === next.heading &&
+        previous.selectedText === next.selectedText &&
+        previous.nearbyText === next.nearbyText &&
+        previous.contentType === next.contentType
+          ? previous
+          : next
+      );
+    };
     refresh();
     let frame = 0;
     const onScroll = () => { if (frame) window.cancelAnimationFrame(frame); frame = window.requestAnimationFrame(() => { frame = 0; refresh(); }); };

@@ -61,7 +61,7 @@
 
 | الصندوق الحالي | التبويبات |
 | --- | --- |
-| الكتب والموسوعة | `encyclopedia` `knowledge` `edb` |
+| الكتب والملاحق الأصلية | `textbooks` `knowledge` `edb` (رابط `#encyclopedia` القديم يفتح `textbooks`) |
 | المناهج والمسارات | `curriculum` `courses` `paths` |
 | اختبارات NDT وإفادة التعلم | `certificates` `certification_center` `practical` `exam_simulation` |
 | معامل المحاكاة | `workshops` `sim_labs_rt` `sim_labs_ar` `ar_rt_codes` `ge_exposure_time` |
@@ -127,7 +127,7 @@ graph TD
 │   └── #rfq                 النموذج + الحاسبة كخطوة اختيارية
 └── #academy                 الأكاديمية: 6 محطات
     ├── #academy/paths       (ما يعادل #paths #curriculum #courses #methods)
-    ├── #academy/learn       (#encyclopedia #knowledge #edb #flashcards #standards)
+    ├── #academy/learn       (#textbooks #knowledge #edb #flashcards #standards)
     ├── #academy/practice    (14 تبويباً — الجدول في 6.2)
     ├── #academy/test        (#quiz #exam_simulation #practical #certification_center)
     ├── #academy/progress    (#completion_map #roadmap #leaderboard #certificates)
@@ -307,6 +307,7 @@ graph LR
 | **P6** ✅ | توحيد نظام التصميم | `SectionHeading` مستخدم في سبعة أقسام تجارية، و`CtaButton` بثلاث رتب وحلقة تركيز إلزامية، مع اختبار يمنع عودة العناوين المكتوبة يدوياً | `src/components/ui/*` + `tests/designSystem` |
 | **P7** 🟡 | ضبط نهائي | ✅ عنوان مستقل لكل مسار (`document.title`)، تحميل كسول للعرض الفني، اختبارات a11y. متبقٍ: مراجعة بصرية على أجهزة حقيقية | `App.tsx`, `index.html`, اختبارات |
 | **P8.3** ✅ | حصر أيقونات صفحة معامل المحاكاة (`#sim_labs_rt`) | مفاتيح المعامل الستة صارت شبكة محدودة (عمودان للجوال، ستة عند الاتساع) بأيقونة ثابتة وسطر يقصّ/يلتف، وشريط أدوات معمل RT يلتف بدل أن يدفع أيقوناته خارج البطاقة، وكل أيقونة في الصفحة بمقاس صريح `shrink-0` | `academy/InteractiveWorkshops`, `SimulationLabsRtTechniquesWorkbench`, `virtuallab/WorkshopTrainingResultsPanel` + `tests/simLabsRtLayout` |
+| **P9.1** ✅ | إلغاء قسم الموسوعة كقسم مستقل ودمجه داخل الكتب | لا يوجد تبويب `encyclopedia` بعد اليوم ولا عنوان «الموسوعة والمنهاج» كعنوان صفحة؛ محتواه (الدروس الأكاديمية · معمل المعادلات · أطلس العيوب · جداول الخواص) صار رفّ **ملاحق إنسكو الأصلية داخل الكتاب المفتوح** أعلى صفحة الكتب، وكل رابط قديم `#encyclopedia` أو `#academy/learn/encyclopedia` يفتح `#textbooks` بدل أن يسقط على الرئيسية | `academyTabs`, `utils/portalRoutes`, `academy/AcademyStationNav`, `academy/NdeEncyclopediaView`, `EducationalAcademy`, `MobileNavDrawer`, `utils/globalSearchIndex` + `tests/academyBooksAppendices`, `tests/portalIsolation`, `tests/unitSystemConfig` |
 | **P8.4** ✅ | حصر أيقونات صفحة الورشة الشاملة (`#workshops`) | سبعة عشر مفتاح معمل كانت شرائح بسطر واحد (`whitespace-nowrap`) في صف يفيض عن البطاقة، فأصبحت أربع شبكات محدودة حسب التخصص (UT · PAUT، RT، AR · 3D، مساندة) بمربع أيقونة 32px ثابت ولون لكل عائلة، والنص يقصّ سطرين مع الاسم الكامل في `title`؛ ومراحل الورشة الخمس صارت شبكة بدل صف شرائح، ومهام التدريب وتبويبات المعادلات تلتف | `virtuallab/NdtVirtualLabWorkbench`, `virtuallab/ComprehensiveWeldUtSimulator`, `academy/InteractiveWorkshops` + `tests/workshopWorkbenchLayout` |
 | **P8.2** ✅ | حصر الأيقونات داخل نطاق الصفحة | شريط الأكاديمية شبكة محدودة (4 أعمدة للجوال، 8 عند الاتساع) بأيقونة ثابتة واسم قصير، وأقسام الأكاديمية صفوف كاملة تحت بعضها، والترويسة تقصّ الاسم بدل أن تدفع الأيقونات خارج الصفحة | `academy/AcademyShell`, `academy/AcademyHub`, `App.tsx` + اختبارا حصر في `tests/portalIsolation` |
 | **P8** ✅ | عزل المسارين وتسلسل الصفحات | كل صفحة تحت بوابة واحدة فقط: شريط أعلى دائم يعلن المسار ويبدّل بينهما، لأكاديمية شريطها وذيلها الخاص، صفحة لكل تخصص ولكل محطة، وكل `#hash` قديم يعمل | `utils/portalRoutes`, `PortalSwitchBar`, `academy/AcademyShell`, `academy/AcademyContent`, `academy/AcademyHub`, `academy/AcademyDisciplineIndex`, `academy/AcademyDisciplinePage`, `company/CompanyFooter`, `App.tsx`, `tests/portalIsolation` |

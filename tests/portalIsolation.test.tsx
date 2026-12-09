@@ -422,6 +422,6 @@ test('a tab requested outside the section is clamped instead of blanking the pag
   // `#quiz` belongs to "test yourself"; on the "learn" page the first learn tab
   // wins and the address is corrected instead of showing an empty section.
   assert.equal(ui.queryByTestId('academy-subtab-exam-simulation'), null);
-  assert.equal(dom.window.location.hash, '#encyclopedia');
+  assert.equal(dom.window.location.hash, '#textbooks');
   assert.ok(ui.getByRole('button', { name: /مكتبة الدروس ومسار القراءة التأسيسي/ }));
 });

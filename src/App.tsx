@@ -64,8 +64,8 @@ const CompanyDestination = React.lazy(() =>
   import('./components/company/CompanyDestination').then(module => ({ default: module.CompanyDestination }))
 );
 
-// The academy pages carry the whole NDT library (textbooks, encyclopedia,
-// quizzes, the AI index, fourteen simulators). Visitors landing on the company
+// The academy pages carry the whole NDT library (textbooks and their original
+// appendices, quizzes, the AI index, fourteen simulators). Visitors landing on the company
 // profile must not download any of it, so the four academy pages share one
 // code-split boundary that is fetched when the academy is actually opened.
 const AcademyContent = React.lazy(() =>

@@ -147,7 +147,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
 }) => {
   const isAr = language === 'ar';
   const sectionTabs = section ? ACADEMY_SECTION_TABS[section] : undefined;
-  const defaultTab = section ? ACADEMY_SECTION_DEFAULT_TAB[section] : 'encyclopedia';
+  const defaultTab = section ? ACADEMY_SECTION_DEFAULT_TAB[section] : 'textbooks';
   const clampToSection = (tab: SubTab): SubTab =>
     sectionTabs && !sectionTabs.includes(tab) ? defaultTab : tab;
 
@@ -469,7 +469,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
   const driveLibrary = useDriveAcademyLibrary();
   const isLearnContext =
     section === 'learn' ||
-    activeSubTab === 'encyclopedia' ||
+    activeSubTab === 'textbooks' ||
     activeSubTab === 'knowledge' ||
     activeSubTab === 'edb' ||
     activeSubTab === 'flashcards' ||
@@ -626,7 +626,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
             }}
             onOpenTextbook={(bookId, pageNumber) => {
               setTextbookTarget({ bookId, pageNumber });
-              setActiveSubTab('encyclopedia');
+              setActiveSubTab('textbooks');
               window.scrollTo({ top: 320, behavior: 'smooth' });
             }}
             onOpenLab={() => {
@@ -1413,8 +1413,8 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
           />
         )}
 
-        {/* Sub-Tab 0: NDE Academic Encyclopedia & Formula Lab */}
-        {activeSubTab === 'encyclopedia' && (
+        {/* Sub-Tab 0: Textbooks & the original INSCO appendices inside them */}
+        {activeSubTab === 'textbooks' && (
           <NdeEncyclopediaView
             language={language}
             initialBookId={textbookTarget?.bookId}

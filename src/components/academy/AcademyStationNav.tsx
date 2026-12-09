@@ -20,7 +20,7 @@ import type { AcademyTab } from '../../academyTabs';
  * "reference". Every one of the 33 tabs is now a child of exactly one station:
  *
  *   1 choose your path  → path, curriculum, courses, methods
- *   2 learn             → encyclopedia, lessons, EDB, flashcards, standards
+ *   2 learn             → textbooks, lessons, EDB, flashcards, standards
  *   3 practice          → the 14 labs and simulators
  *   4 test yourself     → quiz, exam simulation, practical, exam center
  *   5 track progress    → completion map, roadmap, leaderboard, statement
@@ -90,9 +90,9 @@ export function buildAcademyStations({
       ar: 'تعلّم',
       en: 'Learn',
       icon: BookOpen,
-      defaultTab: 'encyclopedia',
+      defaultTab: 'textbooks',
       children: [
-        { tab: 'encyclopedia', ar: `الكتب الدراسية التفاعلية (${books} كتاباً)`, en: `Interactive Textbooks & Labs (${books} Books)` },
+        { tab: 'textbooks', ar: `الكتب الدراسية التفاعلية (${books} كتاباً)`, en: `Interactive Textbooks & Labs (${books} Books)` },
         { tab: 'knowledge', ar: 'مكتبة الدروس ومسار القراءة التأسيسي', en: 'Foundational Lessons & Reading Path' },
         { tab: 'edb', ar: `مكتبة EDB وتقليب الصفحات (${documents} مستنداً)`, en: `EDB Flipbook Library (${documents} Documents)` },
         { tab: 'flashcards', ar: 'بطاقات الاستذكار السريع', en: 'Quick Flashcards' },

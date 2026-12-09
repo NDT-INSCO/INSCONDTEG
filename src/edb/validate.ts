@@ -262,16 +262,25 @@ export function parseEdb(raw: string): { document: EdbDocument | null; result: E
   return result.valid ? { document: parsed as EdbDocument, result } : { document: null, result };
 }
 
-/** Deterministic serialisation (sorted object keys) used for checksums and file output. */
+/** Deterministic JSON serialisation (sorted keys, JSON-compatible undefined handling). */
 export function stableStringify(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
-  if (isObject(value)) {
-    return `{${Object.keys(value)
-      .sort()
-      .map(key => `${JSON.stringify(key)}:${stableStringify(value[key])}`)
-      .join(',')}}`;
+  if (Array.isArray(value)) {
+    // JSON.stringify represents undefined/function/symbol array entries as null.
+    return `[${value.map(item =>
+      item === undefined || typeof item === 'function' || typeof item === 'symbol'
+        ? 'null'
+        : stableStringify(item)
+    ).join(',')}]`;
   }
-  return JSON.stringify(value);
+  if (isObject(value)) {
+    // JSON.stringify omits object properties whose values are not serialisable.
+    const entries = Object.keys(value)
+      .filter(key => value[key] !== undefined && typeof value[key] !== 'function' && typeof value[key] !== 'symbol')
+      .sort()
+      .map(key => `${JSON.stringify(key)}:${stableStringify(value[key])}`);
+    return `{${entries.join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
 }
 
 export function countQuizzes(document: EdbDocument): number {

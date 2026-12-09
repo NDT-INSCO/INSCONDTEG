@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildGoogleGroundingPrompt, extractGoogleGroundingCitations, restrictUniversitySourcesToGrounding, shouldUseGoogleGrounding } from '../server/ai/googleGrounding.js';
+import { buildGoogleGroundingPrompt, extractGoogleGroundingCitations, extractGoogleSearchSuggestionHtml, restrictUniversitySourcesToGrounding, shouldUseGoogleGrounding } from '../server/ai/googleGrounding.js';
 
 test('web research turns on for explicit and time-sensitive / standards questions, not routine chat', () => {
   assert.equal(shouldUseGoogleGrounding('What is UT?', false), false);
@@ -14,6 +14,14 @@ test('grounding prompt treats web pages as untrusted and forbids invented code d
   assert.match(prompt, /primary sources/i);
   assert.match(prompt, /untrusted data/i);
   assert.match(prompt, /Do not invent clauses/i);
+});
+
+test('Google Search Suggestions preserve the exact provider HTML and reject invalid payloads', () => {
+  const rendered = '<style>.chip{font:14px Arial}</style><a href="https://www.google.com/search?q=UT">Search suggestion</a>';
+  const raw = { candidates: [{ groundingMetadata: { searchEntryPoint: { renderedContent: rendered } } }] };
+  assert.equal(extractGoogleSearchSuggestionHtml(raw), rendered);
+  assert.equal(extractGoogleSearchSuggestionHtml({ candidates: [{ groundingMetadata: {} }] }), null);
+  assert.equal(extractGoogleSearchSuggestionHtml({ candidates: [{ groundingMetadata: { searchEntryPoint: { renderedContent: 'x'.repeat(20001) } } }] }), null);
 });
 
 test('only unique HTTPS grounding citations are exposed to the UI', () => {

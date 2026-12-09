@@ -5,6 +5,7 @@ export interface WebSearchSource {
   url: string;
   snippet: string;
   published?: string;
+  provider?: 'brave' | 'crossref' | 'openalex';
 }
 
 export interface WebSearchResult {
@@ -132,6 +133,7 @@ export async function searchPublicWeb(
       const snippet = cleanText(row.description, 900);
       const published = cleanText(row.page_age, 80);
       sources.push({
+        provider: 'brave',
         title,
         url,
         snippet,

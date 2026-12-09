@@ -1190,7 +1190,11 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
   let googleSearchSuggestionHtml: string | null = null;
   let webResearchStatus: TutorPayload['webResearchStatus'] = 'not_requested';
   if (shouldUseLiveResearch) {
-    if (privateHits.length > 0) {
+    if (LOCAL_ONLY) {
+      // True local-only means no automatic Crossref/OpenAlex calls either.
+      // Surface the limit honestly rather than silently touching the network.
+      webResearchStatus = 'not_configured';
+    } else if (privateHits.length > 0) {
       // Never send private library passages or assembled conversation context to public search.
       webResearchStatus = 'skipped_private_content';
     } else {

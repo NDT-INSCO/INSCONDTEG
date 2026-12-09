@@ -67,6 +67,7 @@ const routes = await import('../src/utils/portalRoutes');
 const { NDT_TEXTBOOKS } = await import('../src/data/ndeTextbooksData');
 const { render, cleanup, fireEvent } = await import('@testing-library/react');
 const { NdeEncyclopediaView } = await import('../src/components/academy/NdeEncyclopediaView');
+const { appendicesForTextbook } = await import('../src/utils/textbookAppendices');
 
 test('the encyclopedia is no longer an academy tab', () => {
   assert.equal(isAcademyTab('encyclopedia'), false, '#encyclopedia must not be a live tab any more');
@@ -146,6 +147,73 @@ test('the appendix tabs still open their content — nothing was deleted', () =>
   assert.ok(
     ui.queryAllByText(/Academic Syllabus Index/i).length > 0,
     'the academic lessons index must still render'
+  );
+
+  cleanup();
+});
+
+test('every book opens its own appendix, not the same generic pile', () => {
+  for (const book of NDT_TEXTBOOKS) {
+    const lessons = appendicesForTextbook(book);
+    assert.ok(lessons.length > 0, `${book.id} must have at least one appendix lesson`);
+    assert.equal(
+      new Set(lessons.map(l => l.id)).size,
+      lessons.length,
+      `${book.id} must not repeat a lesson`
+    );
+  }
+
+  const ids = new Set(
+    NDT_TEXTBOOKS.map(book => appendicesForTextbook(book).map(l => l.id).join(','))
+  );
+  assert.ok(ids.size >= 8, `the appendices must be discipline-specific, got ${ids.size} distinct sets`);
+
+  const ut = appendicesForTextbook({ discipline: 'UT' }).map(l => l.id);
+  assert.ok(ut.includes('method-ut-comprehensive'), 'the UT volume must carry the UT lesson');
+  assert.ok(ut.includes('sci-wave-mechanics-acoustics'), 'the UT volume must carry its physics');
+  assert.equal(ut.includes('method-rt-comprehensive'), false, 'the UT volume must not carry the RT lesson');
+
+  const rt = appendicesForTextbook({ discipline: 'RT' }).map(l => l.id);
+  assert.ok(rt.includes('method-rt-comprehensive'));
+  assert.ok(rt.includes('rad-safety-alara-protection'), 'radiation safety belongs with the RT volume');
+});
+
+test('opening a book files the lessons appendix under that book', () => {
+  const utBook = NDT_TEXTBOOKS.find(b => b.id === 'book-ut')!;
+  const utLessons = appendicesForTextbook(utBook);
+
+  const ui = render(<NdeEncyclopediaView language="en" initialBookId="book-ut" />);
+
+  const lessonsTab = ui.getByTestId('appendix-lessons-tab');
+  assert.match(
+    lessonsTab.textContent ?? '',
+    new RegExp(`\\(${utLessons.length} of ${16 + 2}\\)|\\(${utLessons.length} of \\d+\\)`),
+    'the lessons appendix must count the lessons of this book'
+  );
+
+  fireEvent.click(lessonsTab);
+  assert.ok(ui.queryAllByText(/Academic Syllabus Index/i).length > 0);
+
+  const scope = ui.getByTestId('appendix-book-scope');
+  assert.match(scope.textContent ?? '', /Ultrasonic Testing \(UT\)/, 'the appendix shelf must name the open book');
+
+  const toggle = ui.getByTestId('appendix-scope-toggle');
+  assert.equal(toggle.getAttribute('aria-pressed'), 'true', 'the appendix opens scoped to the open book');
+
+  // Out-of-scope lessons drop out of the index; in-scope ones stay.
+  assert.ok(ui.queryAllByText(new RegExp(utLessons[0].titleEn.slice(0, 24), 'i')).length > 0);
+  assert.equal(
+    ui.queryAllByText(/Comprehensive Radiographic Testing/i).length,
+    0,
+    'the RT lesson must not appear inside the UT book'
+  );
+
+  // ...and the toggle restores the full curriculum.
+  fireEvent.click(toggle);
+  assert.equal(toggle.getAttribute('aria-pressed'), 'false');
+  assert.ok(
+    ui.queryAllByText(/Comprehensive Radiographic Testing/i).length > 0,
+    'unscoped mode must still reach every lesson'
   );
 
   cleanup();

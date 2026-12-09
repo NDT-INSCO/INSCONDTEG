@@ -365,6 +365,12 @@ test('a discipline page is nested under the disciplines page and shows its own m
     'page'
   );
 
+  // Four stable destinations keep every resource inside the selected discipline.
+  const workspaceTabs = ui.getByTestId('discipline-workspace-tabs');
+  assert.equal(within(workspaceTabs).getAllByRole('button').length, 4);
+  fireEvent.click(within(workspaceTabs).getByRole('button', { name: /الكتب والمراجع/ }));
+  assert.deepEqual(opened, ['#academy/disciplines/ndt_advanced/books']);
+
   // Its own curriculum, and only its own: the first module of the discipline.
   assert.ok(page.querySelector('[data-testid="curriculum-module-mod_adv_ut"]'));
   assert.equal(page.querySelector('[data-testid="curriculum-module-mod_weld_1"]'), null);

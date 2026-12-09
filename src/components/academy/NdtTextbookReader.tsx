@@ -1116,6 +1116,27 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                         {isAr ? currentPage.contentAr : currentPage.contentEn}
                       </p>
 
+                      {currentPage.relatedReferences && currentPage.relatedReferences.length > 0 && (
+                        <div data-testid="book-cross-references" className={`rounded-2xl border p-4 space-y-2 ${paperPalette.keyPointsBox}`}>
+                          <h4 className={`text-xs font-black ${paperPalette.kicker}`}>{isAr ? 'استكمل الموضوع في المرجع الرئيسي' : 'Continue in the canonical reference'}</h4>
+                          {currentPage.relatedReferences.map(reference => (
+                            <button key={`${reference.bookId}-${reference.pageNumber}`} type="button"
+                              data-testid={`book-cross-reference-${reference.bookId}-${reference.pageNumber}`}
+                              onClick={() => {
+                                const targetBook = NDT_TEXTBOOKS.find(book => book.id === reference.bookId);
+                                if (!targetBook) return;
+                                const targetIndex = targetBook.pages.findIndex(page => page.pageNumber === reference.pageNumber);
+                                setActiveBookId(targetBook.id);
+                                setCurrentPageIndex(targetIndex >= 0 ? targetIndex : 0);
+                                setIsTocOpen(false);
+                                setIsBookSearchOpen(false);
+                              }}
+                              className="block w-full rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-start text-xs font-bold text-cyan-700 hover:border-cyan-500 dark:text-cyan-200">
+                              {isAr ? reference.labelAr : reference.labelEn} · {isAr ? `صفحة ${reference.pageNumber}` : `Page ${reference.pageNumber}`}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       {/* Typeset Governing Formula */}
                       {currentPage.formula && (
                         <div className={`p-5 rounded-2xl border text-center space-y-2 shadow-inner ${paperPalette.formulaBox}`}>

@@ -27,6 +27,7 @@ import { Language } from '../../types';
 import { NDT_TEXTBOOK_MANIFEST } from '../../data/ndeTextbookManifest';
 import { loadNdtTextbook } from '../../data/ndeTextbookLibrary';
 import type { NdtTextbook, NdtTextbookManifestEntry, BookPage } from '../../data/ndeTextbookTypes';
+import { searchNdtTextbookPages } from '../../utils/ndtTextbookSearch';
 import { InteractiveBookExperiment } from './InteractiveBookExperiment';
 import { FormulaDisplay } from '../FormulaDisplay';
 
@@ -325,19 +326,7 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
   // In-book search matches
   const bookSearchMatches = useMemo(() => {
     if (!activeBook) return [];
-    const q = bookSearchQuery.trim().toLowerCase();
-    if (!q) return activeBook.pages.map((p, index) => ({ page: p, index }));
-    return activeBook.pages
-      .map((page, index) => ({ page, index }))
-      .filter(
-        ({ page }) =>
-          page.pageTitleAr.toLowerCase().includes(q) ||
-          page.pageTitleEn.toLowerCase().includes(q) ||
-          page.chapterTitleAr.toLowerCase().includes(q) ||
-          page.chapterTitleEn.toLowerCase().includes(q) ||
-          page.contentAr.toLowerCase().includes(q) ||
-          page.contentEn.toLowerCase().includes(q)
-      );
+    return searchNdtTextbookPages(activeBook.pages, bookSearchQuery);
   }, [activeBook, bookSearchQuery]);
 
   // Font size classes
@@ -428,7 +417,7 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
               <div className="max-w-3xl space-y-2.5">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-mono font-bold text-amber-300">
                   <BookOpen className="w-4 h-4 text-amber-400" />
-                  <span>{isAr ? 'مكتبة المجلدات الهندسية المعتمدة' : 'INSCO ARCHIVAL ENGINEERING LIBRARY'}</span>
+                  <span>{isAr ? 'مكتبة المراجع التعليمية الهندسية' : 'INSCO EDUCATIONAL ENGINEERING LIBRARY'}</span>
                   <span aria-hidden="true">·</span>
                   <span>{NDT_TEXTBOOK_MANIFEST.length} {isAr ? 'مجلدات تفاعلية' : 'Interactive Volumes'}</span>
                 </div>
@@ -439,6 +428,15 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                   {isAr
                     ? 'اختر أي كتاب للتصفح بنمط الكتاب المفتوح (صفحة أو صفحتين) مع معادلات هندسية منسقة، تدوين الملاحظات الهامشية، معامل محاكاة حية، واختبارات فهم ذاتي لكل فصل.'
                     : 'Open any textbook in curated archival spread view (1-page or 2-page), inspect typeset equations, record margin study notes, run embedded virtual labs, or launch the 3D flip-book.'}
+                </p>
+                <p
+                  role="note"
+                  data-testid="book-review-boundary"
+                  className="rounded-xl border border-amber-400/30 bg-amber-400/5 px-3 py-2 text-[10px] leading-5 text-amber-100/90"
+                >
+                  {isAr
+                    ? 'تنبيه أكاديمي: هذه المجلدات مصادر تعليمية داخل إنسكو، وليست إصدارات معتمدة فنيًا. يجب مراجعة أحدث إصدار من الكود ومواصفات المشروع ومراجعة Level III المختص قبل أي قرار فحص أو قبول.'
+                    : 'Academic notice: these are INSCO learning references, not technically approved editions. Check the current code edition, project specification and competent Level III review before any inspection or acceptance decision.'}
                 </p>
               </div>
 
@@ -534,7 +532,7 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
             <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {filteredBooks.map((book) => {
                 const bookReadPages = readPages[book.id] || [];
-                const readProgressPct = Math.round((bookReadPages.length / book.totalPages) * 100);
+                const readProgressPct = Math.min(100, Math.round((new Set(bookReadPages).size / book.totalPages) * 100));
                 const resumePage = savedLastPages[book.id];
 
                 return (
@@ -555,7 +553,7 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                         <div className="ps-2 space-y-2.5">
                           <div className="flex items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-wider text-amber-300/90">
                             <span>{book.discipline.replace('_', ' ')}</span>
-                            <span>{book.edition}</span>
+                            <span>{isAr ? 'إصدار تعليمي · 2026' : 'Educational Edition · 2026'}</span>
                           </div>
                           <div className="h-px w-12 bg-amber-400/60" />
                           <h4 className="text-base font-black text-white group-hover:text-amber-300 transition leading-snug">
@@ -691,7 +689,7 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                   {isAr ? activeBook.titleAr : activeBook.titleEn}
                 </span>
                 <span className="text-[10px] text-slate-400 font-mono block truncate">
-                  {activeBook.edition} · {isAr ? activeBook.authorAr : activeBook.authorEn}
+                  {isAr ? 'مرجع تعليمي · 2026' : 'Educational reference · 2026'} · {isAr ? activeBook.authorAr : activeBook.authorEn}
                 </span>
               </div>
             </div>
@@ -1085,7 +1083,7 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                           <BookOpen className={`w-8 h-8 ${paperPalette.kicker}`} />
                         </div>
                         <span className={`text-[11px] font-mono tracking-[0.22em] uppercase ${paperPalette.muted}`}>
-                          INSCO ARCHIVAL EDITION · {activeBook.edition}
+                          INSCO EDUCATIONAL REFERENCE · 2026
                         </span>
                         <h3 className={`text-2xl font-serif font-bold leading-snug max-w-sm ${paperPalette.heading}`}>
                           {isAr ? activeBook.titleAr : activeBook.titleEn}

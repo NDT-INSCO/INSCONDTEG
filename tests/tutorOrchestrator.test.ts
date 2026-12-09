@@ -17,12 +17,29 @@ test('page context and selected passage are separated from the learner question'
       'Learner question: Explain this part scientifically.',
     ].join('\n'),
   }]);
-  assert.equal(plan.intent, 'page_explanation');
+  assert.equal(plan.intent, 'selected_text');
   assert.equal(plan.page?.heading, 'Angle Beam Sound Path');
   assert.equal(plan.page?.selectedText, 'The probe introduces a refracted shear wave.');
   assert.match(plan.retrievalQuery, /Angle Beam Sound Path/);
   assert.match(plan.retrievalQuery, /refracted shear wave/i);
   assert.match(plan.resolvedQuestion, /Explain this part scientifically/);
+});
+
+test('page-only questions are routed to the current section when no text is selected', () => {
+  const plan = buildTutorLearningPlan([{
+    role: 'user',
+    content: [
+      'Live page context:',
+      'Page title: INSCO UT Academy',
+      'Exact URL/route: /academy/ut',
+      'Current visible heading: Beam Spread',
+      'Nearby page content: The beam diverges as it propagates.',
+      'Content type: lesson text',
+      'Learner question: Explain the section currently visible.',
+    ].join('\\n'),
+  }]);
+  assert.equal(plan.intent, 'page_explanation');
+  assert.equal(plan.page?.heading, 'Beam Spread');
 });
 
 test('Arabic learner confusion cues select foundational, stepwise teaching', () => {
@@ -48,7 +65,7 @@ test('short follow-up inherits the immediately preceding learner question', () =
     { role: 'user', content: 'Why?' },
   ]);
   assert.equal(plan.intent, 'follow_up');
-  assert.match(plan.resolvedQuestion, /Explain ultrasonic angle beam inspection and refraction/);
+  assert.match(plan.resolvedQuestion, /Why does the angle change/);
   assert.match(plan.resolvedQuestion, /Why\?/);
 });
 

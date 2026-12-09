@@ -31,7 +31,10 @@ const contract = await import('../src/ai/universityContract');
 const { SEED_KNOWLEDGE, organizeKnowledgeRecords, mergeKnowledgeRecords, normaliseKnowledgeRecord,
         recordCompleteness, buildLabTeachingPack, filterKnowledgeRecords, knowledgeStats } = knowledge;
 const { UNIVERSITY_DEPARTMENTS, UNIVERSITY_AGENTS, UNIVERSITY_COLLECTORS, UNIVERSITY_NEURAL_CELLS,
-        UNIVERSITY_CENTRAL_AGENTS, PLATFORM_AGENT_TARGETS } = university;
+        UNIVERSITY_CENTRAL_AGENTS, PLATFORM_AGENT_TARGETS, UNIVERSITY_ACADEMIC_PATHWAYS } = university;
+const pathwayProgressStore = await import('../src/utils/universityAcademicProgress');
+const textbookManifest = await import('../src/data/ndeTextbookManifest');
+
 
 /* --------------------------------- catalog -------------------------------- */
 
@@ -46,6 +49,91 @@ test('there are exactly twelve specialisations with unique archive codes', () =>
     assert.ok(department.ar.length > 3 && department.en.length > 3);
     assert.ok(department.tracksAr.length >= 3 && department.tracksEn.length >= 3);
   }
+});
+
+test('the university exposes six ordered academic pathways with traceable outcomes and prerequisites', () => {
+  assert.equal(UNIVERSITY_ACADEMIC_PATHWAYS.length, 6);
+  const ids = new Set(UNIVERSITY_ACADEMIC_PATHWAYS.map(pathway => pathway.id));
+  assert.equal(ids.size, 6);
+  UNIVERSITY_ACADEMIC_PATHWAYS.forEach((pathway, index) => {
+    assert.equal(pathway.order, index + 1);
+    assert.ok(pathway.titleAr.length > 5 && pathway.titleEn.length > 5);
+    assert.ok(pathway.audienceAr.length > 10 && pathway.audienceEn.length > 10);
+    assert.ok(pathway.outcomesAr.length >= 3 && pathway.outcomesEn.length >= 3);
+    assert.ok(pathway.evidenceAr.length > 10 && pathway.evidenceEn.length > 10);
+    for (const prerequisite of pathway.prerequisiteIds) {
+      assert.ok(ids.has(prerequisite), `${pathway.id} has an unknown prerequisite ${prerequisite}`);
+      const required = UNIVERSITY_ACADEMIC_PATHWAYS.find(item => item.id === prerequisite)!;
+      assert.ok(required.order < pathway.order, `${pathway.id} cannot depend on a later stage`);
+    }
+  });
+  assert.equal(UNIVERSITY_ACADEMIC_PATHWAYS[0].prerequisiteIds.length, 0);
+  assert.deepEqual(
+    UNIVERSITY_ACADEMIC_PATHWAYS.slice(0, 4).map(pathway => pathway.curriculumLevelId),
+    ['academic', 'level1', 'level2', 'level3'],
+  );
+  assert.ok(UNIVERSITY_ACADEMIC_PATHWAYS.every(pathway =>
+    pathway.boundaryAr.length > 25 && pathway.boundaryEn.length > 25
+  ));
+});
+
+test('every academic pathway references existing textbook volumes without duplicates', () => {
+  const bookIds = new Set(textbookManifest.NDT_TEXTBOOK_MANIFEST.map(book => book.id));
+  for (const pathway of UNIVERSITY_ACADEMIC_PATHWAYS) {
+    assert.ok(pathway.recommendedBookIds.length > 0, `${pathway.id} must guide learners to library references`);
+    assert.equal(new Set(pathway.recommendedBookIds).size, pathway.recommendedBookIds.length);
+    for (const bookId of pathway.recommendedBookIds) {
+      assert.ok(bookIds.has(bookId), `${pathway.id} references missing book ${bookId}`);
+    }
+  }
+});
+
+test('pathway progress enforces prerequisites, unlocks the next stage, and cascades resets', () => {
+  const { getUniversityPathwayProgress, updateUniversityPathwayCompletion } = pathwayProgressStore;
+  let completed: string[] = [];
+  let view = getUniversityPathwayProgress(completed);
+  assert.equal(view.percent, 0);
+  assert.equal(view.items.find(item => item.pathway.id === 'foundation')?.status, 'available');
+  assert.equal(view.items.find(item => item.pathway.id === 'technician-i')?.status, 'locked');
+
+  completed = updateUniversityPathwayCompletion('technician-ii', true, completed);
+  assert.deepEqual(completed, [], 'a locked stage cannot be self-marked complete');
+  completed = updateUniversityPathwayCompletion('foundation', true, completed);
+  view = getUniversityPathwayProgress(completed);
+  assert.equal(view.items.find(item => item.pathway.id === 'technician-i')?.status, 'available');
+  assert.equal(view.nextAvailableId, 'technician-i');
+
+  completed = updateUniversityPathwayCompletion('technician-i', true, completed);
+  completed = updateUniversityPathwayCompletion('technician-ii', true, completed);
+  completed = updateUniversityPathwayCompletion('technician-iii', true, completed);
+  completed = updateUniversityPathwayCompletion('research-specialist', true, completed);
+  assert.deepEqual(completed, ['foundation', 'technician-i', 'technician-ii', 'technician-iii', 'research-specialist']);
+
+  completed = updateUniversityPathwayCompletion('foundation', false, completed);
+  assert.deepEqual(completed, [], 'removing a prerequisite must clear dependent self-reported completions');
+});
+
+test('saved pathway progress is sanitised and storage failures never crash the university', () => {
+  const { normalizeUniversityPathwayProgress, readUniversityPathwayProgress, writeUniversityPathwayProgress, UNIVERSITY_PATHWAY_PROGRESS_KEY } = pathwayProgressStore;
+  assert.deepEqual(normalizeUniversityPathwayProgress([
+    'technician-i', 'technician-ii', 'not-a-stage', 'foundation', 'foundation'
+  ]), ['foundation', 'technician-i', 'technician-ii']);
+
+  const values = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+  };
+  assert.equal(writeUniversityPathwayProgress(['foundation', 'technician-i'], storage), true);
+  assert.deepEqual(readUniversityPathwayProgress(storage), ['foundation', 'technician-i']);
+  assert.ok(JSON.parse(values.get(UNIVERSITY_PATHWAY_PROGRESS_KEY)!).version === 1);
+
+  const brokenStorage = {
+    getItem: () => { throw new Error('storage denied'); },
+    setItem: () => { throw new Error('quota exceeded'); },
+  };
+  assert.deepEqual(readUniversityPathwayProgress(brokenStorage), []);
+  assert.equal(writeUniversityPathwayProgress(['foundation'], brokenStorage), false);
 });
 
 test('every specialisation has exactly two internet collectors and one neural cell', () => {
@@ -234,11 +322,32 @@ test('the university request normalisers validate strictly', () => {
 test('the university halls render in Arabic and switch tabs', async () => {
   const { render, fireEvent, cleanup, within } = await import('@testing-library/react');
   const { InscoUniversity } = await import('../src/components/academy/InscoUniversity');
-  const ui = render(<InscoUniversity language="ar" />);
+  const openedTextbooks: Array<{ bookId: string; pageNumber: number }> = [];
+  const ui = render(
+    <InscoUniversity
+      language="ar"
+      onOpenTextbook={(bookId, pageNumber) => openedTextbooks.push({ bookId, pageNumber })}
+    />
+  );
   assert.ok(ui.getByText('جامعة إنسكو الروبوتية للإنشاءات الصناعية'));
-  // seven TABS render
+  // Seven university halls render, including the integrated academic catalogue.
   const tablist = ui.getByRole('tablist', { name: 'أجنحة الجامعة' });
-  assert.equal(within(tablist).getAllByRole('tab').length, 6);
+  assert.equal(within(tablist).getAllByRole('tab').length, 7);
+  // Academic pathways expose both the NDE-Ed core and INSCO advanced tracks.
+  window.localStorage.removeItem('insco_university_pathway_progress_v1');
+  fireEvent.click(within(tablist).getByRole('tab', { name: /المسارات الأكاديمية/ }));
+  assert.ok(ui.getByText(/منظومة المقررات الهندسية الكاملة/));
+  fireEvent.click(ui.getByTestId('university-pathway-book-foundation-book-intro'));
+  assert.deepEqual(openedTextbooks[0], { bookId: 'book-intro', pageNumber: 1 });
+  assert.equal(ui.getByTestId('university-pathway-progress-count').textContent?.trim(), '0 / 6 · 0%');
+  assert.equal((ui.getByTestId('university-pathway-toggle-technician-i') as HTMLButtonElement).disabled, true);
+  fireEvent.click(ui.getByTestId('university-pathway-toggle-foundation'));
+  assert.equal(ui.getByTestId('university-pathway-progress-count').textContent?.trim(), '1 / 6 · 17%');
+  assert.equal((ui.getByTestId('university-pathway-toggle-technician-i') as HTMLButtonElement).disabled, false);
+  assert.ok(window.localStorage.getItem('insco_university_pathway_progress_v1'));
+  assert.ok(ui.getByText(/علوم NDE-Ed الأساسية/));
+  assert.ok(ui.getByText(/المقررات المتقدمة والهندسية/));
+
   // jump to the archive hall
   fireEvent.click(within(tablist).getByRole('tab', { name: /الأرشيف العلمي/ }));
   assert.ok(ui.getByText(/«المُنظِّم» — روبوت التنظيم والهيكلة والأرشفة/));

@@ -378,3 +378,146 @@ export const UNIVERSITY_CATALOG: UniversityCatalog = {
   neuralCells: UNIVERSITY_NEURAL_CELLS,
   platformTargets: PLATFORM_AGENT_TARGETS,
 };
+
+/* -------------------------- academic progression -------------------------- */
+
+export interface UniversityAcademicPathway {
+  id: 'foundation' | 'technician-i' | 'technician-ii' | 'technician-iii' | 'industrial-applications' | 'research-specialist';
+  order: number;
+  titleAr: string;
+  titleEn: string;
+  audienceAr: string;
+  audienceEn: string;
+  focusAr: string;
+  focusEn: string;
+  outcomesAr: readonly string[];
+  outcomesEn: readonly string[];
+  evidenceAr: string;
+  evidenceEn: string;
+  prerequisiteIds: readonly UniversityAcademicPathway['id'][];
+  /** Links to real volume IDs in the lightweight textbook shelf manifest. */
+  recommendedBookIds: readonly string[];
+  /** Links only to an existing NDE-Ed level; applied/research pathways stay university-led. */
+  curriculumLevelId?: 'academic' | 'level1' | 'level2' | 'level3';
+  boundaryAr: string;
+  boundaryEn: string;
+}
+
+/**
+ * Six learning stages for the university. These describe INSCO learning
+ * pathways, not an awarding body's certification scheme or exam eligibility.
+ */
+export const UNIVERSITY_ACADEMIC_PATHWAYS: readonly UniversityAcademicPathway[] = [
+  {
+    id: 'foundation',
+    order: 1,
+    titleAr: 'التأسيس العلمي والهندسي',
+    titleEn: 'Scientific & Engineering Foundation',
+    audienceAr: 'المبتدئ والمنتقل إلى مجال الفحص والهندسة الصناعية.',
+    audienceEn: 'Beginners and learners transitioning into inspection and industrial engineering.',
+    focusAr: 'الرياضيات والوحدات والفيزياء وعلوم المواد واللحام ومبادئ الجودة والسلامة.',
+    focusEn: 'Mathematics, units, physics, materials, welding, quality fundamentals and safety.',
+    outcomesAr: ['فهم المصطلحات والوحدات الأساسية.', 'قراءة الرسومات والوثائق الفنية الأولية.', 'شرح مبادئ القياس والمواد ومصادر الخطأ.'],
+    outcomesEn: ['Understand core terminology and units.', 'Read introductory drawings and technical documents.', 'Explain measurement, materials and basic error sources.'],
+    evidenceAr: 'اختبار تأسيسي، مسائل محلولة، وقراءة رسم/وثيقة فنية.',
+    evidenceEn: 'Foundation assessment, worked problems and a drawing/document reading exercise.',
+    prerequisiteIds: [],
+    curriculumLevelId: 'academic',
+    recommendedBookIds: ['book-intro', 'book-materials', 'book-vt'],
+    boundaryAr: 'لا يمنح تأهيلاً مستقلاً لتنفيذ الفحص أو إصدار قرارات قبول.',
+    boundaryEn: 'Does not independently qualify a learner to perform inspections or issue acceptance decisions.',
+  },
+  {
+    id: 'technician-i',
+    order: 2,
+    titleAr: 'فني الفحص — المستوى الأول',
+    titleEn: 'NDT Technician — Level I Learning Path',
+    audienceAr: 'المتعلم الذي أتم الأساسيات ويبدأ التدريب المنهجي على طريقة فحص محددة.',
+    audienceEn: 'Learners who completed the foundation and are beginning structured training in a defined method.',
+    focusAr: 'مبادئ الطريقة، المعدات، السلامة، الفحوصات السابقة للاستخدام، واتباع تعليمات مكتوبة.',
+    focusEn: 'Method principles, equipment, safety, pre-use checks and following written instructions.',
+    outcomesAr: ['تجهيز المعدة والتحقق من حالتها وفق التعليمات.', 'تنفيذ خطوات محددة تحت إشراف مناسب.', 'تسجيل النتائج والظروف دون إصدار حكم خارج الصلاحية.'],
+    outcomesEn: ['Prepare and verify equipment against instructions.', 'Carry out defined steps under appropriate supervision.', 'Record results and conditions without exceeding authorised scope.'],
+    evidenceAr: 'سجل تدريب عملي، قوائم تحقق، وتمرين تنفيذ تحت الإشراف.',
+    evidenceEn: 'Practical training log, checklists and a supervised task demonstration.',
+    prerequisiteIds: ['foundation'],
+    curriculumLevelId: 'level1',
+    recommendedBookIds: ['book-vt', 'book-pt', 'book-mt', 'book-ut', 'book-rt', 'book-et'],
+    boundaryAr: 'المسار التعليمي لا يحل محل ساعات الخبرة والتدريب والاختبار ومتطلبات جهة الشهادة.',
+    boundaryEn: 'This learning path does not replace required experience, training hours, examinations or certification-body rules.',
+  },
+  {
+    id: 'technician-ii',
+    order: 3,
+    titleAr: 'فني الفحص — المستوى الثاني',
+    titleEn: 'NDT Technician — Level II Learning Path',
+    audienceAr: 'الفني الذي يحتاج إلى تطوير الاستقلالية الفنية في طريقة فحص محددة.',
+    audienceEn: 'Technicians developing technical independence within a defined NDT method.',
+    focusAr: 'اختيار التقنية، المعايرة، تفسير المؤشرات، التقييم وفق معيار محدد، والتقارير.',
+    focusEn: 'Technique selection, calibration, indication interpretation, evaluation to a specified standard and reporting.',
+    outcomesAr: ['اختيار التقنية ضمن الإجراء المعتمد.', 'تفسير المؤشرات وربطها بحدود الطريقة.', 'إعداد تقرير قابل للتتبع مع مرجع القبول الصحيح.'],
+    outcomesEn: ['Select techniques within an approved procedure.', 'Interpret indications within method limitations.', 'Prepare traceable reports against the correct acceptance reference.'],
+    evidenceAr: 'دراسات حالات، تفسير بيانات/أفلام، تقرير فني، واختبار تطبيقي.',
+    evidenceEn: 'Case studies, data/film interpretation, a technical report and a practical assessment.',
+    prerequisiteIds: ['foundation', 'technician-i'],
+    curriculumLevelId: 'level2',
+    recommendedBookIds: ['book-ut', 'book-pt', 'book-mt', 'book-rt', 'book-et', 'book-paut-tofd'],
+    boundaryAr: 'لا يُفترض أن كل مستوى ثانٍ مخول تلقائياً باعتماد الإجراءات أو تصميمها.',
+    boundaryEn: 'A Level II learner is not automatically authorised to approve or design procedures.',
+  },
+  {
+    id: 'technician-iii',
+    order: 4,
+    titleAr: 'المستوى الثالث — الهندسة والإشراف الفني',
+    titleEn: 'Level III — Engineering & Technical Oversight',
+    audienceAr: 'الممارس المتقدم الذي يستعد لمسؤوليات فنية أوسع ضمن نظام تأهيل معتمد.',
+    audienceEn: 'Advanced practitioners preparing for broader technical responsibilities within an applicable qualification scheme.',
+    focusAr: 'أسس الطرق، تطوير ومراجعة الإجراءات، اختيار الطرق، التحقق من الكفاءة، وإدارة الجودة الفنية.',
+    focusEn: 'Method fundamentals, procedure development and review, method selection, competence validation and technical quality governance.',
+    outcomesAr: ['تحليل حدود الطريقة ومصادر عدم اليقين.', 'مراجعة الإجراء ومبررات اختيار التقنية.', 'بناء خطة تحقق وتوثيق فني قابل للتدقيق.'],
+    outcomesEn: ['Analyse method limits and uncertainty sources.', 'Review procedures and justify technique selection.', 'Build an auditable technical validation and documentation plan.'],
+    evidenceAr: 'ملف مراجعة إجراء، تحليل حالة معقدة، ومشروع فني موثق.',
+    evidenceEn: 'Procedure-review dossier, complex case analysis and a documented technical project.',
+    prerequisiteIds: ['foundation', 'technician-i', 'technician-ii'],
+    curriculumLevelId: 'level3',
+    recommendedBookIds: ['book-intro', 'book-welding-codes', 'book-api-integrity', 'book-ae-lt'],
+    boundaryAr: 'لا يُمنح لقب أو صلاحية Level III بمجرد إكمال محتوى الجامعة؛ يلزم استيفاء نظام الشهادة أو الممارسة المكتوبة المعمول به.',
+    boundaryEn: 'Completing university content does not confer a Level III title or authority; the applicable certification scheme or employer written practice must be satisfied.',
+  },
+  {
+    id: 'industrial-applications',
+    order: 5,
+    titleAr: 'التطبيقات الهندسية والصناعية',
+    titleEn: 'Engineering & Industrial Applications',
+    audienceAr: 'الفنيون والمهندسون الذين يربطون نتائج الفحص بواقع المشروع وسلامة الأصول.',
+    audienceEn: 'Technicians and engineers connecting examination results to project execution and asset integrity.',
+    focusAr: 'اللحام وخطوط الأنابيب والخزانات ومحطات الطاقة والتآكل والطلاءات وITP وNCR وRBI.',
+    focusEn: 'Welding, pipelines, tanks, power plants, corrosion, coatings, ITP, NCR and RBI.',
+    outcomesAr: ['ربط خطة الفحص بمراحل الإنشاء والتشغيل.', 'تحليل حالات عدم المطابقة والتلف وآثارها.', 'تنسيق أدلة الفحص مع الجودة والهندسة والسلامة.'],
+    outcomesEn: ['Connect inspection plans to construction and operation stages.', 'Analyse nonconformities, damage cases and their consequences.', 'Coordinate inspection evidence with quality, engineering and HSE.'],
+    evidenceAr: 'ملف مشروع، ITP، حزمة تقارير، وتحليل حالة صناعية.',
+    evidenceEn: 'Project dossier, ITP, report package and an industrial case analysis.',
+    prerequisiteIds: ['foundation', 'technician-i'],
+    recommendedBookIds: ['book-materials', 'book-welding-codes', 'book-api-integrity', 'book-coating-qaqc'],
+    boundaryAr: 'التطبيقات التعليمية لا تستبدل كود المشروع أو مواصفاته أو موافقات مهندس التصميم.',
+    boundaryEn: 'Educational applications do not replace the project code, specifications or design-engineering approvals.',
+  },
+  {
+    id: 'research-specialist',
+    order: 6,
+    titleAr: 'البحث والتخصص المتقدم',
+    titleEn: 'Research & Specialist Development',
+    audienceAr: 'المتخصص والباحث والممارس الذي يعمل على تطوير تقنيات أو حلول جديدة.',
+    audienceEn: 'Specialists, researchers and practitioners developing advanced techniques or solutions.',
+    focusAr: 'PAUT/TOFD وET المتقدم وPOD والموثوقية والبيانات والذكاء الاصطناعي والتحقق التجريبي.',
+    focusEn: 'Advanced PAUT/TOFD and ET, POD, reliability, data science, engineering AI and experimental validation.',
+    outcomesAr: ['صياغة سؤال بحثي وحدود فرضياته.', 'تقييم جودة البيانات وقابلية إعادة التجربة.', 'عرض النتائج والقيود والمراجع بصورة قابلة للمراجعة.'],
+    outcomesEn: ['Frame a research question and its assumptions.', 'Evaluate data quality and experimental repeatability.', 'Present findings, limitations and references for review.'],
+    evidenceAr: 'مقترح بحث، مجموعة بيانات موثقة، تقرير تحقق أو ورقة تقنية.',
+    evidenceEn: 'Research proposal, documented dataset, validation report or technical paper.',
+    prerequisiteIds: ['foundation', 'technician-ii'],
+    recommendedBookIds: ['book-paut-tofd', 'book-ae-lt', 'book-et', 'book-api-integrity'],
+    boundaryAr: 'النشر البحثي أو إكمال المسار لا يعني اعتماد طريقة أو جهاز للاستخدام الميداني.',
+    boundaryEn: 'Research publication or pathway completion does not approve a method or device for field use.',
+  },
+];

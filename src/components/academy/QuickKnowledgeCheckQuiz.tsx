@@ -9,7 +9,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { Language } from '../../types';
-import { NdtTextbook } from '../../data/ndeTextbooksData';
+import type { NdtTextbook, NdtTextbookManifestEntry } from '../../data/ndeTextbookTypes';
 import { EdbDocument } from '../../edb/types';
 import { useTheme } from '../../utils/themeStore';
 import {
@@ -32,7 +32,7 @@ export interface QuickKnowledgeCheckQuizProps {
   /** 1-based page number currently open in the textbook reader */
   activePageNumber?: number;
   /** Optional list of textbooks allowing learners to switch the loaded book */
-  availableTextbooks?: NdtTextbook[];
+  availableTextbooks?: NdtTextbookManifestEntry[];
   /** Syncs textbook selection back to the reader */
   onSelectTextbook?: (bookId: string) => void;
   /** Jumps the textbook reader directly to the question's cited page */

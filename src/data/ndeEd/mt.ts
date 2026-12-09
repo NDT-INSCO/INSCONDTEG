@@ -2,10 +2,9 @@ import { NdeEdCourse } from './types.js';
 import { quiz, t } from './helpers.js';
 
 const GOV = {
-  status: 'approved' as const,
+  status: 'under_technical_review' as const,
   technicalReviewerRole: 'MT Level III',
   lastUpdatedAt: '2026-11-24',
-  lastReviewedAt: '2026-11-24',
   changeLog: [
     '2026-11-24: Baseline governance metadata and prerequisiteLessonIds added by educational audit pilot. SME/Level III review required.',
   ],

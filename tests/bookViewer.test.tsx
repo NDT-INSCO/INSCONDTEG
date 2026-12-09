@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { BookViewer } from '../src/components/BookViewer';
 import { NDT_TEXTBOOKS } from '../src/data/ndeTextbooksData';
+import { loadNdtTextbook } from '../src/data/ndeTextbookLibrary';
 import { generateKnowledgeCheckQuestions } from '../src/utils/knowledgeCheckGenerator';
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.org/-Project-/#textbooks' });
@@ -47,6 +48,15 @@ if (!dom.window.HTMLCanvasElement.prototype.getContext) {
 }
 
 const { act, render, fireEvent, cleanup, within } = await import('@testing-library/react');
+
+async function renderLoadedBook(props: React.ComponentProps<typeof BookViewer>) {
+  let ui: ReturnType<typeof render> | undefined;
+  await act(async () => {
+    ui = render(<BookViewer {...props} />);
+    await loadNdtTextbook(props.initialBookId || 'book-ut');
+  });
+  return ui!;
+}
 afterEach(() => { cleanup(); localStorage.clear(); });
 
 test('knowledge check generator produces valid bilingual questions for every textbook page', () => {
@@ -67,9 +77,9 @@ test('knowledge check generator produces valid bilingual questions for every tex
   }
 });
 
-test('BookViewer preserves the paper layout and turns both printed faces in order', (t) => {
+test('BookViewer preserves the paper layout and turns both printed faces in order', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const ui = render(<BookViewer language="en" initialBookId="book-ut" />);
+  const ui = await renderLoadedBook({ language: 'en', initialBookId: 'book-ut' });
   const page = ui.container.querySelector<HTMLElement>(
     '.insco-book-reader > .insco-book-stage > .insco-book-frame > .insco-book-spread > .insco-book-page',
   );
@@ -122,9 +132,9 @@ test('BookViewer preserves the paper layout and turns both printed faces in orde
   assert.equal(page.querySelector('.insco-page-turn-layer'), null);
 });
 
-test('BookViewer mirrors the Arabic keyboard turn and cancels it on a deep link', (t) => {
+test('BookViewer mirrors the Arabic keyboard turn and cancels it on a deep link', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const ui = render(<BookViewer language="ar" initialBookId="book-ut" />);
+  const ui = await renderLoadedBook({ language: 'ar', initialBookId: 'book-ut' });
   const page = ui.container.querySelector<HTMLElement>('.insco-book-page');
   assert.ok(page);
 
@@ -132,14 +142,17 @@ test('BookViewer mirrors the Arabic keyboard turn and cancels it on a deep link'
   assert.equal(page.querySelector('.insco-page-turn-leaf')?.getAttribute('data-hinge'), 'right');
   assert.equal(page.querySelector('.insco-page-turn-back strong')?.textContent, NDT_TEXTBOOKS[0].pages[1].pageTitleAr);
 
-  ui.rerender(<BookViewer language="ar" initialBookId="book-ut" initialPageNumber={3} />);
+  await act(async () => {
+    ui.rerender(<BookViewer language="ar" initialBookId="book-ut" initialPageNumber={3} />);
+    await loadNdtTextbook('book-ut');
+  });
   assert.equal(page.querySelector('.insco-page-turn-layer'), null);
   act(() => t.mock.timers.tick(1000));
   assert.ok(within(page).getByRole('heading', { name: NDT_TEXTBOOKS[0].pages[2].pageTitleAr }));
   assert.equal(JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}')['book-ut'], 3);
 });
 
-test('BookViewer turns immediately without a decorative leaf when reduced motion is preferred', (t) => {
+test('BookViewer turns immediately without a decorative leaf when reduced motion is preferred', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const previous = Object.getOwnPropertyDescriptor(window, 'matchMedia');
   Object.defineProperty(window, 'matchMedia', {
@@ -151,14 +164,14 @@ test('BookViewer turns immediately without a decorative leaf when reduced motion
     else Reflect.deleteProperty(window, 'matchMedia');
   });
 
-  const ui = render(<BookViewer language="en" initialBookId="book-ut" />);
+  const ui = await renderLoadedBook({ language: 'en', initialBookId: 'book-ut' });
   fireEvent.click(ui.getByRole('button', { name: /Flip to Next Page/i }));
   assert.ok(ui.getByRole('heading', { name: NDT_TEXTBOOKS[0].pages[1].pageTitleEn }));
   assert.equal(ui.container.querySelector('.insco-page-turn-layer'), null);
 });
 
-test('BookViewer allows direct page navigation and exposes reading progress', () => {
-  const ui = render(<BookViewer language="en" initialBookId="book-ut" />);
+test('BookViewer allows direct page navigation and exposes reading progress', async () => {
+  const ui = await renderLoadedBook({ language: 'en', initialBookId: 'book-ut' });
   const pageInput = ui.getByRole('spinbutton', { name: /Go to page/i });
   assert.equal((pageInput as HTMLInputElement).value, '1');
   assert.ok(ui.getByRole('progressbar', { name: /Reading progress/i }));
@@ -168,20 +181,20 @@ test('BookViewer allows direct page navigation and exposes reading progress', ()
   assert.ok(ui.getByLabelText(/Previous page: Wave Propagation Mechanics/i));
 });
 
-test('BookViewer restores the last-read page for the same textbook', () => {
-  const firstRender = render(<BookViewer language="en" initialBookId="book-ut" />);
+test('BookViewer restores the last-read page for the same textbook', async () => {
+  const firstRender = await renderLoadedBook({ language: 'en', initialBookId: 'book-ut' });
   const pageInput = firstRender.getByRole('spinbutton', { name: /Go to page/i });
   fireEvent.change(pageInput, { target: { value: '2' } });
   assert.equal(JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}')['book-ut'], 2);
   firstRender.unmount();
 
-  const resumed = render(<BookViewer language="en" initialBookId="book-ut" />);
+  const resumed = await renderLoadedBook({ language: 'en', initialBookId: 'book-ut' });
   assert.equal((resumed.getByRole('spinbutton', { name: /Go to page/i }) as HTMLInputElement).value, '2');
   assert.ok(resumed.getByText(NDT_TEXTBOOKS[0].pages[1].pageTitleEn));
 });
 
-test('BookViewer Knowledge Check interactive feedback allows option selection and provides explanation', () => {
-  const ui = render(<BookViewer language="en" initialBookId="book-ut" />);
+test('BookViewer Knowledge Check interactive feedback allows option selection and provides explanation', async () => {
+  const ui = await renderLoadedBook({ language: 'en', initialBookId: 'book-ut' });
   
   // Find option 0 in the Knowledge Check
   const option0 = ui.getByTestId('knowledge-check-option-0');
@@ -190,8 +203,8 @@ test('BookViewer Knowledge Check interactive feedback allows option selection an
   // Click option
   fireEvent.click(option0);
 
-  // Check that certified explanation appears
-  assert.ok(ui.getByText(/Certified Engineering Explanation:/i));
+  // Check that the educational explanation appears
+  assert.ok(ui.getByText(/Educational Engineering Explanation:/i));
 });
 
 test('NdeReferenceTablesView renders acoustic properties and engineering tables correctly', async () => {

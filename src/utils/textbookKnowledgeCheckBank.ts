@@ -1,5 +1,5 @@
 import { academyActivityStorage } from '../account/academyAccountProgress';
-import { NdtTextbook, BookPage } from '../data/ndeTextbooksData';
+import type { NdtTextbook, BookPage } from '../data/ndeTextbookTypes';
 import { MistakeSimSpec } from '../data/ndeEd';
 import { EdbDocument, EdbPage } from '../edb/types';
 import { prettyFormula } from './edbLibrary';

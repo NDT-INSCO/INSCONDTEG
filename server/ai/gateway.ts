@@ -57,7 +57,7 @@ import { searchScholarlyResearch } from './scholarlyResearch.js';
 import { buildTutorLearningPlan, buildTutorBehaviorInstruction, type TutorLearningPlan } from '../../src/ai/brain/tutorOrchestrator.js';
 import { createChatGptStreamRouter } from './chatgptStream.js';
 import { createRtFilmAnalyzeRouter } from './rtFilmAnalyzeRouter.js';
-import { buildGoogleGroundingPrompt, extractGoogleGroundingCitations, shouldUseGoogleGrounding } from './googleGrounding.js';
+import { buildGoogleGroundingPrompt, extractGoogleGroundingCitations, extractGoogleSearchSuggestionHtml, shouldUseGoogleGrounding } from './googleGrounding.js';
 import { answerCopilot, answerCommunity, copilotSearchQuery } from '../../src/ai/agentBrain.js';
 import { createAiSelfAwareness, selfAwarenessInstruction, type AiSelfAwareness } from '../../src/ai/selfAwareness.js';
 import { createAiCorsMiddleware } from './cors.js';
@@ -991,6 +991,7 @@ interface TutorPayload {
   webSources: WebSearchSource[];
   googleGroundingSummary: string;
   googleGroundingCitations: AgentCitation[];
+  googleSearchSuggestionHtml: string | null;
   shouldUseLiveResearch: boolean;
   webResearchStatus: 'not_requested' | 'complete' | 'not_configured' | 'failed' | 'skipped_private_content';
   hasPrivateContent: boolean;
@@ -1118,6 +1119,7 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
   let webSources: WebSearchSource[] = [];
   let googleGroundingSummary = '';
   let googleGroundingCitations: AgentCitation[] = [];
+  let googleSearchSuggestionHtml: string | null = null;
   let webResearchStatus: TutorPayload['webResearchStatus'] = 'not_requested';
   if (shouldUseLiveResearch) {
     if (privateHits.length > 0) {
@@ -1126,54 +1128,62 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
     } else {
       const braveConfigured = Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()) && !LOCAL_ONLY;
       const googleConfigured = Boolean(ai && !LOCAL_ONLY);
-      const braveTask = braveConfigured
-        ? searchPublicWeb(learningPlan.researchQuery, { maxResults: 3, timeoutMs: 6500 })
-            .then(result => ({ sources: result.sources }))
-            .catch(() => ({ sources: [] as WebSearchSource[] }))
-        : Promise.resolve({ sources: [] as WebSearchSource[] });
-      const scholarlyTask = searchScholarlyResearch(learningPlan.researchQuery, { maxResults: 2, timeoutMs: 4500 })
-        .then(result => ({ sources: result.sources }))
-        .catch(() => ({ sources: [] as WebSearchSource[] }));
-      const googleTask = googleConfigured
-        ? (async () => {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 7000);
-            try {
-              const grounded = await ai!.models.generateContent({
-                model: MODEL_CHAIN[0],
-                contents: buildGoogleGroundingPrompt(learningPlan.researchQuery, request.language),
-                config: {
-                  tools: [{ googleSearch: {} }] as never,
-                  maxOutputTokens: 850,
-                  abortSignal: controller.signal,
-                },
-              });
-              const citations = extractGoogleGroundingCitations(grounded, 6);
-              const summary = (grounded.text || '').trim().slice(0, 5200);
-              return summary && citations.length > 0
-                ? { summary, citations }
-                : { summary: '', citations: [] as AgentCitation[] };
-            } catch (error) {
-              if (!controller.signal.aborted) {
-                console.warn('[ai] tutor Google grounding unavailable:', sanitiseUpstreamDetail(error));
-              }
-              return { summary: '', citations: [] as AgentCitation[] };
-            } finally {
-              clearTimeout(timer);
-            }
-          })()
-        : Promise.resolve({ summary: '', citations: [] as AgentCitation[] });
+      if (googleConfigured) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 7000);
+        try {
+          const grounded = await ai!.models.generateContent({
+            model: MODEL_CHAIN[0],
+            contents: buildGoogleGroundingPrompt(learningPlan.researchQuery, request.language),
+            config: {
+              tools: [{ googleSearch: {} }] as never,
+              maxOutputTokens: 850,
+              abortSignal: controller.signal,
+            },
+          });
+          const citations = extractGoogleGroundingCitations(grounded, 6);
+          const suggestionHtml = extractGoogleSearchSuggestionHtml(grounded);
+          const summary = (grounded.text || '').trim().slice(0, 5200);
+          // Google Grounded Results are kept separate from alternative search
+          // providers. Use Google only when its citation and Search Suggestion
+          // metadata are both present, as required for displaying a grounded result.
+          if (summary && citations.length > 0 && suggestionHtml) {
+            googleGroundingSummary = summary;
+            googleGroundingCitations = citations;
+            googleSearchSuggestionHtml = suggestionHtml;
+          }
+        } catch (error) {
+          if (!controller.signal.aborted) {
+            console.warn('[ai] tutor Google grounding unavailable:', sanitiseUpstreamDetail(error));
+          }
+        } finally {
+          clearTimeout(timer);
+        }
+      }
 
-      const [brave, scholarly, google] = await Promise.all([braveTask, scholarlyTask, googleTask]);
-      const seenResearchUrls = new Set<string>();
-      webSources = [...brave.sources, ...scholarly.sources].filter(source => {
-        const key = source.url.toLowerCase();
-        if (seenResearchUrls.has(key)) return false;
-        seenResearchUrls.add(key);
-        return true;
-      }).slice(0, 8);
-      googleGroundingSummary = google.summary;
-      googleGroundingCitations = google.citations;
+      // Brave/Crossref/OpenAlex are the alternative research path. Do not mix
+      // their results into a Google-grounded answer or place them next to its
+      // Search Suggestion chip. Only invoke them if Google did not return a
+      // complete grounded result.
+      if (googleGroundingCitations.length === 0) {
+        const [brave, scholarly] = await Promise.all([
+          braveConfigured
+            ? searchPublicWeb(learningPlan.researchQuery, { maxResults: 3, timeoutMs: 6500 })
+                .then(result => result.sources)
+                .catch(() => [] as WebSearchSource[])
+            : Promise.resolve([] as WebSearchSource[]),
+          searchScholarlyResearch(learningPlan.researchQuery, { maxResults: 2, timeoutMs: 4500 })
+            .then(result => result.sources)
+            .catch(() => [] as WebSearchSource[]),
+        ]);
+        const seenResearchUrls = new Set<string>();
+        webSources = [...brave, ...scholarly].filter(source => {
+          const key = source.url.toLowerCase();
+          if (seenResearchUrls.has(key)) return false;
+          seenResearchUrls.add(key);
+          return true;
+        }).slice(0, 8);
+      }
       const hasResearchEvidence = webSources.length > 0 || googleGroundingCitations.length > 0;
       webResearchStatus = hasResearchEvidence
         ? 'complete'
@@ -1199,11 +1209,12 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
   const webCitations: TutorCitation[] = webSources.map((source, index) => ({
     id: (source.provider || 'brave') + '-search-' + (index + 1),
     kind: 'web' as const,
-    title: { ar: source.title, en: source.title },
+    title: { ar: '[' + (source.provider || 'brave').toUpperCase() + '] ' + source.title, en: '[' + (source.provider || 'brave').toUpperCase() + '] ' + source.title },
     bookId: (source.provider || 'brave') + '-search',
     score: 0,
     reviewed: false,
     sourceType: 'web-search' as const,
+    researchProvider: (source.provider || 'brave') as 'brave' | 'crossref' | 'openalex',
     url: source.url,
   }));
   const seenWebUrls = new Set(webCitations.map(citation => citation.url));
@@ -1217,6 +1228,7 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
       score: 0,
       reviewed: false,
       sourceType: 'web-search' as const,
+      researchProvider: 'google' as const,
       url: citation.url,
     }));
   const citations = [...libraryCitations, ...webCitations, ...googleTutorCitations];
@@ -1294,6 +1306,7 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
     shouldUseLiveResearch,
     googleGroundingSummary,
     googleGroundingCitations,
+    googleSearchSuggestionHtml,
     webResearchStatus,
     hasPrivateContent: privateHits.length > 0,
     documents: library.documents + privateHits.length,

@@ -22,19 +22,26 @@ import { draftCopilotAnswer } from '../src/ai/brain/agents';
 import { resolveAiProvider } from '../src/ai/brain/index';
 import { searchLibrary } from '../src/ai/search';
 
-// Explicit local-only mode: no provider keys and no outbound provider calls.
-delete process.env.GEMINI_API_KEY;
-delete process.env.API_KEY;
-delete process.env.MANUS_API_KEY;
-process.env.AI_PROVIDER = 'local';
+// Deliberately leave stale remote settings and dummy credentials in place. Without the
+// explicit opt-in flag, none of them may activate a remote AI/search dependency.
+process.env.GEMINI_API_KEY = 'must-not-be-used';
+process.env.API_KEY = 'must-not-be-used';
+process.env.MANUS_API_KEY = 'must-not-be-used';
+process.env.BRAVE_SEARCH_API_KEY = 'must-not-be-used';
+process.env.AI_PROVIDER = 'auto';
+delete process.env.AI_EXTERNAL_ENABLED;
 
 const corpus = getCorpus();
 const corpusIds = new Set(corpus.map(document => document.id));
 
-test('an unset provider selects local-first auto mode', () => {
-  assert.equal(resolveAiProvider({}), 'auto');
-  assert.equal(resolveAiProvider({ AI_PROVIDER: 'typo' }), 'auto');
-  assert.equal(resolveAiProvider({ AI_PROVIDER: 'local' }), 'local');
+test('local is the default and stale keys or AI_PROVIDER=auto cannot enable remote calls', () => {
+  assert.equal(resolveAiProvider({}), 'local');
+  assert.equal(resolveAiProvider({ AI_PROVIDER: 'typo' }), 'local');
+  assert.equal(resolveAiProvider({ AI_PROVIDER: 'auto' }), 'local');
+  assert.equal(resolveAiProvider({ AI_PROVIDER: 'gemini', GEMINI_API_KEY: 'present' }), 'local');
+  assert.equal(resolveAiProvider({ AI_PROVIDER: 'manus', MANUS_API_KEY: 'present' }), 'local');
+  assert.equal(resolveAiProvider({ AI_PROVIDER: 'auto', AI_EXTERNAL_ENABLED: 'true' }), 'auto');
+  assert.equal(resolveAiProvider({ AI_PROVIDER: 'gemini', AI_EXTERNAL_ENABLED: 'true', GEMINI_API_KEY: 'present' }), 'gemini');
 });
 
 /* ------------------------------------------------------------------ */
@@ -129,7 +136,11 @@ test('every AI surface answers with the outside world cut off', async () => {
   assert.equal(streamingAgent.status, 503);
   assert.equal((await streamingAgent.json() as { error?: { code?: string } }).error?.code, 'not_configured');
 
-  assert.deepEqual(outbound, [], 'the local engine must not touch the network');
+  const webSearch = await post('/api/ai/research/search', { query: 'PAUT latest research' });
+  assert.equal(webSearch.status, 503);
+  assert.equal((await webSearch.json() as { error?: { code?: string }; localOnly?: boolean }).error?.code, 'external_search_disabled');
+
+  assert.deepEqual(outbound, [], 'the local engine must not touch the network, even when unused provider keys are present');
 });
 
 test('the status route says plainly that nothing external is involved', async () => {
@@ -146,7 +157,7 @@ test('the status route says plainly that nothing external is involved', async ()
   assert.equal(body.brain?.documents, corpus.length);
 });
 
-test('the awareness endpoint reports local limits and configured tools without exposing secrets', async () => {
+test('the awareness endpoint reports a local engine and ignores dormant remote credentials', async () => {
   const response = await realFetch(`${base}/api/ai/awareness`);
   assert.equal(response.status, 200);
   const body = await response.json() as {

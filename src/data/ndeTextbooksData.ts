@@ -1485,19 +1485,17 @@ Engineering Rules:
         pageNumber: 6,
         chapterTitleAr: 'الفصل السادس: معايير القبول والرفض',
         chapterTitleEn: 'Chapter 6: Acceptance & Rejection Codes',
-        pageTitleAr: 'حدود سد الأنابيب وتآكل الجدار في ASME Sec XI وAPI 510',
-        pageTitleEn: 'Tubing Plug Limits & Code Criteria: ASME Sec XI & API 510',
+        pageTitleAr: 'تقييم أنابيب المبادلات الحرارية وقرار سد الأنابيب',
+        pageTitleEn: 'Heat Exchanger Tube Evaluation and Plugging Disposition',
         contentAr: `لا توجد نسبة فقد جدار واحدة تصلح كحد قبول عام لكل أنابيب المبادلات. قرار استمرار الخدمة أو سد الأنبوب يعتمد على نوع المبادل، مادة الأنبوب، آلية التلف، ضغط وحرارة التشغيل، خصائص المائع، طريقة الفحص ودقتها، ومواصفة المصنع/المالك والكود الحاكم. يجب أن يحدد التقييم الهندسي الحد الأدنى للسماكة ومعدل التآكل والهوامش المطلوبة، ثم يوثق قرار الإصلاح أو السد أو الاستبدال. أي شق أو تسرب أو تلف موضعي حاد يستلزم تقييماً فورياً وفق إجراء الموقع، ولا يُستنتج قرار السد من عمق العيب وحده.`,
-        pageTitleEn: `Heat Exchanger Tube Evaluation and Plugging Disposition`,
-        pageTitleAr: `تقييم أنابيب المبادلات الحرارية وقرار سد الأنابيب`,
         contentEn: `There is no single wall-loss percentage that serves as a universal acceptance limit for all heat-exchanger tubes. Continued service, plugging or replacement depends on exchanger type, tube material, damage mechanism, operating pressure and temperature, fluid, examination method and sizing uncertainty, manufacturer/owner specification, and governing construction or in-service code. The engineering assessment must establish minimum required thickness, corrosion rate and margins, then document the disposition. Cracking, leakage or severe localized damage requires prompt evaluation under the site procedure; plugging is not decided from depth alone.`,
         keyPointsAr: [
-          'سد الأنبوب (Plugging) عند 40% هو المعيار الهندسي العالمي الشائع في الصناعات البتروكيماوية.',
-          'إذا تجاوزت نسبة الأنابيب المسدودة في المبادل 10% إلى 15% من إجمالي الحزمة، يجب إعادة تقييم كفاءة التبادل الحراري أو استبدال الحزمة بالكامل (Retubing).'
+          'لا توجد نسبة فقد جدار عامة تصلح لجميع المبادلات أو الخدمات.',
+          'قرار السد أو الاستمرار يتطلب تقييم السماكة والآلية والكود ومواصفة المالك.'
         ],
         keyPointsEn: [
-          'The 40% wall loss tube plugging limit is standard across global petrochemical plants.',
-          'When total plugged tubes exceed 10-15% of bundle capacity, bundle replacement (retubing) is mandatory.'
+          'No single wall-loss percentage applies to every exchanger or service.',
+          'Plugging or continued service requires an assessment of thickness, damage mechanism, code and owner specification.'
         ],
         experimentId: 'exp-et-applications-crack-tube',
         experimentFocus: 'tube_plugging'
@@ -1996,19 +1994,17 @@ Adjust temperature and carbon content to observe microstructural transitions fro
         pageNumber: 6,
         chapterTitleAr: 'الفصل السادس: المعالجة الحرارية بعد اللحام (PWHT)',
         chapterTitleEn: 'Chapter 6: Post Weld Heat Treatment (PWHT)',
-        pageTitleAr: 'تخفيف الإجهادات المتبقية ومنحنى المعالجة الحرارية المعياري',
-        pageTitleEn: 'Residual Stress Relief & Standard ASME PWHT Thermal Cycle',
+        pageTitleAr: 'أسس PWHT والمتغيرات المؤثرة في دورة المعالجة الحرارية',
+        pageTitleEn: 'PWHT Fundamentals and Variables Affecting the Thermal Cycle',
         contentAr: `المعالجة الحرارية بعد اللحام PWHT دورة حرارية مضبوطة قد تُستخدم لتقليل الإجهادات المتبقية والتحكم في البنية المجهرية والصلادة بحسب المادة والخدمة. لا توجد دورة واحدة صالحة لكل أنواع الفولاذ أو السماكات. درجة حرارة النقع، زمن التثبيت، ومعدلات التسخين والتبريد تتحدد من الكود الحاكم وإصداره، تصنيف المادة ومجموعة P-Number، السماكة، نوع الوصلة، الإعفاءات المسموح بها، ومتطلبات مواصفة المشروع. في الخدمة الحامضية، حدود الصلادة ومتطلبات التأهيل يجب أن تُراجع وفق المادة والبيئة ومواصفة ISO 15156/NACE المنطبقة، ولا يجوز اعتماد نطاق 200–225 HB كحد شامل. يوثق سجل المعالجة منحنى الحرارة ومواقع الثرموكبلات والمعايرة والانحرافات وموافقة الإجراء.`,
-        pageTitleEn: `PWHT Fundamentals and Variables Affecting the Thermal Cycle`,
-        pageTitleAr: `أسس PWHT والمتغيرات المؤثرة في دورة المعالجة الحرارية`,
         contentEn: `Post-weld heat treatment (PWHT) is a controlled thermal cycle that may reduce residual stress and control microstructure and hardness according to material and service. No single cycle applies to every steel grade or thickness. Soak temperature, holding time, and heating/cooling rates must be taken from the governing code edition, material grouping/P-Number, thickness, joint details, permitted exemptions and project specification. For sour service, hardness limits and qualification requirements depend on material and environment and must follow the applicable ISO 15156/NACE requirements; 200–225 HB must not be presented as a universal limit. The treatment record should document the temperature chart, thermocouple locations, calibration, deviations and procedure approval.`,
         keyPointsAr: [
-          'إجراء فحص الصلادة (Hardness Testing: UCI / Leeb / Brinell) بعد الـ PWHT إلزامي للتأكد من ألا تتجاوز الصلادة 200 إلى 225 HB طبقاً لـ NACE MR0175.',
-          'التسخين أو التبريد السريع جداً يولد صدمة حرارية وإجهادات تفوق الإجهادات الأصلية!'
+          'تتحدد دورة PWHT بالمادة والسماكة والكود والإصدار ومواصفة المشروع.',
+          'حدود الصلادة في الخدمة الحامضية خاصة بالمادة والبيئة ولا تُعمم.'
         ],
         keyPointsEn: [
-          'Post-PWHT hardness testing (UCI / Leeb / Brinell) is mandatory; maximum hardness must remain <= 200-225 HB per NACE MR0175.',
-          'Excessive heating or cooling rates cause thermal shock and crack induction.'
+          'PWHT cycles depend on material, thickness, code edition and project specification.',
+          'Sour-service hardness limits are material- and environment-specific, not universal.'
         ],
         experimentId: 'exp-pwht-thermal-lab',
         experimentFocus: 'soak_curve'
@@ -2241,18 +2237,14 @@ Three Certification Tiers:
         pageTitleAr: 'معادلات جريفيث، شدة الإجهاد K_I، ومواصفة API 579',
         pageTitleEn: 'Griffith Theory, Stress Intensity K_IC & API 579 Engineering',
         contentAr: `تشرح ميكانيكا الكسر كيف يؤثر وجود شق على تركيز الإجهاد واحتمال نموه. معامل شدة الإجهاد K_I ومتانة الكسر K_IC مفهومان أساسيان، لكن المقارنة بينهما لا تكفي وحدها لإصدار قرار تشغيل؛ إذ تتطلب شروط صلاحية النموذج وبيانات المادة والأحمال والهندسة والإجهادات المتبقية. التقييم الكمي للمعدة المتضررة يُنفذ ضمن منهج Fitness-for-Service المعتمد.`,
-        keyPointsEn: `K_I depends on crack size, shape, orientation, applied stress and component geometry—not crack length alone.
-K_IC is a fracture-toughness value with validity requirements; the comparison alone is not an operating disposition.`,        contentEn: `Fracture mechanics explains how a crack changes local stress and may grow. Stress intensity K_I and fracture toughness K_IC are foundational concepts, but comparing them alone is not an operating decision. Model validity, material data, loads, geometry and residual stresses must be addressed. Quantitative assessment of damaged equipment belongs in the governing Fitness-for-Service methodology.`,
-        keyPointsAr: `K_I يتأثر بحجم الشق وشكله واتجاهه والإجهاد والهندسة، وليس بطول الشق وحده.
-K_IC قيمة متانة كسر تتطلب تحقق شروط صلاحية الاختبار والنموذج؛ لا تستخدم المقارنة وحدها كقرار تشغيل.`,
         relatedReferences: [{ bookId: 'book-api-integrity', pageNumber: 5, labelAr: 'التقييم التفصيلي للصلاحية للخدمة FFS', labelEn: 'Detailed Fitness-for-Service assessment' }],
         keyPointsAr: [
-          'الشقوق الحادة العميقة ترفع قيمة K_I أسرع بكثير من العيوب الدائرية كالمسامية.',
-          'المعالجة بعد اللحام PWHT تخفض إجهادات الشد σ، مما يقلل K_I ويمنع الكسر الهش.'
+          'K_I يتأثر بحجم الشق وشكله واتجاهه والإجهاد والهندسة، وليس بطول الشق وحده.',
+          'K_IC قيمة متانة كسر تتطلب تحقق شروط صلاحية الاختبار والنموذج.'
         ],
         keyPointsEn: [
-          'Sharp linear cracks amplify K_I exponentially compared to blunt rounded porosity.',
-          'PWHT relaxes residual tensile stresses (sigma), decreasing K_I to prevent brittle fracture.'
+          'K_I depends on crack size, shape, orientation, applied stress and geometry—not crack length alone.',
+          'K_IC has test and model validity requirements.'
         ],
         formula: {
           latex: 'K_I = Y \\cdot \\sigma \\sqrt{\\pi a} \\le K_{IC}',
@@ -3496,18 +3488,14 @@ K_IC قيمة متانة كسر تتطلب تحقق شروط صلاحية الا
         pageTitleAr: 'التآكل تحت العزل CUI، التشقق الكلوريدي SCC، وهجوم الهيدروجين HTHA',
         pageTitleEn: 'Corrosion Under Insulation (CUI), Chloride SCC & HTHA',
         contentAr: `يصف API RP 571 آليات تلف متعددة في معدات الصناعات التحويلية. قابلية حدوث CUI أو SCC أو HTHA تعتمد على نوع السبيكة، حالة المعدن، درجة الحرارة والضغط الجزئي، تركيب الوسط، الإجهادات، جودة العزل والكسوة، وتاريخ التشغيل. لا يُستخدم نطاق درجة حرارة منفرد كحد عالمي؛ تُراجع خرائط القابلية والقيود في الإصدار المعتمد من API RP 571 وبيانات المادة والخدمة. اختيار وسيلة الفحص يعتمد على شكل التلف المتوقع وإمكانية الوصول وحساسية التقنية؛ وقد يتطلب إزالة العزل أو فحوصاً سطحية أو حجميّة متكاملة. يجب توثيق سبب اختيار التقنية وحدودها واحتمال عدم الكشف.`,
-        keyPointsEn: `CUI, SCC and HTHA susceptibility depends on material, environment and operating history; temperature alone does not determine risk.
-NDT selection must account for expected damage morphology, access and method sensitivity.`,
         contentEn: `API RP 571 describes multiple damage mechanisms in process equipment. Susceptibility to CUI, SCC or HTHA depends on alloy, material condition, temperature and hydrogen partial pressure, process chemistry, stress, insulation/cladding condition and operating history. A single temperature range is not a universal limit; consult the adopted API RP 571 edition together with material and service data. Examination selection depends on expected damage morphology, access and method sensitivity, and may require insulation removal or complementary surface and volumetric methods. Document the technical basis, limitations and probability of non-detection.`,
-        keyPointsAr: `قابلية CUI وSCC وHTHA تعتمد على المادة والبيئة وتاريخ التشغيل؛ نطاق الحرارة وحده لا يحسم الخطر.
-يجب أن يجمع اختيار NDT بين شكل التلف المتوقع وحدود الوصول وحساسية التقنية.`,
         keyPointsAr: [
-          'نطاق CUI الأعلى خطورة للستانلس ستيل الأوستنيتي يبدأ من 60°C حتى 175°C.',
-          'منحنيات نيلسون (API RP 941) تحدد حدود التشغيل الآمنة لتجنب HTHA.'
+          'قابلية CUI وSCC وHTHA تعتمد على المادة والبيئة وتاريخ التشغيل؛ نطاق الحرارة وحده لا يحسم الخطر.',
+          'اختيار NDT يجب أن يراعي شكل التلف المتوقع وحدود الوصول وحساسية التقنية.'
         ],
         keyPointsEn: [
-          'Chloride SCC requires an austenitic alloy, tensile stress, aqueous chlorides, and typically T > 60°C.',
-          'API RP 941 Nelson Curves govern safe hydrogen partial pressure and temperature envelopes for Cr-Mo steels.'
+          'CUI, SCC and HTHA susceptibility depends on material, environment and operating history; temperature alone does not determine risk.',
+          'NDT selection must account for damage morphology, access and method sensitivity.'
         ],
         experimentId: 'exp-corrosion-remaining-life',
         experimentFocus: 'api_damage_571'
@@ -3544,18 +3532,14 @@ NDT selection must account for expected damage morphology, access and method sen
         pageTitleAr: 'مصفوفة المخاطر (PoF × CoF) ومستويات تقييم الصلاحية للخدمة',
         pageTitleEn: 'Risk Matrices (PoF x CoF) & Fitness-For-Service Assessment Levels',
         contentAr: `يستخدم RBI ترتيب أولويات الفحص بناءً على احتمال الفشل وعواقبه، مع مراعاة آلية التلف وفعالية الفحص وجودة البيانات. عند اكتشاف عيب أو فقد موضعي للسماكة، يحدد API 579-1/ASME FFS-1 مسار تقييم الصلاحية للخدمة وفق نوع الضرر والجزء. مستويات التقييم تختلف في متطلبات البيانات والتحليل ودرجة التفصيل؛ المستوى الثالث قد يستخدم تحليلاً عددياً متقدماً مثل FEA عندما تبرر الحالة ذلك، وليس قاعدة إلزامية لكل حالة. عامل القوة المتبقية RSF يُقارن بالقيمة المسموح بها RSFa المحددة لطريقة التقييم والجزء ومتطلبات الكود والإصدار. لا تعتمد 0.90 كحد قبول عام؛ ويجب أن يصدر قرار الاستمرار أو خفض الضغط أو الإصلاح أو الاستبدال عن تقييم موثق ومراجع.`,
-        keyPointsEn: `Select the FFS assessment level using damage mechanism, component geometry, available data and the adopted edition.
-Compare RSF with the RSFa specified for that assessment; do not assume 0.90 for every case.`,
         contentEn: `Risk-based inspection prioritizes examination using probability and consequence of failure while accounting for damage mechanism, inspection effectiveness and data quality. When a flaw or local metal loss is found, API 579-1/ASME FFS-1 defines the Fitness-for-Service path according to damage type and component. Assessment levels differ in data and analytical rigor; Level 3 may use advanced numerical analysis such as FEA when justified, but this is not mandatory for every case. The calculated Remaining Strength Factor (RSF) is compared with the allowable RSFa established for the specific assessment method, component and applicable code edition. Do not treat 0.90 as a universal acceptance threshold; continued operation, rerating, repair or replacement requires a documented engineering assessment.`,
-        keyPointsAr: `تُختار درجة تقييم FFS حسب آلية التلف والجزء والبيانات المتاحة ومتطلبات الإصدار المعتمد.
-قارن RSF مع RSFa المحدد في التقييم المعني؛ لا تفترض قيمة 0.90 لجميع الحالات.`,
         keyPointsAr: [
-          'جودة فحص NDT الأعلى (Effectiveness A) تخفض PoF المحسوبة وتطيل فترات التشغيل الآمنة.',
-          'المستوى الأول من API 579 يمكن تطبيقه ميدانياً لتقييم النقر والفقد المعدني السريع.'
+          'تُختار درجة تقييم FFS حسب آلية التلف والجزء والبيانات ومتطلبات الإصدار المعتمد.',
+          'قارن RSF مع RSFa المحدد في التقييم؛ لا تفترض قيمة 0.90 لجميع الحالات.'
         ],
         keyPointsEn: [
-          'Higher NDE inspection effectiveness reduces failure probability uncertainty inside API 581 RBI models.',
-          'RSF = (Limit load of flawed component) / (Limit load of undamaged component); RSFa defaults to 0.90.'
+          'Select the FFS level using damage mechanism, component and available data under the adopted edition.',
+          'Compare RSF with the assessment-specific RSFa; do not assume 0.90 for every case.'
         ],
         formula: {
           latex: 'Risk = PoF \\times CoF',

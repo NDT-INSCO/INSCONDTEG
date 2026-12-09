@@ -180,7 +180,7 @@ test('EDB payload byte limit measures UTF-8 bytes, not JavaScript character coun
 
 
 test('EDB book loading deduplicates concurrent requests and caches the validated book', async () => {
-  const entry = localEdbIndex().books.find(item => item.id === 'edb-book-book-ut');
+  const entry = localEdbIndex().books.find(item => item.id === 'edb-book-ut');
   assert.ok(entry, 'UT textbook must be present in the local EDB manifest');
   const document = textbookToEdb(NDT_TEXTBOOKS.find(book => book.id === 'book-ut')!);
   const originalFetch = globalThis.fetch;

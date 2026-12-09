@@ -984,6 +984,7 @@ interface TutorPayload {
   webSources: WebSearchSource[];
   googleGroundingSummary: string;
   googleGroundingCitations: AgentCitation[];
+  shouldUseLiveResearch: boolean;
   webResearchStatus: 'not_requested' | 'complete' | 'not_configured' | 'failed' | 'skipped_private_content';
   hasPrivateContent: boolean;
   source: 'reviewed' | 'academy' | 'private-drive' | 'mixed' | 'none' | 'university' | 'web';
@@ -1095,12 +1096,21 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
   const privateHits = await privateKnowledgeHits(retrievalQuery, idToken);
   const universityHits = await universityKnowledgeHits(retrievalQuery, { role: 'tutor', limit: 3 });
   const universityById = new Map(universityHits.map(hit => [hit.document.id, hit]));
+  // If all public INSCO/University retrievals miss a substantive question, try
+  // external discovery automatically. Never do this when private Drive produced hits.
+  const retrievalMissNeedsResearch =
+    publicHits.length === 0 &&
+    privateHits.length === 0 &&
+    universityHits.length === 0 &&
+    learningPlan.intent !== 'greeting' &&
+    question.trim().length >= 16;
+  const shouldUseLiveResearch = learningPlan.shouldUseLiveResearch || retrievalMissNeedsResearch;
 
   let webSources: WebSearchSource[] = [];
   let googleGroundingSummary = '';
   let googleGroundingCitations: AgentCitation[] = [];
   let webResearchStatus: TutorPayload['webResearchStatus'] = 'not_requested';
-  if (learningPlan.shouldUseLiveResearch) {
+  if (shouldUseLiveResearch) {
     if (privateHits.length > 0) {
       // Never send private library passages or assembled conversation context to public search.
       webResearchStatus = 'skipped_private_content';
@@ -1233,7 +1243,7 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
     : '';
   const hasWebEvidence = webSources.length > 0 || googleGroundingCitations.length > 0;
   const webBlock = buildWebResearchBlock(webSources, googleGroundingSummary, googleGroundingCitations, request.language);
-  const webUnavailable = learningPlan.shouldUseLiveResearch && !hasWebEvidence
+  const webUnavailable = shouldUseLiveResearch && !hasWebEvidence
     ? buildLocalResearchNotice([], '', [], webResearchStatus, request.language)
     : '';
   const questionBlock = (request.language === 'ar' ? 'السؤال المقصود: ' : 'Resolved learner question: ') + question;
@@ -1263,6 +1273,7 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
     system: SYSTEM[request.language] + '\n\n' + behavior + '\n\n' + hint,
     source,
     webSources,
+    shouldUseLiveResearch,
     googleGroundingSummary,
     googleGroundingCitations,
     webResearchStatus,
@@ -1349,7 +1360,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
       corpusSize: payload.documents,
       privatePassages: payload.hits.filter(hit => hit.document.id.startsWith('drive:')).length,
     });
-    const researchNotice = payload.learningPlan.shouldUseLiveResearch
+    const researchNotice = payload.shouldUseLiveResearch
       ? '\n\n' + buildLocalResearchNotice([], '', [], payload.webResearchStatus, payload.language)
       : '';
     if (local) {
@@ -1370,7 +1381,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
 
   // If the learner explicitly asked for current research, do not quietly answer from
   // old training material when the live search was unavailable or returned nothing.
-  if (payload.learningPlan.shouldUseLiveResearch && payload.webSources.length === 0 && payload.googleGroundingCitations.length === 0) {
+  if (payload.shouldUseLiveResearch && payload.webSources.length === 0 && payload.googleGroundingCitations.length === 0) {
     const local = payload.confident
       ? composeTutorAnswer({
           question: payload.question,
@@ -1397,7 +1408,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
   // Without a configured synthesis model, show the actual search snippets and links
   // honestly. The local engine must not pretend it has read the full web pages.
   if (
-    payload.learningPlan.shouldUseLiveResearch &&
+    payload.shouldUseLiveResearch &&
     (payload.webSources.length > 0 || payload.googleGroundingCitations.length > 0) &&
     (LOCAL_ONLY || !externalReady)
   ) {
@@ -1428,7 +1439,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
       payload.learningPlan.pace === 'stepwise' ||
       payload.learningPlan.signals.length > 0
     );
-    const composed = payload.learningPlan.shouldUseLiveResearch || needsModelSynthesis
+    const composed = payload.shouldUseLiveResearch || needsModelSynthesis
       ? null
       : payload.confident
         ? composeTutorAnswer({

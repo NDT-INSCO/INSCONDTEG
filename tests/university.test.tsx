@@ -243,7 +243,7 @@ test('the university halls render in Arabic and switch tabs', async () => {
   fireEvent.click(within(tablist).getByRole('tab', { name: /المسارات الأكاديمية/ }));
   assert.ok(ui.getByText(/منظومة المقررات الهندسية الكاملة/));
   assert.ok(ui.getByText(/علوم NDE-Ed الأساسية/));
-  assert.ok(ui.getByText(/المقررات الهندسية المتقدمة/));
+  assert.ok(ui.getByText(/المقررات المتقدمة والهندسية/));
 
   // jump to the archive hall
   fireEvent.click(within(tablist).getByRole('tab', { name: /الأرشيف العلمي/ }));

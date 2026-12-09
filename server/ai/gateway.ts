@@ -750,9 +750,6 @@ router.get('/api/ai/selftest', async (req: Request, res: Response) => {
   const hits = library.retrieve(question);
   const composed = composeTutorAnswer({ question, hits, language, mode });
   const selfAwareness = await runtimeSelfAwareness();
-  const researchMeta = payload.googleSearchSuggestionHtml
-    ? { googleSearchSuggestionHtml: payload.googleSearchSuggestionHtml }
-    : {};
   res.setHeader('Cache-Control', 'no-store');
   res.json({
     engine: BRAIN_MODEL,
@@ -1371,6 +1368,9 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
   const payload = await prepare(req.body, res, bearerToken(req));
   if (!payload) return;
   const selfAwareness = await runtimeSelfAwareness();
+  const researchMeta = payload.googleSearchSuggestionHtml
+    ? { googleSearchSuggestionHtml: payload.googleSearchSuggestionHtml }
+    : {};
 
   const limit = takeToken(req.ip || req.socket.remoteAddress || 'unknown');
   if (!limit.allowed) {

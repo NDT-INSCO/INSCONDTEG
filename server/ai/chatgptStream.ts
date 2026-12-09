@@ -279,6 +279,7 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
 
     const startedLocal = Date.now();
     const localAnswer = answerCopilot(parsedLocal.value);
+    const localCitations = localAnswer.citations ?? [];
     res.status(200);
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
@@ -289,7 +290,7 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
       phase: 'retrieving',
       label: isAr ? 'بحث محلي في مكتبة INSCO وتجهيز إجابة موثقة…' : 'Searching the local INSCO library and preparing a cited answer…',
     });
-    if (localAnswer.citations.length) {
+    if (localCitations.length) {
       const sources: ChatGptGroundingSource[] = localAnswer.citations
         .filter(citation => Boolean(citation.url))
         .map(citation => ({ uri: citation.url!, title: citation.title.slice(0, 120) }));
@@ -316,7 +317,7 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
       type: 'done',
       model: BRAIN_MODEL,
       elapsedMs: Date.now() - startedLocal,
-      libraryHitsCount: localAnswer.citations.length,
+      libraryHitsCount: localCitations.length,
     });
     res.end();
     return;

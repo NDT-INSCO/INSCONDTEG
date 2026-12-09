@@ -1169,12 +1169,12 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
   });
   const webCitations: TutorCitation[] = webSources.map((source, index) => ({
     id: 'brave-search-' + (index + 1),
-    kind: 'web',
+    kind: 'web' as const,
     title: { ar: source.title, en: source.title },
     bookId: 'web-search',
     score: 0,
     reviewed: false,
-    sourceType: 'web-search',
+    sourceType: 'web-search' as const,
     url: source.url,
   }));
   const seenWebUrls = new Set(webCitations.map(citation => citation.url));
@@ -1182,12 +1182,12 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
     .filter(citation => Boolean(citation.url) && !seenWebUrls.has(citation.url))
     .map(citation => ({
       id: citation.id,
-      kind: 'web',
+      kind: 'web' as const,
       title: { ar: citation.title, en: citation.title },
       bookId: 'google-search-grounding',
       score: 0,
       reviewed: false,
-      sourceType: 'web-search',
+      sourceType: 'web-search' as const,
       url: citation.url,
     }));
   const citations = [...libraryCitations, ...webCitations, ...googleTutorCitations];

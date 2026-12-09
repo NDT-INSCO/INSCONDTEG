@@ -372,12 +372,12 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
               {citation.kind === 'textbook' && citation.sourceType !== 'private-drive' && citation.bookId && <button
                 type="button"
                 data-testid="ve-open-book-citation"
-                onClick={() => navigateToCompanionTextbook(citation.bookId, citation.pageNumber || 1, () => onOpenHash('#encyclopedia'))}
+                onClick={() => navigateToCompanionTextbook(citation.bookId, citation.pageNumber || 1)}
               >{isAr ? 'افتح الصفحة في الكتاب' : 'Open page in book'} · {citation.pageNumber || 1}</button>}
               {(citation.kind === 'course' || citation.kind === 'lesson') && citation.sourceType !== 'private-drive' && (citation.courseId || citation.bookId) && <button
                 type="button"
                 data-testid="ve-open-course-citation"
-                onClick={() => navigateToCompanionCourse(citation.courseId || citation.bookId, () => onOpenHash('#courses'))}
+                onClick={() => navigateToCompanionCourse(citation.courseId || citation.bookId)}
               >{isAr ? 'افتح المقرر' : 'Open course'}</button>}
             </span>)}
           </div>}

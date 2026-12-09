@@ -250,7 +250,7 @@ export function parseEdb(raw: string): { document: EdbDocument | null; result: E
     return { document: null, result: { valid: false, errors: ['Empty EDB payload'], warnings } };
   }
   if (new TextEncoder().encode(raw).byteLength > EDB_MAX_BYTES) {
-    return { document: null, result: { valid: false, errors: [`EDB payload exceeds ${EDB_MAX_BYTES} characters`], warnings } };
+    return { document: null, result: { valid: false, errors: [`EDB payload exceeds ${EDB_MAX_BYTES} UTF-8 bytes`], warnings } };
   }
   let parsed: unknown;
   try {

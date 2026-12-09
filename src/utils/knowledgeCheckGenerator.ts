@@ -1,4 +1,4 @@
-import { BookPage } from '../data/ndeTextbooksData';
+import type { BookPage } from '../data/ndeTextbookTypes';
 import { MistakeSimSpec } from '../data/ndeEd';
 import { Language } from '../types';
 

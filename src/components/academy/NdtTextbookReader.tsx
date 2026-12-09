@@ -24,7 +24,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Language } from '../../types';
-import { NDT_TEXTBOOKS, NdtTextbook, BookPage } from '../../data/ndeTextbooksData';
+import { NDT_TEXTBOOK_MANIFEST, loadNdtTextbook } from '../../data/ndeTextbookLibrary';
+import type { NdtTextbook, NdtTextbookManifestEntry, BookPage } from '../../data/ndeTextbookTypes';
 import { InteractiveBookExperiment } from './InteractiveBookExperiment';
 import { FormulaDisplay } from '../FormulaDisplay';
 
@@ -66,10 +67,25 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
   const [shelfSearch, setShelfSearch] = useState<string>('');
   const [shelfViewMode, setShelfViewMode] = useState<'covers' | 'ledger'>('covers');
 
-  // Selected book & page state
+  // The shelf is metadata-only; the selected volume body loads on demand.
   const [activeBookId, setActiveBookId] = useState<string | null>(initialBookId || null);
-  const activeBook = useMemo(() => {
-    return NDT_TEXTBOOKS.find((b) => b.id === activeBookId) || null;
+  const [activeBook, setActiveBook] = useState<NdtTextbook | null>(null);
+  const [isBookLoading, setIsBookLoading] = useState(Boolean(initialBookId));
+
+  useEffect(() => {
+    if (!activeBookId) {
+      setActiveBook(null);
+      setIsBookLoading(false);
+      return;
+    }
+    let current = true;
+    setActiveBook(null);
+    setIsBookLoading(true);
+    loadNdtTextbook(activeBookId)
+      .then(book => { if (current) setActiveBook(book); })
+      .catch(() => { if (current) setActiveBook(null); })
+      .finally(() => { if (current) setIsBookLoading(false); });
+    return () => { current = false; };
   }, [activeBookId]);
 
   const [currentPageIndex, setCurrentPageIndex] = useState<number>(() =>
@@ -78,10 +94,10 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
 
   useEffect(() => {
     if (!initialBookId) return;
-    const book = NDT_TEXTBOOKS.find((b) => b.id === initialBookId);
+    const book = NDT_TEXTBOOK_MANIFEST.find((b) => b.id === initialBookId);
     if (!book) return;
     setActiveBookId(book.id);
-    if (initialPageNumber && initialPageNumber >= 1 && initialPageNumber <= book.pages.length) {
+    if (initialPageNumber && initialPageNumber >= 1 && initialPageNumber <= book.totalPages) {
       setCurrentPageIndex(initialPageNumber - 1);
     }
   }, [initialBookId, initialPageNumber]);
@@ -186,17 +202,19 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
   const [isFlipping, setIsFlipping] = useState<boolean>(false);
   const [flipDirection, setFlipDirection] = useState<'next' | 'prev'>('next');
 
-  const openBookAt = useCallback((book: NdtTextbook, targetPageNum?: number) => {
+  const openBookAt = useCallback((book: NdtTextbookManifestEntry, targetPageNum?: number) => {
+    setActiveBook(null);
+    setIsBookLoading(true);
     setActiveBookId(book.id);
     setIsTocOpen(false);
     setIsBookSearchOpen(false);
-    if (targetPageNum && targetPageNum >= 1 && targetPageNum <= book.pages.length) {
+    if (targetPageNum && targetPageNum >= 1 && targetPageNum <= book.totalPages) {
       setCurrentPageIndex(targetPageNum - 1);
     } else {
       try {
         const saved = JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}');
         const lastPage = Number(saved[book.id]);
-        if (Number.isInteger(lastPage) && lastPage >= 1 && lastPage <= book.pages.length) {
+        if (Number.isInteger(lastPage) && lastPage >= 1 && lastPage <= book.totalPages) {
           setCurrentPageIndex(lastPage - 1);
         } else {
           setCurrentPageIndex(0);
@@ -287,7 +305,7 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
     const q = shelfSearch.trim().toLowerCase();
     const catConfig = SHELF_CATEGORIES.find((c) => c.id === shelfCategory);
 
-    return NDT_TEXTBOOKS.filter((book) => {
+    return NDT_TEXTBOOK_MANIFEST.filter((book) => {
       if (catConfig && catConfig.id !== 'all' && !catConfig.disciplines.includes(book.discipline)) {
         return false;
       }
@@ -298,12 +316,7 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
         book.subtitleAr.toLowerCase().includes(q) ||
         book.subtitleEn.toLowerCase().includes(q) ||
         book.discipline.toLowerCase().includes(q) ||
-        book.applicableStandards.some((s) => s.toLowerCase().includes(q)) ||
-        book.pages.some(
-          (p) =>
-            p.pageTitleAr.toLowerCase().includes(q) ||
-            p.pageTitleEn.toLowerCase().includes(q)
-        )
+        book.applicableStandards.some((s) => s.toLowerCase().includes(q))
       );
     });
   }, [shelfCategory, shelfSearch]);
@@ -401,7 +414,11 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
       {/* ========================================================================= */}
       {/* VIEW 1: CURATED HARDCOVER LIBRARY SHELF */}
       {/* ========================================================================= */}
-      {!activeBook ? (
+      {isBookLoading ? (
+        <div role="status" aria-live="polite" className="rounded-2xl border border-[#29315b] bg-[#0b0d1e] p-6 text-center text-sm text-slate-300">
+          {isAr ? 'جارٍ تحميل صفحات المجلد المختار…' : 'Loading the selected textbook pages…'}
+        </div>
+      ) : !activeBook ? (
         <div className="space-y-6">
           {/* Library Hero Header */}
           <div className="relative overflow-hidden rounded-3xl border border-amber-500/30 bg-gradient-to-br from-[#101538] via-[#0b0e26] to-[#070918] p-6 sm:p-8 shadow-2xl">
@@ -412,7 +429,7 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                   <BookOpen className="w-4 h-4 text-amber-400" />
                   <span>{isAr ? 'مكتبة المجلدات الهندسية المعتمدة' : 'INSCO ARCHIVAL ENGINEERING LIBRARY'}</span>
                   <span aria-hidden="true">·</span>
-                  <span>{NDT_TEXTBOOKS.length} {isAr ? 'مجلدات تفاعلية' : 'Interactive Volumes'}</span>
+                  <span>{NDT_TEXTBOOK_MANIFEST.length} {isAr ? 'مجلدات تفاعلية' : 'Interactive Volumes'}</span>
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
                   {isAr ? 'مكتبة المراجع والكتب الدراسية لعلوم NDT وسلامة الأصول' : 'NDT, Metallurgy & Asset Integrity Textbooks Shelf'}
@@ -490,7 +507,7 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                 );
               })}
               <span className="ms-auto text-xs font-mono text-amber-400/90">
-                {filteredBooks.length} / {NDT_TEXTBOOKS.length} {isAr ? 'مجلد' : 'Volumes'}
+                {filteredBooks.length} / {NDT_TEXTBOOK_MANIFEST.length} {isAr ? 'مجلد' : 'Volumes'}
               </span>
             </div>
           </div>
@@ -1123,11 +1140,12 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                             <button key={`${reference.bookId}-${reference.pageNumber}`} type="button"
                               data-testid={`book-cross-reference-${reference.bookId}-${reference.pageNumber}`}
                               onClick={() => {
-                                const targetBook = NDT_TEXTBOOKS.find(book => book.id === reference.bookId);
+                                const targetBook = NDT_TEXTBOOK_MANIFEST.find(book => book.id === reference.bookId);
                                 if (!targetBook) return;
-                                const targetIndex = targetBook.pages.findIndex(page => page.pageNumber === reference.pageNumber);
+                                setActiveBook(null);
+                                setIsBookLoading(true);
                                 setActiveBookId(targetBook.id);
-                                setCurrentPageIndex(targetIndex >= 0 ? targetIndex : 0);
+                                setCurrentPageIndex(Math.min(Math.max(reference.pageNumber - 1, 0), targetBook.totalPages - 1));
                                 setIsTocOpen(false);
                                 setIsBookSearchOpen(false);
                               }}

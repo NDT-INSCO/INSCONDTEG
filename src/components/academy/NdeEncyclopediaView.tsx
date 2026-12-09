@@ -41,7 +41,8 @@ import {
 import { ARTICLE_QUIZZES, ArticleQuizQuestion } from '../../data/ndeCurriculumQuizzes';
 import { NdtTextbookReader } from './NdtTextbookReader';
 import { BookViewer } from '../BookViewer';
-import { NDT_TEXTBOOKS, NdtTextbook } from '../../data/ndeTextbooksData';
+import { NDT_TEXTBOOK_MANIFEST, loadNdtTextbook } from '../../data/ndeTextbookLibrary';
+import type { NdtTextbook } from '../../data/ndeTextbookTypes';
 import { NdeReferenceTablesView } from './NdeReferenceTablesView';
 import { VirtualLab } from './VirtualLab';
 import { QuickKnowledgeCheckQuiz } from './QuickKnowledgeCheckQuiz';
@@ -78,8 +79,9 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
 
   // Synchronized Loaded Textbook & Active Page state for Quick Knowledge Check
   const [loadedBookId, setLoadedBookId] = useState<string>(
-    initialBookId || initialPendingTarget?.bookId || NDT_TEXTBOOKS[0].id
+    initialBookId || initialPendingTarget?.bookId || NDT_TEXTBOOK_MANIFEST[0].id
   );
+  const [loadedTextbook, setLoadedTextbook] = useState<NdtTextbook | null>(null);
   const [loadedPageNumber, setLoadedPageNumber] = useState<number>(
     initialPageNumber || initialPendingTarget?.pageNumber || 1
   );
@@ -127,8 +129,18 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
     return () => window.removeEventListener(LAB_LESSON_BRIDGE_EVENT, handleBridge);
   }, []);
 
-  const loadedTextbook: NdtTextbook = useMemo(() => {
-    return NDT_TEXTBOOKS.find(b => b.id === loadedBookId) || NDT_TEXTBOOKS[0];
+  const loadedTextbookMeta = useMemo(
+    () => NDT_TEXTBOOK_MANIFEST.find(book => book.id === loadedBookId) || NDT_TEXTBOOK_MANIFEST[0],
+    [loadedBookId],
+  );
+
+  useEffect(() => {
+    let current = true;
+    setLoadedTextbook(null);
+    loadNdtTextbook(loadedBookId)
+      .then(book => { if (current) setLoadedTextbook(book); })
+      .catch(() => { if (current) setLoadedTextbook(null); });
+    return () => { current = false; };
   }, [loadedBookId]);
 
   const handleBookStateChange = useCallback((book: NdtTextbook, pageNum: number) => {
@@ -399,7 +411,7 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
           {/* Quick Metrics */}
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-2 lg:grid-cols-4 gap-2.5 shrink-0 text-xs">
             <div className="bg-[#14193d] border border-[#273273] rounded-2xl p-3 text-center">
-              <span className="block text-amber-400 font-black text-lg sm:text-xl font-mono">{NDT_TEXTBOOKS.length}</span>
+              <span className="block text-amber-400 font-black text-lg sm:text-xl font-mono">{NDT_TEXTBOOK_MANIFEST.length}</span>
               <span className="text-[11px] text-slate-300">{isAr ? 'كتب دراسية تفاعلية' : 'Textbooks'}</span>
             </div>
             <div className="bg-[#14193d] border border-[#273273] rounded-2xl p-3 text-center">
@@ -434,7 +446,7 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
               }`}
             >
               <BookOpen className="w-4 h-4" />
-              <span>{isAr ? `الكتب الدراسية والتجارب (${NDT_TEXTBOOKS.length} مراجع)` : `Textbooks & 3D Reader (${NDT_TEXTBOOKS.length})`}</span>
+              <span>{isAr ? `الكتب الدراسية والتجارب (${NDT_TEXTBOOK_MANIFEST.length} مراجع)` : `Textbooks & 3D Reader (${NDT_TEXTBOOK_MANIFEST.length})`}</span>
             </button>
 
             <button
@@ -517,8 +529,8 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
             <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0">
               {isAr
-                ? `ملاحق إنسكو الأصلية داخل الكتاب المفتوح: ${loadedTextbook.titleAr}`
-                : `Original INSCO appendices inside the open book: ${loadedTextbook.titleEn}`}
+                ? `ملاحق إنسكو الأصلية داخل الكتاب المفتوح: ${loadedTextbook?.titleAr || loadedTextbookMeta.titleAr}`
+                : `Original INSCO appendices inside the open book: ${loadedTextbook?.titleEn || loadedTextbookMeta.titleEn}`}
             </span>
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -598,7 +610,7 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
                 {isAr ? 'نمط عرض المكتبة والكتب:' : 'Textbook Display Mode:'}
               </span>
               <span className="hidden sm:inline text-slate-400 font-mono text-[11px]">
-                {NDT_TEXTBOOKS.length} {isAr ? 'مجلدات تخصصية محدثة' : 'Technical Volumes'}
+                {NDT_TEXTBOOK_MANIFEST.length} {isAr ? 'مجلدات تخصصية محدثة' : 'Technical Volumes'}
               </span>
             </div>
             <div className="flex items-center gap-1.5 bg-[#070a1d] p-1 rounded-xl border border-[#1d2554]">
@@ -652,9 +664,9 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
               <div ref={quickCheckSectionRef}>
                 <QuickKnowledgeCheckQuiz
                   language={language}
-                  textbook={loadedTextbook}
+                  textbook={loadedTextbook ?? undefined}
                   activePageNumber={loadedPageNumber}
-                  availableTextbooks={NDT_TEXTBOOKS}
+                  availableTextbooks={NDT_TEXTBOOK_MANIFEST}
                   onSelectTextbook={handleSelectLoadedBook}
                   onJumpToPage={handleJumpReaderToPage}
                   maxQuestions={8}
@@ -677,9 +689,9 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
       {activeTab === 'quick_check' && (
         <QuickKnowledgeCheckQuiz
           language={language}
-          textbook={loadedTextbook}
+          textbook={loadedTextbook ?? undefined}
           activePageNumber={loadedPageNumber}
-          availableTextbooks={NDT_TEXTBOOKS}
+          availableTextbooks={NDT_TEXTBOOK_MANIFEST}
           onSelectTextbook={handleSelectLoadedBook}
           onJumpToPage={handleJumpReaderToPage}
           maxQuestions={10}

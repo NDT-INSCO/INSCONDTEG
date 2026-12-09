@@ -79,7 +79,7 @@ import { NdeEdCourseCatalog } from './academy/NdeEdCourseCatalog';
 import { ENGINEERING_DISCIPLINES } from '../data/academyCurriculum';
 import { NDE_ED_COURSES } from '../data/ndeEd';
 import { LEARNING_PATHS } from '../data/learningPaths';
-import { NDT_TEXTBOOKS } from '../data/ndeTextbooksData';
+import { NDT_TEXTBOOK_MANIFEST } from '../data/ndeTextbookManifest';
 import { EdbLibraryView } from './academy/EdbLibraryView';
 
 import { useDriveAcademyLibrary } from '../utils/driveAcademyStore';
@@ -138,8 +138,8 @@ interface EducationalAcademyProps {
 
 // The 34 academy tabs grouped into the seven stations of the learner journey.
 const ACADEMY_STATIONS = buildAcademyStations({
-  books: NDT_TEXTBOOKS.length,
-  documents: NDT_TEXTBOOKS.length + NDE_ED_COURSES.length,
+  books: NDT_TEXTBOOK_MANIFEST.length,
+  documents: NDT_TEXTBOOK_MANIFEST.length + NDE_ED_COURSES.length,
   courses: NDE_ED_COURSES.length,
   paths: LEARNING_PATHS.length,
 });

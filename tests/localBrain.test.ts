@@ -188,6 +188,22 @@ test('every AI surface answers with the outside world cut off', async () => {
   assert.equal(visionWorkspace.status, 503);
   assert.equal((await visionWorkspace.json() as { error?: { code?: string } }).error?.code, 'local_capability_unavailable');
 
+  const canvasWorkspace = await post('/api/ai/agent/chatgpt-stream', {
+    message: 'Create an interactive Canvas report',
+    language: 'en',
+    mode: 'canvas',
+  });
+  assert.equal(canvasWorkspace.status, 503);
+  assert.equal((await canvasWorkspace.json() as { error?: { code?: string } }).error?.code, 'local_capability_unavailable');
+
+  const codeWorkspace = await post('/api/ai/agent/chatgpt-stream', {
+    message: 'Generate a complete React application from scratch',
+    language: 'en',
+    mode: 'code_analyst',
+  });
+  assert.equal(codeWorkspace.status, 503);
+  assert.equal((await codeWorkspace.json() as { error?: { code?: string } }).error?.code, 'local_code_generation_unavailable');
+
   const webSearch = await post('/api/ai/research/search', { query: 'PAUT latest research' });
   assert.equal(webSearch.status, 503);
   assert.equal((await webSearch.json() as { error?: { code?: string }; localOnly?: boolean }).error?.code, 'external_search_disabled');

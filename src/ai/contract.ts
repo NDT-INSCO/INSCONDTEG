@@ -143,7 +143,7 @@ function normaliseTutorPageContext(value: unknown): TutorPageContextInput | unde
   const page: TutorPageContextInput = {
     title: clean('title', 240),
     // Browser context must be an internal route, never an arbitrary external URL.
-    url: url.startsWith('/') ? url : '',
+    url: url.startsWith('/') && !url.startsWith('//') ? url : '',
     heading: clean('heading', 240),
     selectedText: clean('selectedText', 1200),
     nearbyText: clean('nearbyText', 1500),

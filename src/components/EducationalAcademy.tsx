@@ -322,7 +322,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
   const [aiStatus, setAiStatus] = useState<TutorStatus | null>(null);
   const [aiCitations, setAiCitations] = useState<TutorCitation[]>([]);
   // How the answer was produced, and the steps it took — honest labels, never assumptions.
-  const [aiKind, setAiKind] = useState<'model' | 'library' | undefined>(undefined);
+  const [aiKind, setAiKind] = useState<TutorMeta['kind'] | undefined>(undefined);
   const [aiSteps, setAiSteps] = useState<string[]>([]);
   // Which library answered: reviewed courses, the academy corpus, or nothing. The
   // label under the answer depends on it, and it is never assumed to be "reviewed".

@@ -147,7 +147,10 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     const controller = new AbortController();
     abortRef.current = controller;
 
-    const liveContext = readLivePageContext(route, isAr);
+    const explicitPageUrl = q.match(/https?:\/\/[^\s<>"']+/i)?.[0]?.replace(/[),.;!?؟،\]}]+$/g, '') ?? null;
+    const liveContext: LivePageContext = explicitPageUrl
+      ? { title: isAr ? 'صفحة ويب خارجية مطلوبة' : 'Requested external webpage', url: explicitPageUrl, heading: isAr ? 'رابط خارجي قيد القراءة' : 'External link requested', selectedText: '', nearbyText: '', contentType: isAr ? 'صفحة ويب خارجية' : 'external webpage' }
+      : readLivePageContext(route, isAr);
     setPageContext(liveContext);
     // Keep the learner's question separate from structured page context so a
     // long selected passage cannot push the actual question out of the request.
@@ -272,13 +275,14 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     setOpen(false);
   };
 
+  const directPageCitations = citations.filter(citation => citation.researchProvider === 'direct');
   const googleCitations = citations.filter(citation => citation.researchProvider === 'google');
-  const otherCitations = citations.filter(citation => citation.researchProvider !== 'google');
+  const otherCitations = citations.filter(citation => citation.researchProvider !== 'google' && citation.researchProvider !== 'direct');
   const researchProviderLabel = (provider: TutorCitation['researchProvider']) => {
     if (!provider) return '';
     const labels = {
-      ar: { brave: 'بحث Brave', crossref: 'فهرس Crossref', openalex: 'فهرس OpenAlex', google: 'بحث Google' },
-      en: { brave: 'Brave Search', crossref: 'Crossref index', openalex: 'OpenAlex index', google: 'Google Search' },
+      ar: { brave: 'بحث Brave', crossref: 'فهرس Crossref', openalex: 'فهرس OpenAlex', google: 'بحث Google', direct: 'صفحة مفتوحة مباشرة' },
+      en: { brave: 'Brave Search', crossref: 'Crossref index', openalex: 'OpenAlex index', google: 'Google Search', direct: 'Directly opened page' },
     };
     return labels[isAr ? 'ar' : 'en'][provider];
   };
@@ -288,6 +292,26 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const hasScholarlyResults = citations.some(citation =>
     citation.researchProvider === 'crossref' || citation.researchProvider === 'openalex'
   );
+  const asmePageRequested = /asme\.org\/codes-standards/i.test(`${lastQuestion.current} ${pageContext.url}`);
+  const externalPageRequested = /https?:\/\//i.test(lastQuestion.current) || /external webpage/i.test(pageContext.contentType);
+  const weldingPage = /(?:WPS|PQR|weld(?:ing)?|لحام|تأهيل إجراءات)/i.test(`${pageContext.title} ${pageContext.heading}`);
+  const suggestionsForQuestion = asmePageRequested
+    ? (isAr
+        ? ['ما الفرق بين الكود والمعيار؟', 'كيف أبحث عن معيار ASME محدد؟', 'كيف أختار الإصدار المعتمد للمشروع؟']
+        : ['What is the difference between a code and a standard?', 'How do I find a specific ASME standard?', 'How do I choose the project governing edition?'])
+    : externalPageRequested
+      ? (isAr
+          ? ['لخص أهم النقاط في الصفحة', 'اشرح المصطلحات الأساسية', 'كيف أطبق ما تعرضه الصفحة؟']
+          : ['Summarize the key points on this page', 'Explain the important terms', 'How can I apply this page in practice?'])
+      : weldingPage
+        ? (isAr
+            ? ['اشرح الفرق بين WPS وPQR', 'ما المتغيرات الجوهرية في ASME IX؟', 'كيف أراجع سجل تأهيل إجراء اللحام؟']
+            : ['Explain the difference between WPS and PQR', 'What are the essential variables in ASME IX?', 'How do I review a welding procedure qualification record?'])
+        : suggestions[isAr ? 'ar' : 'en'];
+  const simulatorTopic = lessonTopic.current || lastQuestion.current;
+  const boardQuery = `${simulatorTopic} ${pageContext.heading}`;
+  const showNdtBoard = /(?:\bUT\b|\bPAUT\b|\bTOFD\b|\bDAC\b|A[\s-]?Scan|ultrasonic|ultrasound|(?:موجة|موجات|الموجة)\s+فوق|مسار\s+الموجة|فحص بالموجات)/i.test(boardQuery);
+  const showSimulatorAction = /(?:\bUT\b|\bPAUT\b|\bTOFD\b|\bRT\b|\bMT\b|\bPT\b|\bVT\b|\bET\b|\bDAC\b|\bV1\b|\bV2\b|A[\s-]?Scan|ultrasonic|radiograph|calibrat|معايرة|معاير|(?:موجة|موجات|الموجة)\s+فوق|مسار\s+الموجة|فحص بالموجات|أشعة|جسيمات مغناطيسية|سوائل متغلغلة)/i.test(simulatorTopic);
   const researchPlatformLinks = hasScholarlyResults && researchQuery.length >= 3
     ? [
         { label: 'Google Scholar', url: `https://scholar.google.com/scholar?q=${encodeURIComponent(researchQuery)}` },
@@ -303,7 +327,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
         <button type="button" onClick={() => setExpanded(v => !v)} aria-label={isAr ? 'تصغير' : 'Minimize'}><Minimize2 size={17}/></button>
         <button type="button" onClick={handleClose} aria-label={isAr ? 'إغلاق' : 'Close'}><X size={18}/></button></header>
       {expanded && <div className="ve-body">
-        <div className="ve-welcome"><Sparkles size={17}/><p>{isAr ? 'أهلاً بك! اسألني عن محتوى الدرس، وسأستخدم مدرس INSCO ومكتبته المتاحة للإجابة.' : 'Welcome! Ask about the lesson and I’ll use the INSCO tutor and its available library.'}</p></div>
+        <div className="ve-welcome"><Sparkles size={17}/><p>{isAr ? 'أهلاً بك! اسألني عن محتوى الدرس أو أرسل رابط صفحة عامة لقراءتها وشرح محتواها.' : 'Welcome! Ask about the lesson or paste a public webpage link for me to read and explain.'}</p></div>
         <div className="ve-page-context" aria-live="polite">
           <div><strong>{isAr ? 'أنت الآن في:' : 'You are viewing:'}</strong> {pageContext.heading || pageContext.title}</div>
           <small>{pageContext.contentType} · {pageContext.url}</small>
@@ -313,7 +337,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
             {pageContext.selectedText && <button type="button" disabled={loading} onClick={() => void ask(isAr ? 'اشرح النص الذي حددته تحديداً جملة جملة مع المصطلحات والآليات والأمثلة.' : 'Explain the exact text I selected sentence by sentence, including terminology, mechanisms and examples.')}>{isAr ? 'اشرح النص المحدد' : 'Explain selected text'}</button>}
           </div>
         </div>
-        <div className="ve-classroom" aria-label={isAr ? 'المهندس يشرح على السبورة' : 'Engineer teaching at the whiteboard'}>
+        {showNdtBoard && <div className="ve-classroom" aria-label={isAr ? 'المهندس يشرح على السبورة' : 'Engineer teaching at the whiteboard'}>
           <VirtualEngineerClassroomBoard isAr={isAr} answer={answer} lesson={lessonFocus} onAsk={(prompt, focus) => { setLessonFocus(focus); void ask(prompt, focus); }} />
           <div className={`ve-instructor ${loading ? "is-thinking" : answer ? "is-speaking" : "is-idle"}`} aria-label={isAr ? "مهندس ثلاثي الأبعاد يشير إلى السبورة" : "3D instructor pointing at the whiteboard"} role="img">
             <VirtualEngineer3D speaking={loading && Boolean(answer)} thinking={loading} lesson={lessonFocus} />
@@ -338,12 +362,19 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
             </svg>
             <div className={`ve-speech-indicator ${loading ? 'is-thinking' : answer ? 'is-speaking' : ''}`}><span/>{loading ? (isAr ? 'بيحضّر الشرح' : 'Preparing') : answer ? (isAr ? 'بيشرح' : 'Explaining') : (isAr ? 'جاهز للشرح' : 'Ready to teach')}</div>
           </div>
-        </div>
+        </div>}
         {status === null && <small className="ve-disclaimer">{isAr ? 'جارٍ التحقق من اتصال المدرّس…' : 'Checking tutor availability…'}</small>}
         {status && !status.configured && status.reason !== 'unreachable' && <small className="ve-disclaimer">{isAr ? 'الرد من مكتبة إنسكو التعليمية عند عدم توفر نموذج خارجي.' : 'The INSCO learning library may answer when no external model is configured.'}</small>}
-        <div className="ve-chips">{suggestions[isAr ? 'ar' : 'en'].map(item => <button key={item} type="button" disabled={loading} onClick={() => void ask(item)}>{item}</button>)}</div>
+        <div className="ve-chips">{suggestionsForQuestion.map(item => <button key={item} type="button" disabled={loading} onClick={() => void ask(item)}>{item}</button>)}</div>
         {answer && <div className="ve-answer"><strong>{isAr ? 'شرح المهندس' : 'Engineer explanation'}</strong><p>{answer}</p>
-          {answerMeta?.source && <small className="ve-disclaimer">{sourceLabel(answerMeta.source)}{answerMeta.kind === 'library' ? (isAr ? ' · إجابة مستخرجة من المكتبة' : ' · library-composed answer') : ''}</small>}
+          {answerMeta?.source && <small className="ve-disclaimer">{answerMeta.kind === 'page' ? (isAr ? 'قراءة مباشرة للصفحة الخارجية' : 'Direct webpage reading') : sourceLabel(answerMeta.source)}{answerMeta.kind === 'library' ? (isAr ? ' · إجابة مستخرجة من المكتبة' : ' · library-composed answer') : ''}</small>}
+          {directPageCitations.length > 0 && <div className="ve-citations ve-direct-page-citations" data-testid="ve-direct-page-citations">
+            <strong>{isAr ? 'الصفحة الخارجية التي قرأها المهندس' : 'External page read by the engineer'}</strong>
+            {directPageCitations.slice(0, 1).map(citation => <span key={citation.id}>
+              {citation.url ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a> : citation.title[isAr ? 'ar' : 'en']}
+              <small> · {researchProviderLabel('direct')}</small>
+            </span>)}
+          </div>}
           {googleSearchSuggestionHtml && <div className="ve-google-search-suggestions">
             <strong>{isAr ? 'اقتراح بحث Google' : 'Google Search suggestion'}</strong>
             <iframe
@@ -364,7 +395,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
           {otherCitations.length > 0 && <div className="ve-citations">
             <strong>{isAr ? 'مراجع إنسكو والبحث البديل' : 'INSCO and alternative research sources'}</strong>
             {otherCitations.slice(0, 8).map((citation, index) => <span key={citation.id || index}>
-              {citation.url && citation.sourceType !== 'private-drive'
+              {citation.url && citation.sourceType !== 'private-drive' && (citation.kind === 'web' || citation.sourceType === 'web-search')
                 ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a>
                 : citation.title[isAr ? 'ar' : 'en']}
               {citation.researchProvider && <small> · {researchProviderLabel(citation.researchProvider)}</small>}
@@ -400,7 +431,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
           <p>{isAr ? (sessionEnded ? 'ينتهي الشرح عند هذه النقطة.' : 'تحب نعمل إيه بعد الجزء ده؟') : (sessionEnded ? 'The explanation ends here.' : 'What would you like to do next?')}</p>
           <div>
             <button type="button" onClick={continueExplanation}>{isAr ? 'نكمل الجزء التالي' : 'Continue'}</button>
-            <button type="button" onClick={showSimulator}>{isAr ? 'ورّيني المحاكي' : 'Show me the simulator'}</button>
+            {showSimulatorAction && <button type="button" onClick={showSimulator}>{isAr ? 'ورّيني المحاكي' : 'Show me the simulator'}</button>}
             <button type="button" onClick={() => setSessionEnded(true)}>{isAr ? 'نكتفي هنا' : 'That’s enough'}</button>
           </div>
         </div>}

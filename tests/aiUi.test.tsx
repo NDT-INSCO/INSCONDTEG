@@ -740,3 +740,75 @@ test('local tutor feedback sends only the public citation IDs and vote, never le
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test('the virtual engineer separates a directly opened webpage from internal book citations and hides unrelated UT teaching UI', async () => {
+  const originalFetch = globalThis.fetch;
+  const externalUrl = 'https://www.asme.org/codes-standards';
+  const citations = [
+    {
+      id: 'direct-page',
+      kind: 'web',
+      title: { ar: 'List of ASME Codes & Standards', en: 'List of ASME Codes & Standards' },
+      bookId: 'direct-page',
+      score: 0,
+      reviewed: false,
+      sourceType: 'web-search',
+      researchProvider: 'direct',
+      url: externalUrl,
+    },
+    {
+      id: 'book-welding-codes#p6',
+      kind: 'textbook',
+      title: { ar: 'تأهيل إجراءات اللحام', en: 'Welding Procedure Qualification' },
+      bookId: 'book-welding-codes',
+      pageNumber: 6,
+      score: 8,
+      reviewed: true,
+      sourceType: 'site-library',
+      url: externalUrl,
+    },
+  ];
+  globalThis.fetch = async input => {
+    const url = String(input);
+    if (url.includes('/api/ai/status')) {
+      return new Response(JSON.stringify(TUTOR_ONLINE), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (url.includes('/api/ai/tutor')) {
+      const events = [
+        { type: 'meta', meta: { model: 'insco-local-1', citations, retrieved: 2, confident: true, elapsedMs: 1, source: 'mixed', provider: 'local', kind: 'page' } },
+        { type: 'delta', text: 'شرح بوابة معايير ASME ومجالاتها وأدوات البحث عن المواصفات.' },
+        { type: 'done' },
+      ];
+      const body = events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join('');
+      return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } });
+    }
+    return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } });
+  };
+
+  const ui = render(<VirtualEngineer language="ar" route="encyclopedia" onOpenHash={() => undefined} />);
+  try {
+    fireEvent.click(buttonWith(ui.container, /المهندس الافتراضي/)!);
+    const input = ui.container.querySelector('.ve-input input') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'اشرحلي الصفحة دي ' + externalUrl } });
+    fireEvent.submit(input.closest('form')!);
+
+    await waitFor(() => {
+      assert.ok(ui.container.querySelector('[data-testid="ve-direct-page-citations"]'));
+      assert.match(ui.container.textContent || '', /بوابة معايير ASME/);
+    });
+
+    const directLink = ui.container.querySelector('[data-testid="ve-direct-page-citations"] a');
+    assert.equal(directLink?.getAttribute('href'), externalUrl);
+    const bookTitle = [...ui.container.querySelectorAll('.ve-citations:not(.ve-direct-page-citations) span')]
+      .find(node => /تأهيل إجراءات اللحام/.test(node.textContent || ''));
+    assert.ok(bookTitle, 'the internal book citation remains visible');
+    assert.equal(bookTitle?.querySelector('a'), null, 'a local book title must not link out to an unrelated external URL');
+    assert.ok(ui.container.querySelector('[data-testid="ve-open-book-citation"]'), 'the book citation opens its exact internal page');
+    assert.equal(ui.container.querySelector('.ve-classroom'), null, 'the UT A-Scan board must stay hidden for an ASME standards page');
+    assert.match(ui.container.textContent || '', /كيف أبحث عن معيار ASME محدد/);
+  } finally {
+    cleanup();
+    globalThis.fetch = originalFetch;
+  }
+});

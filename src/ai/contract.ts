@@ -214,7 +214,7 @@ export interface TutorMeta {
   /** Milliseconds the answer took, server side. */
   elapsedMs: number;
   /** Which library the citations came from — the reader is told, not left to guess. */
-  source?: 'reviewed' | 'academy' | 'private-drive' | 'mixed' | 'none' | 'university';
+  source?: 'reviewed' | 'academy' | 'private-drive' | 'mixed' | 'none' | 'university' | 'web';
   /**
    * Which engine answered. `manus` means the Gemini chain could not answer and the
    * second engine did — the reader deserves to know the answer is not from the tutor

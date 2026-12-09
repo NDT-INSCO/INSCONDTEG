@@ -234,7 +234,7 @@ export interface TutorCitation {
   /** Distinguishes licensed private Drive sources from the public site library. */
   sourceType?: 'private-drive' | 'site-library' | 'university-seed' | 'university-live' | 'web-search';
   /** Identifies which external research provider supplied this web citation. */
-  researchProvider?: 'google' | 'brave' | 'crossref' | 'openalex';
+  researchProvider?: 'google' | 'brave' | 'crossref' | 'openalex' | 'direct';
   url?: string;
 }
 
@@ -255,7 +255,7 @@ export interface TutorMeta {
    */
   provider?: 'local' | 'gemini' | 'manus';
   /** The answer came from deterministic library composition rather than a model. */
-  kind?: 'model' | 'library';
+  kind?: 'model' | 'library' | 'page';
   /** Safe runtime self-model; never includes provider credentials. */
   selfAwareness?: AiSelfAwareness;
   /** Google's compliant Search Suggestions HTML, shown unchanged in an isolated frame. */

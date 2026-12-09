@@ -27,13 +27,35 @@ const firebaseJson = read('firebase.json') as {
 };
 const workflow = readText('.github/workflows/firebase-rules.yml');
 
-test('the rules workflow deploys to the project the app ships with', () => {
-  const declared = /FIREBASE_PROJECT:\s*(\S+)/.exec(workflow)?.[1];
-  assert.ok(declared, 'the workflow must state the project it deploys to');
+test('the rules workflow reads its target from the shipped app config', () => {
+  assert.match(
+    workflow,
+    /firebase-applet-config\.json/,
+    'the workflow must read the project from the file the browser bundle uses'
+  );
   assert.equal(
-    declared,
-    appConfig.projectId,
-    'firebase-applet-config.json is what the browser uses; the rules must go to the same project'
+    /FIREBASE_PROJECT:\s*[A-Za-z0-9-]+/.test(workflow),
+    false,
+    'a second hardcoded project id is how the rules were published to the wrong bucket'
+  );
+});
+
+test('the workflow checks the service account belongs to that project', () => {
+  assert.match(workflow, /project_id/, 'the key must be inspected before deploying');
+  assert.match(
+    workflow,
+    /title=The service account belongs to another project/,
+    'a key for another project must fail with a message that names the project'
+  );
+});
+
+test('storage rules publish on their own, before firestore', () => {
+  const storageAt = workflow.indexOf('--only storage');
+  const firestoreAt = workflow.indexOf('--only firestore:rules');
+  assert.ok(storageAt > 0 && firestoreAt > 0, 'both rule sets are published separately');
+  assert.ok(
+    storageAt < firestoreAt,
+    'member media is the member-facing feature; it must not be blocked by a firestore failure'
   );
 });
 

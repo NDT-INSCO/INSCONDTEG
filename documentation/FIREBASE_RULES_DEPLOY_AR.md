@@ -6,9 +6,15 @@
 > الحقيقة التي يجب أن تُقال: **لا شيء كان ينشرها.** سير عمل `deploy.yml` ينشر الموقع
 > فقط. لذلك قد تكون الواجهة حيّة والخادم يرفض العملية — وهذا أسوأ من خطأ ظاهر.
 
-المشروع: `ai-studio-applet-webapp-18922`
-قاعدة Firestore: `ai-studio-inscointeractive-2ab74c2d-acdd-4fa3-a16b-53ea46221179`
-حزمة التخزين: `ai-studio-applet-webapp-18922.firebasestorage.app`
+المشروع: `gen-lang-client-0684748032` (هو نفسه في `firebase-applet-config.json`)
+قاعدة Firestore: القاعدة الافتراضية `(default)` — التطبيق ينادي `getFirestore(app)` بلا اسم قاعدة
+حزمة التخزين: `gen-lang-client-0684748032.firebasestorage.app`
+
+> **تصحيح مهم (كان سبب فشل رفع بانر الأعضاء):** كان `firebase.json` وسير العمل يسمّيان
+> مشروعاً قديماً (`ai-studio-applet-webapp-18922`) وحزمة تخزين قديمة، بينما الموقع
+> يكتب إلى حزمة أخرى — فلم تصل `storage.rules` قط إلى الحزمة التي يُرفع إليها، ورفض
+> الخادم كل رفع. صار الآن مصدر الحقيقة واحداً، ويوجد اختبار (`tests/firebaseTargets.test.ts`)
+> يفشل إذا اختلف `firebase.json` عن `firebase-applet-config.json`.
 
 ---
 
@@ -17,13 +23,13 @@
 يصلح لمن يملك الدخول على حساب Firebase للمشروع فقط. لا يحتاج خدمة حساب ولا CLI.
 
 1. افتح محرّر قواعد Firestore:
-   `https://console.firebase.google.com/project/ai-studio-applet-webapp-18922/firestore/databases/ai-studio-inscointeractive-2ab74c2d-acdd-4fa3-a16b-53ea46221179/rules`
+   `https://console.firebase.google.com/project/gen-lang-client-0684748032/firestore/rules`
 2. افتح الملف الخام من المستودع:
    `https://github.com/NDT-INSCO/INSCONDTEG/raw/main/firestore.rules`
    (أو: الملف في المستودع ← زر **Raw** ← `Ctrl+A` ← `Ctrl+C`)
 3. الصق المحتوى بالكامل **بدل** ما في المحرّر، ثم **Publish**.
 4. افتح محرّر قواعد Storage:
-   `https://console.firebase.google.com/project/ai-studio-applet-webapp-18922/storage/ai-studio-applet-webapp-18922.firebasestorage.app/rules`
+   `https://console.firebase.google.com/project/gen-lang-client-0684748032/storage/gen-lang-client-0684748032.firebasestorage.app/rules`
 5. كرّر اللصق من:
    `https://github.com/NDT-INSCO/INSCONDTEG/raw/main/storage.rules`
    ثم **Publish**.
@@ -41,7 +47,7 @@
 ### الإعداد (مرة واحدة، ~٣ دقائق)
 
 1. **اصنع مفتاح خدمة** يملك دور «Firebase Admin» على المشروع:
-   `https://console.firebase.google.com/project/ai-studio-applet-webapp-18922/settings/serviceaccounts/adminsdk`
+   `https://console.firebase.google.com/project/gen-lang-client-0684748032/settings/serviceaccounts/adminsdk`
    ← **Generate new private key** ← ينزل ملف `.json`.
 2. **أضفه سرّاً في المستودع** (لا في الشات ولا في ملف داخل المستودع):
    `https://github.com/NDT-INSCO/INSCONDTEG/settings/secrets/actions`
@@ -102,7 +108,7 @@ npm run rules:deploy
 export GOOGLE_APPLICATION_CREDENTIALS=/path/to/serviceAccount.json
 npx --yes firebase-tools@15.37.0 deploy \
   --only firestore:rules,storage \
-  --project ai-studio-applet-webapp-18922 --non-interactive
+  --project gen-lang-client-0684748032 --non-interactive
 ```
 
 ---

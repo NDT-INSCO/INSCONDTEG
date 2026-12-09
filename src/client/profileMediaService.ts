@@ -22,8 +22,10 @@ import {
   validateMediaFile,
   type NetworkMediaKind,
 } from '../network/networkIdentity';
+import { mediaFailureFromCode, type MediaErrorCode } from '../network/mediaFailures';
 
-export type MediaErrorCode = 'unavailable' | 'invalid' | 'denied' | 'network';
+export type { MediaErrorCode, MediaFailure } from '../network/mediaFailures';
+export { mediaFailureFromCode } from '../network/mediaFailures';
 
 export class MediaUploadError extends Error {
   readonly code: MediaErrorCode;
@@ -42,6 +44,28 @@ export class MediaUploadError extends Error {
 /** True only when a bucket is configured; the rule may still refuse the write. */
 export function isMediaUploadAvailable(): boolean {
   return Boolean(isFirebaseConfigured && app && firebaseConfig?.storageBucket);
+}
+
+export interface MediaAvailability {
+  configured: boolean;
+  projectId: string;
+  bucket: string;
+}
+
+/**
+ * What the build is actually pointed at.
+ *
+ * When an upload fails, the first question is whether the bucket the page writes
+ * to is the bucket whose rules were deployed. Both values are already public — they
+ * ship inside the bundle — so showing them turns a support round-trip into a
+ * screenshot.
+ */
+export function describeMediaAvailability(): MediaAvailability {
+  return {
+    configured: isMediaUploadAvailable(),
+    projectId: String(firebaseConfig?.projectId ?? ''),
+    bucket: String(firebaseConfig?.storageBucket ?? ''),
+  };
 }
 
 export async function uploadProfileImage(
@@ -74,17 +98,7 @@ export async function uploadProfileImage(
   } catch (error) {
     const code = (error as { code?: unknown } | null)?.code;
     const normalized = typeof code === 'string' ? code : '';
-    if (normalized.includes('unauthorized') || normalized.includes('permission')) {
-      throw new MediaUploadError(
-        'denied',
-        'رفض التخزين هذا الملف. تأكد أنك مسجّل الدخول وأن الصورة بصيغة وحجم مسموحين.',
-        'Storage refused this file. Check that you are signed in and that the image type and size are allowed.'
-      );
-    }
-    throw new MediaUploadError(
-      'network',
-      'تعذّر رفع الصورة. تحقّق من اتصالك ثم أعد المحاولة.',
-      'The upload failed. Check your connection and try again.'
-    );
+    const failure = mediaFailureFromCode(normalized);
+    throw new MediaUploadError(failure.code, failure.ar, failure.en);
   }
 }

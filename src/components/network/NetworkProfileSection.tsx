@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BadgeCheck,
   Building2,
@@ -39,6 +39,7 @@ import {
   NETWORK_AVAILABILITY,
   NETWORK_PROFILE_LIMITS,
   NETWORK_SECTORS,
+  describeProfileSaveFailure,
   draftFromProfile,
   networkProfileCompleteness,
   toWorkspaceWrite,
@@ -92,6 +93,12 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [draft, setDraft] = useState<NetworkProfileDraft>(() => draftFromProfile(null));
   const [touched, setTouched] = useState(false);
+  /**
+   * The snapshot listener is created once, so a `touched` captured in its closure
+   * would stay `false` forever and every remote echo would overwrite what the
+   * member is still typing. The ref is the value the listener reads.
+   */
+  const touchedRef = useRef(false);
   const [skillLimitHit, setSkillLimitHit] = useState(false);
   const selectedSkills = parseSkills(draft.skills);
   const [save, setSave] = useState<SaveState>({ status: 'idle' });
@@ -116,6 +123,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
     setProfile(null);
     setDraft(draftFromProfile(null));
     setTouched(false);
+    touchedRef.current = false;
     setSave({ status: 'idle' });
     setLoadError(null);
     if (!uid || !serviceReady) return;
@@ -130,7 +138,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
         next => {
           if (!active) return;
           setProfile(next);
-          setDraft(current => (touched ? current : draftFromProfile(next)));
+          setDraft(current => (touchedRef.current ? current : draftFromProfile(next)));
           setLoading(false);
         },
         error => {
@@ -156,8 +164,9 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
   const completeness = useMemo(() => networkProfileCompleteness(draft), [draft]);
 
   const update = useCallback(<K extends keyof NetworkProfileDraft>(key: K, value: NetworkProfileDraft[K]) => {
+    touchedRef.current = true;
     setTouched(true);
-    setSave(current => (current.status === 'saved' ? { status: 'idle' } : current));
+    setSave(current => (current.status === 'saved' || current.status === 'error' ? { status: 'idle' } : current));
     setDraft(current => ({ ...current, [key]: value }));
   }, []);
 
@@ -216,13 +225,16 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
       try {
         const api = await import('../../client/firestoreClientService');
         await api.upsertCommunityWorkspace(user, toWorkspaceWrite(draft, profile), profile);
+        /**
+         * Hand the form back to the live document: the next snapshot re-reads what
+         * the database actually stored, which is how a member sees that a cleared
+         * field really is gone instead of trusting a green label.
+         */
+        touchedRef.current = false;
+        setTouched(false);
         setSave({ status: 'saved' });
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        setSave({
-          status: 'error',
-          message: isAr ? `لم يتم الحفظ: ${message}` : `Not saved: ${message}`,
-        });
+        setSave({ status: 'error', message: describeProfileSaveFailure(error, isAr).message });
       }
     },
     [account?.user, draft, errors.length, isAr, profile]
@@ -235,6 +247,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
       <Notice
         tone="neutral"
         testId="network-profile-service-unavailable"
+        isAr={isAr}
         isLight={isLight}
         icon={<CircleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />}
         titleAr="التسجيل غير متاح في هذه النسخة"
@@ -981,13 +994,14 @@ const Labelled: React.FC<{
 const Notice: React.FC<{
   tone: 'neutral' | 'warning';
   testId: string;
+  isAr?: boolean;
   isLight?: boolean;
   icon: React.ReactNode;
   titleAr: string;
   titleEn: string;
   bodyAr: string;
   bodyEn: string;
-}> = ({ tone, testId, isLight = false, icon, titleAr, titleEn, bodyAr, bodyEn }) => {
+}> = ({ tone, testId, isAr = true, isLight = false, icon, titleAr, titleEn, bodyAr, bodyEn }) => {
   const s = networkSurface(isLight);
   return (
     <div
@@ -1000,13 +1014,12 @@ const Notice: React.FC<{
     >
       <div className={`flex items-center gap-2 text-sm font-bold ${s.heading}`}>
         {icon}
-        <span className="min-w-0">{titleAr}</span>
+        <span className="min-w-0">{isAr ? titleAr : titleEn}</span>
       </div>
-      <p className={`mt-1.5 max-w-2xl text-[11px] leading-relaxed ${s.subtext}`}>{bodyAr}</p>
-      <p className={`mt-1 max-w-2xl text-[10px] leading-relaxed ${s.muted}`} dir="ltr">
-        {bodyEn}
+      <p className={`mt-1.5 max-w-2xl text-[11px] leading-relaxed ${s.subtext}`}>
+        {isAr ? bodyAr : bodyEn}
       </p>
-      <span className="sr-only">{titleEn}</span>
+      <span className="sr-only">{isAr ? bodyEn : bodyAr}</span>
     </div>
   );
 };

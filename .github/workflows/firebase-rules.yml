@@ -36,7 +36,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  FIREBASE_PROJECT: ai-studio-applet-webapp-18922
+  FIREBASE_PROJECT: gen-lang-client-0684748032
   FIREBASE_TOOLS: firebase-tools@15.37.0
 
 jobs:
@@ -73,6 +73,11 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run lint:rules
+
+      - name: Say where the rules are going
+        run: |
+          echo "Project: $FIREBASE_PROJECT"
+          node -e "const c=require('./firebase-applet-config.json');const f=require('./firebase.json');console.log('App project :', c.projectId);console.log('App bucket  :', c.storageBucket);console.log('Rules bucket:', (f.storage||[]).map(s=>s.bucket).join(', '));if(c.projectId!==process.env.FIREBASE_PROJECT){console.log('::error title=Rules target does not match the app::FIREBASE_PROJECT is '+process.env.FIREBASE_PROJECT+' but the shipped app talks to '+c.projectId+'.');process.exit(1)}if((f.storage||[]).every(s=>s.bucket!==c.storageBucket)){console.log('::error title=Storage rules target the wrong bucket::storage.rules would be published to a bucket the site never writes to.');process.exit(1)}"
 
       - name: Publish Firestore and Storage rules
         env:

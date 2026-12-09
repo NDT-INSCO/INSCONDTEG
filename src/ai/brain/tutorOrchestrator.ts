@@ -46,32 +46,28 @@ export interface TutorLearningPlan {
   conversationTurnCount: number;
 }
 
-const EMPTY_PAGE: TutorPageContext = {
-  title: '', url: '', heading: '', contentType: '', nearbyText: '', selectedText: '',
-};
-
 function normaliseLineBreaks(value: string): string {
-  return value.replace(/\\\\n/g, '\n').replace(/\r\n?/g, '\n');
+  return value.replace(/\\n/g, '\n').replace(/\r\n?/g, '\n');
 }
 
 function extractQuestion(message: string): string {
   const text = normaliseLineBreaks(message);
-  const match = text.match(/(?:Learner question|سؤال المتعلم)\\s*:\\s*([\\s\\S]*)$/i);
+  const match = text.match(/(?:Learner question|سؤال المتعلم)\s*:\s*([\s\S]*)$/i);
   return (match?.[1] ?? text).trim().slice(0, 1600);
 }
 
 function field(block: string, label: string): string {
-  const escaped = label.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&');
-  const match = block.match(new RegExp('(?:^|\\n)' + escaped + '\\s*:\\s*([^\\n]*)', 'i'));
+  const match = block.match(new RegExp('(?:^|\n)' + label + '\s*:\s*([^\n]*)', 'i'));
   return (match?.[1] ?? '').trim();
 }
 
 function extractPageContext(message: string): TutorPageContext | null {
   const text = normaliseLineBreaks(message);
-  const marker = /(?:Live page context|سياق الصفحة الحي)\\s*:/i.exec(text);
+  const marker = /(?:Live page context|سياق الصفحة الحي)\s*:/i.exec(text);
   if (!marker) return null;
-  const questionMarker = /(?:Learner question|سؤال المتعلم)\\s*:/i.exec(text.slice(marker.index));
-  const block = text.slice(marker.index, questionMarker ? marker.index + questionMarker.index : text.length);
+  const afterMarker = text.slice(marker.index);
+  const questionMarker = /(?:Learner question|سؤال المتعلم)\s*:/i.exec(afterMarker);
+  const block = questionMarker ? afterMarker.slice(0, questionMarker.index) : afterMarker;
   const page: TutorPageContext = {
     title: field(block, 'Page title'),
     url: field(block, 'Exact URL/route'),
@@ -100,15 +96,15 @@ function previousUserQuestion(messages: TutorConversationMessage[]): string {
   return '';
 }
 
-const FOLLOW_UP_CUES = /^(?:why|how|what about|and|then|more|continue|go on|again|repeat|simpler|example|وضح|ليه|لماذا|ازاي|إزاي|كيف|طب|طيب|كمل|كمّل|تابع|اكتر|أكثر|مثال|عيد|كرر|اشرح تاني|مش فاهم|مش فاهمة)(?:\\b|\\s|[؟?!.،]|$)/i;
+const FOLLOW_UP_CUES = /^(?:why|how|what about|and|then|more|continue|go on|again|repeat|simpler|example|وضح|ليه|لماذا|ازاي|إزاي|كيف|طب|طيب|كمل|كمّل|تابع|اكتر|أكثر|مثال|عيد|كرر|اشرح تاني|مش فاهم|مش فاهمة)(?:\b|\s|[؟?!.،]|$)/i;
 const PAGE_CUES = /(?:اشرح|فهمني|وضح|explain|teach).{0,35}(?:الصفحه|الصفحة|الجزء الحالي|الجزء الظاهر|this page|current section|this section)/i;
 const SELECTED_CUES = /(?:النص المحدد|الجزء المحدد|selected text|selected passage)/i;
-const RESEARCH_CUES = /(?:\\blatest\\b|\\bcurrent\\b|\\btoday\\b|\\brecent(?:ly)?\\b|\\bupdated?\\b|\\bnewest\\b|\\bsearch (?:the )?web\\b|\\bweb search\\b|\\bfind (?:recent )?sources\\b|\\bresearch papers?\\b|\\bjournal articles?\\b|\\bscientific studies\\b|\\bcurrent edition\\b|\\blatest edition\\b|\\baddenda\\b|\\brevision history\\b|أحدث|الاحدث|الحالي|حالياً|اليوم|آخر تحديث|اخر تحديث|آخر إصدار|اخر اصدار|ابحث|بحث على الانترنت|مصادر حديثة|أبحاث حديثة|دراسات حديثة|أوراق بحثية|مجلات علمية|التعديلات الأخيرة)/i;
+const RESEARCH_CUES = /(?:\blatest\b|\bcurrent\b|\btoday\b|\brecent(?:ly)?\b|\bupdated?\b|\bnewest\b|\bsearch (?:the )?web\b|\bweb search\b|\bfind (?:recent )?sources\b|\bresearch papers?\b|\bjournal articles?\b|\bscientific studies\b|\bcurrent edition\b|\blatest edition\b|\baddenda\b|\brevision history\b|أحدث|الاحدث|الحالي|حالياً|اليوم|آخر تحديث|اخر تحديث|آخر إصدار|اخر اصدار|ابحث|بحث على الانترنت|مصادر حديثة|أبحاث حديثة|دراسات حديثة|أوراق بحثية|مجلات علمية|التعديلات الأخيرة)/i;
 
 function determineIntent(question: string, page: TutorPageContext | null, isFollowUp: boolean): TutorLearningIntent {
   if (/^(?:hi|hello|hey|السلام عليكم|مرحبا|أهلا|اهلا)/i.test(question.trim())) return 'greeting';
   if (SELECTED_CUES.test(question)) return 'selected_text';
-  if (PAGE_CUES.test(question) || (/^(?:explain this page|اشرح الصفحة الحالية|اشرح الصفحة كلها)/i.test(question))) return 'page_explanation';
+  if (PAGE_CUES.test(question) || /^(?:explain this page|اشرح الصفحة الحالية|اشرح الصفحة كلها)/i.test(question)) return 'page_explanation';
   if (isFollowUp) return 'follow_up';
   if (RESEARCH_CUES.test(question)) return 'research';
   const legacy = detectIntent(question).intent;
@@ -138,7 +134,7 @@ export function buildTutorLearningPlan(messages: TutorConversationMessage[]): Tu
   const previousQuestion = previousUserQuestion(messages.slice(0, -1));
   const isFollowUp = currentQuestion.length <= 100 && FOLLOW_UP_CUES.test(currentQuestion.trim());
   const resolvedQuestion = isFollowUp && previousQuestion
-    ? `${previousQuestion} — follow-up: ${currentQuestion}`
+    ? previousQuestion + ' — follow-up: ' + currentQuestion
     : currentQuestion;
   const intent = determineIntent(currentQuestion, page, isFollowUp);
 
@@ -166,11 +162,12 @@ export function buildTutorLearningPlan(messages: TutorConversationMessage[]): Tu
       : asksForDepth || asksAdvanced ? 'deep' : 'standard';
   const pace: TutorPace = asksForSteps || reportsConfusion || /(?:repeat|again|تاني|مرة تانية|عيد)/i.test(normalized)
     ? 'stepwise' : 'normal';
+  const shouldUseLiveResearch = needsLiveResearch(currentQuestion, intent);
   const style: TutorTeachingStyle = intent === 'practice' || asksForQuiz ? 'socratic'
     : intent === 'compare' ? 'comparative'
       : intent === 'procedure' ? 'procedural'
         : intent === 'troubleshoot' ? 'diagnostic'
-          : intent === 'research' || needsLiveResearch(currentQuestion, intent) ? 'research' : 'direct';
+          : intent === 'research' || shouldUseLiveResearch ? 'research' : 'direct';
 
   const pageTerms = [page?.heading, page?.selectedText].filter(Boolean).join(' ');
   const retrievalQuery = [resolvedQuestion, pageTerms].filter(Boolean).join(' ').slice(0, 1400);
@@ -188,7 +185,7 @@ export function buildTutorLearningPlan(messages: TutorConversationMessage[]): Tu
     resolvedQuestion,
     retrievalQuery,
     researchQuery,
-    shouldUseLiveResearch: needsLiveResearch(currentQuestion, intent),
+    shouldUseLiveResearch,
     page,
     conversationTurnCount: messages.filter(message => message.role === 'user').length,
   };
@@ -221,13 +218,13 @@ export function buildTutorBehaviorInstruction(plan: TutorLearningPlan, language:
   const pace = plan.pace === 'stepwise'
     ? (ar ? 'استخدم خطوات قصيرة، فكرة واحدة في كل فقرة، وتوقف عند كل انتقال مهم.' : 'Use short steps, one idea per paragraph, and clear transitions.')
     : (ar ? 'حافظ على إيقاع طبيعي سريع دون إطالة غير لازمة.' : 'Keep a naturally brisk pace without unnecessary padding.');
-  return [
+  const lines = [
     ar ? '[خطة التدريس التكيفية]' : '[Adaptive Teaching Plan]',
-    ar ? `غرض السؤال: ${headings[plan.intent]}.` : `Question intent: ${headings[plan.intent]}.`,
-    ar ? `عمق الشرح: ${depth}.` : `Explanation depth: ${depth}.`,
+    (ar ? 'غرض السؤال: ' : 'Question intent: ') + headings[plan.intent] + '.',
+    (ar ? 'عمق الشرح: ' : 'Explanation depth: ') + depth + '.',
     pace,
     plan.signals.length
-      ? (ar ? `إشارات صريحة من كلام المتعلم: ${plan.signals.join('، ')}. تعامل معها كطلبات أسلوب وليست تشخيصاً لشخصية الطالب.` : `Explicit learner cues: ${plan.signals.join(', ')}. Treat them as response-style requests, never as a diagnosis of the learner.`)
+      ? (ar ? 'إشارات صريحة من كلام المتعلم: ' : 'Explicit learner cues: ') + plan.signals.join(ar ? '، ' : ', ') + (ar ? '. تعامل معها كطلبات أسلوب وليست تشخيصاً لشخصية الطالب.' : '. Treat them as response-style requests, never as a diagnosis of the learner.')
       : '',
     ar
       ? 'ابدأ بالإجابة أو الفكرة الأساسية؛ ثم فسّر لماذا وكيف؛ ثم أعطِ مثالاً عند الحاجة؛ ثم وضّح القيود؛ واختتم بسؤال تحقق واحد فقط عندما يساعد على التعلم. لا تطرح أسئلة توضيحية إذا كان السياق كافياً.'
@@ -238,5 +235,6 @@ export function buildTutorBehaviorInstruction(plan: TutorLearningPlan, language:
     ar
       ? 'اربط المتابعة بالموضوع السابق. لا تعِد الشرح كاملاً عند سؤال قصير مثل «ليه؟» أو «كمل»؛ أجب عن الجزء المطلوب مع الاحتفاظ بالسياق.'
       : 'Preserve conversational continuity. For short follow-ups such as “why?” or “continue,” answer the requested next point instead of restarting the whole lesson.',
-  ].filter(Boolean).join('\n');
+  ];
+  return lines.filter(Boolean).join('\n');
 }

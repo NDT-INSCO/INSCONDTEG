@@ -626,7 +626,7 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
             <div className="rounded-3xl border border-[#1e265c] bg-[#0a0d24] divide-y divide-[#19204d] overflow-hidden">
               {filteredBooks.map((book) => {
                 const bookReadPages = readPages[book.id] || [];
-                const readProgressPct = Math.round((bookReadPages.length / book.totalPages) * 100);
+                const readProgressPct = Math.min(100, Math.round((new Set(bookReadPages).size / book.totalPages) * 100));
                 return (
                   <div
                     key={book.id}

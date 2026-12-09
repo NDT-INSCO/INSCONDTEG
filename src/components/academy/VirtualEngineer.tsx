@@ -310,7 +310,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
         : suggestions[isAr ? 'ar' : 'en'];
   const boardQuery = `${lastQuestion.current} ${pageContext.heading}`;
   const showNdtBoard = /(?:\bUT\b|\bPAUT\b|\bTOFD\b|\bDAC\b|A[\s-]?Scan|ultrasonic|ultrasound|موجات فوق صوتية|الموجات فوق الصوتية|فحص بالموجات)/i.test(boardQuery);
-  const showSimulatorAction = /(?:\bUT\b|\bPAUT\b|\bTOFD\b|\bRT\b|\bMT\b|\bPT\b|\bVT\b|\bET\b|\bDAC\b|A[\s-]?Scan|ultrasonic|radiograph|فحص بالموجات|أشعة|جسيمات مغناطيسية|سوائل متغلغلة)/i.test(lastQuestion.current);
+  const showSimulatorAction = /(?:\bUT\b|\bPAUT\b|\bTOFD\b|\bRT\b|\bMT\b|\bPT\b|\bVT\b|\bET\b|\bDAC\b|\bV1\b|\bV2\b|A[\s-]?Scan|ultrasonic|radiograph|calibrat|معايرة|معاير|فحص بالموجات|أشعة|جسيمات مغناطيسية|سوائل متغلغلة)/i.test(lastQuestion.current);
   const researchPlatformLinks = hasScholarlyResults && researchQuery.length >= 3
     ? [
         { label: 'Google Scholar', url: `https://scholar.google.com/scholar?q=${encodeURIComponent(researchQuery)}` },

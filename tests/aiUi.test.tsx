@@ -57,6 +57,41 @@ test('the virtual engineer identifies the current page section and offers page-a
   }
 });
 
+test('the virtual engineer keeps its classroom visible for general lessons and can explicitly search public sources', async () => {
+  const originalFetch = globalThis.fetch;
+  const requests: Array<Record<string, unknown>> = [];
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.includes('/api/ai/status')) {
+      return new Response(JSON.stringify(TUTOR_ONLINE), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (url.includes('/api/ai/tutor')) {
+      requests.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>);
+      return new Response(sseAnswer('WPS and PQR explanation with external research.'), { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    }
+    return new Response('{}', { status: 404 });
+  };
+
+  const ui = render(<VirtualEngineer language="en" route="learn" onOpenHash={() => undefined} />);
+  try {
+    fireEvent.click(buttonWith(ui.container, /Virtual Engineer/)!);
+    assert.ok(ui.container.querySelector('[data-testid="ve-classroom"]'), 'classroom is not hidden on general lesson routes');
+    assert.ok(ui.container.querySelector('.ve-instructor'), 'the animated instructor is always part of the classroom');
+
+    const input = ui.container.querySelector('.ve-input input') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'Explain WPS and PQR qualification requirements' } });
+    fireEvent.click(ui.container.querySelector('[data-testid="ve-external-research"]') as HTMLButtonElement);
+
+    await waitFor(() => assert.equal(requests.length, 1));
+    assert.equal(requests[0].externalResearch, true, 'the explicit research action must reach the tutor gateway');
+    await waitFor(() => assert.match(ui.container.textContent || '', /external research/));
+    assert.ok(ui.container.querySelector('[data-testid="ve-research-platform-links"]'), 'external scholarly search platforms are always offered for a usable question');
+  } finally {
+    cleanup();
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('the virtual engineer renders Google Search suggestions and grounded sources separately', async () => {
   const suggestion = '<style>.chip{font:14px Arial}</style><a href="https://www.google.com/search?q=ultrasonic+testing">Search ultrasonic testing</a>';
   const googleUrl = 'https://asnt.org/ndt-resources';
@@ -805,7 +840,8 @@ test('the virtual engineer separates a directly opened webpage from internal boo
     assert.ok(bookTitle, 'the internal book citation remains visible');
     assert.equal(bookTitle?.querySelector('a'), null, 'a local book title must not link out to an unrelated external URL');
     assert.ok(ui.container.querySelector('[data-testid="ve-open-book-citation"]'), 'the book citation opens its exact internal page');
-    assert.equal(ui.container.querySelector('.ve-classroom'), null, 'the UT A-Scan board must stay hidden for an ASME standards page');
+    assert.ok(ui.container.querySelector('.ve-classroom'), 'the interactive classroom remains available on standards pages');
+    assert.ok(ui.container.querySelector('.ve-instructor'), 'the instructor remains visible independently of lesson topic');
     assert.match(ui.container.textContent || '', /كيف أبحث عن معيار ASME محدد/);
   } finally {
     cleanup();

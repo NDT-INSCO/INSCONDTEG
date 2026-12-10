@@ -52,7 +52,7 @@ const readLivePageContext = (route: string, isAr: boolean): LivePageContext => {
   const visual = point?.closest('img,svg,canvas,table,[role="img"],[role="application"]');
   const tag = visual?.tagName.toLowerCase();
   const contentType = tag === 'table' ? (isAr ? 'جدول' : 'table') : tag === 'img' ? (isAr ? 'صورة' : 'image') : tag === 'canvas' ? (isAr ? 'محاكاة تفاعلية' : 'interactive simulation') : visual ? (isAr ? 'رسم أو مخطط' : 'diagram or chart') : (isAr ? 'نص الدرس' : 'lesson text');
-  return { title: document.title || route, url: window.location.pathname + window.location.hash, heading: heading?.innerText?.trim().slice(0, 240) ?? '', selectedText, nearbyText, contentType };
+  return { title: document.title || route, url: window.location.pathname + window.location.hash, heading: String(heading?.innerText || heading?.textContent || '').trim().slice(0, 240), selectedText, nearbyText, contentType };
 };
 
 
@@ -64,6 +64,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const [question, setQuestion] = useState('');
   const [pageContext, setPageContext] = useState<LivePageContext>(() => readLivePageContext(route, language === 'ar'));
   const [answer, setAnswer] = useState('');
+  const [boardContext, setBoardContext] = useState(() => [pageContext.title, pageContext.heading].filter(Boolean).join(' '));
   const [sessionEnded, setSessionEnded] = useState(false);
   const lastQuestion = useRef('');
   const lessonTopic = useRef('');
@@ -107,6 +108,11 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
           ? previous
           : next
       );
+      setBoardContext([
+        lessonTopic.current || lastQuestion.current,
+        next.title,
+        next.heading,
+      ].filter(Boolean).join(' '));
     };
     refresh();
     let frame = 0;
@@ -156,6 +162,12 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
       ? { title: isAr ? 'صفحة ويب خارجية مطلوبة' : 'Requested external webpage', url: explicitPageUrl, heading: isAr ? 'رابط خارجي قيد القراءة' : 'External link requested', selectedText: '', nearbyText: '', contentType: isAr ? 'صفحة ويب خارجية' : 'external webpage' }
       : readLivePageContext(route, isAr);
     setPageContext(liveContext);
+    setBoardContext([
+      continuing ? lessonTopic.current : q,
+      q,
+      liveContext.title,
+      liveContext.heading,
+    ].filter(Boolean).join(' '));
     // Keep the learner's question separate from structured page context so a
     // long selected passage cannot push the actual question out of the request.
     sentQuestionRef.current = q;
@@ -350,7 +362,18 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
           </div>
         </div>
         <div className="ve-classroom" aria-label={isAr ? 'المهندس يشرح على السبورة' : 'Engineer teaching at the whiteboard'} data-testid="ve-classroom">
-          <VirtualEngineerClassroomBoard isAr={isAr} answer={answer} lesson={lessonFocus} onAsk={(prompt, focus) => { setLessonFocus(focus); void ask(prompt, focus); }} />
+          <VirtualEngineerClassroomBoard
+            isAr={isAr}
+            answer={answer}
+            lesson={lessonFocus}
+            topic={boardContext}
+            isStreaming={loading}
+            onAsk={(prompt, topic) => {
+              const instructorFocus = topic === 'dac' ? 'dac' : ['ut', 'paut', 'tofd'].includes(topic) ? 'ut' : 'ascan';
+              setLessonFocus(instructorFocus);
+              void ask(prompt, instructorFocus);
+            }}
+          />
           <div className={`ve-instructor ${loading ? "is-thinking" : answer ? "is-speaking" : "is-idle"}`} aria-label={isAr ? "مهندس ثلاثي الأبعاد يشير إلى السبورة" : "3D instructor pointing at the whiteboard"} role="img">
             <VirtualEngineer3D speaking={loading && Boolean(answer)} thinking={loading} lesson={lessonFocus} />
             <svg viewBox="0 0 230 300" className="ve-instructor-art ve-instructor-fallback">

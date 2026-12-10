@@ -27,7 +27,7 @@ const FAILING_FETCH = globalThis.fetch;
 
 const { EducationalAcademy } = await import('../src/components/EducationalAcademy');
 const { VirtualEngineer } = await import('../src/components/academy/VirtualEngineer');
-const { VirtualEngineerClassroomBoard } = await import('../src/components/academy/VirtualEngineerClassroomBoard');
+const { VirtualEngineerClassroomBoard, inferBoardTopic, deriveExplanationSteps } = await import('../src/components/academy/VirtualEngineerClassroomBoard');
 const { SemanticSearchBar } = await import('../src/components/academy/SemanticSearchBar');
 const { LAB_LESSON_BRIDGE_EVENT } = await import('../src/utils/labLessonBridge');
 const { render, cleanup, fireEvent, waitFor } = await import('@testing-library/react');
@@ -35,7 +35,12 @@ const { render, cleanup, fireEvent, waitFor } = await import('@testing-library/r
 const OLD_CANNED_TEXT = 'في تقنيات الفحص غير الإتلافي والمعالجة الحرارية، يتم تطبيق مواصفات ASME';
 
 
-test('the virtual engineer identifies the current page section and offers page-aware prompts', () => {
+test('the virtual engineer identifies the current page section and offers page-aware prompts', async () => {
+  const originalRect = HTMLElement.prototype.getBoundingClientRect;
+  HTMLElement.prototype.getBoundingClientRect = () => ({
+    x: 0, y: 10, width: 100, height: 20, top: 10, right: 100, bottom: 30, left: 0,
+    toJSON: () => ({}),
+  }) as DOMRect;
   const ui = render(
     <div data-portal="academy">
       <main>
@@ -52,8 +57,12 @@ test('the virtual engineer identifies the current page section and offers page-a
     assert.match(ui.container.textContent || '', /Angle Beam Sound Path/);
     assert.match(ui.container.textContent || '', /Explain this page/);
     assert.match(ui.container.textContent || '', /Explain current section/);
+    await waitFor(() => {
+      assert.equal(ui.container.querySelector('[data-testid="ve-live-board"]')?.getAttribute('data-board-topic'), 'ut', 'the opening diagram follows the visible UT lesson');
+    });
   } finally {
     cleanup();
+    HTMLElement.prototype.getBoundingClientRect = originalRect;
   }
 });
 
@@ -85,6 +94,10 @@ test('the virtual engineer keeps its classroom visible for general lessons and c
     await waitFor(() => assert.equal(requests.length, 1));
     assert.equal(requests[0].externalResearch, true, 'the explicit research action must reach the tutor gateway');
     await waitFor(() => assert.match(ui.container.textContent || '', /external research/));
+    await waitFor(() => {
+      assert.equal(ui.container.querySelector('[data-testid="ve-live-board"]')?.getAttribute('data-board-topic'), 'welding');
+      assert.ok(ui.container.querySelector('svg[aria-label="Weld joint teaching cross-section"]'));
+    });
     assert.ok(ui.container.querySelector('[data-testid="ve-research-platform-links"]'), 'external scholarly search platforms are always offered for a usable question');
   } finally {
     cleanup();
@@ -355,6 +368,82 @@ const sseAnswer = (text: string) => [
 
 const buttonWith = (root: HTMLElement, label: RegExp) =>
   [...root.querySelectorAll('button')].find(button => label.test(button.textContent || ''));
+
+test('the teaching board automatically changes its diagram to match the current lesson', async () => {
+  const ui = render(
+    <VirtualEngineerClassroomBoard
+      isAr={false}
+      answer={'WPS defines the production welding instructions.\n\nPQR records the procedure qualification test.'}
+      lesson="ascan"
+      topic="Explain the difference between WPS and PQR"
+      isStreaming
+      onAsk={() => undefined}
+    />
+  );
+  try {
+    assert.equal(inferBoardTopic('Review WPS and PQR essential variables'), 'welding');
+    assert.equal(inferBoardTopic('Explain radiographic film interpretation'), 'rt');
+    assert.equal(inferBoardTopic('Explain phased array beam steering'), 'paut');
+    assert.equal(inferBoardTopic('Explain TOFD diffraction'), 'tofd');
+    assert.equal(inferBoardTopic('Explain post weld heat treatment'), 'pwht');
+    assert.equal(ui.container.querySelector('[data-testid="ve-live-board"]')?.getAttribute('data-board-topic'), 'welding');
+    assert.match(ui.container.textContent || '', /WPS \/ PQR & welding/);
+    assert.ok(ui.container.querySelector('svg[aria-label="Weld joint teaching cross-section"]'));
+    assert.match(ui.container.querySelector('[data-testid="ve-board-sync-status"]')?.textContent || '', /SYNCING/);
+    assert.match(ui.container.querySelector('[data-testid="ve-board-current-step"]')?.textContent || '', /PQR records/);
+
+    ui.rerender(
+      <VirtualEngineerClassroomBoard
+        isAr={false}
+        answer={'Radiographic testing uses a source and a detector to create an image.'}
+        lesson="ascan"
+        topic="Explain radiographic testing"
+        onAsk={() => undefined}
+      />
+    );
+    await waitFor(() => {
+      assert.equal(ui.container.querySelector('[data-testid="ve-live-board"]')?.getAttribute('data-board-topic'), 'rt');
+      assert.ok(ui.container.querySelector('svg[aria-label="Radiography arrangement"]'));
+    });
+  } finally {
+    cleanup();
+  }
+});
+
+test('the board follows new explanation stages but preserves a learner-selected earlier stage', () => {
+  const ui = render(
+    <VirtualEngineerClassroomBoard
+      isAr={false}
+      answer={'Step one.\n\nStep two.'}
+      lesson="ut"
+      topic="Explain ultrasonic testing"
+      onAsk={() => undefined}
+    />
+  );
+  try {
+    assert.equal(deriveExplanationSteps('1. First principle\n2. Second principle').length, 2);
+    assert.match(ui.container.querySelector('[data-testid="ve-board-current-step"]')?.textContent || '', /Step two/);
+    fireEvent.click(ui.container.querySelector('[data-testid="ve-board-previous"]') as HTMLButtonElement);
+    assert.match(ui.container.querySelector('[data-testid="ve-board-current-step"]')?.textContent || '', /Step one/);
+
+    ui.rerender(
+      <VirtualEngineerClassroomBoard
+        isAr={false}
+        answer={'Step one.\n\nStep two.\n\nStep three.'}
+        lesson="ut"
+        topic="Explain ultrasonic testing"
+        isStreaming
+        onAsk={() => undefined}
+      />
+    );
+    assert.match(ui.container.querySelector('[data-testid="ve-board-current-step"]')?.textContent || '', /Step one/);
+    assert.match(ui.container.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow') || '', /^1$/);
+    fireEvent.click(ui.container.querySelector('[data-testid="ve-board-next"]') as HTMLButtonElement);
+    assert.match(ui.container.querySelector('[data-testid="ve-board-current-step"]')?.textContent || '', /Step two/);
+  } finally {
+    cleanup();
+  }
+});
 
 test('the interactive classroom board sends topic and live control values to the tutor', () => {
   const asks: Array<{ question: string; focus: string }> = [];

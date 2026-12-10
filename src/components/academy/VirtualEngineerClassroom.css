@@ -27,3 +27,28 @@
 .ve-board-step-nav button:disabled{opacity:.42;cursor:not-allowed}
 .ve-board-step-nav button:not(:disabled):hover{border-color:#087e70;background:#e1f2eb}
 .ve-board-step-nav button:focus-visible{outline:2px solid #c48628;outline-offset:2px}
+
+
+/* Live teaching board: topic rail, current explanation stage and progress. */
+.ve-smart-board-head>span.is-updating{background:#fff0d4;color:#93631f;animation:ve-board-pulse 1.1s ease-in-out infinite}
+.ve-board-tabs{display:flex;flex-wrap:nowrap;gap:6px;padding:9px 0;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
+.ve-board-tabs button{flex:0 0 auto;white-space:nowrap}
+.ve-board-stage{min-height:205px;animation:ve-board-stage-in .24s ease-out}
+.ve-board-stage-copy{display:grid;gap:4px;margin-top:5px;padding:8px 10px;border-inline-start:3px solid #078b70;border-radius:6px;background:#f0f6f1}
+.ve-board-stage-copy>span{color:#087e70;font-size:8px;font-weight:900;letter-spacing:.07em}
+.ve-board-stage-copy>p{margin:0;color:#2d5148;font-size:11px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.ve-board-controls{margin-top:2px}
+.ve-board-toggles{display:flex;gap:6px;padding:7px 0 2px}
+.ve-board-live-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ve-board-live-heading>span{font-size:8px;font-weight:900;letter-spacing:.08em;color:#0a8071}
+.ve-board-live-heading>small{font-size:9px;color:#718b80}
+.ve-board-progress{height:5px;margin-top:7px;overflow:hidden;border-radius:99px;background:#d5e4da}
+.ve-board-progress>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#078b70,#d7a04b);transition:width .24s ease}
+.ve-board-live-note>p{display:block;margin:7px 0 0;font-size:11px;line-height:1.7;color:#294e44;white-space:pre-wrap;overflow-wrap:anywhere}
+.ve-board-step-nav button{padding:6px 10px;font-size:10px}
+.ve-board-safety-note{display:block;margin-top:6px;color:#6d8279;font-size:8px;line-height:1.45}
+.ve-board-tabs button:focus-visible,.ve-board-step-nav button:focus-visible,.ve-board-explain:focus-visible,.ve-board-toggles button:focus-visible{outline:2px solid #c48628;outline-offset:2px}
+@keyframes ve-board-stage-in{from{opacity:.62;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ve-board-pulse{0%,100%{opacity:1}50%{opacity:.6}}
+@media(max-width:560px){.ve-board-stage{min-height:175px}.ve-board-stage-copy>p,.ve-board-live-note>p{font-size:10px}.ve-board-tabs{padding-bottom:7px}}
+@media(prefers-reduced-motion:reduce){.ve-board-stage,.ve-smart-board-head>span.is-updating{animation:none!important}.ve-board-progress>span{transition:none!important}}

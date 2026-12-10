@@ -16,6 +16,28 @@ export function agentUrl(path: string): string {
   return `${gatewayBase()}${path}`;
 }
 
+export type AiFeedbackAgent = 'chatgpt_stream' | 'user_copilot' | 'site_manager' | 'community_assist' | 'tutor' | 'manus';
+export type AiFeedbackRating = 'helpful' | 'not_helpful';
+export type AiFeedbackCategory = 'accuracy' | 'clarity' | 'relevance' | 'sources' | 'other';
+
+/** Sends an explicit, content-free rating; never includes the prompt or answer. */
+export async function submitAiFeedback(
+  agent: AiFeedbackAgent,
+  rating: AiFeedbackRating,
+  category: AiFeedbackCategory = 'other',
+): Promise<boolean> {
+  try {
+    const response = await fetch(agentUrl(AGENT_ENDPOINTS.learningFeedback), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ agent, rating, category, consent: true }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 export class AgentApiError extends Error {
   readonly status: number;
   readonly code: string;

@@ -231,20 +231,24 @@ test('asking Manus returns the answer and its task id', async () => {
   });
   assert.equal(response.status, 200, 'a finished task is a 200, not a 202');
   assert.equal(response.headers.get('Cache-Control'), 'no-store');
-  const body = (await response.json()) as { taskId: string; status: string; answer?: string; taskUrl?: string; taskReceipt?: string };
+  const body = (await response.json()) as { taskId: string; status: string; answer?: string; taskUrl?: string; taskReceipt?: string; selfAwareness?: { engine?: { id?: string }; learning?: { mode?: string } } };
   assert.equal(body.taskId, 'task_test_1');
   assert.equal(body.status, 'stopped');
   assert.equal(body.answer, answer);
   assert.equal(body.taskUrl, 'https://manus.im/app/task_test_1');
   assert.ok(body.taskReceipt);
+  assert.equal(body.selfAwareness?.engine?.id, 'insco-local-1');
+  assert.equal(body.selfAwareness?.learning?.mode, 'feedback-guided');
   assert.doesNotMatch(JSON.stringify(body), new RegExp(MANUS_KEY));
 
   const create = upstream.find(call => call.url.includes('/v2/task.create'));
   assert.ok(create, 'the gateway must create the task it reports');
   assert.equal(create?.method, 'POST');
-  assert.deepEqual(create.body, {
-    message: { content: [{ type: 'text', text: 'ما الفرق بين PAUT و TOFD؟', visibility: 'visible' }] },
-    locale: 'ar', agent_profile: 'lite', title: 'سؤال', clear_connectors: true, share_visibility: 'private', async_title: true,
+  const createBody = create.body as { message: { content: Array<{ text: string }> }; locale: string; agent_profile: string; title: string; clear_connectors: boolean; share_visibility: string; async_title: boolean };
+  assert.match(createBody.message.content[0].text, /ما الفرق بين PAUT و TOFD؟/);
+  assert.match(createBody.message.content[0].text, /ملف الوعي التشغيلي/);
+  assert.deepEqual({ ...createBody, message: undefined }, {
+    message: undefined, locale: 'ar', agent_profile: 'lite', title: 'سؤال', clear_connectors: true, share_visibility: 'private', async_title: true,
   });
   assert.equal(upstream.every(call => call.key === 'present'), true, 'every upstream call carries the key');
 });

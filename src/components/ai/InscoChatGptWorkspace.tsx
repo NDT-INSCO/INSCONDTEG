@@ -44,6 +44,7 @@ import type { Language } from '../../types';
 import {
   AgentApiError,
   streamChatGptAgent,
+  submitAiFeedback,
 } from '../../ai/agentsClient';
 import type {
   ChatGptAttachment,
@@ -1506,7 +1507,8 @@ export const InscoChatGptWorkspace: React.FC<InscoChatGptWorkspaceProps> = ({
                             <button
                               type="button"
                               aria-label={isAr ? 'مفيد' : 'Helpful'}
-                              onClick={() =>
+                              title={isAr ? 'يُرسل التقييم فقط لتحسين وضوح الرد؛ لا يُرسل نص المحادثة.' : 'Only this rating is sent to improve response clarity; conversation text is not sent.'}
+                              onClick={() => {
                                 updateActiveThread((t) => ({
                                   ...t,
                                   turns: t.turns.map((item) =>
@@ -1514,8 +1516,9 @@ export const InscoChatGptWorkspace: React.FC<InscoChatGptWorkspaceProps> = ({
                                       ? { ...item, feedback: item.feedback === 'up' ? null : 'up' }
                                       : item
                                   ),
-                                }))
-                              }
+                                }));
+                                if (turn.feedback !== 'up') void submitAiFeedback('chatgpt_stream', 'helpful', 'other');
+                              }}
                               className={`p-1 rounded hover:bg-slate-800 cursor-pointer ${
                                 turn.feedback === 'up' ? 'text-emerald-400' : ''
                               }`}
@@ -1525,7 +1528,8 @@ export const InscoChatGptWorkspace: React.FC<InscoChatGptWorkspaceProps> = ({
                             <button
                               type="button"
                               aria-label={isAr ? 'غير دقيق' : 'Not helpful'}
-                              onClick={() =>
+                              title={isAr ? 'يُرسل التقييم فقط لتحسين وضوح الرد؛ لا يُرسل نص المحادثة.' : 'Only this rating is sent to improve response clarity; conversation text is not sent.'}
+                              onClick={() => {
                                 updateActiveThread((t) => ({
                                   ...t,
                                   turns: t.turns.map((item) =>
@@ -1533,8 +1537,9 @@ export const InscoChatGptWorkspace: React.FC<InscoChatGptWorkspaceProps> = ({
                                       ? { ...item, feedback: item.feedback === 'down' ? null : 'down' }
                                       : item
                                   ),
-                                }))
-                              }
+                                }));
+                                if (turn.feedback !== 'down') void submitAiFeedback('chatgpt_stream', 'not_helpful', 'clarity');
+                              }}
                               className={`p-1 rounded hover:bg-slate-800 cursor-pointer ${
                                 turn.feedback === 'down' ? 'text-rose-400' : ''
                               }`}

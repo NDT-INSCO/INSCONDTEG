@@ -131,6 +131,164 @@ test('the simulator handoff follows the original lesson after a continuation', a
     });
     fireEvent.click(buttonWith(ui.container, /Show me the simulator/)!);
     assert.deepEqual(opened, ['#paut_controller', '#paut_controller'], 'continuation must not change the simulator');
+    assert.match(ui.container.querySelector('.ve-board-top')?.textContent || '', /PAUT · SECTORIAL/, 'the teaching board matches the PAUT topic');
+  } finally {
+    cleanup();
+    globalThis.fetch = FAILING_FETCH;
+  }
+});
+
+test('TOFD and RT questions get method-specific diagrams and simulator links', async () => {
+  const requests: { messages: { role: string; content: string }[] }[] = [];
+  const opened: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (url.includes('/api/ai/status')) return new Response(JSON.stringify(TUTOR_ONLINE), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (url.includes('/api/ai/tutor')) {
+      requests.push(JSON.parse(String(init?.body ?? '{}')));
+      const text = requests.length === 1 ? 'TOFD teaching answer' : 'RT teaching answer';
+      return new Response(sseAnswer(text), { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    }
+    return new Response('{}', { status: 404 });
+  }) as typeof fetch;
+
+  const ui = render(<VirtualEngineer language="en" route="practice" onOpenHash={hash => opened.push(hash)} />);
+  try {
+    fireEvent.click(buttonWith(ui.container, /Virtual Engineer/)!);
+    const input = ui.container.querySelector('input') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'Explain TOFD tip diffraction' } });
+    fireEvent.click(ui.container.querySelector('button[aria-label="Send"]') as HTMLButtonElement);
+    await waitFor(() => assert.match(ui.container.textContent || '', /TOFD teaching answer/));
+    assert.match(ui.container.querySelector('.ve-board-top')?.textContent || '', /TOFD · DIFFRACTION/);
+    assert.match(ui.container.querySelector('svg[role="img"]')?.getAttribute('aria-label') || '', /TOFD/i);
+    fireEvent.click(buttonWith(ui.container, /Show me the simulator/)!);
+    assert.deepEqual(opened, ['#paut_controller']);
+
+    fireEvent.change(input, { target: { value: 'Explain radiographic testing RT' } });
+    fireEvent.click(ui.container.querySelector('button[aria-label="Send"]') as HTMLButtonElement);
+    await waitFor(() => assert.match(ui.container.textContent || '', /RT teaching answer/));
+    assert.match(ui.container.querySelector('.ve-board-top')?.textContent || '', /RT · RADIOGRAPHY/);
+    assert.match(ui.container.querySelector('svg[role="img"]')?.getAttribute('aria-label') || '', /radiographic/i);
+    fireEvent.click(buttonWith(ui.container, /Show me the simulator/)!);
+    assert.deepEqual(opened, ['#paut_controller', '#rt_lab']);
+  } finally {
+    cleanup();
+    globalThis.fetch = FAILING_FETCH;
+  }
+});
+
+test('the DAC lesson shows the matching teaching diagram and anonymous feedback confirms delivery', async () => {
+  const requests: { messages: { role: string; content: string }[] }[] = [];
+  const feedback: unknown[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (url.includes('/api/ai/status')) return new Response(JSON.stringify(TUTOR_ONLINE), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (url.includes('/api/ai/tutor')) {
+      requests.push(JSON.parse(String(init?.body ?? '{}')));
+      return new Response(sseAnswer('DAC explanation'), { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    }
+    if (url.includes('/api/ai/learning/feedback')) {
+      feedback.push(JSON.parse(String(init?.body ?? '{}')));
+      return new Response('{"accepted":true}', { status: 202 });
+    }
+    return new Response('{}', { status: 404 });
+  }) as typeof fetch;
+
+  const ui = render(<VirtualEngineer language="en" route="practice" onOpenHash={() => undefined} />);
+  try {
+    fireEvent.click(buttonWith(ui.container, /Virtual Engineer/)!);
+    const input = ui.container.querySelector('input') as HTMLInputElement;
+    const longQuestion = `Explain DAC calibration ${'x'.repeat(3576)}`;
+    fireEvent.change(input, { target: { value: longQuestion } });
+    assert.equal(input.value.length, 3600, 'the question limit leaves room for page context');
+    fireEvent.click(ui.container.querySelector('button[aria-label="Send"]') as HTMLButtonElement);
+    await waitFor(() => assert.match(ui.container.textContent || '', /DAC explanation/));
+    const submittedQuestion = requests[0].messages.at(-1)?.content ?? '';
+    assert.ok(submittedQuestion.length <= 4000, 'page context plus question fits the gateway limit');
+    assert.ok(submittedQuestion.endsWith('x'), 'the end of a maximum-length question is not silently clipped');
+    assert.match(ui.container.querySelector('.ve-board-top')?.textContent || '', /DAC CURVE/);
+    assert.match(ui.container.querySelector('.ve-board-notes')?.textContent || '', /not a calibration setup/i);
+    const helpful = ui.container.querySelector('button[aria-label="Helpful"]') as HTMLButtonElement;
+    fireEvent.click(helpful);
+    await waitFor(() => assert.match(ui.container.textContent || '', /your rating was received/i));
+    assert.deepEqual(feedback, [{ agent: 'tutor', rating: 'helpful', category: 'other', consent: true }]);
+    assert.equal((ui.container.querySelector('button[aria-label="Helpful"]') as HTMLButtonElement).disabled, true);
+  } finally {
+    cleanup();
+    globalThis.fetch = FAILING_FETCH;
+  }
+});
+
+test('a terminal event ends the stream even if the transport stays open', async () => {
+  const encoder = new TextEncoder();
+  const requests: { messages: { role: string; content: string }[] }[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (url.includes('/api/ai/status')) return new Response(JSON.stringify(TUTOR_ONLINE), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (url.includes('/api/ai/tutor')) {
+      requests.push(JSON.parse(String(init?.body ?? '{}')));
+      if (requests.length === 1) {
+        const body = new ReadableStream<Uint8Array>({ start(controller) {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'delta', text: 'Complete answer' })}\n\n`));
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'done' })}\n\n`));
+        } });
+        return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      }
+      return new Response(sseAnswer('Next answer'), { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    }
+    return new Response('{}', { status: 404 });
+  }) as typeof fetch;
+
+  const ui = render(<VirtualEngineer language="en" route="learn" onOpenHash={() => undefined} />);
+  try {
+    fireEvent.click(buttonWith(ui.container, /Virtual Engineer/)!);
+    const input = ui.container.querySelector('input') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'Explain UT basics' } });
+    fireEvent.click(ui.container.querySelector('button[aria-label="Send"]') as HTMLButtonElement);
+    await waitFor(() => assert.ok(buttonWith(ui.container, /^Continue$/)), { timeout: 1500 });
+    fireEvent.click(buttonWith(ui.container, /^Continue$/)!);
+    await waitFor(() => assert.equal(requests.length, 2));
+    await waitFor(() => assert.match(ui.container.textContent || '', /Next answer/));
+  } finally {
+    cleanup();
+    globalThis.fetch = FAILING_FETCH;
+  }
+});
+
+test('an interrupted stream keeps its partial explanation for the next turn', async () => {
+  const encoder = new TextEncoder();
+  const requests: { messages: { role: string; content: string }[] }[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (url.includes('/api/ai/status')) return new Response(JSON.stringify(TUTOR_ONLINE), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (url.includes('/api/ai/tutor')) {
+      requests.push(JSON.parse(String(init?.body ?? '{}')));
+      if (requests.length === 1) {
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'delta', text: 'Partial explanation' })}\n\n`));
+            setTimeout(() => controller.error(new Error('simulated disconnect')), 30);
+          },
+        });
+        return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      }
+      return new Response(sseAnswer('Next step'), { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    }
+    return new Response('{}', { status: 404 });
+  }) as typeof fetch;
+
+  const ui = render(<VirtualEngineer language="en" route="learn" onOpenHash={() => undefined} />);
+  try {
+    fireEvent.click(buttonWith(ui.container, /Virtual Engineer/)!);
+    const input = ui.container.querySelector('input') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'Explain UT basics' } });
+    fireEvent.click(ui.container.querySelector('button[aria-label="Send"]') as HTMLButtonElement);
+    await waitFor(() => assert.match(ui.container.textContent || '', /model is unreachable right now/i));
+    assert.match(ui.container.textContent || '', /Partial explanation/);
+    fireEvent.click(buttonWith(ui.container, /^Continue$/)!);
+    await waitFor(() => assert.equal(requests.length, 2));
+    assert.ok(requests[1].messages.some(message => message.role === 'assistant' && /Partial explanation/.test(message.content)));
+    await waitFor(() => assert.match(ui.container.textContent || '', /Next step/));
   } finally {
     cleanup();
     globalThis.fetch = FAILING_FETCH;
@@ -202,6 +360,44 @@ test('stopping a stream keeps the partial answer and ignores chunks that arrive 
 /* ---------------------------------------------------------------- */
 /* tutor tab                                                         */
 /* ---------------------------------------------------------------- */
+
+test('closing during a stream preserves partial context when the tutor is reopened', async () => {
+  const encoder = new TextEncoder();
+  const requests: { messages: { role: string; content: string }[] }[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (url.includes('/api/ai/status')) return new Response(JSON.stringify(TUTOR_ONLINE), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (url.includes('/api/ai/tutor')) {
+      requests.push(JSON.parse(String(init?.body ?? '{}')));
+      if (requests.length === 1) {
+        const body = new ReadableStream<Uint8Array>({ start(controller) {
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ type: 'delta', text: 'Saved before close' })}\n\n`));
+        } });
+        return new Response(body, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      }
+      return new Response(sseAnswer('Continued after reopen'), { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+    }
+    return new Response('{}', { status: 404 });
+  }) as typeof fetch;
+
+  const ui = render(<VirtualEngineer language="en" route="learn" onOpenHash={() => undefined} />);
+  try {
+    fireEvent.click(buttonWith(ui.container, /Virtual Engineer/)!);
+    const input = ui.container.querySelector('input') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'Explain one UT principle' } });
+    fireEvent.click(ui.container.querySelector('button[aria-label="Send"]') as HTMLButtonElement);
+    await waitFor(() => assert.match(ui.container.textContent || '', /Saved before close/));
+    fireEvent.click(ui.container.querySelector('button[aria-label="Close"]') as HTMLButtonElement);
+    fireEvent.click(buttonWith(ui.container, /Virtual Engineer/)!);
+    fireEvent.click(buttonWith(ui.container, /^Continue$/)!);
+    await waitFor(() => assert.equal(requests.length, 2));
+    assert.ok(requests[1].messages.some(message => message.role === 'assistant' && /Saved before close/.test(message.content)));
+    await waitFor(() => assert.match(ui.container.textContent || '', /Continued after reopen/));
+  } finally {
+    cleanup();
+    globalThis.fetch = FAILING_FETCH;
+  }
+});
 
 test('without a gateway the tutor tab says so and prints no answer', async () => {
   const ui = render(<EducationalAcademy language="ar" initialSubTab="ask_ai" />);

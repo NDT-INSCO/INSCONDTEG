@@ -1,8 +1,18 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
-type LessonFocus = 'ascan' | 'dac' | 'ut';
+type LessonFocus = 'ascan' | 'dac' | 'ut' | 'paut' | 'tofd' | 'rt' | 'weld';
 type Props = { speaking: boolean; thinking: boolean; lesson: LessonFocus };
+
+const LESSON_POSES: Record<LessonFocus, number> = {
+  ascan: 0,
+  dac: -0.16,
+  ut: 0.12,
+  paut: -0.2,
+  tofd: 0.18,
+  rt: -0.12,
+  weld: 0.08,
+};
 
 export const VirtualEngineer3D: React.FC<Props> = ({ speaking, thinking, lesson }) => {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -20,6 +30,9 @@ export const VirtualEngineer3D: React.FC<Props> = ({ speaking, thinking, lesson 
     let renderer: THREE.WebGLRenderer | undefined;
     let frame = 0;
     let resizeObserver: ResizeObserver | undefined;
+    let usesWindowResizeFallback = false;
+    let prefersReducedMotion = false;
+    let windowResizeHandler: (() => void) | undefined;
 
     try {
       const scene = new THREE.Scene();
@@ -151,21 +164,25 @@ export const VirtualEngineer3D: React.FC<Props> = ({ speaking, thinking, lesson 
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
       };
+      const handleResize = () => resize();
+      windowResizeHandler = handleResize;
+      prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
       resize();
       if (typeof ResizeObserver !== 'undefined') {
         resizeObserver = new ResizeObserver(resize);
         resizeObserver.observe(host);
       } else {
-        window.addEventListener('resize', resize);
+        window.addEventListener('resize', handleResize);
+        usesWindowResizeFallback = true;
       }
 
       const clock = new THREE.Clock();
       const animate = () => {
-        frame = window.requestAnimationFrame(animate);
-        const time = clock.getElapsedTime();
+        if (!prefersReducedMotion) frame = window.requestAnimationFrame(animate);
+        const time = prefersReducedMotion ? 0 : clock.getElapsedTime();
         engineer.position.y = Math.sin(time * 1.4) * 0.025;
         head.rotation.y = thinkingRef.current ? Math.sin(time * 2) * 0.09 : Math.sin(time * 0.55) * 0.025;
-        const targetAngle = lessonRef.current === 'dac' ? -0.16 : lessonRef.current === 'ut' ? 0.12 : 0;
+        const targetAngle = LESSON_POSES[lessonRef.current];
         leftArm.rotation.z += (targetAngle - leftArm.rotation.z) * 0.055;
         leftArm.rotation.z += Math.sin(time * (speakingRef.current ? 3.2 : 0.8)) * (speakingRef.current ? 0.012 : 0.004);
         mouth.scale.y = speakingRef.current ? 0.18 + Math.abs(Math.sin(time * 10)) * 0.75 : 0.12;
@@ -175,11 +192,13 @@ export const VirtualEngineer3D: React.FC<Props> = ({ speaking, thinking, lesson 
     } catch {
       host.closest('.ve-instructor')?.classList.remove('ve-3d-ready');
       renderer?.dispose();
+      renderer?.domElement.remove();
     }
 
     return () => {
       window.cancelAnimationFrame(frame);
       resizeObserver?.disconnect();
+      if (usesWindowResizeFallback && windowResizeHandler) window.removeEventListener('resize', windowResizeHandler);
       renderer?.dispose();
       renderer?.domElement.remove();
       host.closest('.ve-instructor')?.classList.remove('ve-3d-ready');

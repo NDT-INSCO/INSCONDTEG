@@ -16,6 +16,8 @@ import {
   ShieldAlert,
   Sparkles,
   Trash2,
+  ThumbsDown,
+  ThumbsUp,
   Users,
   X,
 } from 'lucide-react';
@@ -28,6 +30,7 @@ import type { AcademyTab } from '../../academyTabs';
 import {
   askUserCopilot,
   runSiteManagerAgent,
+  submitAiFeedback,
   AgentApiError,
 } from '../../ai/agentsClient';
 import type {
@@ -123,6 +126,7 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
   const [managerLoading, setManagerLoading] = useState(false);
   const [managerError, setManagerError] = useState<string | null>(null);
   const [managerResult, setManagerResult] = useState<SiteManagerResponse | null>(null);
+  const [managerFeedback, setManagerFeedback] = useState<'helpful' | 'not_helpful' | null>(null);
   const [copiedNotice, setCopiedNotice] = useState(false);
 
   const drawer = useRef<HTMLDivElement>(null);
@@ -262,6 +266,16 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
     );
   };
 
+  const rateCopilotTurn = (turnIndex: number, rating: 'helpful' | 'not_helpful') => {
+    const nextTurns = turns.map((turn, index) => index === turnIndex ? { ...turn, feedback: rating } : turn);
+    setTurns(nextTurns);
+    persistCopilotTurns(nextTurns, copilotMode, activeThreadId);
+    const turn = turns[turnIndex];
+    if (turn?.role === 'assistant' && turn.feedback !== rating) {
+      void submitAiFeedback('user_copilot', rating, rating === 'not_helpful' ? 'clarity' : 'other');
+    }
+  };
+
   const handleSaveCurrentCopilotThread = () => {
     if (turns.length === 0) return;
     setHistoryState((prev) =>
@@ -389,6 +403,7 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
     setTelemetry(latestTelemetry);
     setManagerMode(modeToRun);
     setManagerError(null);
+    setManagerFeedback(null);
     setManagerLoading(true);
     try {
       const defaultInstructions: Record<SiteManagerMode, { ar: string; en: string }> = {
@@ -962,6 +977,13 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
                           ))}
                         </div>
                       )}
+                      {turn.role === 'assistant' && (
+                        <div className="flex items-center gap-2 border-t border-slate-800 pt-2 text-[10px] text-slate-500">
+                          <span>{isAr ? 'تقييم مجهول: يُحفظ التقييم فقط دون نص المحادثة.' : 'Anonymous rating: only the rating is stored, not conversation text.'}</span>
+                          <button type="button" aria-label={isAr ? 'مفيد' : 'Helpful'} onClick={() => rateCopilotTurn(idx, 'helpful')} className={`rounded p-1 hover:bg-slate-800 ${turn.feedback === 'helpful' ? 'text-emerald-400' : ''}`}><ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                          <button type="button" aria-label={isAr ? 'غير مفيد' : 'Not helpful'} onClick={() => rateCopilotTurn(idx, 'not_helpful')} className={`rounded p-1 hover:bg-slate-800 ${turn.feedback === 'not_helpful' ? 'text-rose-400' : ''}`}><ThumbsDown className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                        </div>
+                      )}
                     </div>
                   ))}
 
@@ -1148,6 +1170,11 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
                       <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line">
                         {managerResult.summary}
                       </p>
+                      <div className="flex items-center gap-2 border-t border-slate-800 pt-2 text-[10px] text-slate-500">
+                        <span>{isAr ? 'تقييم مجهول: يُحفظ التقييم فقط دون نص المحادثة.' : 'Anonymous rating: only the rating is stored, not conversation text.'}</span>
+                        <button type="button" aria-label={isAr ? 'مفيد' : 'Helpful'} onClick={() => { setManagerFeedback('helpful'); void submitAiFeedback('site_manager', 'helpful'); }} className={`rounded p-1 hover:bg-slate-800 ${managerFeedback === 'helpful' ? 'text-emerald-400' : ''}`}><ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                        <button type="button" aria-label={isAr ? 'غير مفيد' : 'Not helpful'} onClick={() => { setManagerFeedback('not_helpful'); void submitAiFeedback('site_manager', 'not_helpful', 'clarity'); }} className={`rounded p-1 hover:bg-slate-800 ${managerFeedback === 'not_helpful' ? 'text-rose-400' : ''}`}><ThumbsDown className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                      </div>
                     </div>
 
                     {managerResult.priorityActions.length > 0 && (

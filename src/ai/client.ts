@@ -176,7 +176,15 @@ export async function streamTutor(request: TutorRequest, options: StreamOptions 
         if (event.type === 'delta') onDelta?.(event.text);
         else if (event.type === 'meta') onMeta?.(event.meta);
         else if (event.type === 'error') onError?.(event.error);
-        else if (event.type === 'done') onDone?.();
+        else if (event.type === 'done') {
+          try {
+            await reader.cancel();
+          } catch {
+            // The provider may already have closed the body after its terminal event.
+          }
+          onDone?.();
+          return;
+        }
       }
     }
   } catch (error) {

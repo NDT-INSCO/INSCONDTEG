@@ -37,6 +37,7 @@ export interface ChatGptLibrary {
 
 export interface ChatGptStreamOptions {
   ai: GoogleGenAI | null;
+  learningGuidance?: (language: 'ar' | 'en') => string;
   /** Shared per-host rate/key guard. */
   guardAgentPreconditions: (req: Request, res: Response, lang: 'ar' | 'en') => boolean;
   loadAiLibrary: () => Promise<ChatGptLibrary>;
@@ -363,6 +364,7 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
       ? 'أنت مساعد INSCO المتدفق للمهام العامة والتقنية. استخدم الأدوات والأدلة التي يبيّن ملف التشغيل أنها متاحة، ولا تدّعِ اعتمادًا هندسيًا أو صلاحية تنفيذية مستقلة.'
       : 'You are INSCO’s streaming assistant for general and technical tasks. Use only tools and evidence shown as available in the runtime profile; do not claim engineering certification or autonomous authority.',
     selfAwarenessInstruction(selfAwareness, input.language),
+    options.learningGuidance?.(input.language) ?? '',
     architectureBlueprint,
     logicContract,
     trainedKnowledge,

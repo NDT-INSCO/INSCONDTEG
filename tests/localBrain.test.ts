@@ -153,6 +153,7 @@ test('the awareness endpoint reports local limits and configured tools without e
     selfAwareness: {
       engine: { id: string; nature: string; sentienceClaim: boolean };
       routing: { selectedProvider: string; localFirst: boolean };
+      learning: { mode: string; feedbackRatings: number; humanReviewRequired: boolean; modelWeightsChanged: boolean };
       integrations: { geminiConfigured: boolean; googleSearchGroundingConfigured: boolean; manusFallbackConfigured: boolean; privateDrive: string };
       capabilities: Array<{ id: string; requiresHumanApproval: boolean }>;
       limitations: string[];
@@ -163,6 +164,9 @@ test('the awareness endpoint reports local limits and configured tools without e
   assert.equal(body.selfAwareness.engine.sentienceClaim, false);
   assert.equal(body.selfAwareness.routing.selectedProvider, 'local');
   assert.equal(body.selfAwareness.routing.localFirst, true);
+  assert.equal(body.selfAwareness.learning.mode, 'feedback-guided');
+  assert.equal(body.selfAwareness.learning.humanReviewRequired, true);
+  assert.equal(body.selfAwareness.learning.modelWeightsChanged, false);
   assert.equal(body.selfAwareness.integrations.geminiConfigured, false);
   assert.equal(body.selfAwareness.integrations.googleSearchGroundingConfigured, false);
   assert.equal(body.selfAwareness.integrations.manusFallbackConfigured, false);
@@ -170,6 +174,25 @@ test('the awareness endpoint reports local limits and configured tools without e
   assert.ok(body.selfAwareness.capabilities.some(capability => capability.id === 'ndt' && capability.requiresHumanApproval));
   assert.ok(body.selfAwareness.limitations.some(limit => limit.includes('does not self-train')));
   assert.doesNotMatch(JSON.stringify(body), /GEMINI_API_KEY|MANUS_API_KEY|AIza[0-9A-Za-z_-]{10,}/);
+});
+
+test('feedback learning requires explicit consent and stores aggregate ratings without conversation text', async () => {
+  const refused = await post('/api/ai/learning/feedback', { agent: 'tutor', rating: 'helpful', category: 'sources' });
+  assert.equal(refused.status, 400);
+  const accepted = await post('/api/ai/learning/feedback', {
+    agent: 'tutor', rating: 'not_helpful', category: 'clarity', consent: true,
+    prompt: 'PRIVATE PROMPT MUST NOT BE STORED', answer: 'PRIVATE ANSWER MUST NOT BE STORED',
+  });
+  assert.equal(accepted.status, 202);
+  const responseBody = await accepted.json() as { learning: { totalRatings: number; byAgent: { tutor: { notHelpful: number; categories: { clarity: number } } }; safeguards: string[] } };
+  const report = responseBody.learning;
+  assert.equal(report.totalRatings, 1);
+  assert.equal(report.byAgent.tutor.notHelpful, 1);
+  assert.equal(report.byAgent.tutor.categories.clarity, 1);
+  assert.doesNotMatch(JSON.stringify(report), /PRIVATE PROMPT|PRIVATE ANSWER/);
+  const status = await realFetch(`${base}/api/ai/learning/status`);
+  assert.equal(status.status, 200);
+  assert.equal((await status.json() as { totalRatings: number }).totalRatings, 1);
 });
 
 test('the GET self-test composes an answer for anyone who types the URL', async () => {

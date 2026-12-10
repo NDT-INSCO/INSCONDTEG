@@ -113,7 +113,7 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({
       setStepIndex(Math.max(0, lessonSteps.length - 1));
     }
     previousStepCount.current = lessonSteps.length;
-  }, [lessonSteps.length]);
+  }, [lessonSteps.length, stepIndex]);
 
   const currentStep = lessonSteps[stepIndex] ?? '';
   const progress = lessonSteps.length ? (stepIndex + 1) / lessonSteps.length : 0;

@@ -1263,12 +1263,12 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
       ? { title: 'External webpage (not readable)', url: '', heading: '', contentType: 'external webpage unavailable', nearbyText: '', selectedText: '' }
       : request.pageContext;
   const baseLearningPlan = buildTutorLearningPlan(request.messages, externalPageContext);
-  const learningPlan = requestedPageUrl
+  const learningPlan = requestedPageUrl || request.externalResearch === true
     ? {
         ...baseLearningPlan,
-        intent: 'webpage_explanation' as const,
+        ...(requestedPageUrl ? { intent: 'webpage_explanation' as const } : {}),
         shouldUseLiveResearch: true,
-        researchQuery: baseLearningPlan.researchQuery,
+        style: 'research' as const,
       }
     : baseLearningPlan;
   const question = (learningPlan.resolvedQuestion || rawQuestion)
@@ -1294,7 +1294,8 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
     universityHits.length === 0 &&
     learningPlan.intent !== 'greeting' &&
     question.trim().length >= 16;
-  const shouldUseLiveResearch = learningPlan.shouldUseLiveResearch || retrievalMissNeedsResearch;
+  const shouldUseLiveResearch =
+    request.externalResearch === true || learningPlan.shouldUseLiveResearch || retrievalMissNeedsResearch;
 
   let webSources: WebSearchSource[] = [];
   let googleGroundingSummary = '';
@@ -1302,11 +1303,9 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
   let googleSearchSuggestionHtml: string | null = null;
   let webResearchStatus: TutorPayload['webResearchStatus'] = 'not_requested';
   if (shouldUseLiveResearch) {
-    if (requestedPageUrl) {
-      // A directly supplied URL is fetched as a page, not treated as a search query.
-      webResearchStatus = externalPage ? 'complete' : 'failed';
-    } else if (privateHits.length > 0) {
+    if (privateHits.length > 0) {
       // Never send private library passages or assembled conversation context to public search.
+      // Directly fetched public pages still remain separately cited below.
       webResearchStatus = 'skipped_private_content';
     } else {
       // Public scholarly metadata is independent from external model inference. In local-only
@@ -1371,7 +1370,7 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
         }).slice(0, 8);
       }
       const hasResearchEvidence = webSources.length > 0 || googleGroundingCitations.length > 0;
-      webResearchStatus = hasResearchEvidence
+      webResearchStatus = hasResearchEvidence || Boolean(externalPage)
         ? 'complete'
         : (!braveConfigured && !googleConfigured ? 'not_configured' : 'failed');
     }

@@ -360,7 +360,7 @@ test('the teaching board automatically changes its diagram to match the current 
   const ui = render(
     <VirtualEngineerClassroomBoard
       isAr={false}
-      answer={'WPS defines the production welding instructions.\\n\\nPQR records the procedure qualification test.'}
+      answer={'WPS defines the production welding instructions.\n\nPQR records the procedure qualification test.'}
       lesson="ascan"
       topic="Explain the difference between WPS and PQR"
       isStreaming
@@ -401,14 +401,14 @@ test('the board follows new explanation stages but preserves a learner-selected 
   const ui = render(
     <VirtualEngineerClassroomBoard
       isAr={false}
-      answer={'Step one.\\n\\nStep two.'}
+      answer={'Step one.\n\nStep two.'}
       lesson="ut"
       topic="Explain ultrasonic testing"
       onAsk={() => undefined}
     />
   );
   try {
-    assert.equal(deriveExplanationSteps('1. First principle\\n2. Second principle').length, 2);
+    assert.equal(deriveExplanationSteps('1. First principle\n2. Second principle').length, 2);
     assert.match(ui.container.querySelector('[data-testid="ve-board-current-step"]')?.textContent || '', /Step two/);
     fireEvent.click(ui.container.querySelector('[data-testid="ve-board-previous"]') as HTMLButtonElement);
     assert.match(ui.container.querySelector('[data-testid="ve-board-current-step"]')?.textContent || '', /Step one/);
@@ -416,7 +416,7 @@ test('the board follows new explanation stages but preserves a learner-selected 
     ui.rerender(
       <VirtualEngineerClassroomBoard
         isAr={false}
-        answer={'Step one.\\n\\nStep two.\\n\\nStep three.'}
+        answer={'Step one.\n\nStep two.\n\nStep three.'}
         lesson="ut"
         topic="Explain ultrasonic testing"
         isStreaming

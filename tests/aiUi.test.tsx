@@ -35,7 +35,7 @@ const { render, cleanup, fireEvent, waitFor } = await import('@testing-library/r
 const OLD_CANNED_TEXT = 'في تقنيات الفحص غير الإتلافي والمعالجة الحرارية، يتم تطبيق مواصفات ASME';
 
 
-test('the virtual engineer identifies the current page section and offers page-aware prompts', () => {
+test('the virtual engineer identifies the current page section and offers page-aware prompts', async () => {
   const originalRect = HTMLElement.prototype.getBoundingClientRect;
   HTMLElement.prototype.getBoundingClientRect = () => ({
     x: 0, y: 10, width: 100, height: 20, top: 10, right: 100, bottom: 30, left: 0,
@@ -57,7 +57,9 @@ test('the virtual engineer identifies the current page section and offers page-a
     assert.match(ui.container.textContent || '', /Angle Beam Sound Path/);
     assert.match(ui.container.textContent || '', /Explain this page/);
     assert.match(ui.container.textContent || '', /Explain current section/);
-    assert.equal(ui.container.querySelector('[data-testid="ve-live-board"]')?.getAttribute('data-board-topic'), 'ut', 'the opening diagram follows the visible UT lesson');
+    await waitFor(() => {
+      assert.equal(ui.container.querySelector('[data-testid="ve-live-board"]')?.getAttribute('data-board-topic'), 'ut', 'the opening diagram follows the visible UT lesson');
+    });
   } finally {
     cleanup();
     HTMLElement.prototype.getBoundingClientRect = originalRect;

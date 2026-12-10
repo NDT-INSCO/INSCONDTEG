@@ -21,6 +21,18 @@ export const NETWORK_MEDIA_LIMITS = {
   photoHeight: 512,
   /** A URL stored on the card (Firestore field) must stay well under the rules' cap. */
   urlMax: 500,
+  /**
+   * The smallest copy we can keep *inside* the profile document, for projects with
+   * no billing account: Firebase Storage refuses to provision a bucket on the free
+   * Spark plan, so an https-only field would leave members with no picture at all.
+   *
+   * These are character counts of the stored `data:image/...;base64,` string, not
+   * bytes — base64 costs four characters per three bytes, so 72 000 characters is
+   * about 54 KB of WebP. `firestore.rules` (`isMediaRef`) enforces the same two
+   * numbers, and `tests/mediaBudget.test.ts` fails if the pair ever drifts.
+   */
+  inlinePhotoMaxChars: 40_000,
+  inlineBannerMaxChars: 72_000,
 } as const;
 
 export type NetworkMediaKind = 'photo' | 'banner';
@@ -76,6 +88,76 @@ const looksLikeHttpUrl = (value: string): boolean => {
  */
 export function isSafeImageUrl(value: string): boolean {
   return looksLikeHttpUrl(value);
+}
+
+/* ------------------------------ inline images ----------------------------- */
+
+/**
+ * `data:image/webp;base64,…` — a picture carried by the document itself.
+ *
+ * Only the three types the upload accepts, only base64, and nothing before or after
+ * the payload: a browser treats a malformed data URL as a broken image, and a value
+ * that smuggles `data:text/html` into an `<img src>` is a habit worth refusing here
+ * rather than trusting every consumer to be careful.
+ */
+const INLINE_MEDIA_PATTERN = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+export function isInlineMediaValue(value: string): boolean {
+  return INLINE_MEDIA_PATTERN.test(value.trim());
+}
+
+/** The stored character budget for one picture, mirrored by `firestore.rules`. */
+export function inlineMediaMaxChars(kind: NetworkMediaKind): number {
+  return kind === 'photo' ? NETWORK_MEDIA_LIMITS.inlinePhotoMaxChars : NETWORK_MEDIA_LIMITS.inlineBannerMaxChars;
+}
+
+export type MediaValueProblem = 'scheme' | 'too_long' | 'bad_inline' | 'inline_too_large';
+
+/**
+ * Why a photo/banner value cannot be stored — or `null` when it can.
+ *
+ * Two shapes are accepted, and both must also survive the rules:
+ *
+ * - `https://…` under 500 characters — an external link;
+ * - `data:image/…;base64,…` within the inline budget — the picture stored with the
+ *   card, which is the only way to publish an upload without a billing account.
+ */
+export function mediaValueProblem(value: string, kind: NetworkMediaKind): MediaValueProblem | null {
+  const trimmed = value.trim();
+  if (trimmed === '') return null;
+  if (trimmed.startsWith('data:')) {
+    if (!isInlineMediaValue(trimmed)) return 'bad_inline';
+    if (trimmed.length > inlineMediaMaxChars(kind)) return 'inline_too_large';
+    return null;
+  }
+  if (trimmed.length > NETWORK_MEDIA_LIMITS.urlMax) return 'too_long';
+  return /^https:\/\/[^\s]+$/i.test(trimmed) ? null : 'scheme';
+}
+
+export function isSafeMediaValue(value: string, kind: NetworkMediaKind): boolean {
+  return mediaValueProblem(value, kind) === null;
+}
+
+export function mediaValueProblemMessage(problem: MediaValueProblem, isAr: boolean, kind: NetworkMediaKind): string {
+  const what = kind === 'photo' ? (isAr ? 'الصورة' : 'The photo') : isAr ? 'البانر' : 'The banner';
+  switch (problem) {
+    case 'scheme':
+      return isAr
+        ? `${what} يجب أن تكون رابطاً يبدأ بـ https:// أو صورة مرفوعة تُحفظ مع بطاقتك.`
+        : `${what} must be an https:// link, or an uploaded image kept with your card.`;
+    case 'too_long':
+      return isAr ? 'الرابط أطول من المسموح.' : 'The link is longer than allowed.';
+    case 'bad_inline':
+      return isAr
+        ? `${what} المرفقة تالفة. ارفعها من جديد (WebP أو JPG أو PNG).`
+        : `The uploaded ${kind} is malformed. Upload it again (WebP, JPG or PNG).`;
+    case 'inline_too_large':
+      return isAr
+        ? `${what} أكبر من الحد الذي يمكن حفظه مع البطاقة (${Math.round(inlineMediaMaxChars(kind) / 1000)} ألف حرف). اختر صورة أصغر أو الصق رابط https.`
+        : `The uploaded ${kind} exceeds what can be stored with the card (${Math.round(
+            inlineMediaMaxChars(kind) / 1000
+          )} thousand characters). Choose a smaller image, or paste an https link.`;
+  }
 }
 
 export type LinkedInUrlProblem = 'empty' | 'scheme' | 'host' | 'too_long';

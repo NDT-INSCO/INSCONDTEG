@@ -110,8 +110,15 @@ jobs:
           npm ci --no-audit --no-fund
           npm run lint:rules
 
+      # Storage cannot be provisioned on the free Firebase plan at all: the console
+      # answers «Storage requires a billing account (Blaze)» before any bucket
+      # exists. Member photos are therefore kept with the card (see
+      # documentation/NETWORK_AR.md and src/network/mediaBudget.ts), and this step
+      # is opt-in: set repository variable REQUIRE_STORAGE=1 after upgrading to
+      # Blaze, so a real storage failure fails the run instead of being noise.
       - name: Publish Storage rules (member photo & banner)
         id: storage
+        if: vars.REQUIRE_STORAGE == '1'
         continue-on-error: true
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
@@ -158,14 +165,23 @@ jobs:
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
 
-          if [ "$storage" != "success" ]; then
+          if [ "$storage" = "skipped" ]; then
+            echo "Storage rules: skipped — no bucket exists on the free plan; member photos are stored with the card. Set repository variable REQUIRE_STORAGE=1 after enabling Blaze."
+          elif [ "$storage" != "success" ]; then
             echo "::error title=Storage rules were not published::Member photo and banner uploads will keep being refused. Check the 'Publish Storage rules' step, or paste storage.rules in https://console.firebase.google.com/project/$FIREBASE_PROJECT/storage/$APP_BUCKET/rules"
           fi
           if [ "$firestore" != "success" ]; then
             echo "::error title=Firestore rules were not published::The database still runs whatever rules were published last. Copy firestore.rules into https://console.firebase.google.com/project/$FIREBASE_PROJECT/firestore/rules if the deploy cannot be fixed here."
           fi
 
-          if [ "$storage" != "success" ] || [ "$firestore" != "success" ]; then
+          if [ "$storage" != "success" ] && [ "$storage" != "skipped" ]; then
             exit 1
           fi
-          echo "Both rule sets are live."
+          if [ "$firestore" != "success" ]; then
+            exit 1
+          fi
+          if [ "$storage" = "success" ]; then
+            echo "Both rule sets are live."
+          else
+            echo "Firestore rules are live. Storage rules are opt-in (REQUIRE_STORAGE)."
+          fi

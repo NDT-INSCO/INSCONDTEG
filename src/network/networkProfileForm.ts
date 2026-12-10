@@ -18,8 +18,9 @@ import type {
 } from '../client/types';
 import {
   inspectLinkedInUrl,
-  isSafeImageUrl,
   linkedInProblemMessage,
+  mediaValueProblem,
+  mediaValueProblemMessage,
   normaliseLinkedInUrl,
   visibilityById,
   type NetworkProfileVisibility,
@@ -270,12 +271,21 @@ export function validateNetworkProfileDraft(draft: NetworkProfileDraft): Network
     push('availabilityStatus', 'اختر حالة تفرّغ صحيحة.', 'Choose a valid availability state.');
   }
 
-  if (draft.photoURL.trim() !== '' && !isSafeImageUrl(draft.photoURL)) {
-    push('photoURL', 'رابط الصورة يجب أن يبدأ بـ https://', 'The photo link must start with https://');
+  // Two shapes are valid now: an https link, or the picture kept with the card
+  // (`data:image/…;base64,…`), which is the only way to publish an upload where no
+  // Storage bucket exists. The rules enforce the same two.
+  const photoProblem = mediaValueProblem(draft.photoURL, 'photo');
+  if (photoProblem) {
+    push('photoURL', mediaValueProblemMessage(photoProblem, true, 'photo'), mediaValueProblemMessage(photoProblem, false, 'photo'));
   }
 
-  if (draft.bannerURL.trim() !== '' && !isSafeImageUrl(draft.bannerURL)) {
-    push('bannerURL', 'رابط البانر يجب أن يبدأ بـ https://', 'The banner link must start with https://');
+  const bannerProblem = mediaValueProblem(draft.bannerURL, 'banner');
+  if (bannerProblem) {
+    push(
+      'bannerURL',
+      mediaValueProblemMessage(bannerProblem, true, 'banner'),
+      mediaValueProblemMessage(bannerProblem, false, 'banner')
+    );
   }
 
   // Normalise first: `linkedin.com/in/name` is what people paste, and the write path

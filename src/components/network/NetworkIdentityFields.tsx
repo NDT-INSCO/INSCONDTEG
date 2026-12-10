@@ -50,7 +50,9 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
    * they see, and the status line says plainly that it is on this device only.
    */
   const [localPreview, setLocalPreview] = useState<string | null>(null);
-  const [availability, setAvailability] = useState<{ configured: boolean; bucket: string } | null>(null);
+  const [availability, setAvailability] = useState<{ configured: boolean; bucket: string; mode: 'bucket' | 'inline' } | null>(
+    null
+  );
   const photoInput = useRef<HTMLInputElement>(null);
   const bannerInput = useRef<HTMLInputElement>(null);
 
@@ -60,7 +62,7 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
       .then(api => {
         if (active) {
           const next = api.describeMediaAvailability();
-          setAvailability({ configured: next.configured, bucket: next.bucket });
+          setAvailability({ configured: next.configured, bucket: next.bucket, mode: next.mode });
         }
       })
       .catch(() => {
@@ -131,12 +133,12 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
       setLocalPreview(objectUrl);
       setDownloadUrl(objectUrl);
 
-      if (!(uploadEnabled && user)) {
+      if (!user) {
         setStatus({
           tone: 'warn',
           text: isAr
-            ? 'تم توليد البانر ويظهر هنا معاينة على جهازك فقط — لم يُنشر لأنه لا يوجد تخزين متاح. نزّله، أو الصق رابط https في الحقل أدناه لنشره.'
-            : 'The banner was generated and is shown here as a preview on your device only — it is not published because storage is unavailable. Download it, or paste an https link below to publish it.',
+            ? 'تم توليد البانر ويظهر هنا كمعاينة على جهازك فقط — سجّل الدخول ليُحفظ مع بطاقتك. يمكنك تنزيله الآن.'
+            : 'The banner was generated and is shown here as a preview on your device only — sign in to keep it with your card. You can download it now.',
         });
         return;
       }
@@ -437,11 +439,14 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
       ) : null}
 
       {!uploadEnabled ? (
-        <p className="mt-2 flex items-start gap-1 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[9px] leading-relaxed text-amber-400">
+        <p
+          data-testid="network-media-inline-note"
+          className="mt-2 flex items-start gap-1 rounded border border-sky-500/30 bg-sky-500/10 px-2 py-1 text-[9px] leading-relaxed text-sky-300"
+        >
           <CircleAlert className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
           {isAr
-            ? 'رفع الصور يحتاج تهيئة Firebase Storage — لم تُهيَّأ في هذه النسخة، لذلك الرفع معطّل بصراحة. التوليد والروابط تعمل.'
-            : 'Image upload needs Firebase Storage, which is not provisioned in this build, so uploads are plainly disabled. Generation and links still work.'}
+            ? 'لا يحتاج هذا المشروع تخزيناً خارجياً: صورتك تُضغط في متصفحك وتُحفظ مع بطاقتك، فلا شيء يُرسل إلى خدمة مدفوعة. الحد الأقصى للصورة المصغّرة 40 ألف حرف وللبانر 72 ألف حرف، ويُختار أصغر مقاس تلقائياً.'
+            : 'This project needs no external storage: your picture is compressed in this browser and kept with your card, so nothing is sent to a paid service. The caps are 40 thousand characters for the photo and 72 thousand for the banner, and the smallest size that fits is chosen automatically.'}
         </p>
       ) : null}
 
@@ -451,7 +456,9 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
           className={`mt-1 text-[9px] leading-relaxed ${s.muted}`}
           dir="ltr"
         >
-          {`storage: ${availability.configured ? 'configured' : 'not configured'}${availability.bucket ? ` · ${availability.bucket}` : ''}`}
+          {`media: ${availability.mode} · storage: ${availability.configured ? 'configured' : 'not configured'}${
+            availability.bucket ? ` · ${availability.bucket}` : ''
+          }`}
         </p>
       ) : null}
 

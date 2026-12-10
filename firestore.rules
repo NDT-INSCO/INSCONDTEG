@@ -289,6 +289,22 @@ service cloud.firestore {
         && data.createdAt is timestamp;
     }
 
+    // A photo or banner on a member card is one of two things:
+    //   - an https link, short enough to stay a link;
+    //   - a picture kept with the card as `data:image/...;base64,...`, because the
+    //     free Firebase plan cannot provision a Storage bucket at all.
+    // The character caps mirror NETWORK_MEDIA_LIMITS in networkIdentity.ts
+    // (40 000 for the photo, 72 000 for the banner) and are asserted by
+    // tests/mediaBudget.test.ts. A document stays far below Firestore's 1 MiB limit.
+    function isMediaRef(value, maxChars) {
+      return value is string
+        && value.size() <= maxChars
+        && (
+          (value.size() <= 500 && value.matches('https://.*'))
+          || value.matches('data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/]+={0,2}')
+        );
+    }
+
     function isValidCommunityWorkspace(data, userId) {
       return data.keys().hasAll([
           'uid', 'displayName', 'organizationName', 'sector',
@@ -328,8 +344,8 @@ service cloud.firestore {
         && (!('endorsementsCount' in data) || (data.endorsementsCount is number && data.endorsementsCount >= 0 && data.endorsementsCount <= 1000000))
         && data.companiesManaged is number && data.companiesManaged >= 0 && data.companiesManaged <= 10000
         && data.isPublished is bool
-        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.matches('https://.*') && data.photoURL.size() <= 500))
-        && (!('bannerURL' in data) || (data.bannerURL is string && data.bannerURL.matches('https://.*') && data.bannerURL.size() <= 500))
+        && (!('photoURL' in data) || isMediaRef(data.photoURL, 40000))
+        && (!('bannerURL' in data) || isMediaRef(data.bannerURL, 72000))
         && (!('linkedInUrl' in data) || (
           data.linkedInUrl is string
           && data.linkedInUrl.matches('https://([a-z0-9-]+[.])*(linkedin[.]com|lnkd[.]in)/.*')

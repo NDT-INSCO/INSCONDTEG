@@ -10,6 +10,18 @@
 قاعدة Firestore: القاعدة الافتراضية `(default)` — التطبيق ينادي `getFirestore(app)` بلا اسم قاعدة
 حزمة التخزين: `gen-lang-client-0684748032.firebasestorage.app`
 
+> **تصحيح ثانٍ (2026-12):** الحزمة أعلاه **غير موجودة أصلاً**، وسببها ليس إعداداً خاطئاً:
+> خطة Firebase المجانية (Spark) ترفض إنشاء Storage — الكونسول يرد «Storage requires a
+> billing account (Blaze)». لذلك:
+> - **`firestore.rules` هي التي يجب نشرها الآن** — فيها قيد الصور الجديد
+>   (`isMediaRef`: رابط https ≤ 500 حرف، أو صورة محفوظة مع البطاقة ≤ 40 000/72 000 حرف).
+>   بدون نشرها سيُرفض حفظ أي صورة من الخطة المجانية.
+> - **`storage.rules` أصبحت اختيارية**: خطوتها في سير العمل لا تعمل إلا إذا ضبطت متغيّر
+>   المستودع `REQUIRE_STORAGE=1` (بعد الترقية إلى Blaze). قبل ذلك تُذكر في التقرير كـ`skipped`
+>   بدل أن تفشل كل تشغيل بسبب حزمة لا يمكن وجودها.
+> - الصور تعمل بلا أي حزمة: تُضغط في المتصفح وتُحفظ مع البطاقة —
+>   التفاصيل في [NETWORK_AR.md](NETWORK_AR.md) قسم «الصور على الخطة المجانية».
+
 > **تصحيح مهم (كان سبب فشل رفع بانر الأعضاء):** كان `firebase.json` وسير العمل يسمّيان
 > مشروعاً قديماً (`ai-studio-applet-webapp-18922`) وحزمة تخزين قديمة، بينما الموقع
 > يكتب إلى حزمة أخرى — فلم تصل `storage.rules` قط إلى الحزمة التي يُرفع إليها، ورفض
@@ -28,11 +40,11 @@
    `https://github.com/NDT-INSCO/INSCONDTEG/raw/main/firestore.rules`
    (أو: الملف في المستودع ← زر **Raw** ← `Ctrl+A` ← `Ctrl+C`)
 3. الصق المحتوى بالكامل **بدل** ما في المحرّر، ثم **Publish**.
-4. افتح محرّر قواعد Storage:
+4. **قواعد Storage اختيارية** ولا تُنشر الآن: لا توجد حزمة على الخطة المجانية، ولن يفتح
+   الكونسول محرّرها (يُعيدك إلى صفحة المشروع). تُترك للمستقبل بعد الترقية إلى Blaze:
    `https://console.firebase.google.com/project/gen-lang-client-0684748032/storage/gen-lang-client-0684748032.firebasestorage.app/rules`
-5. كرّر اللصق من:
-   `https://github.com/NDT-INSCO/INSCONDTEG/raw/main/storage.rules`
-   ثم **Publish**.
+   ثم الصق `https://raw.githubusercontent.com/NDT-INSCO/INSCONDTEG/main/storage.rules`
+   واضغط **Publish**.
 
 > الصق الملف **كاملاً**: استبدال جزء منه فقط يترك قواعد قديمة تحكم مسارات جديدة.
 

@@ -23,7 +23,7 @@ export type EdbBlock =
   | { type: 'formula'; expression: string; caption?: EdbText }
   | { type: 'callout'; tone: 'info' | 'warning' | 'success'; title?: EdbText; text: EdbText }
   | { type: 'quiz'; id: string; question: EdbText; options: EdbText[]; answer: number; explanation: EdbText }
-  | { type: 'experiment'; experimentId: string; label: EdbText }
+  | { type: 'experiment'; experimentId: string; experimentFocus?: string; label: EdbText }
   | { type: 'source'; publisher?: string; title: string; url: string }
   | { type: 'image'; src: string; alt: EdbText };
 
@@ -127,6 +127,8 @@ export interface EdbValidationResult {
 export const EDB_FORMAT = 'EDB' as const;
 export const EDB_VERSION = '1.0' as const;
 export const EDB_GENERATOR = 'INSCO-EDB-Builder/1.0';
+/** Maximum UTF-8 payload size for one EDB document; larger works need chapter chunks. */
 export const EDB_MAX_BYTES = 8 * 1024 * 1024;
-export const EDB_MAX_PAGES = 600;
+/** Hard safety ceiling; per-chapter streaming requires a future chunked format. */
+export const EDB_MAX_PAGES = 5_000;
 export const EDB_MAX_BLOCKS_PER_PAGE = 200;

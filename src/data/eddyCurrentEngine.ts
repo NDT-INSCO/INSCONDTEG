@@ -1,15 +1,24 @@
 export type EtInspectionDomain = 'internal' | 'external';
 
-export type EtInstrumentModelId = 'nortec_600d' | 'ectane_3' | 'miz_200' | 'eddyfi_lyft';
+export type EtInstrumentModelId =
+  | 'nortec_600d'
+  | 'ectane_3'
+  | 'eddyfi_reddy'
+  | 'miz_200'
+  | 'eddyfi_lyft';
+
+export type EtSoftwareSuiteId = 'magnifi_pro' | 'magnifi_go' | 'lyft_pro' | 'nortec_onboard' | 'et_vision';
 
 export interface EtModernInstrumentSpec {
   id: EtInstrumentModelId;
   brand: string;
   modelName: string;
   generationTag: string;
+  softwareSuite: EtSoftwareSuiteId;
+  softwareDisplayName: string;
   freqRangeText: string;
   connectorBadge: string;
-  accentTone: 'amber' | 'yellow' | 'cyan' | 'emerald';
+  accentTone: 'amber' | 'yellow' | 'cyan' | 'emerald' | 'sky';
   technologiesAr: string;
   technologiesEn: string;
   fieldUseAr: string;
@@ -19,108 +28,312 @@ export interface EtModernInstrumentSpec {
   defaultFreqKhz: number;
   supportsMix: boolean;
   supportsCscan: boolean;
+  maxArrayChannels: number;
 }
 
 export type EtInternalMode =
   | 'bobbin_diff'
   | 'bobbin_abs'
+  | 'ect_multifreq_mix'
+  | 'eca_tube_array'
   | 'rotating_mrpc'
-  | 'rft_carbon_steel';
+  | 'rft_carbon_steel'
+  | 'nft_fin_fan'
+  | 'mfl_array_tube'
+  | 'iris_rotary_ut';
 
 export type EtExternalMode =
   | 'pencil_surface'
   | 'weld_scan'
+  | 'eca_surface_array'
+  | 'teca_tangential_weld'
   | 'conductivity_sort'
   | 'pec_cui';
 
 export type EtTechniqueMode = EtInternalMode | EtExternalMode;
 
 export type EtAlloyId =
-  | '316l_ss'
-  | 'titanium_gr2'
-  | 'inconel_600'
-  | 'cu_ni_90_10'
+  | 'copper_c11000'
+  | 'admiralty_brass'
+  | 'al_2024_t3'
   | 'al_7075_t6'
-  | 'carbon_steel_sa179';
+  | 'cu_ni_90_10'
+  | 'cu_ni_70_30'
+  | 'monel_400'
+  | 'titanium_gr2'
+  | '316l_ss'
+  | 'duplex_2205'
+  | 'inconel_600'
+  | 'carbon_steel_sa179'
+  | 'cast_iron_gray';
 
 export interface EtAlloySpec {
   id: EtAlloyId;
   nameAr: string;
   nameEn: string;
+  category: 'non_ferro_high_cond' | 'non_ferro_low_cond' | 'lightly_magnetic' | 'ferromagnetic';
   conductivityIacs: number; // % IACS
   resistivityMicroOhmCm: number; // µΩ·cm
   relativePermeability: number; // µr
   ferromagnetic: boolean;
   typicalWallMm: number;
   recommendedDomain: EtInspectionDomain;
+  recommendedTechAr: string;
+  recommendedTechEn: string;
+  recommendedInstrumentId: EtInstrumentModelId;
+  recommendedProbeAr: string;
+  recommendedProbeEn: string;
+  pitfallNoteAr: string;
+  pitfallNoteEn: string;
 }
 
 export const ET_ALLOYS: readonly EtAlloySpec[] = [
   {
-    id: '316l_ss',
-    nameAr: 'ستانلس ستيل أوستنيتي 316L',
-    nameEn: '316L Austenitic Stainless Steel',
-    conductivityIacs: 2.3,
-    resistivityMicroOhmCm: 74.0,
+    id: 'copper_c11000',
+    nameAr: 'نحاس نقي C11000 ETP (~100% IACS)',
+    nameEn: 'Pure Copper C11000 ETP (~100% IACS)',
+    category: 'non_ferro_high_cond',
+    conductivityIacs: 100.0,
+    resistivityMicroOhmCm: 1.72,
     relativePermeability: 1.0,
     ferromagnetic: false,
     typicalWallMm: 1.65,
     recommendedDomain: 'internal',
+    recommendedTechAr: 'ECT Bobbin منخفض التردد (8–25 kHz) أو I-Flex ECA',
+    recommendedTechEn: 'Low-Freq ECT Bobbin (8–25 kHz) or I-Flex ECA',
+    recommendedInstrumentId: 'ectane_3',
+    recommendedProbeAr: 'مجس بوبين ترددي منخفض + مرجعية نحاس ASME',
+    recommendedProbeEn: 'Low-Freq Differential Bobbin + Cu ASME Standard',
+    pitfallNoteAr: 'الموصلية الفائقة (100% IACS) تصغّر عمق الاختراق δ جداً؛ يجب خفض التردد إلى ~12 kHz لاختراق الجدار.',
+    pitfallNoteEn: 'Ultra-high conductivity (100% IACS) shrinks δ drastically; drop frequency to ~12 kHz to reach OD wall.',
   },
   {
-    id: 'titanium_gr2',
-    nameAr: 'تيتانيوم مكثفات Gr.2',
-    nameEn: 'Titanium Grade 2 Condenser Tube',
-    conductivityIacs: 3.1,
-    resistivityMicroOhmCm: 55.6,
+    id: 'admiralty_brass',
+    nameAr: 'نحاس أصفر للمكثفات Admiralty Brass C44300',
+    nameEn: 'Admiralty Brass Condenser C44300',
+    category: 'non_ferro_high_cond',
+    conductivityIacs: 24.6,
+    resistivityMicroOhmCm: 7.0,
     relativePermeability: 1.0,
     ferromagnetic: false,
     typicalWallMm: 1.25,
     recommendedDomain: 'internal',
+    recommendedTechAr: 'ECT Multi-Freq Mix + MRPC للتحقق من التشقق الأمونياكي SCC',
+    recommendedTechEn: 'ECT Multi-Freq Mix + MRPC for Ammonia SCC Cracks',
+    recommendedInstrumentId: 'ectane_3',
+    recommendedProbeAr: 'Ectane Bobbin / DefHi® ECA للكشف عن إزالة الزنك Dezincification',
+    recommendedProbeEn: 'Ectane Bobbin / DefHi® ECA for Dezincification & SCC',
+    pitfallNoteAr: 'عرضة للتشقق الإجهادي SCC وإزالة الزنك (Dezincification) التي تغير الموصلية محلياً وتدور الطور.',
+    pitfallNoteEn: 'Prone to ammonia SCC and dezincification which shifts local conductivity and phases.',
   },
   {
-    id: 'inconel_600',
-    nameAr: 'إنكونيل 600 / 625 (مولدات بخار)',
-    nameEn: 'Inconel 600/625 Steam Generator',
-    conductivityIacs: 1.7,
-    resistivityMicroOhmCm: 103.0,
+    id: 'al_2024_t3',
+    nameAr: 'ألومنيوم طيران Al 2024-T3 (هياكل وطبقات مزدوجة)',
+    nameEn: 'Aerospace Aluminum 2024-T3 (Airframe Multi-Layer)',
+    category: 'non_ferro_high_cond',
+    conductivityIacs: 32.5,
+    resistivityMicroOhmCm: 5.3,
     relativePermeability: 1.0,
     ferromagnetic: false,
-    typicalWallMm: 1.27,
-    recommendedDomain: 'internal',
-  },
-  {
-    id: 'cu_ni_90_10',
-    nameAr: 'نحاس-نيكل بحري 90/10 Cu-Ni',
-    nameEn: '90/10 Copper-Nickel Marine Tube',
-    conductivityIacs: 9.1,
-    resistivityMicroOhmCm: 19.0,
-    relativePermeability: 1.0,
-    ferromagnetic: false,
-    typicalWallMm: 1.65,
-    recommendedDomain: 'internal',
+    typicalWallMm: 3.2,
+    recommendedDomain: 'external',
+    recommendedTechAr: 'ECA مصفوفة سطحية مرنة + Low-Freq Subsurface + %IACS',
+    recommendedTechEn: 'ECA Conformable Array + Subsurface LF-ET + %IACS',
+    recommendedInstrumentId: 'eddyfi_reddy',
+    recommendedProbeAr: 'مصفوفة Eddyfi I-Flex® ECA حول المسامير (Fasteners)',
+    recommendedProbeEn: 'Eddyfi I-Flex® ECA Array for Fastener Hole / Lap Splice',
+    pitfallNoteAr: 'فقدان المعالجة الحرارية (Heat Damage) يرفع IACS إلى ~42%؛ افحص الموصلية قبل الشروخ.',
+    pitfallNoteEn: 'Over-aging/heat damage raises conductivity toward ~42% IACS; verify %IACS alongside cracks.',
   },
   {
     id: 'al_7075_t6',
-    nameAr: 'ألومنيوم طيران 7075-T6',
+    nameAr: 'ألومنيوم طيران Al 7075-T6',
     nameEn: 'Aerospace Aluminum 7075-T6',
+    category: 'non_ferro_high_cond',
     conductivityIacs: 33.0,
     resistivityMicroOhmCm: 5.2,
     relativePermeability: 1.0,
     ferromagnetic: false,
     typicalWallMm: 4.5,
     recommendedDomain: 'external',
+    recommendedTechAr: 'مجس قلم عالي التردد / مصفوفة ECA / فرز موصلية %IACS',
+    recommendedTechEn: 'HF Pencil Surface / ECA Array / %IACS Conductivity Sort',
+    recommendedInstrumentId: 'eddyfi_reddy',
+    recommendedProbeAr: 'مجس مدرّع Shielded 200 kHz أو مصفوفة Reddy I-Flex',
+    recommendedProbeEn: 'Shielded HF Probe (200 kHz) or Reddy I-Flex ECA',
+    pitfallNoteAr: 'الشرخ السطحي حول حفر البراشيم يحتاج تدريعاً (Shielded) لمنع تأثير الحافة (Edge Effect).',
+    pitfallNoteEn: 'Fastener cracks require ferrite-shielded or ECA coils to suppress rivet edge distortion.',
+  },
+  {
+    id: 'cu_ni_90_10',
+    nameAr: 'نحاس-نيكل بحري 90/10 Cu-Ni',
+    nameEn: '90/10 Copper-Nickel Marine Tube',
+    category: 'non_ferro_low_cond',
+    conductivityIacs: 9.1,
+    resistivityMicroOhmCm: 19.0,
+    relativePermeability: 1.0,
+    ferromagnetic: false,
+    typicalWallMm: 1.65,
+    recommendedDomain: 'internal',
+    recommendedTechAr: 'ECT Multi-Freq Bobbin + Mix لإلغاء ألواح الدعم',
+    recommendedTechEn: 'ECT Multi-Freq Bobbin + Mix Baffle Subtraction',
+    recommendedInstrumentId: 'ectane_3',
+    recommendedProbeAr: 'بوبين تفاضلي/مطلق ثنائي التردد (25 / 70 kHz)',
+    recommendedProbeEn: 'Dual-Freq Bobbin Diff/Abs (25 / 70 kHz)',
+    pitfallNoteAr: 'قد تتحول السبيكة عند اللحامات الحارة إلى نفاذية طفيفة؛ راقب ضوضاء النفاذية.',
+    pitfallNoteEn: 'Brazed/welded zones may exhibit slight permeability shift; verify f1/f2 suppression.',
+  },
+  {
+    id: 'cu_ni_70_30',
+    nameAr: 'نحاس-نيكل عالي التحمل 70/30 Cu-Ni',
+    nameEn: '70/30 Copper-Nickel High-Pressure Heater',
+    category: 'non_ferro_low_cond',
+    conductivityIacs: 4.8,
+    resistivityMicroOhmCm: 36.0,
+    relativePermeability: 1.0,
+    ferromagnetic: false,
+    typicalWallMm: 1.65,
+    recommendedDomain: 'internal',
+    recommendedTechAr: 'ECT Multi-Freq (45 / 120 kHz) + DefHi ECA',
+    recommendedTechEn: 'ECT Multi-Freq (45 / 120 kHz) + DefHi ECA',
+    recommendedInstrumentId: 'ectane_3',
+    recommendedProbeAr: 'Ectane بوبين + مجس مصفوفة أنبوبي DefHi®',
+    recommendedProbeEn: 'Ectane Bobbin + DefHi® Tubing Array Probe',
+    pitfallNoteAr: 'حساس جداً للاحتكاك عند ألواح التثبيت (Fretting Wear) — استخدم المزج الترددي دوماً.',
+    pitfallNoteEn: 'Susceptible to inlet erosion and baffle fretting — always configure dual-freq Mix.',
+  },
+  {
+    id: 'monel_400',
+    nameAr: 'مونيل 400 (سبيكة نيكل-نحاس بحرية)',
+    nameEn: 'Monel 400 (Ni-Cu Alloy 67% Ni)',
+    category: 'lightly_magnetic',
+    conductivityIacs: 3.4,
+    resistivityMicroOhmCm: 51.0,
+    relativePermeability: 3.2,
+    ferromagnetic: true,
+    typicalWallMm: 1.65,
+    recommendedDomain: 'internal',
+    recommendedTechAr: 'ECT بتشبع مغناطيسي DC Mag-Bias أو RFT + IRIS',
+    recommendedTechEn: 'Mag-Bias Saturated ECT or RFT / IRIS',
+    recommendedInstrumentId: 'ectane_3',
+    recommendedProbeAr: 'مجس بوبين مزوّد بمغناطيس تشبع DC Saturation Coil',
+    recommendedProbeEn: 'DC Magnetic-Saturation Bobbin Probe (Mag-Bias)',
+    pitfallNoteAr: 'المونيل 400 مغناطيسي جزئياً (نقطة كوري قرب حرارة الغرفة!) — أي تغير حرارة يقلب النفاذية μr.',
+    pitfallNoteEn: 'Monel 400 is weakly magnetic near Curie temperature — thermal swings cause permeability drift unless DC saturated.',
+  },
+  {
+    id: 'titanium_gr2',
+    nameAr: 'تيتانيوم مكثفات Gr.2',
+    nameEn: 'Titanium Grade 2 Condenser Tube',
+    category: 'non_ferro_low_cond',
+    conductivityIacs: 3.1,
+    resistivityMicroOhmCm: 55.6,
+    relativePermeability: 1.0,
+    ferromagnetic: false,
+    typicalWallMm: 1.25,
+    recommendedDomain: 'internal',
+    recommendedTechAr: 'ECT عالي التردد (160–350 kHz) + MRPC',
+    recommendedTechEn: 'HF ECT Bobbin (160–350 kHz) + MRPC',
+    recommendedInstrumentId: 'ectane_3',
+    recommendedProbeAr: 'بوبين قياسي + فحص دعم التيتانيوم بخاصية Mix',
+    recommendedProbeEn: 'Standard Bobbin + MRPC +Point® for baffle fretting',
+    pitfallNoteAr: 'جداره رقيق (~1.25 mm) لذا يسهل اختراقه؛ انتبه من تآكل الفلورة والتشققات الدائرية عند الصفيحة.',
+    pitfallNoteEn: 'Thin condenser walls require higher kHz (~200 kHz) to maintain clean 40°–120° phase spread.',
+  },
+  {
+    id: '316l_ss',
+    nameAr: 'ستانلس ستيل أوستنيتي 316L / 304L',
+    nameEn: '316L / 304L Austenitic Stainless Steel',
+    category: 'non_ferro_low_cond',
+    conductivityIacs: 2.3,
+    resistivityMicroOhmCm: 74.0,
+    relativePermeability: 1.0,
+    ferromagnetic: false,
+    typicalWallMm: 1.65,
+    recommendedDomain: 'internal',
+    recommendedTechAr: 'ECT تقليدي + مزج فوري + ECA مصفوفة للحامات والألواح',
+    recommendedTechEn: 'ECT Bobbin + Multi-Freq Mix + ECA Weld Array',
+    recommendedInstrumentId: 'ectane_3',
+    recommendedProbeAr: 'بوبين تفاضلي (110–180 kHz) أو I-Flex ECA للحامات',
+    recommendedProbeEn: 'Differential Bobbin (110–180 kHz) or I-Flex ECA Weld Array',
+    pitfallNoteAr: 'التشغيل البارد أو لحامات الدلتا-فيرايت قد ترفع μr محلياً؛ استخدم مصفوفة ECA مع مزج قنوات.',
+    pitfallNoteEn: 'Cold working or weld delta-ferrite creates localized permeability noise; inspect welds with ECA + Mix.',
+  },
+  {
+    id: 'duplex_2205',
+    nameAr: 'دوبلكس ستانلس 2205 (ثنائي الطور مغناطيسي جزئياً)',
+    nameEn: 'Duplex Stainless Steel 2205 (Half-Ferritic μr=28)',
+    category: 'lightly_magnetic',
+    conductivityIacs: 2.1,
+    resistivityMicroOhmCm: 80.0,
+    relativePermeability: 28.0,
+    ferromagnetic: true,
+    typicalWallMm: 2.11,
+    recommendedDomain: 'internal',
+    recommendedTechAr: 'تشبع مغناطيسي أو MFL Array + IRIS للتحقق الدقيق من السماكة',
+    recommendedTechEn: 'Mag-Bias ET / MFL Array / IRIS Immersion UT',
+    recommendedInstrumentId: 'ectane_3',
+    recommendedProbeAr: 'Ectane MFL / IRIS أو Mag-Bias ECA للأنابيب واللحامات',
+    recommendedProbeEn: 'Ectane MFL / IRIS Rotary UT / PECA on Insulated Lines',
+    pitfallNoteAr: 'وجود 50% فيريت يجعل μr≈28 ويمنع ECT العادي! يتطلب Partial Saturation أو MFL/IRIS.',
+    pitfallNoteEn: '50% ferrite phase gives μr≈28, defeating conventional ET; apply Magnetic Bias, MFL, or IRIS UT.',
+  },
+  {
+    id: 'inconel_600',
+    nameAr: 'إنكونيل 600 / 625 / 800 (مولدات بخار)',
+    nameEn: 'Inconel 600 / 625 / 800 Steam Generator',
+    category: 'non_ferro_low_cond',
+    conductivityIacs: 1.7,
+    resistivityMicroOhmCm: 103.0,
+    relativePermeability: 1.0,
+    ferromagnetic: false,
+    typicalWallMm: 1.27,
+    recommendedDomain: 'internal',
+    recommendedTechAr: 'ECT متعددة الترددات + X-Probe ECA / +Point MRPC',
+    recommendedTechEn: 'Multi-Freq ECT + X-Probe® ECA / +Point® MRPC',
+    recommendedInstrumentId: 'miz_200',
+    recommendedProbeAr: 'مجس MRPC +Point® ثلاثي الملفات أو Eddyfi DefHi X-Probe',
+    recommendedProbeEn: 'MRPC +Point® / Eddyfi DefHi® X-Probe for Axial/Circ SCC',
+    pitfallNoteAr: 'الموصلية المتدنية (1.7% IACS) تحتاج ترددات 160–400 kHz لضبط الطور 40° على ثقب 100% TW.',
+    pitfallNoteEn: 'Low conductivity (1.7% IACS) requires 160–400 kHz to hold crisp 40° phase on 100% TW holes.',
   },
   {
     id: 'carbon_steel_sa179',
-    nameAr: 'صلب كربوني مغناطيسي SA-179 (RFT/Weld)',
-    nameEn: 'Ferromagnetic Carbon Steel SA-179',
+    nameAr: 'صلب كربوني مغناطيسي SA-179 / A516 (RFT / TECA / MFL / PEC)',
+    nameEn: 'Ferromagnetic Carbon Steel SA-179 / A516',
+    category: 'ferromagnetic',
     conductivityIacs: 10.5,
     resistivityMicroOhmCm: 16.4,
     relativePermeability: 85.0,
     ferromagnetic: true,
     typicalWallMm: 3.2,
     recommendedDomain: 'internal',
+    recommendedTechAr: 'داخلي: RFT / NFT / MFL / IRIS · خارجي: TECA Sharck™ أو Lyft PEC',
+    recommendedTechEn: 'Tubing: RFT / NFT / MFL / IRIS · Surface/Weld: TECA Sharck™ / PEC',
+    recommendedInstrumentId: 'ectane_3',
+    recommendedProbeAr: 'Ectane RFT/MFL للأنابيب · Reddy Sharck™ للحامات · Lyft PECA للعزل',
+    recommendedProbeEn: 'Ectane RFT/MFL · Reddy Sharck™ TECA · Lyft PECA through insulation',
+    pitfallNoteAr: 'ممنوع استخدام Bobbin ET عادي على الصلب الكربوني! μr=85 تحصر التيار في 0.1 mm؛ استخدم RFT/NFT/MFL/TECA/PEC.',
+    pitfallNoteEn: 'Standard Bobbin ET fails in steel (μr=85)! Use RFT, NFT (fin-fan), MFL, TECA Sharck™ (welds), or PEC (CUI).',
+  },
+  {
+    id: 'cast_iron_gray',
+    nameAr: 'حديد زهر رمادي Gray Cast Iron (مواسير مياه وطلاء)',
+    nameEn: 'Gray Cast Iron (Graphitic / Coated Pipe)',
+    category: 'ferromagnetic',
+    conductivityIacs: 3.1,
+    resistivityMicroOhmCm: 56.0,
+    relativePermeability: 140.0,
+    ferromagnetic: true,
+    typicalWallMm: 8.5,
+    recommendedDomain: 'external',
+    recommendedTechAr: 'تيار دوامي نبضي Eddyfi Lyft® PEC لقياس التآكل والجرافيتية',
+    recommendedTechEn: 'Eddyfi Lyft® PEC / PECA Wall Loss & Graphitization',
+    recommendedInstrumentId: 'eddyfi_lyft',
+    recommendedProbeAr: 'مجس Lyft® PEC مع وضع PECA C-Scan للمواسير المعزولة والزهر',
+    recommendedProbeEn: 'Lyft® PEC/PECA Tank & Pipe Smart-Probe (Up to 25mm wall)',
+    pitfallNoteAr: 'النفاذية الفائقة والتآكل الجرافيتي في الزهر يشتتان الموجات فوق الصوتية؛ PEC هو الحل المعتمد لقياس السماكة المتبقية.',
+    pitfallNoteEn: 'High μr & graphitic corrosion scatter UT; Lyft® PEC measures remaining metallic thickness cleanly through coatings.',
   },
 ];
 
@@ -364,13 +577,13 @@ export const ET_PRESET_SCENARIOS: readonly EtPresetScenario[] = [
     mixEnabled: false,
     titleAr: '1. معايرة أنبوب ASME (ثقب 100%)',
     titleEn: '1. ASME Tube Cal (100% Hole)',
-    subtitleAr: 'فحص داخلي — بوبين تفاضلي عند 140 kHz',
-    subtitleEn: 'Internal Bobbin Diff at 140 kHz',
+    subtitleAr: 'Ectane 3 — بوبين تفاضلي عند 140 kHz',
+    subtitleEn: 'Ectane 3 Internal Bobbin Diff at 140 kHz',
   },
   {
     id: 'baffle_mix_suppress',
     domain: 'internal',
-    mode: 'bobbin_diff',
+    mode: 'ect_multifreq_mix',
     alloyId: 'inconel_600',
     frequencyKhz: 160,
     mixFrequencyKhz: 40,
@@ -382,8 +595,8 @@ export const ET_PRESET_SCENARIOS: readonly EtPresetScenario[] = [
     mixEnabled: true,
     titleAr: '2. إلغاء صفيحة التثبيت بالمزج f1/f2',
     titleEn: '2. Baffle Plate Dual-Freq Mix',
-    subtitleAr: 'كشف تآكل 36% تحت لوح التثبيت الفولاذي',
-    subtitleEn: 'Reveal 36% fretting under steel baffle',
+    subtitleAr: 'Magnifi® Mix — كشف تآكل 36% تحت لوح التثبيت',
+    subtitleEn: 'Magnifi® Mix reveals 36% fretting under steel baffle',
   },
   {
     id: 'tema_plug_pitting',
@@ -398,9 +611,9 @@ export const ET_PRESET_SCENARIOS: readonly EtPresetScenario[] = [
     fillFactorPct: 88,
     probePositionMm: 650,
     mixEnabled: false,
-    titleAr: '3. نقر تآكل 52% OD (سد إلزامي TEMA)',
-    titleEn: '3. 52% OD Pit (TEMA Plugging)',
-    subtitleAr: 'مجس دوّار +Point/MRPC فوق تآكل خارجي حرج',
+    titleAr: '3. نقر تآكل 52% OD (MRPC 360°)',
+    titleEn: '3. 52% OD Pit (MRPC 360°)',
+    subtitleAr: 'مجس دوّار +Point/MRPC — قرار سد TEMA 40%',
     subtitleEn: 'Rotating MRPC over critical 52% OD pit',
   },
   {
@@ -422,6 +635,60 @@ export const ET_PRESET_SCENARIOS: readonly EtPresetScenario[] = [
     subtitleEn: '2.5 kHz double-wall Remote Field transmission',
   },
   {
+    id: 'nft_fin_fan_carbon',
+    domain: 'internal',
+    mode: 'nft_fin_fan',
+    alloyId: 'carbon_steel_sa179',
+    frequencyKhz: 24,
+    mixFrequencyKhz: 8,
+    phaseRotationDeg: 14,
+    gainDb: 48,
+    liftOffMm: 0.15,
+    fillFactorPct: 84,
+    probePositionMm: 650,
+    mixEnabled: true,
+    titleAr: '5. فحص مبرد هوائي مزعنف NFT (Fin-Fan)',
+    titleEn: '5. Fin-Fan Air Cooler Steel NFT',
+    subtitleAr: 'Ectane NFT — حساسية داخلية ID مع تجاهل الزعانف الخارجية',
+    subtitleEn: 'Ectane Near-Field Testing cancels external Al fin noise',
+  },
+  {
+    id: 'mfl_iris_duplex',
+    domain: 'internal',
+    mode: 'mfl_array_tube',
+    alloyId: 'duplex_2205',
+    frequencyKhz: 15,
+    mixFrequencyKhz: 5,
+    phaseRotationDeg: 0,
+    gainDb: 46,
+    liftOffMm: 0.2,
+    fillFactorPct: 88,
+    probePositionMm: 650,
+    mixEnabled: false,
+    titleAr: '6. فحص دوبلكس 2205 بتسرب الفيض MFL',
+    titleEn: '6. Duplex 2205 MFL Array Scan',
+    subtitleAr: 'مغناطيس دائم + مستشعرات Hall لكشف النقر العميق بالسبائك المزدوجة',
+    subtitleEn: 'MFL Array magnetic flux leakage + Hall C-scan',
+  },
+  {
+    id: 'iris_ut_tube_profile',
+    domain: 'internal',
+    mode: 'iris_rotary_ut',
+    alloyId: 'carbon_steel_sa179',
+    frequencyKhz: 15,
+    mixFrequencyKhz: 10,
+    phaseRotationDeg: 0,
+    gainDb: 44,
+    liftOffMm: 0.1,
+    fillFactorPct: 90,
+    probePositionMm: 650,
+    mixEnabled: false,
+    titleAr: '7. قياس سماكة الجدار الدوار IRIS داخل Magnifi',
+    titleEn: '7. IRIS Rotary Immersion Profile',
+    subtitleAr: 'تأكيد سماكة الجدار المتبقية بمسح 360° بالمياه داخل Ectane/Magnifi',
+    subtitleEn: '360° water-coupled ultrasonic thickness confirmation in Magnifi',
+  },
+  {
     id: 'ext_painted_weld',
     domain: 'external',
     mode: 'weld_scan',
@@ -434,16 +701,52 @@ export const ET_PRESET_SCENARIOS: readonly EtPresetScenario[] = [
     fillFactorPct: 85,
     probePositionMm: 575,
     mixEnabled: false,
-    titleAr: '5. شرخ قدم لحام مطلي (فحص خارجي)',
-    titleEn: '5. Painted Weld Toe Crack (External)',
-    subtitleAr: 'اختراق 0.9 mm طلاء إيبوكسي وعزل إشارة Lift-Off',
+    titleAr: '8. شرخ قدم لحام مطلي (Weld Scan)',
+    titleEn: '8. Painted Weld Toe Crack',
+    subtitleAr: 'NORTEC 600D — اختراق 0.9 mm طلاء وعزل الرفع',
     subtitleEn: 'Through 0.9 mm paint with Lift-Off horizontal isolation',
+  },
+  {
+    id: 'reddy_teca_sharck_weld',
+    domain: 'external',
+    mode: 'teca_tangential_weld',
+    alloyId: 'carbon_steel_sa179',
+    frequencyKhz: 120,
+    mixFrequencyKhz: 40,
+    phaseRotationDeg: 8,
+    gainDb: 45,
+    liftOffMm: 1.2,
+    fillFactorPct: 92,
+    probePositionMm: 575,
+    mixEnabled: true,
+    titleAr: '9. مصفوفة لحام الكربون ستيل Eddyfi Reddy Sharck™',
+    titleEn: '9. Reddy® Sharck™ TECA Weld Array',
+    subtitleAr: 'تیار مماسي TECA لحساب طول وعمق الشرخ 2.2mm عبر الطلاء بدون تقشير',
+    subtitleEn: 'Tangential ECA sizes 2.2mm carbon steel weld toe cracks through paint',
+  },
+  {
+    id: 'reddy_iflex_eca_airframe',
+    domain: 'external',
+    mode: 'eca_surface_array',
+    alloyId: 'al_2024_t3',
+    frequencyKhz: 200,
+    mixFrequencyKhz: 60,
+    phaseRotationDeg: 18,
+    gainDb: 42,
+    liftOffMm: 0.3,
+    fillFactorPct: 94,
+    probePositionMm: 375,
+    mixEnabled: false,
+    titleAr: '10. مصفوفة سطحية مرنة Eddyfi Reddy I-Flex® ECA',
+    titleEn: '10. Reddy® I-Flex® ECA C-Scan',
+    subtitleAr: '32 قناة مسح دفعة واحدة حول مسامير Al 2024-T3 مع مشفر التشفير',
+    subtitleEn: '32-channel conformable C-scan over aerospace crack',
   },
   {
     id: 'ext_cui_pec',
     domain: 'external',
     mode: 'pec_cui',
-    alloyId: 'carbon_steel_sa179',
+    alloyId: 'cast_iron_gray',
     frequencyKhz: 1.5,
     mixFrequencyKhz: 0.5,
     phaseRotationDeg: 18,
@@ -452,10 +755,10 @@ export const ET_PRESET_SCENARIOS: readonly EtPresetScenario[] = [
     fillFactorPct: 80,
     probePositionMm: 900,
     mixEnabled: false,
-    titleAr: '6. فحص تآكل تحت العزل (PEC CUI)',
-    titleEn: '6. Corrosion Under Insulation (PEC)',
-    subtitleAr: 'تيارات دوامية نبضية عبر الغلاف الحراري عند 900 mm',
-    subtitleEn: 'Pulsed EC through cladding & insulation at 900 mm',
+    titleAr: '11. فحص تآكل تحت العزل (Eddyfi Lyft® PECA)',
+    titleEn: '11. Corrosion Under Insulation (Lyft® PECA)',
+    subtitleAr: 'مصفوفة نبضية PEC عبر العزل والغلاف المعدني عند 900 mm',
+    subtitleEn: 'Pulsed EC Array through cladding & rockwool at 900 mm',
   },
 ];
 
@@ -524,76 +827,109 @@ export interface EtSimulationOutput {
 
 export const ET_MODERN_INSTRUMENTS: readonly EtModernInstrumentSpec[] = [
   {
-    id: 'nortec_600d',
-    brand: 'Evident / Olympus',
-    modelName: 'NORTEC® 600D',
-    generationTag: 'Dual-Freq Portable ET',
-    freqRangeText: '10 Hz – 12 MHz',
-    connectorBadge: '16-PIN LEMO + BNC',
-    accentTone: 'cyan',
-    technologiesAr: 'تيارات دوامية تقليدية + مزج ترددي + فحص لحامات + قياس موصلية %IACS',
-    technologiesEn: 'Dual-Freq ET · Weld Scan · Conductivity %IACS · Auto Lift-Off',
-    fieldUseAr: 'أحدث جهاز محمول لفحص اللحامات المطلية، هياكل الطائرات، والسبائك ميدانياً.',
-    fieldUseEn: 'Flagship portable unit for painted welds, aerospace cracks, and alloy sorting.',
-    recommendedDomain: 'external',
-    recommendedMode: 'weld_scan',
-    defaultFreqKhz: 220,
-    supportsMix: true,
-    supportsCscan: false,
-  },
-  {
     id: 'ectane_3',
     brand: 'Eddyfi Technologies',
     modelName: 'Ectane® 3',
-    generationTag: 'Multi-Tech Tubing Unit',
+    generationTag: 'Multi-Tech Tubing & ECA',
+    softwareSuite: 'magnifi_pro',
+    softwareDisplayName: 'Magnifi® 5.x Desktop',
     freqRangeText: '5 Hz – 10 MHz',
-    connectorBadge: '41-PIN AMPHENOL',
+    connectorBadge: '41-PIN AMPHENOL + 19-PIN LEMO',
     accentTone: 'yellow',
-    technologiesAr: 'Bobbin + مصفوفات ECA + RFT للكربون ستيل + NFT + مزج قنوات',
-    technologiesEn: 'Bobbin · ECA Array · RFT Carbon Steel · NFT · Multi-Freq Mix',
-    fieldUseAr: 'الجهاز الصناعي الأول عالمياً لفحص أنابيب المبادلات الحرارية والغلايات في المصافي.',
-    fieldUseEn: 'Industry-standard multi-tech tubing unit for refinery heat exchangers & boilers.',
+    technologiesAr: 'ECT Bobbin + مصفوفة DefHi® ECA + RFT + NFT + MFL + IRIS UT + مزج SmartMUX™',
+    technologiesEn: 'ECT Bobbin · DefHi® ECA Array · RFT · NFT · MFL · IRIS UT · SmartMUX™',
+    fieldUseAr: 'أيقونة Eddyfi لفحص أنابيب المبادلات الحرارية والغلايات والمكثفات بكل التقنيات في صندوق واحد.',
+    fieldUseEn: 'Eddyfi flagship multi-tech unit for heat exchangers, fin-fans & boilers via Magnifi®.',
     recommendedDomain: 'internal',
     recommendedMode: 'bobbin_diff',
     defaultFreqKhz: 140,
     supportsMix: true,
     supportsCscan: true,
+    maxArrayChannels: 128,
+  },
+  {
+    id: 'eddyfi_reddy',
+    brand: 'Eddyfi Technologies',
+    modelName: 'Reddy®',
+    generationTag: 'Portable Surface ECA & TECA',
+    softwareSuite: 'magnifi_go',
+    softwareDisplayName: 'Magnifi® GO Touch',
+    freqRangeText: '5 Hz – 10 MHz',
+    connectorBadge: '32/128-CH ARRAY + ENCODER',
+    accentTone: 'sky',
+    technologiesAr: 'مصفوفة سطحية مرنة I-Flex® ECA + لحامات الكربون ستيل TECA™ Sharck™ + موصلية %IACS',
+    technologiesEn: 'I-Flex® Conformable ECA · TECA™ Sharck™ Carbon Steel Welds · %IACS',
+    fieldUseAr: 'جهاز Eddyfi المحمول بشاشة لمس عالية السطوع وبرنامج Magnifi GO لاستبدال MT/PT بالمصفوفات.',
+    fieldUseEn: 'Portable rugged touchscreen ECA/TECA unit running Magnifi® GO for instant weld & corrosion C-scans.',
+    recommendedDomain: 'external',
+    recommendedMode: 'teca_tangential_weld',
+    defaultFreqKhz: 120,
+    supportsMix: true,
+    supportsCscan: true,
+    maxArrayChannels: 128,
+  },
+  {
+    id: 'eddyfi_lyft',
+    brand: 'Eddyfi Technologies',
+    modelName: 'Lyft® Pro',
+    generationTag: 'Pulsed Eddy Current & PECA',
+    softwareSuite: 'lyft_pro',
+    softwareDisplayName: 'Lyft® Pro CUI Suite',
+    freqRangeText: '0.2 – 50 Hz Pulse',
+    connectorBadge: 'PECA SMART-PROBE + EXT BOX',
+    accentTone: 'emerald',
+    technologiesAr: 'تيار دوامي نبضي PEC ومصفوفة PECA™ لاختراق حتى 100mm عزل + غلاف ألومنيوم/ستانلس + Scab',
+    technologiesEn: 'SmartPULSE™ PEC & PECA™ Multi-Sensor Array through Insulation & Cladding',
+    fieldUseAr: 'منظومة Eddyfi المعتمدة عالمياً لفحص تآكل CUI تحت العزل والصدأ السميك والحديد الزهر دون إيقاف التشغيل.',
+    fieldUseEn: 'World-leading Pulsed EC system for CUI, storage tank chimes, and fireproofing without stripping.',
+    recommendedDomain: 'external',
+    recommendedMode: 'pec_cui',
+    defaultFreqKhz: 1.5,
+    supportsMix: false,
+    supportsCscan: true,
+    maxArrayChannels: 6,
+  },
+  {
+    id: 'nortec_600d',
+    brand: 'Evident / Olympus',
+    modelName: 'NORTEC® 600D',
+    generationTag: 'Dual-Freq Portable ET',
+    softwareSuite: 'nortec_onboard',
+    softwareDisplayName: 'NORTEC® Onboard Dual-Screen',
+    freqRangeText: '10 Hz – 12 MHz',
+    connectorBadge: '16-PIN LEMO + DUAL BNC',
+    accentTone: 'cyan',
+    technologiesAr: 'تيار دوامي تقليدي ثنائي التردد + فحص لحامات مطلية + قياس موصلية %IACS',
+    technologiesEn: 'Dual-Freq ET · Weld Scan · Conductivity %IACS · Auto Lift-Off',
+    fieldUseAr: 'الجهاز المحمول القياسي لفحص اللحامات المطلية، شروخ الطيران، وفرز السبائك.',
+    fieldUseEn: 'Flagship single/dual-channel unit for painted welds, airframes, and alloy sorting.',
+    recommendedDomain: 'external',
+    recommendedMode: 'weld_scan',
+    defaultFreqKhz: 220,
+    supportsMix: true,
+    supportsCscan: false,
+    maxArrayChannels: 2,
   },
   {
     id: 'miz_200',
-    brand: 'Zetec',
+    brand: 'Zetec / Eddyfi Group',
     modelName: 'MIZ®-200 / 21C',
     generationTag: 'High-Speed MRPC +Point',
+    softwareSuite: 'et_vision',
+    softwareDisplayName: 'ET Vision / Velocity',
     freqRangeText: '5 Hz – 10 MHz',
-    connectorBadge: 'HIGH-SPEED ROTATING',
+    connectorBadge: 'HIGH-SPEED ROTATING + SLIP-RING',
     accentTone: 'amber',
-    technologiesAr: 'مجسات دوارة MRPC / +Point® + خرائط C-Scan 360° + ترددات متعددة',
+    technologiesAr: 'مجسات دوارة MRPC / +Point® + خرائط C-Scan 360° + ترددات متعددة لمحطات الطاقة',
     technologiesEn: 'MRPC +Point® Rotating Pancake · 360° C-Scan Roll-out · Array ECA',
-    fieldUseAr: 'متخصص في كشف الشروخ الإجهادية الطولية والعرضية SCC داخل أنابيب محطات الطاقة.',
+    fieldUseAr: 'متخصص في كشف الشروخ الإجهادية الطولية والعرضية SCC داخل أنابيب المولدات البخارية.',
     fieldUseEn: 'High-SNR Steam Generator & SCC axial/circ crack sizing with 360° C-Scan.',
     recommendedDomain: 'internal',
     recommendedMode: 'rotating_mrpc',
     defaultFreqKhz: 180,
     supportsMix: true,
     supportsCscan: true,
-  },
-  {
-    id: 'eddyfi_lyft',
-    brand: 'Eddyfi Technologies',
-    modelName: 'Lyft® PEC',
-    generationTag: 'Pulsed Eddy Current CUI',
-    freqRangeText: '0.2 – 50 Hz Pulse',
-    connectorBadge: 'PEC SMART-PROBE',
-    accentTone: 'emerald',
-    technologiesAr: 'تيارات دوامية نبضية (PEC) عبر العزل الحراري والتغليف المعدني حتى 100mm',
-    technologiesEn: 'Pulsed EC through Thermal Insulation & Cladding (Zero Strip CUI)',
-    fieldUseAr: 'أحدث تقنية لفحص تآكل المواسير تحت العزل الحراري (CUI) دون فك العازل.',
-    fieldUseEn: 'Modern Corrosion-Under-Insulation screening through cladding & rockwool.',
-    recommendedDomain: 'external',
-    recommendedMode: 'pec_cui',
-    defaultFreqKhz: 1.5,
-    supportsMix: false,
-    supportsCscan: true,
+    maxArrayChannels: 16,
   },
 ];
 
@@ -845,9 +1181,14 @@ export function computeSkinDepthMm(
   mode?: EtTechniqueMode
 ): number {
   const fHz = Math.max(50, frequencyKhz * 1000);
-  // In RFT or PEC, effective double-wall / pulsed diffusion bypasses simple DC skin attenuation
+  // In RFT, NFT, MFL, IRIS or PEC, effective diffusion/penetration bypasses simple single-coil DC attenuation
   const effPerm =
-    mode === 'rft_carbon_steel' || mode === 'pec_cui'
+    mode === 'rft_carbon_steel' ||
+    mode === 'pec_cui' ||
+    mode === 'nft_fin_fan' ||
+    mode === 'mfl_array_tube' ||
+    mode === 'iris_rotary_ut' ||
+    mode === 'teca_tangential_weld'
       ? Math.max(1.2, Math.sqrt(relativePermeability))
       : Math.max(1, relativePermeability);
   const delta = 50 * Math.sqrt(resistivityMicroOhmCm / (fHz * effPerm));
@@ -926,13 +1267,19 @@ function sampleSignalAtPosition(
     const env = Math.exp(-(d * d) / (2 * sigma * sigma));
     const rad = (phaseDeg * Math.PI) / 180;
 
-    if (inputs.mode === 'bobbin_diff' || inputs.mode === 'weld_scan') {
-      // Differential probe produces bipolar figure-8 derivative waveform
+    const isDiffMode =
+      inputs.mode === 'bobbin_diff' ||
+      inputs.mode === 'weld_scan' ||
+      inputs.mode === 'ect_multifreq_mix' ||
+      inputs.mode === 'teca_tangential_weld';
+
+    if (isDiffMode) {
+      // Differential / TECA tangential bipolar figure-8 derivative waveform
       const diffShape = -(d / sigma) * Math.exp(-(d * d) / (2 * sigma * sigma)) * 1.65;
       rawX += diffShape * amp * 11 * Math.cos(rad);
       rawY += diffShape * amp * 11 * Math.sin(rad);
     } else {
-      // Absolute / MRPC / RFT / Pencil / PEC single-lobe deflection
+      // Absolute / MRPC / ECA / RFT / NFT / MFL / IRIS / Pencil / PEC single-lobe deflection
       rawX += env * amp * 11 * Math.cos(rad);
       rawY += env * amp * 11 * Math.sin(rad);
     }
@@ -1082,14 +1429,24 @@ export function evaluateEddyCurrentSimulation(
   let verdictDetailEn =
     'Coil impedance sits quietly at Null balance with no defect vector above threshold.';
 
-  if (alloy.ferromagnetic && inputs.domain === 'internal' && inputs.mode !== 'rft_carbon_steel') {
+  const ferroProtectedModes: readonly EtTechniqueMode[] = [
+    'rft_carbon_steel',
+    'nft_fin_fan',
+    'mfl_array_tube',
+    'iris_rotary_ut',
+    'teca_tangential_weld',
+    'pec_cui',
+    'weld_scan',
+  ];
+
+  if (alloy.ferromagnetic && inputs.domain === 'internal' && !ferroProtectedModes.includes(inputs.mode)) {
     codeVerdict = 'MONITOR';
-    verdictTitleAr = 'تنبيه مغناطيسي: مادة حديدية تتطلب RFT أو تشبع مغناطيسي!';
-    verdictTitleEn = 'Ferromagnetic Warning: Switch to RFT Mode!';
+    verdictTitleAr = 'تنبيه مغناطيسي: مادة حديدية تتطلب RFT / NFT / MFL / IRIS!';
+    verdictTitleEn = 'Ferromagnetic Warning: Switch to RFT, NFT, MFL or IRIS!';
     verdictDetailAr =
-      'النفاذية العالية للصلب الكربوني تحصر التيارات الدوامية في قشرة ضحلة جداً؛ فعّل وضع RFT لاختراق كامل الجدار.';
+      `النفاذية العالية (μr=${alloy.relativePermeability}) تحصر التيار التقليدي في قشرة رقيقة؛ بدّل إلى RFT أو NFT أو MFL أو IRIS لاختراق كامل الجدار.`;
     verdictDetailEn =
-      'High permeability limits standard ET skin depth in carbon steel; switch to RFT mode for full-wall penetration.';
+      `High permeability (μr=${alloy.relativePermeability}) traps standard ET at the surface; switch to RFT, NFT, MFL, or IRIS inside Ectane/Magnifi.`;
   } else if (lm) {
     codeVerdict = lm.disposition;
     if (lm.disposition === 'PLUG_OR_REJECT') {
@@ -2080,4 +2437,816 @@ export function evaluateEtCalibrationState(inputs: EtCalibrationInputs): EtCalib
   };
 }
 
+/* ============================================================================
+ * COMPLETE HARDWARE CONNECTIONS, PINOUTS, COIL TOPOLOGIES & EDDYFI SOFTWARE DATA
+ * ============================================================================ */
 
+export interface EtHardwareConnectionNode {
+  id: string;
+  stageLabelAr: string;
+  stageLabelEn: string;
+  partNameAr: string;
+  partNameEn: string;
+  specBadge: string;
+  explanationAr: string;
+  explanationEn: string;
+}
+
+export interface EtHardwarePinSpec {
+  pinRange: string;
+  signalName: string;
+  purposeAr: string;
+  purposeEn: string;
+}
+
+export interface EtInstrumentWiringGuide {
+  instrumentId: EtInstrumentModelId;
+  instrumentName: string;
+  primaryPortLabel: string;
+  auxiliaryPortLabel: string;
+  pcSoftwareLink: string;
+  chainNodes: readonly EtHardwareConnectionNode[];
+  pins: readonly EtHardwarePinSpec[];
+  groundingTipAr: string;
+  groundingTipEn: string;
+}
+
+export const ET_HARDWARE_WIRING_GUIDES: readonly EtInstrumentWiringGuide[] = [
+  {
+    instrumentId: 'ectane_3',
+    instrumentName: 'Eddyfi Ectane® 3',
+    primaryPortLabel: '41-Pin Amphenol Array + 19-Pin LEMO Tubing',
+    auxiliaryPortLabel: 'RJ45 GigE PC Link + Pusher-Puller Motor/Encoder',
+    pcSoftwareLink: 'TCP/IP Gigabit Ethernet → Magnifi® Workstation',
+    chainNodes: [
+      {
+        id: 'ect_chassis',
+        stageLabelAr: '1. جهاز Ectane 3',
+        stageLabelEn: '1. Ectane® 3 Unit',
+        partNameAr: 'المعالج والمضخم الداخلي',
+        partNameEn: 'Internal Tx/Rx + SmartMUX™',
+        specBadge: '4–64 CH MUX',
+        explanationAr: 'يولّد الترددات المتزامنة (4 ترددات × 2 وضع) ويدمج وحدة التبديل SmartMUX لمصفوفات DefHi.',
+        explanationEn: 'Generates simultaneous multi-frequency excitation and drives integrated SmartMUX™ for DefHi/I-Flex arrays.',
+      },
+      {
+        id: 'ect_port',
+        stageLabelAr: '2. مقبس 41-Pin / 19-Pin',
+        stageLabelEn: '2. Amphenol / LEMO Port',
+        partNameAr: 'موصل المجس متعدد الأقطاب',
+        partNameEn: '41-Pin Amphenol + 19-Pin LEMO',
+        specBadge: '41P / 19P',
+        explanationAr: 'الـ19-Pin لبوبين وRFT وNFT وMFL، والـ41-Pin لمجسات المصفوفات الأنبوبية والسطحية + قناة IRIS UT.',
+        explanationEn: '19-pin LEMO carries Bobbin/RFT/NFT/MFL; 41-pin Amphenol carries ECA/DefHi array coils + IRIS ultrasonic lines.',
+      },
+      {
+        id: 'ect_pusher',
+        stageLabelAr: '3. وحدة السحب والمشفر',
+        stageLabelEn: '3. Pusher-Puller & Encoder',
+        partNameAr: 'ساحب هوائي + مشفر بصري A/B',
+        partNameEn: 'Air Gun + Optical Quad Encoder',
+        specBadge: '5V TTL A/B',
+        explanationAr: 'يرسل المجس بالهواء ويربط مسافة كل مليمتر بنبضات Quadrature A/B لترتيب خط السحب على الشاشة.',
+        explanationEn: 'Drives tubing probe at up to 2 m/s while quadrature A/B encoder indexes every millimeter in Magnifi.',
+      },
+      {
+        id: 'ect_probe',
+        stageLabelAr: '4. رأس المجس + الشاهد',
+        stageLabelEn: '4. Probe Head & Cal Tube',
+        partNameAr: 'Bobbin / DefHi® / RFT / IRIS',
+        partNameEn: 'Bobbin / DefHi® / RFT / IRIS',
+        specBadge: 'ID/OD CAL',
+        explanationAr: 'يمر داخل أنبوب المعايرة ASME أولاً، ثم إلى أنابيب المبادل الحراري المحددة في خريطة Tubesheet.',
+        explanationEn: 'Pulled through the ASME calibration standard first, then mapped tube-by-tube inside the bundle.',
+      },
+      {
+        id: 'ect_pc',
+        stageLabelAr: '5. برنامج Magnifi®',
+        stageLabelEn: '5. Magnifi® Software',
+        partNameAr: 'حاسوب التحليل المباشر (RJ45)',
+        partNameEn: 'Live Acquisition & C-Scan PC',
+        specBadge: '1 Gbps Eth',
+        explanationAr: 'يستقبل البيانات الخام عبر كابل شبكة Gigabit Ethernet ليُجري المزج والقياس التلقائي وحفظ التقرير.',
+        explanationEn: 'Receives lossless digital streams over Gigabit Ethernet for multi-freq mixing, auto-sizing, and reporting.',
+      },
+    ],
+    pins: [
+      { pinRange: 'Pins 1–8', signalName: 'TX1 / TX2 Coils', purposeAr: 'تغذية ملفات الإثارة بالترددات f1..f4 (توازن مركزية ±12V)', purposeEn: 'Differential/Absolute exciter coil drive f1..f4' },
+      { pinRange: 'Pins 9–16', signalName: 'RX+ / RX- (Bridge)', purposeAr: 'إرجاع إشارة الممانعة التفاضلية/المطلقة المعزولة بالدروع', purposeEn: 'Shielded twisted-pair differential & absolute Rx pickup' },
+      { pinRange: 'Pins 17–28', signalName: 'MUX_A0..A5 + S_CLK', purposeAr: 'تحكم مصفوفة SmartMUX™ للتبديل بين حتى 128 ملف', purposeEn: 'High-speed multiplexer clock & row/column bank select' },
+      { pinRange: 'Pins 29–34', signalName: 'ENC_A / ENC_B / +5V', purposeAr: 'تغذية ونبضات مشفر المسافة (Pusher-Puller / Wheel)', purposeEn: '5V supply and A/B quadrature encoder tracking' },
+      { pinRange: 'Pins 35–41', signalName: 'EEPROM_ID + IRIS + GND', purposeAr: 'التعرف التلقائي على المجس وتأريض الشيلد المزدوج', purposeEn: 'Smart probe auto-ID chip, IRIS pulser, and coaxial chassis shield' },
+    ],
+    groundingTipAr: 'وصّل شيلد الكابل المعدني (Chassis GND) بجسم المبادل الحراري لتفريغ الشحنات وتقليل تشويش المحركات إلى < 1%.',
+    groundingTipEn: 'Bond cable chassis drain wire to the exchanger shell to suppress VFD/plant EMI well below 1% noise.',
+  },
+  {
+    instrumentId: 'eddyfi_reddy',
+    instrumentName: 'Eddyfi Reddy®',
+    primaryPortLabel: '32/128-Ch Surface Array Port (Latching)',
+    auxiliaryPortLabel: 'Integrated Quadrature Encoder + USB/Wi-Fi Sync',
+    pcSoftwareLink: 'Onboard Magnifi® GO OS + Cloud Report Export',
+    chainNodes: [
+      {
+        id: 'red_unit',
+        stageLabelAr: '1. جهاز Reddy® اللوحي',
+        stageLabelEn: '1. Reddy® Unit (IP65)',
+        partNameAr: 'شاشة لمس 10.4" + بطاريتان',
+        partNameEn: '10.4" Daylight Screen + Dual Bat',
+        specBadge: 'MAGNIFI GO',
+        explanationAr: 'جهاز محمول متين يعمل مباشرة ببرنامج Magnifi GO بواجهة لمس سريعة في المواقع المرتفعة.',
+        explanationEn: 'Self-contained rugged touchscreen running Magnifi GO for fast rope-access or field weld/surface ECA.',
+      },
+      {
+        id: 'red_port',
+        stageLabelAr: '2. موصل المصفوفة الذكي',
+        stageLabelEn: '2. Quick-Latch Array Port',
+        partNameAr: 'موصل مصفوفة محمي ضد الغبار',
+        partNameEn: '32/64/128-Ch Sealed Connector',
+        specBadge: 'AUTO-ID',
+        explanationAr: 'يتعرف تلقائياً بمجرد التركيب على نوع المجس (I-Flex أو Sharck) ويحمّل تردد المعايرة والإعدادات فوراً.',
+        explanationEn: 'Reads embedded EEPROM inside I-Flex® or Sharck™ probes to load pre-validated Magnifi GO setups instantly.',
+      },
+      {
+        id: 'red_enc',
+        stageLabelAr: '3. عجلة التشفير المدمجة',
+        stageLabelEn: '3. Click-On Wheel Encoder',
+        partNameAr: 'مشفر مدمج على ظهر المجس',
+        partNameEn: 'Spring-Loaded Optical Encoder',
+        specBadge: '0.5 mm/step',
+        explanationAr: 'يسجل مسافة السحب X بدقة 0.5 mm لدمج 32 قناة في خريطة C-Scan واحدة ملونة ثنائية الأبعاد.',
+        explanationEn: 'Tracks linear scan travel at 0.5 mm resolution so all 32 array coils stitch into a distortion-free 2D C-scan.',
+      },
+      {
+        id: 'red_probe',
+        stageLabelAr: '4. مجس I-Flex® / Sharck™',
+        stageLabelEn: '4. I-Flex® / Sharck™ Head',
+        partNameAr: 'ملفات مرنة مطبوعة أو مماسية',
+        partNameEn: 'Flex PCB Coils / TECA Tangential',
+        specBadge: 'ZERO GRIND',
+        explanationAr: 'I-Flex يلتف على الأنابيب والأكواع في الألومنيوم والستانلس؛ وSharck يمسح لحامات الكربون ستيل عبر الطلاء!',
+        explanationEn: 'I-Flex wraps tightly over radii; Sharck™ uses tangential coils to size carbon-steel weld cracks through paint.',
+      },
+    ],
+    pins: [
+      { pinRange: 'Bank A (1–16)', signalName: 'ECA Driver TX Rows', purposeAr: 'صفوف إثارة المصفوفة بزاويا متعامدة 0° / 90°', purposeEn: 'Multiplexed TX coil rows oriented axial & transverse' },
+      { pinRange: 'Bank B (17–32)', signalName: 'ECA Pickup RX Columns', purposeAr: 'أعمدة الاستقبال المتزامنة لإنشاء شبكة 32–128 قناة', purposeEn: 'Simultaneous RX pickup columns generating 32–128 pixels' },
+      { pinRange: 'Bank C (33–36)', signalName: 'TECA Tangential Bias', purposeAr: 'توجيه الفيض موازياً لسطح اللحام الكربوني', purposeEn: 'Tangential coil bias for Sharck™ steel weld-toe profiling' },
+      { pinRange: 'Bank D (37–40)', signalName: 'QUAD_ENC + PROBE_ROM', purposeAr: 'إشارة مشفر العجلة + بطاقة تعريف المجس الذكية', purposeEn: 'Wheel encoder A/B pulses + plug-and-play probe EEPROM' },
+    ],
+    groundingTipAr: 'حافظ على زاوية تعامد عجلة المشفر على السطح؛ في Sharck TECA لا حاجة لتنظيف الطلاء بفرشاة سلك.',
+    groundingTipEn: 'Keep the integrated encoder wheel firmly seated; Sharck™ TECA works directly over intact coatings without paint removal.',
+  },
+  {
+    instrumentId: 'eddyfi_lyft',
+    instrumentName: 'Eddyfi Lyft® Pro',
+    primaryPortLabel: '16-Pin Heavy Armored PEC Umbilical',
+    auxiliaryPortLabel: '25 m Extension Box + 2-Axis PECA™ Encoder',
+    pcSoftwareLink: 'Onboard Lyft® Pro OS + SimS / Excel C-Scan Export',
+    chainNodes: [
+      {
+        id: 'lyft_unit',
+        stageLabelAr: '1. وحدة Lyft® النبضية',
+        stageLabelEn: '1. Lyft® Pulser Unit',
+        partNameAr: 'مولد نبضات تيار عالٍ SmartPULSE',
+        partNameEn: 'High-Current SmartPULSE Driver',
+        specBadge: 'UP TO 100mm',
+        explanationAr: 'تُرسل نبضة تيار قوية ثم تغلق الدائرة فجأة وتقيس اضمحلال الجهد الزمني عبر العازل.',
+        explanationEn: 'Fires sharp DC step pulses and logs multi-decade eddy diffusion decay through insulation & aluminum jacketing.',
+      },
+      {
+        id: 'lyft_ext',
+        stageLabelAr: '2. صندوق التمديد (25m)',
+        stageLabelEn: '25m Extension & Amp Box',
+        partNameAr: 'مكبر إشارة ميداني طويل المدى',
+        partNameEn: 'Active Signal Repeater Box',
+        specBadge: 'EXT 25m',
+        explanationAr: 'يتيح العمل على ارتفاعات السقالات حتى 50 متراً دون فقدان جودة نبضة PEC الضعيفة.',
+        explanationEn: 'Boosts low-voltage late-time decay signals cleanly across long scaffolding cable runs.',
+      },
+      {
+        id: 'lyft_probe',
+        stageLabelAr: '3. مجس PECA™ 6-Sensor',
+        stageLabelEn: '3. PECA™ Multi-Sensor Shoe',
+        partNameAr: 'ملف إرسال + 6 مستشعرات متجاورة',
+        partNameEn: 'Giant TX Coil + 6-Ch RX Array',
+        specBadge: 'GRID/DYN',
+        explanationAr: 'يمسح 6 مسارات متوازية في شوط واحد في الوضع الديناميكي Dynamic C-Scan بسرعة ×10 عن الشبكة اليدوية.',
+        explanationEn: 'Captures 6 parallel wall-thickness strips in a single continuous dynamic swipe (10× faster than grid points).',
+      },
+    ],
+    pins: [
+      { pinRange: 'Pins 1–4', signalName: 'HIGH_CURR_TX+/-', purposeAr: 'تيار النبض الأساسي (عدة أمبيرات لتوليد فيض يخترق العازل)', purposeEn: 'High-current step pulse TX lines penetrating cladding' },
+      { pinRange: 'Pins 5–10', signalName: 'RX_CH1..CH6 (PECA)', purposeAr: 'ست قنوات استقبال مستقلة لتكوين مصفوفة C-Scan ديناميكية', purposeEn: 'Six shielded pickup channels for dynamic PECA C-scan strips' },
+      { pinRange: 'Pins 11–14', signalName: 'ENC_X + LASER_TRIG', purposeAr: 'تتبع حركة العجلات + زر التقاط النقطة بالمشبكة (Grid Shot)', purposeEn: 'Odometry encoder + pistol-grip trigger for grid acquisition' },
+      { pinRange: 'Pins 15–16', signalName: 'SHIELD + TEMP_SENSE', purposeAr: 'حساس حرارة الحذاء (للمواسير الساخنة حتى 120°C/500°C)', purposeEn: 'Shoe thermistor monitoring on hot-service piping' },
+    ],
+    groundingTipAr: 'قم بمعايرة التصفير (Compensate Shot) على منطقة غير متآكلة من نفس القطر وسماكة العزل والألومنيوم قبل البدء.',
+    groundingTipEn: 'Acquire a baseline compensation shot on a known sound section matching pipe OD, cladding type, and insulation thickness.',
+  },
+  {
+    instrumentId: 'nortec_600d',
+    instrumentName: 'Evident NORTEC® 600D',
+    primaryPortLabel: '16-Pin LEMO Triax + Dual BNC Connectors',
+    auxiliaryPortLabel: 'Encoder / Alarm I/O + USB Report Export',
+    pcSoftwareLink: 'Onboard Dual XY + Real-Time Strip + USB PC Transfer',
+    chainNodes: [
+      {
+        id: 'nor_unit',
+        stageLabelAr: '1. جهاز NORTEC 600D',
+        stageLabelEn: '1. NORTEC® 600D',
+        partNameAr: 'جهاز قياس قناتين محمول',
+        partNameEn: 'Dual-Frequency Portable ET',
+        specBadge: '10Hz–12MHz',
+        explanationAr: 'يحتوي قناتي إثارة متزامنتين ومزج ترددي ومخرجين متكاملين للمجسات الدوارة واليدوية.',
+        explanationEn: 'Dual simultaneous frequencies with built-in f1/f2 mixing and onboard conductivity calibration.',
+      },
+      {
+        id: 'nor_port',
+        stageLabelAr: '2. مقبس 16-Pin LEMO + BNC',
+        stageLabelEn: '2. 16-Pin LEMO & Dual BNC',
+        partNameAr: 'توصيل Bridge و Reflection معاً',
+        partNameEn: 'Bridge / Reflection / Abs Coax',
+        specBadge: 'LEMO + BNC',
+        explanationAr: 'مقبس BNC لمجسات القلم المطلقة (Absolute)، ومقبس LEMO لـ Differential Weld Probe والمجسات الدوارة للمسامير.',
+        explanationEn: 'BNC drives single absolute coils; 16-pin LEMO supports bridge differential weld probes, reflection probes, and rotary bolt scanners.',
+      },
+      {
+        id: 'nor_probe',
+        stageLabelAr: '3. مجس القلم / اللحام',
+        stageLabelEn: '3. Pencil / Weld Probe',
+        partNameAr: 'ملف مدرّع / متعامد على الطلاء',
+        partNameEn: 'Shielded Pencil or X-Weld Coil',
+        specBadge: 'PAINT 2mm',
+        explanationAr: 'ينقل إشارة الرفع أفقياً والإشارة العمودية للشرخ فوق الطلاء والصدأ.',
+        explanationEn: 'Projects Lift-Off horizontally and vertical crack spikes clearly through epoxy coatings.',
+      },
+    ],
+    pins: [
+      { pinRange: 'BNC Center/Shield', signalName: 'ABS_COIL_HOT / GND', purposeAr: 'توصيل مجس أحادي الملف (مطلق أو قياس %IACS)', purposeEn: 'Unbalanced coaxial absolute pencil or conductivity coil' },
+      { pinRange: 'LEMO A/B', signalName: 'BRIDGE_LEG1 / LEG2', purposeAr: 'ذراعا قنطرة القياس التفاضلي لموازنة الصفر (Null)', purposeEn: 'Matched differential bridge legs for coil balancing' },
+      { pinRange: 'LEMO C/D', signalName: 'REFL_TX / REFL_RX', purposeAr: 'ملف إرسال منفصل + ملف استقبال فائق الحساسية (Reflection)', purposeEn: 'Isolated driver TX and high-SNR pickup RX (Reflection probe)' },
+      { pinRange: 'LEMO E/F', signalName: 'ROTARY_MOTOR + SYNC', purposeAr: 'تغذية محرك ماسح ثقوب البراشيم الدوار + نبضة التزامن', purposeEn: 'Bolt-hole rotary scanner DC motor + 0° index pulse' },
+    ],
+    groundingTipAr: 'عند استخدام كابل BNC لمجس Pencil في طيران أو لحامات، تجنب ثني الكابل الحاد لتفادي تغير سعة الكابل الكاذبة.',
+    groundingTipEn: 'Avoid sharp kinks in uncompensated BNC cables—cable capacitance shifts mimic lift-off drift.',
+  },
+  {
+    instrumentId: 'miz_200',
+    instrumentName: 'Zetec MIZ®-200 / 21C',
+    primaryPortLabel: 'Motorized Slip-Ring MRPC + Array Trunk',
+    auxiliaryPortLabel: '1000 Mbps Ethernet Telemetry + Foot Pedal',
+    pcSoftwareLink: 'ET Vision / Velocity 360° C-Scan Workstation',
+    chainNodes: [
+      {
+        id: 'miz_unit',
+        stageLabelAr: '1. جهاز MIZ-200 / 21C',
+        stageLabelEn: '1. MIZ®-200 Controller',
+        partNameAr: 'وحدة تحكم محرك MRPC والـ Array',
+        partNameEn: 'High-Speed Slip-Ring Driver',
+        specBadge: '1800 RPM',
+        explanationAr: 'يدير سرعة دوران رأس المجس (+Point) حتى 1800 لفة/دقيقة بدقة زاوية 1° لتكوين صورة C-Scan.',
+        explanationEn: 'Controls rotating motor head up to 1800 RPM with 1° angular sync to map ID/OD SCC cracks.',
+      },
+      {
+        id: 'miz_slip',
+        stageLabelAr: '2. حلقة الانزلاق Slip-Ring',
+        stageLabelEn: '2. Rotary Transformer / Slip-Ring',
+        partNameAr: 'نقل لا تلامسي للإشارة الدوارة',
+        partNameEn: 'Contactless Rotary Coupling',
+        specBadge: '360° SYNC',
+        explanationAr: 'ينقل تيارات الميجاهرتز من الجسم الثابت إلى الرأس الدوار دون ضوضاء احتكاك فرش الكربون.',
+        explanationEn: 'Couples multi-frequency coils across the spinning shaft with zero brush friction noise.',
+      },
+      {
+        id: 'miz_head',
+        stageLabelAr: '3. رأس ثلاثي (+Point / Pancake)',
+        stageLabelEn: '3. +Point® / Pancake Tri-Head',
+        partNameAr: '3 ملفات متعامدة بزاوية 120°',
+        partNameEn: 'Plus-Point + High/Mid Pancake',
+        specBadge: 'AXIAL+CIRC',
+        explanationAr: 'ملف +Point يكشف الشروخ الطولية والعرضية معاً بمقاومة فائقة لإشارات التثبيت والدرفلة.',
+        explanationEn: 'Orthogonal +Point® coil isolates both axial and circumferential SCC while canceling geometric expansion noise.',
+      },
+    ],
+    pins: [
+      { pinRange: 'Coax 1–2', signalName: '+POINT_TX / +POINT_RX', purposeAr: 'تغذية واستقبال ملف الصليب المتعامد (+Point Coil)', purposeEn: 'Cross-wound orthogonal +Point® crack coil channel' },
+      { pinRange: 'Coax 3–4', signalName: 'PANCAKE_HF / MF', purposeAr: 'ملفات بانكيك سطحية (0.080" و 0.115") لحساب حجم النقر', purposeEn: 'Shielded pancake coils for volumetric pit & fretting sizing' },
+      { pinRange: 'Ctrl 1–4', signalName: 'MTR_PWR + HALL_INDEX', purposeAr: 'تغذية محرك الدوران السريع وحساس التزامن الزاوي 0°', purposeEn: 'Motor drive voltage + Hall-effect 0° circumferential index' },
+    ],
+    groundingTipAr: 'افحص نظافة محول الدوران (Rotary Transformer) وتأكد من معايرة زاوية 0° قبل سحب كل حزمة أنابيب.',
+    groundingTipEn: 'Verify zero-degree Hall index timing on the ASME axial/circumferential EDM notch tube before production scanning.',
+  },
+];
+
+export type EtCoilTopologyId =
+  | 'absolute'
+  | 'differential_bridge'
+  | 'reflection_driver_pickup'
+  | 'rft_remote_field'
+  | 'eca_teca_array'
+  | 'pec_pulsed';
+
+export interface EtCoilTopologySpec {
+  id: EtCoilTopologyId;
+  titleAr: string;
+  titleEn: string;
+  usedInModes: string;
+  circuitSummaryAr: string;
+  circuitSummaryEn: string;
+  wiringFlowText: string;
+  bestForAr: string;
+  bestForEn: string;
+  limitationAr: string;
+  limitationEn: string;
+}
+
+export const ET_COIL_TOPOLOGIES: readonly EtCoilTopologySpec[] = [
+  {
+    id: 'absolute',
+    titleAr: '1. دائرة الملف المطلق (Absolute Bridge + Reference Coil)',
+    titleEn: '1. Absolute Coil (Active + Matched Balance Dummy)',
+    usedInModes: 'Pencil Abs · Bobbin Abs · %IACS Conductivity',
+    circuitSummaryAr:
+      'يُوصَل ملف القياس في أحد ذراعي قنطرة الممانعة (Wheatstone AC Bridge) مقابل ملف تعويض داخلي مطابق (Dummy Load) أو هوائي للمقارنة الثابتة.',
+    circuitSummaryEn:
+      'One active sensing coil sits in an AC impedance bridge balanced against an internal matched reference dummy coil.',
+    wiringFlowText: 'OSC → Bridge Split → [Active Coil] vs [Ref Coil] → Diff Amp → XY Screen',
+    bestForAr: 'قياس التآكل الممتد، سماكة الطلاء، التغيرات التدريجية للجدار، وفرز المعادن (%IACS).',
+    bestForEn: 'Gradual wall thinning, coating thickness, heat damage, and %IACS conductivity sorting.',
+    limitationAr: 'يتأثر بانزياح درجة الحرارة البطيء؛ يحتاج إعادة التصفير NULL بانتظام.',
+    limitationEn: 'Drifts with probe/specimen temperature gradients; requires periodic NULL re-balancing.',
+  },
+  {
+    id: 'differential_bridge',
+    titleAr: '2. دائرة الملفين التفاضليين (Differential Opposed Bridge)',
+    titleEn: '2. Differential Coils (Series-Opposed Bridge)',
+    usedInModes: 'Bobbin Diff · Weld Scan · Multi-Freq Mix',
+    circuitSummaryAr:
+      'ملفان متجاوران متعاكسا القطبية (+L1 و -L2). فوق المعدن السليم يلغي كل منهما الآخر (ΔZ=0). عند عبور شرخ حاد يرسم الشكل الثنائي الشهير Figure-8.',
+    circuitSummaryEn:
+      'Two adjacent coils wound in opposition. Over uniform metal they cancel identically (0V), erupting into a crisp figure-8 across sharp pits or cracks.',
+    wiringFlowText: 'OSC → [Coil A (+)] ⊖ [Coil B (−)] → Null Bal → Bipolar Figure-8',
+    bestForAr: 'كشف النقر الموضعي، الشروخ الحادة، وتثبيت إشارة التآكل احتكاكاً عند ألواح الدعم.',
+    bestForEn: 'Crisp pitting, tight cracks, and rejecting slow ambient temperature drift automatically.',
+    limitationAr: 'يفشل في كشف التآكل المتدرج المنتظم على طول الأنبوب لأن كلا الملفين يتعرضان لنفس السماكة.',
+    limitationEn: 'Self-cancels across long gradual wall loss—always run alongside an Absolute channel!',
+  },
+  {
+    id: 'reflection_driver_pickup',
+    titleAr: '3. دائرة الإرسال والاستقبال المنفصلة (Reflection Driver-Pickup)',
+    titleEn: '3. Reflection Probe (Separate TX Driver & RX Pickup Coils)',
+    usedInModes: 'Subsurface Airframe · +Point® · Low-Noise Weld Scan',
+    circuitSummaryAr:
+      'ملف خارجي كبير يُرسل المجال (Driver TX) وملفان داخليان منفصلان يلتقطان التغير (Pickup RX)؛ يُعطي أعلى SNR وأوسع نطاق ترددي دون ضوضاء التسخين الذاتي.',
+    circuitSummaryEn:
+      'Dedicated large Driver (TX) coil excites eddy flow while decoupled small Pickup (RX) coils sense ΔB2—delivering maximum bandwidth & SNR.',
+    wiringFlowText: 'TX Amplifier → [Large Driver Coil] ⋯> [Decoupled RX Pair] → Low-Noise Preamp',
+    bestForAr: 'فحص اللحامات، الشروخ تحت السطحية في طبقات الألومنيوم، ورأس +Point الدوار.',
+    bestForEn: 'Tight +Point® tubing cracks, multi-layer subsurface aluminum cracks, and high-SNR surface scans.',
+    limitationAr: 'أكبر حجماً نسبياً وتوصيله متعدد الأقطاب (4 أسلاك محورية منفصلة).',
+    limitationEn: 'Requires multi-wire triax/quadrax cabling (4 conductors) instead of a simple 2-wire BNC.',
+  },
+  {
+    id: 'rft_remote_field',
+    titleAr: '4. دائرة الحقل البعيد (RFT Exciter + 2–3 OD Pickup)',
+    titleEn: '4. Remote-Field Topology (Exciter + Receiver Separated ≥ 2.5 OD)',
+    usedInModes: 'RFT Carbon Steel · NFA Near-Field Fin-Fan',
+    circuitSummaryAr:
+      'في الصلب الكربوني نفصل ملف الاستقبال لمسافة ≥ 2.5 ضعف قطر الأنبوب عن ملف الإثارة؛ يتلاشى الفيض المباشر ولا يصل للمستقبل إلا الفيض الخارج من الجدار ثم العائد مرتين (2δ).',
+    circuitSummaryEn:
+      'In carbon steel tubing, the Receiver sits 2.5–3.0 tube diameters from the Exciter; direct bore flux dies out, leaving only flux that escaped and re-entered twice (2δ).',
+    wiringFlowText: 'LF Sine TX (1–5kHz) → [Exciter] ~~Tube Wall Out & Back~~> [Pickup @ 2.5 OD] → Phase∝Wall',
+    bestForAr: 'فحص أنابيب الصلب الكربوني المغناطيسية SA-179 / Boiler بالكامل بحساسية متساوية للـ ID والـ OD.',
+    bestForEn: 'Full-wall inspection of ferromagnetic carbon steel boilers & heat exchangers with equal ID/OD sensitivity.',
+    limitationAr: 'قراءة منخفضة عند أطراف الصفيحة الأنبوبية (Tubesheet effect) وحاجة للتردد فائق الانخفاض.',
+    limitationEn: 'Broad signal width and tubesheet edge interference; pair with NFT or IRIS near tube ends.',
+  },
+  {
+    id: 'eca_teca_array',
+    titleAr: '5. مصفوفة المبدل الذكي (SmartMUX™ ECA & Tangential TECA™)',
+    titleEn: '5. Multiplexed Coil Matrix (I-Flex® ECA & Sharck™ TECA™)',
+    usedInModes: 'ECA Tube DefHi® · I-Flex® Surface · TECA™ Sharck™ Welds',
+    circuitSummaryAr:
+      'تُرتب 32–128 ملفاً صغيراً في صفوف متداخلة تُشغَّل بتعدد الإرسال الزمني (Time-Slot SmartMUX) دون تداخل متبادل لتكوين خريطة C-Scan بمرور واحد وبالمماسي TECA للحام الكربون.',
+    circuitSummaryEn:
+      '32–128 printed or tangential coils fire in synchronized non-interfering SmartMUX time slots, producing full-coverage C-scans synced with an encoder.',
+    wiringFlowText: 'SmartMUX Time-Slots → [Row TX × Col RX Matrix] + [Quad Encoder] → Live 2D/3D C-Scan',
+    bestForAr: 'فحص مساحات شاسعة ولحامات الكربون ستيل (TECA عبر الطلاء) بسرعة تفوق MT/PT مع تقرير رقمي دائم.',
+    bestForEn: 'Instant paint-on carbon-steel weld crack depth sizing (Sharck™) & wide-swath aerospace C-scans.',
+    limitationAr: 'يتطلب كابل مصفوفة محمي متعدد الأرجل (41-Pin) ومشفر خطي (Encoder) لتصحيح الأبعاد.',
+    limitationEn: 'Requires multi-pin 41-pin/array trunk cabling and calibrated optical encoder alignment.',
+  },
+  {
+    id: 'pec_pulsed',
+    titleAr: '6. دائرة النبض الكهرومغناطيسي (PEC / PECA™ Decay Footprint)',
+    titleEn: '6. Pulsed Eddy Current (Step Excitation + Hall/Rx Array Decay)',
+    usedInModes: 'PEC CUI · PECA™ Tank & Pipe Under Insulation',
+    circuitSummaryAr:
+      'إطلاق موجة مربعة عالية التيار ثم قطعها فجأة، فتتغلغل الدوامات من العزل والغلاف نحو عمق الصلب وتنتهي عند الجدار الخلفي لتحدد السماكة المتبقية لحظياً.',
+    circuitSummaryEn:
+      'Step current switch-off pushes eddy currents inward across cladding and rockwool; late-time exponential bend-over time precisely pins remaining steel wall thickness.',
+    wiringFlowText: 'DC Step Shutoff → [Heavy TX Coil] ~~Insulation+Cladding~~> [6-Ch PECA RX] → τ_end ∝ WT²',
+    bestForAr: 'كشف التآكل تحت العزل الحراري CUI (صوف صخري + ألومنيوم) والحديد الزهر دون فك العزل.',
+    bestForEn: 'Screening corrosion under up to 100mm insulation, fireproofing, and scab rust at full operating temp.',
+    limitationAr: 'يقيس متوسط التآكل داخل مساحة بصمة المجس (Footprint Averaging) وليس الشروخ الشعرية الدقيقة.',
+    limitationEn: 'Measures average remaining wall within coil footprint — not meant for hairline crack detection.',
+  },
+];
+
+export interface EtSoftwareTubeCell {
+  row: number;
+  col: number;
+  label: string;
+  status: 'sound' | 'monitor_20_39' | 'plug_40_plus' | 'plugged_prior' | 'baffle_fret';
+  wallLossPct: number;
+  presetId?: string;
+}
+
+export const ET_SOFTWARE_TUBESHEET_DEMO: readonly EtSoftwareTubeCell[] = Array.from(
+  { length: 48 },
+  (_, idx) => {
+    const row = Math.floor(idx / 8) + 1;
+    const col = (idx % 8) + 1;
+    const label = `R${row}-C${col}`;
+    if (idx === 10) {
+      return { row, col, label, status: 'plugged_prior', wallLossPct: 100 };
+    }
+    if (idx === 19) {
+      return { row, col, label, status: 'plug_40_plus', wallLossPct: 52, presetId: 'tema_plug_pitting' };
+    }
+    if (idx === 21) {
+      return { row, col, label, status: 'baffle_fret', wallLossPct: 36, presetId: 'baffle_mix_suppress' };
+    }
+    if (idx === 28) {
+      return { row, col, label, status: 'plug_40_plus', wallLossPct: 68, presetId: 'cal_asme_internal' };
+    }
+    if (idx === 34) {
+      return { row, col, label, status: 'monitor_20_39', wallLossPct: 25, presetId: 'rft_carbon_boiler' };
+    }
+    if (idx === 12 || idx === 38) {
+      return { row, col, label, status: 'monitor_20_39', wallLossPct: 22 };
+    }
+    return { row, col, label, status: 'sound', wallLossPct: idx % 5 === 0 ? 8 : 0 };
+  }
+);
+
+// =============================================================================
+// EDDY CURRENT AR / 3D / 4D / 7D GUIDED PRACTICAL EXAMS & COVERAGE EVALUATOR
+// =============================================================================
+
+export interface EtPracticalExamScenario {
+  id: string;
+  code: string;
+  titleAr: string;
+  titleEn: string;
+  objectiveAr: string;
+  objectiveEn: string;
+  domain: EtInspectionDomain;
+  requiredInstrument: EtInstrumentModelId;
+  requiredMode: EtTechniqueMode;
+  requiredAlloy: EtAlloyId;
+  targetLandmarkId: string;
+  targetPositionMm: number;
+  freqMinKhz: number;
+  freqMaxKhz: number;
+  requiresMix: boolean;
+  requiresNullBalance: boolean;
+  requiresHorizontalLiftOff: boolean;
+  minLiftOffMm: number;
+  targetDisposition: 'ACCEPT' | 'MONITOR' | 'PLUG_OR_REJECT';
+  xpBase: number;
+}
+
+export const ET_PRACTICAL_EXAM_SCENARIOS: readonly EtPracticalExamScenario[] = [
+  {
+    id: 'et_prac_asme_baffle_mix',
+    code: 'EXAM-ET-01 · ECTANE 3 MIX',
+    titleAr: 'اختبار عملي 1: معايرة أنبوب ASME وتصفية صفيحة التثبيت بالمزج f₁/f₂ (470mm)',
+    titleEn: 'Practical Exam 1: ASME Tubing Calibration & Baffle Mix Suppression (470mm)',
+    objectiveAr:
+      'اضبط جهاز Ectane 3 على سبيكة 316L SS بتردد 100–200 kHz لاختراق الجدار، نفّذ الاتزان الصفري NULL ومحاذاة Lift-Off أفقياً، فعّل MIX f₁/f₂ لعزل الصفيحة الحديدية، امسح ≥70% من طول الأنبوب واستخرج التآكل 36% عند 470mm (MONITOR).',
+    objectiveEn:
+      'Set Ectane 3 on 316L SS (100–200 kHz), execute NULL balance & horizontal Lift-Off align, enable MIX f₁/f₂ to suppress the steel baffle plate, sweep >= 70% of the tube span, and grade the hidden 36% fretting at 470mm as MONITOR.',
+    domain: 'internal',
+    requiredInstrument: 'ectane_3',
+    requiredMode: 'ect_multifreq_mix',
+    requiredAlloy: '316l_ss',
+    targetLandmarkId: 'int_baffle_fret',
+    targetPositionMm: 470,
+    freqMinKhz: 95,
+    freqMaxKhz: 210,
+    requiresMix: true,
+    requiresNullBalance: true,
+    requiresHorizontalLiftOff: true,
+    minLiftOffMm: 0,
+    targetDisposition: 'MONITOR',
+    xpBase: 230,
+  },
+  {
+    id: 'et_prac_mrpc_od_pit',
+    code: 'EXAM-ET-02 · MIZ-200 MRPC',
+    titleAr: 'اختبار عملي 2: المسح الدوار MRPC 360° لتقييم نقر OD 52% وقرار السد TEMA',
+    titleEn: 'Practical Exam 2: 360° Rotating MRPC Scan & 52% OD Pit Plugging Call',
+    objectiveAr:
+      'شغّل جهاز Zetec MIZ-200 بوضع Rotating MRPC على أنابيب التيتانيوم (140–240 kHz)، نفّذ المعايرة الصفرية والرفع، امسح الأنبوب واستخرج النقر الخارجي 52% عند 650mm وأصدر قرار PLUG_OR_REJECT.',
+    objectiveEn:
+      'Configure Zetec MIZ-200 Rotating MRPC on Titanium Gr.2 (140–240 kHz), null & phase-align probe, achieve >= 70% tube scan coverage, isolate the 52% OD pit at 650mm, and submit PLUG_OR_REJECT.',
+    domain: 'internal',
+    requiredInstrument: 'miz_200',
+    requiredMode: 'rotating_mrpc',
+    requiredAlloy: 'titanium_gr2',
+    targetLandmarkId: 'int_od_pit_52',
+    targetPositionMm: 650,
+    freqMinKhz: 140,
+    freqMaxKhz: 250,
+    requiresMix: false,
+    requiresNullBalance: true,
+    requiresHorizontalLiftOff: true,
+    minLiftOffMm: 0,
+    targetDisposition: 'PLUG_OR_REJECT',
+    xpBase: 240,
+  },
+  {
+    id: 'et_prac_reddy_weld_teca',
+    code: 'EXAM-ET-03 · REDDY SHARCK TECA',
+    titleAr: 'اختبار عملي 3: مصفوفة لحام الكربون ستيل Eddyfi Reddy Sharck™ عبر الطلاء',
+    titleEn: 'Practical Exam 3: Reddy® Sharck™ TECA Painted Weld Toe Crack Exam',
+    objectiveAr:
+      'انتقل للفحص الخارجي بجهاز Eddyfi Reddy ووضع Sharck TECA (80–160 kHz) على الكربون ستيل مع طلاء Lift-Off ≥ 0.8mm، نفّذ NULL وHORIZ ALIGN، امسح خط اللحام وحدد شرخ 2.2mm عند 575mm (PLUG_OR_REJECT).',
+    objectiveEn:
+      'Switch to External mode with Eddyfi Reddy Sharck™ TECA (80–160 kHz) on Carbon Steel with >= 0.8mm coating lift-off, perform NULL & horizontal align, scan >= 70% span, and reject the 2.2mm weld toe crack at 575mm.',
+    domain: 'external',
+    requiredInstrument: 'eddyfi_reddy',
+    requiredMode: 'teca_tangential_weld',
+    requiredAlloy: 'carbon_steel_sa179',
+    targetLandmarkId: 'ext_weld_toe_crack',
+    targetPositionMm: 575,
+    freqMinKhz: 80,
+    freqMaxKhz: 175,
+    requiresMix: false,
+    requiresNullBalance: true,
+    requiresHorizontalLiftOff: true,
+    minLiftOffMm: 0.7,
+    targetDisposition: 'PLUG_OR_REJECT',
+    xpBase: 250,
+  },
+  {
+    id: 'et_prac_lyft_pec_cui',
+    code: 'EXAM-ET-04 · LYFT PECA CUI',
+    titleAr: 'اختبار عملي 4: فحص التآكل تحت العزل الحراري CUI بجهاز Eddyfi Lyft® PECA',
+    titleEn: 'Practical Exam 4: Corrosion Under Insulation (CUI) Screening via Lyft® PECA',
+    objectiveAr:
+      'جهّز جهاز Eddyfi Lyft Pro بوضع PEC CUI وتردد منخفض (0.5–4 kHz) لاختراق العزل ≥ 1.8mm، نفّذ الموازنة الصفرية، امسح الماسورة عبر العزل وحدد تآكل 44% CUI عند 900mm بقرار PLUG_OR_REJECT.',
+    objectiveEn:
+      'Configure Eddyfi Lyft® Pro in PEC CUI mode at low frequency (0.5–4 kHz) across >= 1.8mm insulation lift-off, zero baseline, scan >= 70% coverage, and flag the 44% CUI wall loss at 900mm as PLUG_OR_REJECT.',
+    domain: 'external',
+    requiredInstrument: 'eddyfi_lyft',
+    requiredMode: 'pec_cui',
+    requiredAlloy: 'cast_iron_gray',
+    targetLandmarkId: 'ext_cui_subsurface',
+    targetPositionMm: 900,
+    freqMinKhz: 0.5,
+    freqMaxKhz: 4.5,
+    requiresMix: false,
+    requiresNullBalance: true,
+    requiresHorizontalLiftOff: false,
+    minLiftOffMm: 1.7,
+    targetDisposition: 'PLUG_OR_REJECT',
+    xpBase: 245,
+  },
+];
+
+export interface EtPracticalEvalState {
+  instrumentId: EtInstrumentModelId;
+  inputs: EtInstrumentInputs;
+  output: EtSimulationOutput;
+  coverageBucketsPct: number; // 0..100 based on axial scan path covered across 0..1000 mm
+  spatialDimensionMode: '3d' | '4d' | 'ar' | '7d';
+  xrayFluxVisible: boolean;
+  arHudVisible: boolean;
+  wavePhaseScrubbed: boolean;
+  nullBalanced?: boolean;
+  traineeDisposition: 'ACCEPT' | 'MONITOR' | 'PLUG_OR_REJECT';
+}
+
+export interface EtPracticalStepStatus {
+  id: string;
+  passed: boolean;
+  weightPct: number;
+  titleAr: string;
+  titleEn: string;
+  detailAr: string;
+  detailEn: string;
+  hintAr: string;
+  hintEn: string;
+}
+
+export interface EtPracticalEvalResult {
+  steps: EtPracticalStepStatus[];
+  stepsPassedCount: number;
+  calibrationQualityPct: number;
+  coverageAccuracyPct: number;
+  spatialArVerificationPct: number;
+  overallScorePct: number;
+  passed: boolean;
+  verdictMatched: boolean;
+  tierLabelAr: string;
+  tierLabelEn: string;
+  xpAwarded: number;
+  summaryFeedbackAr: string;
+  summaryFeedbackEn: string;
+}
+
+export function evaluateEtPracticalExam(
+  scenario: EtPracticalExamScenario,
+  state: EtPracticalEvalState
+): EtPracticalEvalResult {
+  const { inputs, output } = state;
+
+  const domainOk = inputs.domain === scenario.domain;
+  const instOk = state.instrumentId === scenario.requiredInstrument;
+  const modeOk = inputs.mode === scenario.requiredMode;
+  const alloyOk = inputs.alloyId === scenario.requiredAlloy;
+  const step1Ok = domainOk && instOk && modeOk && alloyOk;
+
+  const freqOk = inputs.frequencyKhz >= scenario.freqMinKhz && inputs.frequencyKhz <= scenario.freqMaxKhz;
+  const penOk = inputs.domain === 'external' ? output.effectiveDepth3DeltaMm >= 0.45 : output.wallPenetrationRatio >= 0.85;
+  const step2Ok = freqOk && penOk;
+
+  const nullMagnitude = Math.hypot(inputs.nullOffsetX, inputs.nullOffsetY);
+  const nullDone = Boolean(state.nullBalanced) || nullMagnitude > 0.2;
+  const liftOffAligned = !scenario.requiresHorizontalLiftOff || inputs.phaseRotationDeg > 0;
+  const liftOffGapOk = inputs.liftOffMm >= scenario.minLiftOffMm;
+  const step3Ok = nullDone && liftOffAligned && liftOffGapOk;
+
+  const mixOk = !scenario.requiresMix || (inputs.mixEnabled && (output.baffleSuppressionPct >= 70 || Math.abs(inputs.probePositionMm - 470) > 60));
+  const spatialCount =
+    (state.arHudVisible ? 1 : 0) +
+    (state.xrayFluxVisible ? 1 : 0) +
+    (state.spatialDimensionMode === 'ar' || state.spatialDimensionMode === '4d' || state.spatialDimensionMode === '7d'
+      ? 1
+      : 0) +
+    (state.wavePhaseScrubbed ? 1 : 0);
+  const step4Ok = mixOk && spatialCount >= 2;
+
+  const clampedScanPct = Math.max(0, Math.min(100, Math.round(state.coverageBucketsPct)));
+  const lockedOnTarget = Math.abs(inputs.probePositionMm - scenario.targetPositionMm) <= 30;
+  const step5Ok = clampedScanPct >= 70 && lockedOnTarget;
+
+  const verdictMatched = state.traineeDisposition === scenario.targetDisposition;
+  const step6Ok = lockedOnTarget && verdictMatched;
+
+  const calibrationQualityPct = Math.min(
+    100,
+    Math.round(
+      (domainOk && modeOk ? 15 : 0) +
+        (alloyOk ? 10 : 0) +
+        (freqOk ? 20 : 0) +
+        (penOk ? 15 : 0) +
+        (nullDone ? 18 : 0) +
+        (liftOffAligned && liftOffGapOk ? 12 : 0) +
+        (mixOk ? 10 : 0)
+    )
+  );
+
+  const coverageAccuracyPct = Math.min(
+    100,
+    Math.round(
+      clampedScanPct * 0.55 +
+        (lockedOnTarget ? 30 : Math.max(0, 20 - Math.round(Math.abs(inputs.probePositionMm - scenario.targetPositionMm) / 30))) +
+        (inputs.fillFactorPct >= 78 ? 15 : 8)
+    )
+  );
+
+  const spatialArVerificationPct = Math.min(
+    100,
+    Math.round(
+      (state.arHudVisible ? 30 : 0) +
+        (state.xrayFluxVisible ? 25 : 0) +
+        (state.spatialDimensionMode === 'ar' || state.spatialDimensionMode === '4d' || state.spatialDimensionMode === '7d'
+          ? 25
+          : 10) +
+        (state.wavePhaseScrubbed ? 20 : 0)
+    )
+  );
+
+  const verdictPts = verdictMatched ? 100 : 15;
+  const overallScorePct = Math.min(
+    100,
+    Math.round(
+      calibrationQualityPct * 0.40 +
+        coverageAccuracyPct * 0.30 +
+        spatialArVerificationPct * 0.12 +
+        verdictPts * 0.18
+    )
+  );
+
+  const steps: EtPracticalStepStatus[] = [
+    {
+      id: 'et_step_inst_alloy',
+      passed: step1Ok,
+      weightPct: 18,
+      titleAr: '1. اختيار الجهاز والمجس والسبيكة الصحيحة',
+      titleEn: '1. Instrument Fleet, Technique & Alloy Match',
+      detailAr: `الجهاز: ${state.instrumentId} · التقنية: ${inputs.mode} · السبيكة: ${inputs.alloyId}`,
+      detailEn: `Unit: ${state.instrumentId} · Mode: ${inputs.mode} · Alloy: ${inputs.alloyId}`,
+      hintAr: `اختر ${scenario.requiredInstrument} مع تقنية ${scenario.requiredMode} على سبيكة ${scenario.requiredAlloy}.`,
+      hintEn: `Select ${scenario.requiredInstrument} with ${scenario.requiredMode} on ${scenario.requiredAlloy}.`,
+    },
+    {
+      id: 'et_step_freq_pen',
+      passed: step2Ok,
+      weightPct: 18,
+      titleAr: '2. ضبط التردد f₁ والاختراق الكهرومغناطيسي (3δ)',
+      titleEn: '2. Frequency f₁ Tuning & Electromagnetic Skin Depth (3δ)',
+      detailAr: `f₁=${inputs.frequencyKhz} kHz (المطلوب ${scenario.freqMinKhz}–${scenario.freqMaxKhz} kHz) · δ=${output.skinDepthMm.toFixed(2)}mm`,
+      detailEn: `f₁=${inputs.frequencyKhz} kHz (Range ${scenario.freqMinKhz}–${scenario.freqMaxKhz} kHz) · δ=${output.skinDepthMm.toFixed(2)}mm`,
+      hintAr: `اضبط التردد بين ${scenario.freqMinKhz} و${scenario.freqMaxKhz} kHz لتحقيق اختراق ${inputs.domain === 'internal' ? '≥85% للجدار' : 'كامل عبر الطلاء'}.`,
+      hintEn: `Tune f₁ between ${scenario.freqMinKhz} and ${scenario.freqMaxKhz} kHz for full penetration.`,
+    },
+    {
+      id: 'et_step_null_liftoff',
+      passed: step3Ok,
+      weightPct: 18,
+      titleAr: '3. الاتزان الصفري NULL وعزل إشارة Lift-Off أفقياً',
+      titleEn: '3. Baseline NULL Balance & Horizontal Lift-Off Phase Alignment',
+      detailAr: `NULL: ${nullDone ? 'مضبوط ✓' : 'غير مصفّر'} · زاوية الطور: ${inputs.phaseRotationDeg}° · Lift-Off: ${inputs.liftOffMm.toFixed(1)}mm`,
+      detailEn: `NULL: ${nullDone ? 'Active ✓' : 'Pending'} · Phase Rot: ${inputs.phaseRotationDeg}° · Lift-Off: ${inputs.liftOffMm.toFixed(1)}mm`,
+      hintAr: `اضغط NULL / BAL ثم ${scenario.requiresHorizontalLiftOff ? 'HORIZ ALIGN ' : ''}وتأكد من Lift-Off ≥ ${scenario.minLiftOffMm.toFixed(1)}mm.`,
+      hintEn: `Press NULL / BAL${scenario.requiresHorizontalLiftOff ? ' + HORIZ ALIGN' : ''} and verify Lift-Off >= ${scenario.minLiftOffMm.toFixed(1)}mm.`,
+    },
+    {
+      id: 'et_step_mix_ar',
+      passed: step4Ok,
+      weightPct: 14,
+      titleAr: '4. قناة المزج Mix f₁/f₂ والتحقق بالواقع المعزز AR/4D/7D',
+      titleEn: '4. Dual-Freq Mix & AR/4D/7D Spatial Flux Verification',
+      detailAr: `Mix: ${inputs.mixEnabled ? 'ON' : 'OFF'} · العرض: ${state.spatialDimensionMode.toUpperCase()} · AR HUD: ${state.arHudVisible ? 'ON' : 'OFF'}`,
+      detailEn: `Mix: ${inputs.mixEnabled ? 'ON' : 'OFF'} · View: ${state.spatialDimensionMode.toUpperCase()} · AR HUD: ${state.arHudVisible ? 'ON' : 'OFF'}`,
+      hintAr: `${scenario.requiresMix ? 'فعّل MIX f₁/f₂ لعزل صفيحة التثبيت، ' : ''}واختبر X-Ray / AR HUD ومؤشر الزمن 4D بالمشهد المجسم.`,
+      hintEn: `${scenario.requiresMix ? 'Enable MIX f₁/f₂ to cancel support baffle, and ' : ''}verify X-Ray / AR HUD & 4D phase in the spatial stage.`,
+    },
+    {
+      id: 'et_step_coverage',
+      passed: step5Ok,
+      weightPct: 16,
+      titleAr: '5. تغطية المسح الطولي (≥70%) والتمركز فوق العيب المستهدف',
+      titleEn: '5. Axial Scan Coverage (>= 70%) & Target Landmark Lock',
+      detailAr: `التغطية الممسوحة: ${clampedScanPct}% · الموضع الحالي: ${inputs.probePositionMm}mm (الهدف ${scenario.targetPositionMm}mm)`,
+      detailEn: `Scanned Span: ${clampedScanPct}% · Probe Pos: ${inputs.probePositionMm}mm (Target ${scenario.targetPositionMm}mm)`,
+      hintAr: `اسحب المجس عبر العينة لتغطية ≥70% ثم قف عند ${scenario.targetPositionMm}mm.`,
+      hintEn: `Sweep probe along 0–1000mm (>= 70% span) and park at ${scenario.targetPositionMm}mm.`,
+    },
+    {
+      id: 'et_step_verdict',
+      passed: step6Ok,
+      weightPct: 16,
+      titleAr: '6. قرار المفتش المطابق لكود ASME Sec. V Art. 8 / TEMA',
+      titleEn: '6. Final Code Disposition Verdict (ASME / TEMA)',
+      detailAr: `اختيارك: ${state.traineeDisposition} · المتوقع: ${scenario.targetDisposition}`,
+      detailEn: `Selected: ${state.traineeDisposition} · Code Expected: ${scenario.targetDisposition}`,
+      hintAr: `حدّد قرار ${scenario.targetDisposition} بعد فحص زاوية الطور وسعة Vpp عند ${scenario.targetPositionMm}mm.`,
+      hintEn: `Select ${scenario.targetDisposition} after sizing phase θ & Vpp at ${scenario.targetPositionMm}mm.`,
+    },
+  ];
+
+  const stepsPassedCount = steps.filter((s) => s.passed).length;
+  const passed = overallScorePct >= 75 && calibrationQualityPct >= 70 && verdictMatched;
+  const tierLabelAr =
+    overallScorePct >= 90 && passed
+      ? 'امتياز كهرومغناطيسي Level III ✓'
+      : passed
+      ? 'اجتياز عملي معتمد Level II ✓'
+      : 'مطلوب استكمال المعايرة والتغطية';
+  const tierLabelEn =
+    overallScorePct >= 90 && passed
+      ? 'ET Level III Excellence ✓'
+      : passed
+      ? 'ET Level II Pass ✓'
+      : 'Complete Calibration & Coverage';
+
+  const xpAwarded = passed ? Math.round(scenario.xpBase * (overallScorePct / 100)) : Math.round(overallScorePct * 0.45);
+  const summaryFeedbackAr = passed
+    ? `نجاح باهر (${overallScorePct}%): جودة المعايرة ${calibrationQualityPct}%، دقة تغطية المسح ${coverageAccuracyPct}%، والتحقق بالواقع المعزز AR/4D/7D ${spatialArVerificationPct}%.`
+    : `الدرجة الحالية ${overallScorePct}% (المعايرة ${calibrationQualityPct}% · التغطية ${coverageAccuracyPct}%). استكمل الخطوات غير المكتملة وأعد التصحيح.`;
+  const summaryFeedbackEn = passed
+    ? `Passed (${overallScorePct}%): Calibration ${calibrationQualityPct}%, Scan Coverage ${coverageAccuracyPct}%, AR/4D/7D Spatial ${spatialArVerificationPct}%, accurate ${state.traineeDisposition} verdict.`
+    : `Current score ${overallScorePct}% (Cal ${calibrationQualityPct}%, Coverage ${coverageAccuracyPct}%). Complete flagged verification checks and re-submit.`;
+
+  return {
+    steps,
+    stepsPassedCount,
+    calibrationQualityPct,
+    coverageAccuracyPct,
+    spatialArVerificationPct,
+    overallScorePct,
+    passed,
+    verdictMatched,
+    tierLabelAr,
+    tierLabelEn,
+    xpAwarded,
+    summaryFeedbackAr,
+    summaryFeedbackEn,
+  };
+}

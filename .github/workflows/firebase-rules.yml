@@ -7,12 +7,18 @@ name: firebase-rules
 # and still be refused by the server, which is the one failure mode this repo
 # must never hide. The rules now ship with the code that depends on them.
 #
+# Where the rules go is not written here: it is read from
+# `firebase-applet-config.json`, the same file the browser bundle uses. A second
+# copy of that project id is how the storage rules ended up published to a bucket
+# nobody wrote to, and member banner uploads stayed broken while every run looked
+# like it had deployed something.
+#
 # One-time setup (once, by the project owner):
 #   Settings → Secrets and variables → Actions → New repository secret:
 #     FIREBASE_SERVICE_ACCOUNT = the full JSON of a service account with
 #                                "Firebase Admin" on the project
 #                                (Project settings → Service accounts → Generate new key)
-#   …or, instead, FIREBASE_TOKEN = the output of `npx firebase-tools login:ci`.
+#   …or, instead, FIREBASE_TOKEN = the output of `npx firebase-tools login:ci`
 #
 # Without either secret the job fails on purpose, with a message that says so:
 # a green run that deployed nothing would be worse than a red one.
@@ -26,6 +32,8 @@ on:
       - 'firestore.rules'
       - 'storage.rules'
       - 'firebase.json'
+      - 'firebase-applet-config.json'
+      - '.github/workflows/firebase-rules.yml'
   workflow_dispatch:
 
 permissions:
@@ -36,7 +44,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  FIREBASE_PROJECT: ai-studio-applet-webapp-18922
   FIREBASE_TOOLS: firebase-tools@15.37.0
 
 jobs:
@@ -65,7 +72,36 @@ jobs:
             echo "Credentials: CLI token."
           else
             echo "mode=none" >> "$GITHUB_OUTPUT"
-            echo "::error title=Firebase credentials are missing::Nothing was deployed. Add repository secret FIREBASE_SERVICE_ACCOUNT (service account JSON with Firebase Admin on $FIREBASE_PROJECT) or FIREBASE_TOKEN, then run this workflow again. Steps: https://github.com/${{ github.repository }}/settings/secrets/actions — one-time setup is also described in documentation/FIREBASE_RULES_DEPLOY_AR.md"
+            echo "::error title=Firebase credentials are missing::Nothing was deployed. Add repository secret FIREBASE_SERVICE_ACCOUNT (service account JSON with Firebase Admin on the project in firebase-applet-config.json) or FIREBASE_TOKEN, then run this workflow again. Steps: https://github.com/${{ github.repository }}/settings/secrets/actions — one-time setup is also described in documentation/FIREBASE_RULES_DEPLOY_AR.md"
+            exit 1
+          fi
+
+      - name: Resolve the deployment target from the shipped app config
+        id: target
+        run: |
+          PROJECT=$(node -p "require('./firebase-applet-config.json').projectId")
+          BUCKET=$(node -p "require('./firebase-applet-config.json').storageBucket")
+          RULES_BUCKET=$(node -p "(require('./firebase.json').storage||[]).map(s=>s.bucket).join(',')")
+          echo "App project   : $PROJECT"
+          echo "App bucket    : $BUCKET"
+          echo "Rules bucket  : $RULES_BUCKET"
+          echo "FIREBASE_PROJECT=$PROJECT" >> "$GITHUB_ENV"
+          echo "APP_BUCKET=$BUCKET" >> "$GITHUB_ENV"
+          if [ "$BUCKET" != "$RULES_BUCKET" ]; then
+            echo "::error title=Storage rules target the wrong bucket::firebase.json publishes storage.rules to '$RULES_BUCKET' while the site writes to '$BUCKET'. Fix firebase.json before publishing."
+            exit 1
+          fi
+
+      - name: Check the credentials belong to that project
+        if: steps.credentials.outputs.mode == 'service-account'
+        env:
+          KEY_PATH: ${{ runner.temp }}/firebase-service-account.json
+        run: |
+          KEY_PROJECT=$(node -p "require(process.env.KEY_PATH).project_id || ''")
+          echo "Key project   : $KEY_PROJECT"
+          echo "App project   : $FIREBASE_PROJECT"
+          if [ "$KEY_PROJECT" != "$FIREBASE_PROJECT" ]; then
+            echo "::error title=The service account belongs to another project::FIREBASE_SERVICE_ACCOUNT is a key for '$KEY_PROJECT', but the site talks to '$FIREBASE_PROJECT'. Publishing would be refused. Generate a key for '$FIREBASE_PROJECT' (Project settings → Service accounts) and replace the secret. Until then, the same rules can be pasted in the console: https://console.firebase.google.com/project/$FIREBASE_PROJECT/storage/$APP_BUCKET/rules"
             exit 1
           fi
 
@@ -74,26 +110,78 @@ jobs:
           npm ci --no-audit --no-fund
           npm run lint:rules
 
-      - name: Publish Firestore and Storage rules
+      # Storage cannot be provisioned on the free Firebase plan at all: the console
+      # answers «Storage requires a billing account (Blaze)» before any bucket
+      # exists. Member photos are therefore kept with the card (see
+      # documentation/NETWORK_AR.md and src/network/mediaBudget.ts), and this step
+      # is opt-in: set repository variable REQUIRE_STORAGE=1 after upgrading to
+      # Blaze, so a real storage failure fails the run instead of being noise.
+      - name: Publish Storage rules (member photo & banner)
+        id: storage
+        if: vars.REQUIRE_STORAGE == '1'
+        continue-on-error: true
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
           # `firebase-tools` reads GOOGLE_APPLICATION_CREDENTIALS when it exists,
-          # and FIREBASE_TOKEN otherwise; only one of the two is set by the step above.
+          # and FIREBASE_TOKEN otherwise; only one of the two is set above.
           if [ "${{ steps.credentials.outputs.mode }}" = "token" ]; then
             unset GOOGLE_APPLICATION_CREDENTIALS
           fi
           npx --yes "$FIREBASE_TOOLS" deploy \
-            --only firestore:rules,storage \
+            --only storage \
             --project "$FIREBASE_PROJECT" \
             --non-interactive
 
-      - name: Say what is live now
+      - name: Publish Firestore rules
+        id: firestore
+        continue-on-error: true
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
-          echo "### Rules published" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Project \`$FIREBASE_PROJECT\` now runs the rules in this commit:" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "- \`firestore.rules\` — engineering network groups (\`community_groups\`, \`community_group_members\`, group posts) and profile visibility." >> "$GITHUB_STEP_SUMMARY"
-          echo "- \`storage.rules\` — member photo and banner uploads under \`community_profiles/{uid}\`." >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.credentials.outputs.mode }}" = "token" ]; then
+            unset GOOGLE_APPLICATION_CREDENTIALS
+          fi
+          npx --yes "$FIREBASE_TOOLS" deploy \
+            --only firestore:rules \
+            --project "$FIREBASE_PROJECT" \
+            --non-interactive
+
+      - name: Report which rules are live
+        if: always()
+        run: |
+          storage="${{ steps.storage.outcome }}"
+          firestore="${{ steps.firestore.outcome }}"
+
+          {
+            echo "### Firebase rules — $FIREBASE_PROJECT"
+            echo ""
+            echo "| Target | Outcome |"
+            echo "| --- | --- |"
+            echo "| \`storage.rules\` → \`$APP_BUCKET\` | $storage |"
+            echo "| \`firestore.rules\` → default database | $firestore |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$storage" = "skipped" ]; then
+            echo "Storage rules: skipped — no bucket exists on the free plan; member photos are stored with the card. Set repository variable REQUIRE_STORAGE=1 after enabling Blaze."
+          elif [ "$storage" != "success" ]; then
+            echo "::error title=Storage rules were not published::Member photo and banner uploads will keep being refused. Check the 'Publish Storage rules' step, or paste storage.rules in https://console.firebase.google.com/project/$FIREBASE_PROJECT/storage/$APP_BUCKET/rules"
+          fi
+          if [ "$firestore" != "success" ]; then
+            echo "::error title=Firestore rules were not published::The database still runs whatever rules were published last. Copy firestore.rules into https://console.firebase.google.com/project/$FIREBASE_PROJECT/firestore/rules if the deploy cannot be fixed here."
+          fi
+
+          if [ "$storage" != "success" ] && [ "$storage" != "skipped" ]; then
+            exit 1
+          fi
+          if [ "$firestore" != "success" ]; then
+            exit 1
+          fi
+          if [ "$storage" = "success" ]; then
+            echo "Both rule sets are live."
+          else
+            echo "Firestore rules are live. Storage rules are opt-in (REQUIRE_STORAGE)."
+          fi

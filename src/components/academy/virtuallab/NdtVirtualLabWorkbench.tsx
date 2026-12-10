@@ -22,6 +22,11 @@ import { VirtualLab } from '../VirtualLab';
 import { consumePendingAr4dBranch } from '../../../utils/workshopAr4dSelection';
 import type { WorkshopAr4dBranchId } from '../../../data/workshopAr4dBranchesData';
 import {
+  consumePendingWorkbenchMode,
+  LAB_LESSON_BRIDGE_EVENT,
+} from '../../../utils/labLessonBridge';
+import { SimulatorLessonCompanionBar } from '../SimulatorLessonCompanionBar';
+import {
   Activity,
   Atom,
   Camera,
@@ -252,6 +257,26 @@ interface NdtVirtualLabWorkbenchProps {
   language: Language;
 }
 
+const VALID_LAB_MODES = new Set<LabModeId>([
+  'weld_ray_tracing',
+  'rt_gamma_xray_lab',
+  'rt_techniques_sim',
+  'v1_v2_calibration',
+  'virtual_3d_lab',
+  'dac_builder',
+  'ut_conventional',
+  'paut_phased_array',
+  'eddy_current_console',
+  'beam_cone_defects',
+  'ar_camera_ndt',
+  'ar_4d_all_branches',
+  'vt_mt_pt_pwht_ar4d',
+  'missing_ndt_tests',
+  'ge_exposure_calc',
+  'rt_advanced_suite',
+  'ut_advanced_suite',
+]);
+
 export const NdtVirtualLabWorkbench: React.FC<NdtVirtualLabWorkbenchProps> = ({ language }) => {
   const isAr = language === 'ar';
 
@@ -259,9 +284,25 @@ export const NdtVirtualLabWorkbench: React.FC<NdtVirtualLabWorkbenchProps> = ({ 
     consumePendingAr4dBranch()
   );
 
-  const [activeLabMode, setActiveLabMode] = useState<LabModeId>(() =>
-    initialAr4dBranch ? 'ar_4d_all_branches' : 'weld_ray_tracing'
-  );
+  const [activeLabMode, setActiveLabMode] = useState<LabModeId>(() => {
+    const pendingMode = consumePendingWorkbenchMode();
+    if (pendingMode && VALID_LAB_MODES.has(pendingMode as LabModeId)) {
+      return pendingMode as LabModeId;
+    }
+    return initialAr4dBranch ? 'ar_4d_all_branches' : 'weld_ray_tracing';
+  });
+
+  React.useEffect(() => {
+    const handleBridgeEvent = (event: Event) => {
+      const detail = (event as CustomEvent<{ type?: string; mode?: string }>).detail;
+      if (detail?.type === 'workbenchMode' && detail.mode && VALID_LAB_MODES.has(detail.mode as LabModeId)) {
+        consumePendingWorkbenchMode();
+        setActiveLabMode(detail.mode as LabModeId);
+      }
+    };
+    window.addEventListener(LAB_LESSON_BRIDGE_EVENT, handleBridgeEvent);
+    return () => window.removeEventListener(LAB_LESSON_BRIDGE_EVENT, handleBridgeEvent);
+  }, []);
   const [activeTheoryTab, setActiveTheoryTab] = useState<'acoustics' | 'calibration' | 'acceptance'>('acoustics');
   const [completedMissions, setCompletedMissions] = useState<string[]>([]);
 
@@ -408,6 +449,8 @@ export const NdtVirtualLabWorkbench: React.FC<NdtVirtualLabWorkbenchProps> = ({ 
           })}
         </div>
       </div>
+
+      <SimulatorLessonCompanionBar language={language} practiceKey={activeLabMode} />
 
       {/* Active Simulator Viewport */}
       {activeLabMode === 'weld_ray_tracing' ? (

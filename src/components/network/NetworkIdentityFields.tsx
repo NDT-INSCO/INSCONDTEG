@@ -24,7 +24,7 @@ interface NetworkIdentityFieldsProps {
   onChange: <K extends keyof NetworkProfileDraft>(key: K, value: NetworkProfileDraft[K]) => void;
 }
 
-type Status = { tone: 'ok' | 'error' | 'busy'; text: string } | null;
+type Status = { tone: 'ok' | 'error' | 'busy' | 'warn'; text: string } | null;
 
 /**
  * Photo, banner, LinkedIn and audience — the parts of the card that build the
@@ -44,8 +44,34 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
   const [status, setStatus] = useState<Status>(null);
   const [busy, setBusy] = useState<NetworkMediaKind | 'generate' | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  /**
+   * A generated banner that could not be uploaded still has to be visible: it is the
+   * member's own work, not a failed attempt to be hidden. The local preview is what
+   * they see, and the status line says plainly that it is on this device only.
+   */
+  const [localPreview, setLocalPreview] = useState<string | null>(null);
+  const [availability, setAvailability] = useState<{ configured: boolean; bucket: string; mode: 'bucket' | 'inline' } | null>(
+    null
+  );
   const photoInput = useRef<HTMLInputElement>(null);
   const bannerInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    void import('../../client/profileMediaService')
+      .then(api => {
+        if (active) {
+          const next = api.describeMediaAvailability();
+          setAvailability({ configured: next.configured, bucket: next.bucket, mode: next.mode });
+        }
+      })
+      .catch(() => {
+        /* the status line is a courtesy; a missing module must not break the card */
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(
     () => () => {
@@ -53,6 +79,8 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
     },
     [downloadUrl]
   );
+
+  const bannerSrc = localPreview ?? (draft.bannerURL || null);
 
   const upload = useCallback(
     async (kind: NetworkMediaKind, file: File) => {
@@ -100,20 +128,43 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
         });
         return;
       }
-      if (uploadEnabled && user) {
-        const api = await import('../../client/profileMediaService');
-        const file = new File([blob], 'banner.jpg', { type: 'image/jpeg' });
+
+      const objectUrl = URL.createObjectURL(blob);
+      setLocalPreview(objectUrl);
+      setDownloadUrl(objectUrl);
+
+      if (!user) {
+        setStatus({
+          tone: 'warn',
+          text: isAr
+            ? 'تم توليد البانر ويظهر هنا كمعاينة على جهازك فقط — سجّل الدخول ليُحفظ مع بطاقتك. يمكنك تنزيله الآن.'
+            : 'The banner was generated and is shown here as a preview on your device only — sign in to keep it with your card. You can download it now.',
+        });
+        return;
+      }
+
+      const api = await import('../../client/profileMediaService');
+      const file = new File([blob], 'banner.jpg', { type: 'image/jpeg' });
+      try {
         const url = await api.uploadProfileImage(user, 'banner', file);
         onChange('bannerURL', url);
-        setStatus({ tone: 'ok', text: isAr ? 'وُلِّد البانر ورُفع. احفظ البطاقة.' : 'Banner generated and uploaded. Save the card.' });
-      } else {
-        const objectUrl = URL.createObjectURL(blob);
-        setDownloadUrl(objectUrl);
+        setLocalPreview(null);
         setStatus({
           tone: 'ok',
           text: isAr
-            ? 'تخزين الصور غير مهيّأ، لذلك ولّدنا البانر للتنزيل. انشره أو ارفعه بعد تفعيل التخزين.'
-            : 'Image storage is not provisioned, so the banner was generated for download. Publish or upload it once storage is enabled.',
+            ? 'وُلِّد البانر ورُفع. اضغط «حفظ التعديلات» ليظهر لكل الزوار.'
+            : 'Banner generated and uploaded. Press “Save changes” so visitors see it.',
+        });
+      } catch (error) {
+        // The drawing succeeded even though the upload did not: say both, and keep
+        // the picture on screen instead of replacing it with a red sentence.
+        const reason =
+          error instanceof api.MediaUploadError ? (isAr ? error.ar : error.en) : isAr ? 'تعذّر الرفع.' : 'The upload failed.';
+        setStatus({
+          tone: 'warn',
+          text: isAr
+            ? `تم توليد البانر، لكن رفعه لم ينجح: ${reason} البانر ظاهر هنا كمعاينة على جهازك فقط، ويمكنك تنزيله.`
+            : `The banner was generated, but uploading it failed: ${reason} It is shown here as a preview on your device only, and you can download it.`,
         });
       }
     } catch (error) {
@@ -128,7 +179,16 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
 
   const remove = (kind: NetworkMediaKind) => {
     onChange(kind === 'photo' ? 'photoURL' : 'bannerURL', '');
-    setStatus({ tone: 'ok', text: isAr ? 'أُزيلت الصورة من البطاقة — احفظ لتثبيت ذلك.' : 'Removed from the card — save to keep it.' });
+    if (kind === 'banner') {
+      setLocalPreview(null);
+      setDownloadUrl(null);
+    }
+    setStatus({
+      tone: 'ok',
+      text: isAr
+        ? 'أُزيلت الصورة من البطاقة — اضغط «حفظ التعديلات» ليُحذف الحفظ القديم من حسابك.'
+        : 'Removed from the card — press “Save changes” so the stored copy is deleted too.',
+    });
   };
 
   const pickFile = (kind: NetworkMediaKind) => (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -151,9 +211,9 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
           className={`relative mt-1 overflow-hidden rounded-lg border ${s.divider}`}
           style={{ aspectRatio: `${NETWORK_MEDIA_LIMITS.bannerWidth} / ${NETWORK_MEDIA_LIMITS.bannerHeight}` }}
         >
-          {draft.bannerURL ? (
+          {bannerSrc ? (
             <img
-              src={draft.bannerURL}
+              src={bannerSrc}
               alt={isAr ? 'بانر الملف' : 'Profile banner'}
               data-testid="network-identity-banner"
               className="h-full w-full object-cover"
@@ -191,7 +251,7 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
             {busy === 'generate' ? <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" /> : <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />}
             {isAr ? 'توليد بانر احترافي' : 'Generate a banner'}
           </button>
-          {draft.bannerURL ? (
+          {bannerSrc ? (
             <button
               type="button"
               onClick={() => remove('banner')}
@@ -366,12 +426,39 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
         </div>
       </fieldset>
 
-      {!uploadEnabled ? (
-        <p className="mt-2 flex items-start gap-1 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[9px] leading-relaxed text-amber-400">
+      {localPreview && !draft.bannerURL ? (
+        <p
+          data-testid="network-banner-local-only"
+          className="mt-1.5 flex items-start gap-1 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[9px] leading-relaxed text-amber-300"
+        >
           <CircleAlert className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
           {isAr
-            ? 'رفع الصور يحتاج تهيئة Firebase Storage — لم تُهيَّأ في هذه النسخة، لذلك الرفع معطّل بصراحة. التوليد والروابط تعمل.'
-            : 'Image upload needs Firebase Storage, which is not provisioned in this build, so uploads are plainly disabled. Generation and links still work.'}
+            ? 'معاينة على جهازك فقط — هذا البانر لم يُنشر بعد، ولن يراه الزوار حتى يُرفع أو يُلصق رابطه.'
+            : 'A preview on your device only — this banner is not published yet; visitors will not see it until it is uploaded or linked.'}
+        </p>
+      ) : null}
+
+      {!uploadEnabled ? (
+        <p
+          data-testid="network-media-inline-note"
+          className="mt-2 flex items-start gap-1 rounded border border-sky-500/30 bg-sky-500/10 px-2 py-1 text-[9px] leading-relaxed text-sky-300"
+        >
+          <CircleAlert className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+          {isAr
+            ? 'لا يحتاج هذا المشروع تخزيناً خارجياً: صورتك تُضغط في متصفحك وتُحفظ مع بطاقتك، فلا شيء يُرسل إلى خدمة مدفوعة. الحد الأقصى للصورة المصغّرة 40 ألف حرف وللبانر 72 ألف حرف، ويُختار أصغر مقاس تلقائياً.'
+            : 'This project needs no external storage: your picture is compressed in this browser and kept with your card, so nothing is sent to a paid service. The caps are 40 thousand characters for the photo and 72 thousand for the banner, and the smallest size that fits is chosen automatically.'}
+        </p>
+      ) : null}
+
+      {availability ? (
+        <p
+          data-testid="network-media-diagnostics"
+          className={`mt-1 text-[9px] leading-relaxed ${s.muted}`}
+          dir="ltr"
+        >
+          {`media: ${availability.mode} · storage: ${availability.configured ? 'configured' : 'not configured'}${
+            availability.bucket ? ` · ${availability.bucket}` : ''
+          }`}
         </p>
       ) : null}
 
@@ -380,7 +467,13 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
           role={status.tone === 'error' ? 'alert' : 'status'}
           data-testid="network-identity-status"
           className={`mt-2 text-[10px] leading-relaxed ${
-            status.tone === 'error' ? 'text-rose-400' : status.tone === 'ok' ? 'text-emerald-400' : s.muted
+            status.tone === 'error'
+              ? 'text-rose-400'
+              : status.tone === 'ok'
+                ? 'text-emerald-400'
+                : status.tone === 'warn'
+                  ? 'text-amber-300'
+                  : s.muted
           }`}
         >
           {status.text}

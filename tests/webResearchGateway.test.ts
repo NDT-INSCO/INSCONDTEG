@@ -7,11 +7,13 @@ import { after, test } from 'node:test';
 test('the research endpoint calls the configured search provider and returns sourced public links', async () => {
   const oldKey = process.env.BRAVE_SEARCH_API_KEY;
   const oldAiProvider = process.env.AI_PROVIDER;
+  const oldExternalEnabled = process.env.AI_EXTERNAL_ENABLED;
   const realFetch = globalThis.fetch;
   let requestedUrl = '';
   let requestedBody = '';
   process.env.BRAVE_SEARCH_API_KEY = 'test-brave-key';
-  process.env.AI_PROVIDER = 'local';
+  process.env.AI_EXTERNAL_ENABLED = 'true';
+  process.env.AI_PROVIDER = 'auto';
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     requestedUrl = String(input);
     requestedBody = String(init?.body ?? '');
@@ -48,6 +50,8 @@ test('the research endpoint calls the configured search provider and returns sou
     else process.env.BRAVE_SEARCH_API_KEY = oldKey;
     if (oldAiProvider === undefined) delete process.env.AI_PROVIDER;
     else process.env.AI_PROVIDER = oldAiProvider;
+    if (oldExternalEnabled === undefined) delete process.env.AI_EXTERNAL_ENABLED;
+    else process.env.AI_EXTERNAL_ENABLED = oldExternalEnabled;
     if (server) {
       server.closeAllConnections?.();
       await new Promise<void>(resolve => server!.close(() => resolve()));

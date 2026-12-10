@@ -1,12 +1,17 @@
-import { NdeEdCourse, NdeEdLesson, NdeEdSource, NdeEdText } from './types.js';
+import { MistakeSimSpec, NdeEdCourse, NdeEdLesson, NdeEdQuiz, NdeEdSource, NdeEdText } from './types.js';
 import { NDE_ED_SOURCES, NDE_ED_SOURCE_MAP } from './sources.js';
 import { physicsCourse } from './physics.js';
+import { physicsMeasurementLessons } from './physicsSupplement.js';
 import { vtCourse } from './vt.js';
 import { ptCourse } from './pt.js';
 import { mtCourse } from './mt.js';
 import { utCourse } from './ut.js';
+import { utApplicationLessons } from './utApplications.js';
 import { rtCourse } from './rt.js';
 import { etCourse } from './et.js';
+
+physicsCourse.lessons.push(...physicsMeasurementLessons);
+utCourse.lessons.push(...utApplicationLessons);
 
 export const NDE_ED_COURSES: NdeEdCourse[] = [
   physicsCourse,
@@ -77,4 +82,4 @@ export function disciplineCoverage() {
 }
 
 export { NDE_ED_SOURCES, NDE_ED_SOURCE_MAP };
-export type { NdeEdCourse, NdeEdLesson, NdeEdSource, NdeEdText };
+export type { MistakeSimSpec, NdeEdCourse, NdeEdLesson, NdeEdQuiz, NdeEdSource, NdeEdText };

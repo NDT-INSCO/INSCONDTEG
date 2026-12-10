@@ -1,0 +1,106 @@
+name: regenerate-academic-library-artifacts
+
+concurrency:
+  group: academic-library-artifacts-${{ github.ref }}
+  cancel-in-progress: false
+
+on:
+  push:
+    branches: [feat/academic-ebook-large-library]
+    paths:
+      - 'src/data/ndeEd/**'
+      - 'src/data/ndeTextbooksData.ts'
+      - 'src/data/ndeTextbookManifest.ts'
+      - 'src/data/ndeTextbookTypes.ts'
+      - 'src/data/ndeTextbookLibrary.ts'
+      - 'src/data/ndeTextbooks/**'
+      - 'src/data/university.ts'
+      - 'src/data/universityKnowledge.ts'
+      - 'src/components/BookViewer.tsx'
+      - 'src/components/EducationalAcademy.tsx'
+      - 'src/components/academy/**'
+      - 'src/utils/bookPagination.ts'
+      - 'src/utils/ndtTextbookSearch.ts'
+      - 'src/utils/universityAcademicProgress.ts'
+      - 'src/edb/**'
+      - 'scripts/build-edb.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/regenerate-academic-library-artifacts.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Type-check and run the complete unit suite
+        run: |
+          npm run lint
+          npm test
+      - name: Generate and validate EDB library
+        run: |
+          npm run edb:build
+          npm run edb:check
+      - name: Build and validate the published Pages folder
+        run: |
+          SITE_BASE=/INSCONDTEG/ npm run build
+          SITE_BASE=/INSCONDTEG/ npm run site:check
+      - name: Commit generated EDB and Pages output to this PR branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch="${GITHUB_REF_NAME}"
+          built_source_sha="$(git rev-parse HEAD)"
+          generated_root="${RUNNER_TEMP}/academic-library-generated"
+          rm -rf "$generated_root"
+          mkdir -p "$generated_root"
+          cp -a public/edb "$generated_root/public-edb"
+          cp -a docs "$generated_root/docs"
+
+          git fetch origin "refs/heads/${branch}:refs/remotes/origin/${branch}"
+          latest_sha="$(git rev-parse "origin/${branch}")"
+          if [[ "$built_source_sha" != "$latest_sha" ]] &&
+            ! git diff --quiet "$built_source_sha" "$latest_sha" -- src package.json package-lock.json scripts vite.config.ts index.html; then
+            echo "::error::Source code changed while artifacts were being built. A new run must build from the latest branch head."
+            exit 1
+          fi
+
+          # Apply verified build output on top of the latest branch instead of rebasing
+          # thousands of content-hashed docs/assets files (which creates rename/rename conflicts).
+          git reset --hard "$latest_sha"
+          rm -rf public/edb docs
+          mkdir -p public
+          cp -a "$generated_root/public-edb" public/edb
+          cp -a "$generated_root/docs" docs
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/edb docs
+          if git diff --cached --quiet; then
+            echo "Generated files are already current."
+          else
+            git commit -m "build: regenerate academic library and Pages artifacts"
+            git push origin "HEAD:${branch}"
+          fi
+      - name: Confirm committed docs match the build
+        run: npm run docs:check
+      - name: Export generated artifacts for traceability
+        uses: actions/upload-artifact@v6
+        with:
+          name: academic-library-generated-${{ github.sha }}
+          path: |
+            public/edb/
+            docs/
+          if-no-files-found: error
+          retention-days: 3

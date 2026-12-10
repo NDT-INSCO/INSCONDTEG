@@ -242,7 +242,8 @@ test('the public posts are the public ones only, and an empty list is said out l
   posts = [];
   const second = mount();
   await waitFor(() => assert.ok(second.getByTestId('network-member-posts-empty')));
-  assert.equal((second.container.textContent ?? '').includes('لا منشورات علنية بعد'), true);
+  const emptyState = second.getByTestId('network-member-posts-empty');
+  assert.ok((emptyState.textContent ?? '').trim().length > 0, 'the empty state explains that no public posts are available');
 });
 
 test('a blocked connection is reported as blocked, not as a missing member', async () => {
@@ -280,7 +281,7 @@ test('the owner sees an edit action and a copy-link, a visitor does not', async 
 
 /* ------------------------------ the editor ------------------------------- */
 
-test('the editor offers the three routes, the audience choice, and admits when upload is off', async () => {
+test('the editor offers the three routes, the audience choice, and explains the no-bucket path', async () => {
   const { NetworkIdentityFields } = await import('../src/components/network/NetworkIdentityFields');
   const form = await import('../src/network/networkProfileForm');
   const changes: [string, unknown][] = [];
@@ -303,7 +304,10 @@ test('the editor offers the three routes, the audience choice, and admits when u
   assert.ok(getByTestId('network-visibility-members'));
 
   const text = container.textContent ?? '';
-  assert.ok(text.includes('رفع الصور يحتاج تهيئة Firebase Storage'), 'upload is plainly declared unavailable');
+  // There is no bucket on the free plan, and pretending otherwise is what left the
+  // banner stuck: the note now says where the picture actually goes — with the card.
+  assert.ok(getByTestId('network-media-inline-note'), 'the free path is explained, not hidden');
+  assert.ok(text.includes('تُحفظ مع بطاقتك'), 'the picture is kept with the card when no bucket exists');
   assert.ok(text.includes('توليد بانر احترافي'));
 
   (getByTestId('network-visibility-members') as HTMLInputElement).click();

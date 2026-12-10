@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Bot, MessageCircle, Minimize2, Send, Sparkles, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { VirtualEngineer3D } from './VirtualEngineer3D';
+import { VirtualEngineerClassroomBoard } from './VirtualEngineerClassroomBoard';
 import type { Language } from '../../types';
-import { fetchTutorStatus, streamTutor } from '../../ai/client';
+import { fetchTutorStatus, streamTutor, submitLocalTutorFeedback, type LocalTutorFeedbackRating } from '../../ai/client';
 import { submitAiFeedback } from '../../ai/agentsClient';
+import { navigateToCompanionCourse, navigateToCompanionTextbook } from '../../utils/labLessonBridge';
 import {
   failureMessage,
   TutorCitation,
@@ -16,30 +18,18 @@ import {
 
 type Props = { language: Language; route: string; onOpenHash: (hash: string) => void };
 
-const QUESTION_MAX_CHARS = 3600;
-
-type LessonFocus = 'ascan' | 'dac' | 'ut' | 'paut' | 'tofd' | 'rt' | 'weld';
-
-const lessonFocusForQuestion = (question: string): LessonFocus => {
-  const q = question.toLowerCase();
-  if (/tofd|time.of.flight diffraction|حيود زمن الطيران|توفد/.test(q)) return 'tofd';
-  if (/paut|phased array|مصفوفة|المصفوفات الطورية/.test(q)) return 'paut';
-  if (/(^|[^a-z])rt([^a-z]|$)|radiograph|x.ray|gamma|تصوير إشعاعي|أشعة سينية|جاما/.test(q)) return 'rt';
-  if (/weld|لحام/.test(q)) return 'weld';
-  if (/dac|دك|منحنى/.test(q)) return 'dac';
-  if (/v1|v2|معاير|calibrat/.test(q)) return 'ut';
-  if (/(^|[^a-z])ut([^a-z]|$)|ultrasonic|موجات فوق|مبدأ فحص/.test(q)) return 'ut';
-  return 'ascan';
-};
-
 const simulatorForQuestion = (question: string): string => {
   const q = question.toLowerCase();
-  if (/tofd|time.of.flight diffraction|حيود زمن الطيران|توفد/.test(q)) return 'paut_controller';
-  if (/paut|phased array|مصفوفة|المصفوفات الطورية/.test(q)) return 'paut_controller';
+  if (/\btofd\b|time of flight diffraction|زمن حيود الطيران|الحيود/.test(q)) return 'paut_controller';
+  if (/paut|phased array|مصفوفة/.test(q)) return 'paut_controller';
   if (/dac|دك|منحنى/.test(q)) return 'dac_builder';
   if (/v1|v2|معاير/.test(q)) return 'v1_v2_calibration';
-  if (/(^|[^a-z])rt([^a-z]|$)|radiograph|x.ray|gamma|تصوير إشعاعي|أشعة سينية|جاما|تصوير|أشعة/.test(q)) return 'rt_lab';
-  if (/weld|لحام|(^|[^a-z])ut([^a-z]|$)|ultrasonic|موجات فوق/.test(q)) return 'weld_simulator';
+  if (/(^|[^a-z])rt([^a-z]|$)|radiograph|تصوير|أشعة/.test(q)) return 'rt_lab';
+  // A-Scan and sound-path lessons belong with the UT weld simulator, not
+  // the default RT panorama lab. Include common Arabic singular/plural forms.
+  if (
+    /a[\s-]?scan|ascan|weld|لحام|(^|[^a-z])ut([^a-z]|$)|ultrasonic|ultrasound|(?:موجة|موجات|الموجة)\s+فوق|مسار\s+الموجة/.test(q)
+  ) return 'weld_simulator';
   return 'sim_labs_rt';
 };
 
@@ -47,6 +37,26 @@ const suggestions = {
   ar: ['اشرح مبدأ UT', 'كيف أقرأ A-Scan؟', 'اشرح معايرة DAC'],
   en: ['Explain UT principles', 'How do I read an A-scan?', 'Explain DAC calibration'],
 };
+type LivePageContext = { title: string; url: string; heading: string; selectedText: string; nearbyText: string; contentType: string };
+
+const readLivePageContext = (route: string, isAr: boolean): LivePageContext => {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return { title: route, url: route, heading: '', selectedText: '', nearbyText: '', contentType: '' };
+  const root = document.querySelector('[data-portal="academy"]') ?? document.querySelector('main') ?? document.body;
+  const headings = Array.from(root.querySelectorAll<HTMLElement>('h1,h2,h3,h4,[role="heading"]'));
+  const visible = headings.filter(node => { const r = node.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.top <= Math.min(window.innerHeight * .48, 360); });
+  const heading = visible[visible.length - 1] ?? headings.find(node => { const r = node.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+  const selectedText = window.getSelection()?.toString().trim().slice(0, 1200) ?? '';
+  const section = heading?.closest('section,article,[data-testid]') ?? heading?.parentElement ?? root;
+  const nearbyText = (section?.textContent || root.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 1500);
+  const point = typeof document.elementFromPoint === 'function'
+    ? document.elementFromPoint(Math.round(window.innerWidth / 2), Math.round(window.innerHeight * .42))
+    : null;
+  const visual = point?.closest('img,svg,canvas,table,[role="img"],[role="application"]');
+  const tag = visual?.tagName.toLowerCase();
+  const contentType = tag === 'table' ? (isAr ? 'جدول' : 'table') : tag === 'img' ? (isAr ? 'صورة' : 'image') : tag === 'canvas' ? (isAr ? 'محاكاة تفاعلية' : 'interactive simulation') : visual ? (isAr ? 'رسم أو مخطط' : 'diagram or chart') : (isAr ? 'نص الدرس' : 'lesson text');
+  return { title: document.title || route, url: window.location.pathname + window.location.hash, heading: String(heading?.innerText || heading?.textContent || '').trim().slice(0, 240), selectedText, nearbyText, contentType };
+};
+
 
 export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }) => {
   const isAr = language === 'ar';
@@ -54,24 +64,27 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(true);
   const [question, setQuestion] = useState('');
+  const [pageContext, setPageContext] = useState<LivePageContext>(() => readLivePageContext(route, language === 'ar'));
   const [answer, setAnswer] = useState('');
+  const [boardContext, setBoardContext] = useState(() => [pageContext.title, pageContext.heading].filter(Boolean).join(' '));
   const [sessionEnded, setSessionEnded] = useState(false);
   const lastQuestion = useRef('');
   const lessonTopic = useRef('');
-  const [lessonFocus, setLessonFocus] = useState<LessonFocus>('ascan');
+  const [lessonFocus, setLessonFocus] = useState<'ascan' | 'dac' | 'ut'>('ascan');
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState<TutorStatus | null>(null);
   const [citations, setCitations] = useState<TutorCitation[]>([]);
+  const [googleSearchSuggestionHtml, setGoogleSearchSuggestionHtml] = useState<string | null>(null);
   const [failure, setFailure] = useState<TutorFailure | null>(null);
   const [answerMeta, setAnswerMeta] = useState<Pick<TutorMeta, 'kind' | 'source' | 'provider'> | null>(null);
-  const [answerFeedback, setAnswerFeedback] = useState<'helpful' | 'not_helpful' | null>(null);
-  const [feedbackState, setFeedbackState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  const [feedbackVote, setFeedbackVote] = useState<LocalTutorFeedbackRating | null>(null);
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
+  const [feedbackMessage, setFeedbackMessage] = useState('');
   const history = useRef<TutorMessage[]>([]);
   const abortRef = useRef<AbortController | null>(null);
   const answerRef = useRef('');
   const sentQuestionRef = useRef('');
   const recordedRef = useRef(false);
-  const feedbackAttemptRef = useRef(0);
 
   useEffect(() => {
     if (!open || status) return;
@@ -84,7 +97,39 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const ask = async (raw: string) => {
+  useEffect(() => {
+    const refresh = () => {
+      const next = readLivePageContext(route, isAr);
+      setPageContext(previous =>
+        previous.title === next.title &&
+        previous.url === next.url &&
+        previous.heading === next.heading &&
+        previous.selectedText === next.selectedText &&
+        previous.nearbyText === next.nearbyText &&
+        previous.contentType === next.contentType
+          ? previous
+          : next
+      );
+      setBoardContext([
+        lessonTopic.current || lastQuestion.current,
+        next.title,
+        next.heading,
+      ].filter(Boolean).join(' '));
+    };
+    refresh();
+    let frame = 0;
+    const onScroll = () => { if (frame) window.cancelAnimationFrame(frame); frame = window.requestAnimationFrame(() => { frame = 0; refresh(); }); };
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    window.addEventListener('hashchange', refresh); window.addEventListener('popstate', refresh); window.addEventListener('resize', refresh);
+    document.addEventListener('selectionchange', refresh);
+    return () => { if (frame) window.cancelAnimationFrame(frame); window.removeEventListener('scroll', onScroll, true); window.removeEventListener('hashchange', refresh); window.removeEventListener('popstate', refresh); window.removeEventListener('resize', refresh); document.removeEventListener('selectionchange', refresh); };
+  }, [route, isAr]);
+
+  const ask = async (
+    raw: string,
+    focusOverride?: 'ascan' | 'dac' | 'ut',
+    forceExternalResearch = false
+  ) => {
     const q = raw.trim();
     // The controller is also the "busy" flag: a stopped stream clears it, so
     // the learner can ask the next question without waiting for the old one.
@@ -95,35 +140,42 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     lastQuestion.current = q;
     if (!continuing) {
       lessonTopic.current = q;
-      setLessonFocus(lessonFocusForQuestion(q));
+      const normalizedQuestion = q.toLowerCase();
+      setLessonFocus(focusOverride ?? (/dac|calibrat|معاير/.test(normalizedQuestion) ? 'dac' : /principle|مبدأ|مبادئ|sound path|مسار الموجة|probe angle|زاوية المسبار|انعكاس/.test(normalizedQuestion) ? 'ut' : 'ascan'));
     }
     setSessionEnded(false);
     setAnswer('');
     answerRef.current = '';
     recordedRef.current = false;
     setCitations([]);
+    setGoogleSearchSuggestionHtml(null);
     setFailure(null);
     setAnswerMeta(null);
-    feedbackAttemptRef.current += 1;
-    setAnswerFeedback(null);
-    setFeedbackState('idle');
+    setFeedbackVote(null);
+    setFeedbackBusy(false);
+    setFeedbackMessage('');
     setLoading(true);
 
     const controller = new AbortController();
     abortRef.current = controller;
 
-    const currentPage = typeof window === 'undefined'
-      ? route
-      : `${route} | ${window.location.hash || 'academy'}`;
-    // Keep the complete question inside the gateway's 4,000-character per-message cap.
-    const pageContext = currentPage.slice(0, 240);
-    const contextLabel = isAr ? `سياق الصفحة: ${pageContext}\nسؤال المتعلم: ` : `Page context: ${pageContext}\nLearner question: `;
-    const contextualQuestion = `${contextLabel}${q.slice(0, Math.max(0, QUESTION_MAX_CHARS))}`;
-    sentQuestionRef.current = contextualQuestion;
-
+    const explicitPageUrl = q.match(/https?:\/\/[^\s<>"']+/i)?.[0]?.replace(/[),.;!?؟،\]}]+$/g, '') ?? null;
+    const liveContext: LivePageContext = explicitPageUrl
+      ? { title: isAr ? 'صفحة ويب خارجية مطلوبة' : 'Requested external webpage', url: explicitPageUrl, heading: isAr ? 'رابط خارجي قيد القراءة' : 'External link requested', selectedText: '', nearbyText: '', contentType: isAr ? 'صفحة ويب خارجية' : 'external webpage' }
+      : readLivePageContext(route, isAr);
+    setPageContext(liveContext);
+    setBoardContext([
+      continuing ? lessonTopic.current : q,
+      q,
+      liveContext.title,
+      liveContext.heading,
+    ].filter(Boolean).join(' '));
+    // Keep the learner's question separate from structured page context so a
+    // long selected passage cannot push the actual question out of the request.
+    sentQuestionRef.current = q;
     const messages: TutorMessage[] = [
       ...history.current.slice(-18),
-      { role: 'user', content: contextualQuestion },
+      { role: 'user', content: q },
     ];
     const liveStatus = status ?? await fetchTutorStatus();
     setStatus(liveStatus);
@@ -137,12 +189,19 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     // A stopped or replaced stream must never write into a newer answer.
     const isCurrent = () => abortRef.current === controller;
     await streamTutor(
-      { messages, language: tutorLanguage, mode: 'explain' },
+      {
+        messages,
+        language: tutorLanguage,
+        mode: 'explain',
+        pageContext: liveContext,
+        ...(forceExternalResearch ? { externalResearch: true } : {}),
+      },
       {
         signal: controller.signal,
         onMeta: meta => {
           if (!isCurrent()) return;
           setCitations(meta.citations);
+          setGoogleSearchSuggestionHtml(meta.googleSearchSuggestionHtml ?? null);
           setAnswerMeta({ kind: meta.kind, source: meta.source, provider: meta.provider });
         },
         onDelta: chunk => {
@@ -153,12 +212,21 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
         onError: next => {
           if (isCurrent()) setFailure(next);
         },
+        onDone: () => {
+          if (!isCurrent()) return;
+          if (answerRef.current.trim() && !recordedRef.current) {
+            recordedRef.current = true;
+            history.current = [
+              ...messages,
+              { role: 'assistant' as const, content: answerRef.current },
+            ].slice(-20);
+          }
+          setLoading(false);
+        },
       }
     );
 
     if (isCurrent()) {
-      // Keep useful partial output in the conversation even if the stream ended
-      // without a `done` event or reported a recoverable upstream error.
       if (answerRef.current.trim() && !recordedRef.current) {
         recordedRef.current = true;
         history.current = [...messages, { role: 'assistant' as const, content: answerRef.current }].slice(-20);
@@ -188,13 +256,35 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     setSessionEnded(true);
   };
 
-  const rateAnswer = async (rating: 'helpful' | 'not_helpful') => {
-    if (feedbackState === 'sending' || feedbackState === 'sent') return;
-    const attempt = ++feedbackAttemptRef.current;
-    setAnswerFeedback(rating);
-    setFeedbackState('sending');
-    const accepted = await submitAiFeedback('tutor', rating, rating === 'helpful' ? 'other' : 'clarity');
-    if (feedbackAttemptRef.current === attempt) setFeedbackState(accepted ? 'sent' : 'failed');
+
+  const submitFeedback = async (rating: LocalTutorFeedbackRating) => {
+    if (feedbackBusy || feedbackVote || answerMeta?.provider !== 'local') return;
+    const citationIds = [...new Set(citations
+      .filter(citation => citation.kind !== 'web' && citation.sourceType === 'site-library')
+      .map(citation => citation.id)
+      .filter(Boolean))].slice(0, 8);
+    if (!citationIds.length) return;
+
+    setFeedbackBusy(true);
+    const feedbackId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `ve-feedback-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const [result, aggregateAccepted] = await Promise.all([
+      submitLocalTutorFeedback({ rating, citationIds, feedbackId }),
+      submitAiFeedback('tutor', rating, rating === 'helpful' ? 'other' : 'clarity'),
+    ]);
+    if (result.accepted) {
+      setFeedbackVote(rating);
+      const aggregateNote = aggregateAccepted
+        ? (isAr ? ' وتم احتساب التصويت ضمن مؤشرات مجمّعة دون إرسال السؤال أو الإجابة.' : ' The vote was also counted in aggregate; no question or answer text was sent.')
+        : '';
+      setFeedbackMessage((result.persistence === 'filesystem'
+        ? (isAr ? 'شكرًا لتقييمك؛ سيساعد في تحسين ترتيب مراجع إنسكو.' : 'Thanks. Your rating will help improve INSCO source ranking.')
+        : (isAr ? 'شكرًا؛ تم تطبيق تقييمك داخل جلسة الخادم الحالية فقط، لأن التخزين الدائم غير متاح.' : 'Thanks. Your rating was applied in this server session; durable storage is unavailable.')) + aggregateNote);
+    } else {
+      setFeedbackMessage(isAr ? 'تعذر حفظ التقييم الآن. لم يتم إرسال سؤالك أو إجابتك.' : 'Could not save the rating. Your question and answer were not sent.');
+    }
+    setFeedbackBusy(false);
   };
 
   const continueExplanation = () => {
@@ -209,8 +299,8 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const sourceLabel = (source: TutorMeta['source']) => {
     if (!source) return '';
     const labels = {
-      ar: { reviewed: 'مصادر تعليمية مُراجَعة', academy: 'مكتبة الأكاديمية', private: 'مصادر خاصة', mixed: 'مصادر متعددة', none: 'دون مراجع مسترجعة', university: 'أرشيف الجامعة الروبوتية' },
-      en: { reviewed: 'Reviewed learning sources', academy: 'Academy library', private: 'Private sources', mixed: 'Mixed sources', none: 'No retrieved sources', university: 'Robotic University archive' },
+      ar: { reviewed: 'مصادر تعليمية مُراجَعة', academy: 'مكتبة الأكاديمية', private: 'مصادر خاصة', mixed: 'مصادر متعددة', none: 'دون مراجع مسترجعة', university: 'أرشيف الجامعة الروبوتية', web: 'بحث ويب موثّق الروابط' },
+      en: { reviewed: 'Reviewed learning sources', academy: 'Academy library', private: 'Private sources', mixed: 'Mixed sources', none: 'No retrieved sources', university: 'Robotic University archive', web: 'Web research links' },
     };
     return labels[isAr ? 'ar' : 'en'][source === 'private-drive' ? 'private' : source];
   };
@@ -223,65 +313,85 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     setOpen(false);
   };
 
+  const directPageCitations = citations.filter(citation => citation.researchProvider === 'direct');
+  const googleCitations = citations.filter(citation => citation.researchProvider === 'google');
+  const otherCitations = citations.filter(citation => citation.researchProvider !== 'google' && citation.researchProvider !== 'direct');
+  const researchProviderLabel = (provider: TutorCitation['researchProvider']) => {
+    if (!provider) return '';
+    const labels = {
+      ar: { brave: 'بحث Brave', crossref: 'فهرس Crossref', openalex: 'فهرس OpenAlex', google: 'بحث Google', direct: 'صفحة مفتوحة مباشرة' },
+      en: { brave: 'Brave Search', crossref: 'Crossref index', openalex: 'OpenAlex index', google: 'Google Search', direct: 'Directly opened page' },
+    };
+    return labels[isAr ? 'ar' : 'en'][provider];
+  };
+  // Search links use the learner's question plus visible public page context. Strip
+  // pasted URLs and never include nearby text, conversation history, or private documents.
+  const rawResearchQuery = (lessonTopic.current || lastQuestion.current)
+    .replace(/https?:\/\/[^\s<>"']+/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const fetchedPageTitle = citations.find(citation => citation.researchProvider === 'direct')
+    ?.title?.[tutorLanguage];
+  const researchQuery = [rawResearchQuery, fetchedPageTitle || pageContext.heading]
+    .filter(Boolean).join(' ').slice(0, 500);
+  const asmePageRequested = /asme\.org\/codes-standards/i.test(`${lastQuestion.current} ${pageContext.url}`);
+  const externalPageRequested = /https?:\/\//i.test(lastQuestion.current) || /external webpage/i.test(pageContext.contentType);
+  const weldingPage = /(?:WPS|PQR|weld(?:ing)?|لحام|تأهيل إجراءات)/i.test(`${pageContext.title} ${pageContext.heading}`);
+  const suggestionsForQuestion = asmePageRequested
+    ? (isAr
+        ? ['ما الفرق بين الكود والمعيار؟', 'كيف أبحث عن معيار ASME محدد؟', 'كيف أختار الإصدار المعتمد للمشروع؟']
+        : ['What is the difference between a code and a standard?', 'How do I find a specific ASME standard?', 'How do I choose the project governing edition?'])
+    : externalPageRequested
+      ? (isAr
+          ? ['لخص أهم النقاط في الصفحة', 'اشرح المصطلحات الأساسية', 'كيف أطبق ما تعرضه الصفحة؟']
+          : ['Summarize the key points on this page', 'Explain the important terms', 'How can I apply this page in practice?'])
+      : weldingPage
+        ? (isAr
+            ? ['اشرح الفرق بين WPS وPQR', 'ما المتغيرات الجوهرية في ASME IX؟', 'كيف أراجع سجل تأهيل إجراء اللحام؟']
+            : ['Explain the difference between WPS and PQR', 'What are the essential variables in ASME IX?', 'How do I review a welding procedure qualification record?'])
+        : suggestions[isAr ? 'ar' : 'en'];
+  const simulatorTopic = lessonTopic.current || lastQuestion.current;
+  const showSimulatorAction = /(?:\bUT\b|\bPAUT\b|\bTOFD\b|\bRT\b|\bMT\b|\bPT\b|\bVT\b|\bET\b|\bDAC\b|\bV1\b|\bV2\b|A[\s-]?Scan|ultrasonic|radiograph|calibrat|معايرة|معاير|(?:موجة|موجات|الموجة)\s+فوق|مسار\s+الموجة|فحص بالموجات|أشعة|جسيمات مغناطيسية|سوائل متغلغلة)/i.test(simulatorTopic);
+  const researchPlatformLinks = researchQuery.length >= 3
+    ? [
+        { label: 'Google Scholar', url: `https://scholar.google.com/scholar?q=${encodeURIComponent(researchQuery)}` },
+        { label: 'Semantic Scholar', url: `https://www.semanticscholar.org/search?q=${encodeURIComponent(researchQuery)}` },
+        { label: 'OpenAlex', url: `https://openalex.org/works?search=${encodeURIComponent(researchQuery)}` },
+        { label: 'Crossref', url: `https://search.crossref.org/?q=${encodeURIComponent(researchQuery)}` },
+      ]
+    : [];
+
   return <div className="ve-root" dir={isAr ? 'rtl' : 'ltr'}>
     {open && <section className="ve-panel" aria-label={isAr ? 'المهندس الافتراضي' : 'Virtual Engineer'}>
       <header className="ve-header"><div className="ve-avatar"><Bot size={21}/></div><div className="ve-heading"><strong>INSCO Virtual Engineer</strong><small>{isAr ? 'مدرّب الأكاديمية · ' + route : 'Academy tutor · ' + route}</small></div>
         <button type="button" onClick={() => setExpanded(v => !v)} aria-label={isAr ? 'تصغير' : 'Minimize'}><Minimize2 size={17}/></button>
         <button type="button" onClick={handleClose} aria-label={isAr ? 'إغلاق' : 'Close'}><X size={18}/></button></header>
       {expanded && <div className="ve-body">
-        <div className="ve-welcome"><Sparkles size={17}/><p>{isAr ? 'أهلاً بك! اسألني عن محتوى الدرس، وسأستخدم مدرس INSCO ومكتبته المتاحة للإجابة.' : 'Welcome! Ask about the lesson and I’ll use the INSCO tutor and its available library.'}</p></div>
-        <div className="ve-classroom" aria-label={isAr ? 'المهندس يشرح على السبورة' : 'Engineer teaching at the whiteboard'}>
-          <div className="ve-board-wrap">
-            <div className="ve-board">
-              <div className="ve-board-top"><b>INSCO NDT ACADEMY</b><span>{lessonFocus === 'dac' ? (isAr ? 'UT · منحنى DAC' : 'UT · DAC CURVE') : lessonFocus === 'ut' ? (isAr ? 'UT · المبدأ' : 'UT · PRINCIPLES') : lessonFocus === 'paut' ? 'PAUT · SECTORIAL' : lessonFocus === 'tofd' ? 'TOFD · DIFFRACTION' : lessonFocus === 'rt' ? 'RT · RADIOGRAPHY' : lessonFocus === 'weld' ? (isAr ? 'UT · فحص اللحام' : 'UT · WELD INSPECTION') : 'UT · A-SCAN'}</span></div>
-              <svg className="ve-ascangraph" viewBox="0 0 420 190" role="img" aria-label={lessonFocus === 'dac' ? (isAr ? 'رسم تعليمي توضيحي لمنحنى DAC غير معاير' : 'Illustrative, uncalibrated DAC curve') : lessonFocus === 'paut' ? (isAr ? 'رسم تخطيطي توضيحي لمصفوفة PAUT والحزم القطاعية' : 'Conceptual PAUT array and sectorial beams') : lessonFocus === 'tofd' ? (isAr ? 'رسم تخطيطي توضيحي لمساري المسبارين وحيود طرف العيب في TOFD' : 'Conceptual TOFD probes and flaw-tip diffraction paths') : lessonFocus === 'rt' ? (isAr ? 'رسم تخطيطي توضيحي لهندسة التصوير الإشعاعي' : 'Conceptual radiographic testing geometry') : (isAr ? 'رسم توضيحي مبسط لإشارة A-Scan' : 'Illustrative A-scan signal')}>
-                <defs><pattern id="ve-grid" width="28" height="24" patternUnits="userSpaceOnUse"><path d="M28 0H0V24" fill="none" stroke="#b9d0d2" strokeWidth="1"/></pattern></defs>
-                <rect width="420" height="190" fill="url(#ve-grid)"/>
-                {lessonFocus === 'dac' ? <>
-                  <path d="M48 24V154H400" fill="none" stroke="#49616c" strokeWidth="1.5"/>
-                  <path d="M68 55 C142 68 225 98 365 139" fill="none" stroke="#087e83" strokeWidth="4"/>
-                  <path d="M68 55V154M178 82V154M288 116V154" stroke="#d18a2d" strokeDasharray="5 5" strokeWidth="2"/>
-                  <circle cx="68" cy="55" r="5" fill="#d18a2d"/><circle cx="178" cy="82" r="5" fill="#d18a2d"/><circle cx="288" cy="116" r="5" fill="#d18a2d"/>
-                  <text x="8" y="20" fill="#49616c" fontSize="10">{isAr ? 'السعة' : 'Amplitude'}</text>
-                  <text x="300" y="178" fill="#49616c" fontSize="10">{isAr ? 'المسافة / العمق →' : 'Distance / depth →'}</text>
-                  <text x="54" y="43" fill="#9b641e" fontSize="10">R1</text><text x="165" y="70" fill="#9b641e" fontSize="10">R2</text><text x="275" y="104" fill="#9b641e" fontSize="10">R3</text>
-                </> : lessonFocus === 'paut' ? <>
-                  <rect x="42" y="103" width="336" height="54" fill="#e8eef0" stroke="#49616c" strokeWidth="1.5"/>
-                  <path d="M190 103 L209 124 L228 103" fill="#d8a66c" stroke="#825a35" strokeWidth="2"/>
-                  <rect x="73" y="43" width="42" height="11" rx="3" fill="#173b59"/>
-                  <path d="M77 55 L204 120 M91 55 L211 120 M105 55 L218 120" fill="none" stroke="#d18a2d" strokeWidth="2" opacity=".9"/>
-                  <text x="44" y="34" fill="#49616c" fontSize="10">{isAr ? 'مسبار مصفوفي' : 'Array probe'}</text>
-                  <text x="229" y="145" fill="#49616c" fontSize="11">{isAr ? 'لحام' : 'Weld'}</text>
-                  <text x="260" y="56" fill="#9b641e" fontSize="10">{isAr ? 'حزم قطاعية' : 'Sector beams'}</text>
-                </> : lessonFocus === 'tofd' ? <>
-                  <rect x="45" y="82" width="330" height="72" fill="#e8eef0" stroke="#49616c" strokeWidth="1.5"/>
-                  <rect x="97" y="56" width="34" height="12" rx="2" fill="#173b59"/><rect x="289" y="56" width="34" height="12" rx="2" fill="#173b59"/>
-                  <path d="M114 68 L210 132 L306 68 M114 68 Q210 91 306 68" fill="none" stroke="#d18a2d" strokeWidth="2"/>
-                  <path d="M210 127 L210 145" stroke="#b44937" strokeWidth="4"/>
-                  <text x="155" y="61" fill="#49616c" fontSize="9">{isAr ? 'موجة جانبية' : 'Lateral wave'}</text>
-                  <text x="218" y="145" fill="#9b641e" fontSize="9">{isAr ? 'حيود الطرف' : 'Tip diffraction'}</text>
-                </> : lessonFocus === 'rt' ? <>
-                  <circle cx="48" cy="94" r="12" fill="#f6d67c" stroke="#9b641e" strokeWidth="2"/>
-                  <path d="M60 94 L172 62 L172 126 Z M60 94 L350 50 L350 139 Z" fill="#d18a2d" opacity=".13" stroke="#d18a2d" strokeWidth="1.5" strokeDasharray="5 4"/>
-                  <rect x="172" y="62" width="28" height="64" fill="#d6b18e" stroke="#825a35" strokeWidth="2"/>
-                  <path d="M184 65V123" stroke="#825a35" strokeWidth="3"/>
-                  <path d="M350 48V141" stroke="#173b59" strokeWidth="7"/>
-                  <text x="20" y="70" fill="#49616c" fontSize="10">{isAr ? 'مصدر' : 'Source'}</text>
-                  <text x="156" y="151" fill="#49616c" fontSize="10">{isAr ? 'جسم / لحام' : 'Part / weld'}</text>
-                  <text x="314" y="35" fill="#49616c" fontSize="10">{isAr ? 'كاشف' : 'Detector'}</text>
-                </> : <>
-                  <path d="M20 154 L55 154 L66 45 L78 154 L175 154 L187 124 L199 154 L255 154 L266 82 L278 154 L400 154" fill="none" stroke="#087e83" strokeWidth="4" strokeLinejoin="round"/>
-                  <path d="M20 154H400" stroke="#49616c" strokeWidth="1.5"/>
-                  <path d="M66 30V166M266 67V166" stroke="#d18a2d" strokeDasharray="5 5" strokeWidth="2"/>
-                  <text x="48" y="22" fill="#9b641e" fontSize="12">{isAr ? 'نبضة' : 'Pulse'}</text><text x="245" y="56" fill="#9b641e" fontSize="12">{isAr ? 'صدى' : 'Echo'}</text>
-                  <text x="340" y="178" fill="#49616c" fontSize="11">{isAr ? 'الزمن ←' : 'Time →'}</text>
-                </>}
-              </svg>
-              <div className="ve-board-notes"><span>{lessonFocus === 'dac' ? (isAr ? 'R1–R3 عواكس مرجعية توضيحية' : 'R1–R3 illustrative reference reflectors') : lessonFocus === 'paut' ? (isAr ? 'رسم تخطيطي للتغطية القطاعية' : 'Sector coverage schematic') : lessonFocus === 'tofd' ? (isAr ? 'مساران مفاهيميان للحيود' : 'Conceptual diffraction paths') : lessonFocus === 'rt' ? (isAr ? 'هندسة المصدر والجسم والكاشف' : 'Source–part–detector geometry') : (isAr ? '① النبضة الابتدائية' : '① Initial pulse')}</span><span>{lessonFocus === 'dac' ? (isAr ? 'شكل تعليمي فقط؛ ليس إعداد معايرة' : 'Teaching sketch only; not a calibration setup') : lessonFocus === 'paut' ? (isAr ? 'ليست خطة فحص أو إعداد جهاز' : 'Not an inspection plan or instrument setup') : lessonFocus === 'tofd' ? (isAr ? 'الشكل لا يحدد أبعادًا أو حساسية' : 'No dimensions or sensitivity implied') : lessonFocus === 'rt' ? (isAr ? 'لا يحدد زمن تعريض أو طاقة' : 'No exposure time or energy specified') : (isAr ? '② صدى الجدار الخلفي / العاكس' : '② Back-wall / reflector echo')}</span></div>
-            </div>
+        <div className="ve-welcome"><Sparkles size={17}/><p>{isAr ? 'أهلاً بك! اسألني عن محتوى الدرس أو أرسل رابط صفحة عامة لقراءتها وشرح محتواها.' : 'Welcome! Ask about the lesson or paste a public webpage link for me to read and explain.'}</p></div>
+        <div className="ve-page-context" aria-live="polite">
+          <div><strong>{isAr ? 'أنت الآن في:' : 'You are viewing:'}</strong> {pageContext.heading || pageContext.title}</div>
+          <small>{pageContext.contentType} · {pageContext.url}</small>
+          <div className="ve-context-actions">
+            <button type="button" disabled={loading} onClick={() => void ask(isAr ? 'اشرح الصفحة الحالية كاملة، وحدد أهدافها وأقسامها والعلاقات العلمية بين أجزائها.' : 'Explain the entire current page, its objectives, sections and scientific relationships.')}>{isAr ? 'اشرح الصفحة كلها' : 'Explain this page'}</button>
+            <button type="button" disabled={loading} onClick={() => void ask(isAr ? 'اشرح الجزء الظاهر أمامي الآن بالتفصيل العلمي واربطه بعنوان القسم والنص المحيط.' : 'Explain the section currently visible in scientific detail, grounded in its heading and surrounding text.')}>{isAr ? 'اشرح الجزء الحالي' : 'Explain current section'}</button>
+            {pageContext.selectedText && <button type="button" disabled={loading} onClick={() => void ask(isAr ? 'اشرح النص الذي حددته تحديداً جملة جملة مع المصطلحات والآليات والأمثلة.' : 'Explain the exact text I selected sentence by sentence, including terminology, mechanisms and examples.')}>{isAr ? 'اشرح النص المحدد' : 'Explain selected text'}</button>}
           </div>
+        </div>
+        <div className="ve-classroom" aria-label={isAr ? 'المهندس يشرح على السبورة' : 'Engineer teaching at the whiteboard'} data-testid="ve-classroom">
+          <VirtualEngineerClassroomBoard
+            isAr={isAr}
+            answer={answer}
+            lesson={lessonFocus}
+            topic={boardContext}
+            isStreaming={loading}
+            onAsk={(prompt, topic) => {
+              const instructorFocus = topic === 'dac' ? 'dac' : ['ut', 'paut', 'tofd'].includes(topic) ? 'ut' : 'ascan';
+              setLessonFocus(instructorFocus);
+              void ask(prompt, instructorFocus);
+            }}
+          />
           <div className={`ve-instructor ${loading ? "is-thinking" : answer ? "is-speaking" : "is-idle"}`} aria-label={isAr ? "مهندس ثلاثي الأبعاد يشير إلى السبورة" : "3D instructor pointing at the whiteboard"} role="img">
-            <VirtualEngineer3D speaking={Boolean(answer)} thinking={loading} lesson={lessonFocus} />
+            <VirtualEngineer3D speaking={loading && Boolean(answer)} thinking={loading} lesson={lessonFocus} />
             <svg viewBox="0 0 230 300" className="ve-instructor-art ve-instructor-fallback">
               <defs><linearGradient id="ve-skin" x2="1" y2="1"><stop stopColor="#f0c6a3"/><stop offset="1" stopColor="#bd8061"/></linearGradient><linearGradient id="ve-jacket" x2="1" y2="1"><stop stopColor="#e8eef2"/><stop offset="1" stopColor="#8299aa"/></linearGradient></defs>
               <ellipse cx="119" cy="292" rx="78" ry="7" fill="#081a2a" opacity=".18"/>
@@ -306,31 +416,89 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
         </div>
         {status === null && <small className="ve-disclaimer">{isAr ? 'جارٍ التحقق من اتصال المدرّس…' : 'Checking tutor availability…'}</small>}
         {status && !status.configured && status.reason !== 'unreachable' && <small className="ve-disclaimer">{isAr ? 'الرد من مكتبة إنسكو التعليمية عند عدم توفر نموذج خارجي.' : 'The INSCO learning library may answer when no external model is configured.'}</small>}
-        <div className="ve-chips">{suggestions[isAr ? 'ar' : 'en'].map(item => <button key={item} type="button" disabled={loading} onClick={() => void ask(item)}>{item}</button>)}</div>
-        {answer && <div className="ve-answer"><strong>{isAr ? 'شرح المهندس' : 'Engineer explanation'}</strong><p aria-live="polite">{answer}</p>
-          {answerMeta?.source && <small className="ve-disclaimer">{sourceLabel(answerMeta.source)}{answerMeta.kind === 'library' ? (isAr ? ' · إجابة مستخرجة من المكتبة' : ' · library-composed answer') : ''}</small>}
-          {citations.length > 0 && <div className="ve-citations"><strong>{isAr ? 'المراجع المستخدمة' : 'Sources used'}</strong>{citations.slice(0, 4).map((citation, index) => <span key={citation.id || index}>{citation.title[isAr ? 'ar' : 'en']}</span>)}</div>}
-          {!loading && <div className="flex items-center gap-2 border-t border-slate-200/20 pt-2 text-xs text-slate-400">
-            <span>{isAr ? 'تقييم مجهول؛ لا يُرسل نص سؤالك أو الإجابة.' : 'Anonymous rating; your question and answer text are not sent.'}</span>
-            <button type="button" aria-label={isAr ? 'مفيد' : 'Helpful'} aria-pressed={answerFeedback === 'helpful'} disabled={feedbackState === 'sending' || feedbackState === 'sent'} onClick={() => void rateAnswer('helpful')} className={answerFeedback === 'helpful' ? 'text-emerald-300' : ''}><ThumbsUp size={14} aria-hidden="true" /></button>
-            <button type="button" aria-label={isAr ? 'غير مفيد' : 'Not helpful'} aria-pressed={answerFeedback === 'not_helpful'} disabled={feedbackState === 'sending' || feedbackState === 'sent'} onClick={() => void rateAnswer('not_helpful')} className={answerFeedback === 'not_helpful' ? 'text-rose-300' : ''}><ThumbsDown size={14} aria-hidden="true" /></button>
-            {feedbackState === 'sending' && <span role="status">{isAr ? 'جارٍ إرسال التقييم…' : 'Sending rating…'}</span>}
-            {feedbackState === 'sent' && <span role="status">{isAr ? 'شكرًا، وصل تقييمك.' : 'Thanks, your rating was received.'}</span>}
-            {feedbackState === 'failed' && <button type="button" onClick={() => void rateAnswer(answerFeedback || 'not_helpful')} className="text-rose-300 underline">{isAr ? 'تعذّر الإرسال؛ أعد المحاولة' : 'Could not send; retry'}</button>}
+        <div className="ve-chips">{suggestionsForQuestion.map(item => <button key={item} type="button" disabled={loading} onClick={() => void ask(item)}>{item}</button>)}</div>
+        {answer && <div className="ve-answer"><strong>{isAr ? 'شرح المهندس' : 'Engineer explanation'}</strong><p>{answer}</p>
+          {answerMeta?.source && <small className="ve-disclaimer">{answerMeta.kind === 'page' ? (isAr ? 'قراءة مباشرة للصفحة الخارجية' : 'Direct webpage reading') : sourceLabel(answerMeta.source)}{answerMeta.kind === 'library' ? (isAr ? ' · إجابة مستخرجة من المكتبة' : ' · library-composed answer') : ''}</small>}
+          {directPageCitations.length > 0 && <div className="ve-citations ve-direct-page-citations" data-testid="ve-direct-page-citations">
+            <strong>{isAr ? 'الصفحة الخارجية التي قرأها المهندس' : 'External page read by the engineer'}</strong>
+            {directPageCitations.slice(0, 1).map(citation => <span key={citation.id}>
+              {citation.url ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a> : citation.title[isAr ? 'ar' : 'en']}
+              <small> · {researchProviderLabel('direct')}</small>
+            </span>)}
+          </div>}
+          {googleSearchSuggestionHtml && <div className="ve-google-search-suggestions">
+            <strong>{isAr ? 'اقتراح بحث Google' : 'Google Search suggestion'}</strong>
+            <iframe
+              title={isAr ? 'اقتراح البحث من Google' : 'Google Search suggestion'}
+              srcDoc={googleSearchSuggestionHtml}
+              sandbox="allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation"
+              referrerPolicy="no-referrer"
+              loading="eager"
+            />
+          </div>}
+          {googleCitations.length > 0 && <div className="ve-citations ve-google-citations">
+            <strong>{isAr ? 'مصادر Google المستخدمة' : 'Google grounded sources'}</strong>
+            {googleCitations.slice(0, 6).map((citation, index) => <span key={citation.id || index}>
+              {citation.url ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a> : citation.title[isAr ? 'ar' : 'en']}
+              <small> · {researchProviderLabel('google')}</small>
+            </span>)}
+          </div>}
+          {otherCitations.length > 0 && <div className="ve-citations">
+            <strong>{isAr ? 'مراجع إنسكو والبحث البديل' : 'INSCO and alternative research sources'}</strong>
+            {otherCitations.slice(0, 8).map((citation, index) => <span key={citation.id || index}>
+              {citation.url && citation.sourceType !== 'private-drive' && (citation.kind === 'web' || citation.sourceType === 'web-search')
+                ? <a href={citation.url} target="_blank" rel="noopener noreferrer">{citation.title[isAr ? 'ar' : 'en']}</a>
+                : citation.title[isAr ? 'ar' : 'en']}
+              {citation.researchProvider && <small> · {researchProviderLabel(citation.researchProvider)}</small>}
+              {citation.reviewed === false && !citation.researchProvider && <small> · {isAr ? 'مادة تعليمية غير مراجعة' : 'Unreviewed learning material'}</small>}
+              {citation.kind === 'textbook' && citation.sourceType !== 'private-drive' && citation.bookId && <button
+                type="button"
+                data-testid="ve-open-book-citation"
+                onClick={() => navigateToCompanionTextbook(citation.bookId, citation.pageNumber || 1)}
+              >{isAr ? 'افتح الصفحة في الكتاب' : 'Open page in book'} · {citation.pageNumber || 1}</button>}
+              {(citation.kind === 'course' || citation.kind === 'lesson') && citation.sourceType !== 'private-drive' && (citation.courseId || citation.bookId) && <button
+                type="button"
+                data-testid="ve-open-course-citation"
+                onClick={() => navigateToCompanionCourse(citation.courseId || citation.bookId)}
+              >{isAr ? 'افتح المقرر' : 'Open course'}</button>}
+            </span>)}
+          </div>}
+          {researchPlatformLinks.length > 0 && <div className="ve-citations" data-testid="ve-research-platform-links">
+            <strong>{isAr ? 'ابحث عن دراسات إضافية على المنصات العلمية' : 'Search for more studies on research platforms'}</strong>
+            {researchPlatformLinks.map(link => <span key={link.label}>
+              <a href={link.url} target="_blank" rel="noopener noreferrer">{link.label}</a>
+            </span>)}
+          </div>}
+          {answerMeta?.provider === 'local' && citations.some(citation => citation.kind !== 'web' && citation.sourceType === 'site-library') && <div className="ve-feedback" data-testid="ve-local-feedback">
+            <span>{isAr ? 'هل ساعدك الشرح؟ يُرسل التقييم ومعرّفات المراجع العامة فقط، دون نص السؤال أو الإجابة.' : 'Was this explanation helpful? Only the rating and public citation IDs are sent; never your question or answer text.'}</span>
+            <div>
+              <button type="button" data-testid="ve-feedback-helpful" disabled={feedbackBusy || Boolean(feedbackVote)} aria-pressed={feedbackVote === 'helpful'} onClick={() => void submitFeedback('helpful')}><ThumbsUp size={14}/>{isAr ? 'مفيد' : 'Helpful'}</button>
+              <button type="button" data-testid="ve-feedback-not-helpful" disabled={feedbackBusy || Boolean(feedbackVote)} aria-pressed={feedbackVote === 'not_helpful'} onClick={() => void submitFeedback('not_helpful')}><ThumbsDown size={14}/>{isAr ? 'غير مفيد' : 'Not helpful'}</button>
+            </div>
+            {feedbackMessage && <small role="status">{feedbackMessage}</small>}
           </div>}
         </div>}
         {answer && !loading && <div className="ve-next-actions" aria-label={isAr ? 'اختيارات المتعلم' : 'Learner choices'}>
           <p>{isAr ? (sessionEnded ? 'ينتهي الشرح عند هذه النقطة.' : 'تحب نعمل إيه بعد الجزء ده؟') : (sessionEnded ? 'The explanation ends here.' : 'What would you like to do next?')}</p>
           <div>
             <button type="button" onClick={continueExplanation}>{isAr ? 'نكمل الجزء التالي' : 'Continue'}</button>
-            <button type="button" onClick={showSimulator}>{isAr ? 'ورّيني المحاكي' : 'Show me the simulator'}</button>
+            {showSimulatorAction && <button type="button" onClick={showSimulator}>{isAr ? 'ورّيني المحاكي' : 'Show me the simulator'}</button>}
             <button type="button" onClick={() => setSessionEnded(true)}>{isAr ? 'نكتفي هنا' : 'That’s enough'}</button>
           </div>
         </div>}
         {loading && <button className="ve-stop" type="button" onClick={stopExplanation}>{isAr ? 'إيقاف الشرح الآن' : 'Stop explanation'}</button>}
         {failure && <p className="ve-error" role="alert">{failureMessage(failure.code, tutorLanguage)}{failure.retryAfterSeconds ? ` (${failure.retryAfterSeconds}s)` : ''}</p>}
         {loading && !answer && <small className="ve-disclaimer">{isAr ? 'المدرّس بيبحث في المصادر وبيجهز الشرح…' : 'The tutor is retrieving sources and preparing an explanation…'}</small>}
-        <form className="ve-input" onSubmit={e => { e.preventDefault(); void ask(question); }}><input value={question} onChange={e => setQuestion(e.target.value)} maxLength={QUESTION_MAX_CHARS} placeholder={isAr ? 'اكتب سؤالك هنا…' : 'Ask a question…'} aria-label={isAr ? 'سؤالك' : 'Your question'}/><button type="submit" disabled={!question.trim() || loading} aria-label={isAr ? 'إرسال' : 'Send'}><Send size={17}/></button></form>
+        <form className="ve-input" onSubmit={e => { e.preventDefault(); void ask(question); }}><input value={question} onChange={e => setQuestion(e.target.value)} maxLength={4000} placeholder={isAr ? 'اكتب سؤالك هنا…' : 'Ask a question…'} aria-label={isAr ? 'سؤالك' : 'Your question'}/><button type="submit" disabled={!question.trim() || loading} aria-label={isAr ? 'إرسال' : 'Send'}><Send size={17}/></button></form>
+        <button
+          className="ve-external-research"
+          type="button"
+          data-testid="ve-external-research"
+          disabled={loading || !(lastQuestion.current.trim() || question.trim())}
+          onClick={() => void ask(lastQuestion.current || question, undefined, true)}
+        >
+          {isAr ? 'ابحث في مواقع البحث والمصادر الخارجية' : 'Search external websites and sources'}
+        </button>
         <small className="ve-disclaimer">{isAr ? 'للتعلّم فقط. لا تعتمد عليه في قرارات قبول/رفض الفحص؛ ارجع للإجراء والمراجع المعتمدة ومراجعة المختص.' : 'For learning only. Do not use it for inspection acceptance/rejection; follow the approved procedure, references and qualified review.'}</small>
       </div>}
     </section>}

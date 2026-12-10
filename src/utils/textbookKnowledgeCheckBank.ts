@@ -1,8 +1,9 @@
 import { academyActivityStorage } from '../account/academyAccountProgress';
-import { NdtTextbook, BookPage } from '../data/ndeTextbooksData';
+import type { NdtTextbook, BookPage } from '../data/ndeTextbookTypes';
+import { MistakeSimSpec } from '../data/ndeEd';
 import { EdbDocument, EdbPage } from '../edb/types';
 import { prettyFormula } from './edbLibrary';
-import { generateKnowledgeCheckQuestions, KnowledgeCheckQuestion } from './knowledgeCheckGenerator';
+import { generateKnowledgeCheckQuestions, KnowledgeCheckQuestion, resolveDisciplineTrapBank } from './knowledgeCheckGenerator';
 
 export const QUICK_CHECK_STORAGE_KEY = 'insco_quick_knowledge_check_v1';
 export const QUICK_CHECK_EVENT = 'insco-quick-knowledge-check-change';
@@ -27,6 +28,9 @@ export interface QuickCheckItem {
   correctIndex: number;
   explanationAr: string;
   explanationEn: string;
+  optionFeedbackAr?: string[];
+  optionFeedbackEn?: string[];
+  mistakeSim?: MistakeSimSpec;
   formulaLatex?: string;
 }
 
@@ -55,12 +59,14 @@ function stableHash(input: string): number {
 function balanceQuestionChoices(
   question: KnowledgeCheckQuestion,
   seedKey: string
-): Pick<QuickCheckItem, 'optionsAr' | 'optionsEn' | 'correctIndex'> {
+): Pick<QuickCheckItem, 'optionsAr' | 'optionsEn' | 'optionFeedbackAr' | 'optionFeedbackEn' | 'correctIndex'> {
   const count = Math.min(question.optionsAr.length, question.optionsEn.length);
   if (count < 2 || !question.id.startsWith('dyn-')) {
     return {
       optionsAr: [...question.optionsAr],
       optionsEn: [...question.optionsEn],
+      optionFeedbackAr: question.optionFeedbackAr ? [...question.optionFeedbackAr] : undefined,
+      optionFeedbackEn: question.optionFeedbackEn ? [...question.optionFeedbackEn] : undefined,
       correctIndex: question.correctIndex,
     };
   }
@@ -70,18 +76,28 @@ function balanceQuestionChoices(
     return {
       optionsAr: [...question.optionsAr],
       optionsEn: [...question.optionsEn],
+      optionFeedbackAr: question.optionFeedbackAr ? [...question.optionFeedbackAr] : undefined,
+      optionFeedbackEn: question.optionFeedbackEn ? [...question.optionFeedbackEn] : undefined,
       correctIndex: question.correctIndex,
     };
   }
 
   const optionsAr: string[] = new Array(count);
   const optionsEn: string[] = new Array(count);
+  const optionFeedbackAr: string[] | undefined = question.optionFeedbackAr ? new Array(count) : undefined;
+  const optionFeedbackEn: string[] | undefined = question.optionFeedbackEn ? new Array(count) : undefined;
   let nextCorrectIndex = question.correctIndex;
 
   for (let i = 0; i < count; i += 1) {
     const targetIdx = (i + shift) % count;
     optionsAr[targetIdx] = question.optionsAr[i];
     optionsEn[targetIdx] = question.optionsEn[i];
+    if (optionFeedbackAr && question.optionFeedbackAr) {
+      optionFeedbackAr[targetIdx] = question.optionFeedbackAr[i] || '';
+    }
+    if (optionFeedbackEn && question.optionFeedbackEn) {
+      optionFeedbackEn[targetIdx] = question.optionFeedbackEn[i] || '';
+    }
     if (i === question.correctIndex) {
       nextCorrectIndex = targetIdx;
     }
@@ -90,6 +106,8 @@ function balanceQuestionChoices(
   return {
     optionsAr,
     optionsEn,
+    optionFeedbackAr,
+    optionFeedbackEn,
     correctIndex: nextCorrectIndex,
   };
 }
@@ -120,6 +138,9 @@ function mapPageQuestionToItem(
     correctIndex: balanced.correctIndex,
     explanationAr: q.explanationAr,
     explanationEn: q.explanationEn,
+    optionFeedbackAr: balanced.optionFeedbackAr,
+    optionFeedbackEn: balanced.optionFeedbackEn,
+    mistakeSim: q.mistakeSim,
     formulaLatex: page.formula?.latex,
   };
 }
@@ -191,10 +212,12 @@ function buildEdbPageItems(doc: EdbDocument, page: EdbPage): QuickCheckItem[] {
   const chapterTitleAr = chapter?.title.ar || doc.metadata.title.ar;
   const chapterTitleEn = chapter?.title.en || doc.metadata.title.en;
   const discipline = doc.metadata.relatedDiscipline || 'NDT';
+  const traps = resolveDisciplineTrapBank(discipline);
   const items: QuickCheckItem[] = [];
 
   page.blocks.forEach((block, idx) => {
     if (block.type === 'quiz' && block.options.length >= 2) {
+      const correctIdx = Math.min(Math.max(block.answer, 0), block.options.length - 1);
       items.push({
         id: `${doc.id}::p${page.number}::quiz-${block.id}`,
         bookId: doc.id,
@@ -210,9 +233,16 @@ function buildEdbPageItems(doc: EdbDocument, page: EdbPage): QuickCheckItem[] {
         questionEn: block.question.en,
         optionsAr: block.options.map(opt => opt.ar),
         optionsEn: block.options.map(opt => opt.en),
-        correctIndex: Math.min(Math.max(block.answer, 0), block.options.length - 1),
+        correctIndex: correctIdx,
         explanationAr: block.explanation.ar,
         explanationEn: block.explanation.en,
+        optionFeedbackAr: block.options.map((_, i) =>
+          i === correctIdx ? `صحيح: ${block.explanation.ar}` : `خطأ: يتعارض مع الأساس الفيزيائي/الكودي (${block.explanation.ar})`
+        ),
+        optionFeedbackEn: block.options.map((_, i) =>
+          i === correctIdx ? `Correct: ${block.explanation.en}` : `Incorrect: conflicts with the verified rule (${block.explanation.en})`
+        ),
+        mistakeSim: traps.defaultSim,
       });
     } else if (block.type === 'formula' && block.caption) {
       const formatted = prettyFormula(block.expression);
@@ -224,15 +254,19 @@ function buildEdbPageItems(doc: EdbDocument, page: EdbPage): QuickCheckItem[] {
           questionEn: `On page "${page.title.en}", what physical relationship does [ ${formatted} ] express?`,
           optionsAr: [
             block.caption.ar,
-            'تقدير الرطوبة النسبية داخل مستودع التخزين فقط',
-            'حساب التكلفة الإدارية السنوية لمعدات الورشة',
-            'إلغاء الحاجة لمعايرة الجهاز قبل بدء الفحص',
+            ...traps.formulaDistractorsAr.slice(0, 3),
           ],
           optionsEn: [
             block.caption.en,
-            'Ambient warehouse relative humidity estimation only',
-            'Annual administrative overhead cost of shop tools',
-            'Eliminating reference block calibration prior to inspection',
+            ...traps.formulaDistractorsEn.slice(0, 3),
+          ],
+          optionFeedbackAr: [
+            `صحيح: ${block.caption.ar}`,
+            ...traps.formulaFeedbackAr.slice(0, 3),
+          ],
+          optionFeedbackEn: [
+            `Correct: ${block.caption.en}`,
+            ...traps.formulaFeedbackEn.slice(0, 3),
           ],
           correctIndex: 0,
           explanationAr: `المعادلة [ ${formatted} ] الواردة في الصفحة توضح: ${block.caption.ar}.`,
@@ -258,9 +292,12 @@ function buildEdbPageItems(doc: EdbDocument, page: EdbPage): QuickCheckItem[] {
         questionEn: `On page "${page.title.en}", what physical relationship does [ ${formatted} ] express?`,
         optionsAr: balanced.optionsAr,
         optionsEn: balanced.optionsEn,
+        optionFeedbackAr: balanced.optionFeedbackAr,
+        optionFeedbackEn: balanced.optionFeedbackEn,
         correctIndex: balanced.correctIndex,
         explanationAr: `المعادلة [ ${formatted} ] الواردة في الصفحة توضح: ${block.caption.ar}.`,
         explanationEn: `The equation [ ${formatted} ] on this page defines: ${block.caption.en}.`,
+        mistakeSim: traps.defaultSim,
         formulaLatex: formatted,
       });
     } else if (block.type === 'callout') {
@@ -272,15 +309,19 @@ function buildEdbPageItems(doc: EdbDocument, page: EdbPage): QuickCheckItem[] {
           questionEn: `Which technical rule is emphasized in the engineering note on "${page.title.en}"?`,
           optionsAr: [
             block.text.ar,
-            'تجاوز حدود القبول القياسية دون الرجوع للكود المرجعي',
-            'إجراء الفحص بدون تنظيف مسبق للسطح أو معايرة مرجعية',
-            'اعتماد نتائج الفحص التقديرية دون توثيق رسمي',
+            ...traps.keyPointDistractorsAr.slice(0, 3),
           ],
           optionsEn: [
             block.text.en,
-            'Bypassing code acceptance criteria during field inspection',
-            'Executing inspection without surface preparation or calibration',
-            'Accepting unverified visual estimates without documentation',
+            ...traps.keyPointDistractorsEn.slice(0, 3),
+          ],
+          optionFeedbackAr: [
+            `صحيح: ${block.text.ar}`,
+            ...traps.keyPointFeedbackAr.slice(0, 3),
+          ],
+          optionFeedbackEn: [
+            `Correct: ${block.text.en}`,
+            ...traps.keyPointFeedbackEn.slice(0, 3),
           ],
           correctIndex: 0,
           explanationAr: `تنص الملاحظة المعتمدة في الصفحة على: ${block.text.ar}`,
@@ -306,9 +347,12 @@ function buildEdbPageItems(doc: EdbDocument, page: EdbPage): QuickCheckItem[] {
         questionEn: `Which technical rule is emphasized in the engineering note on "${page.title.en}"?`,
         optionsAr: balanced.optionsAr,
         optionsEn: balanced.optionsEn,
+        optionFeedbackAr: balanced.optionFeedbackAr,
+        optionFeedbackEn: balanced.optionFeedbackEn,
         correctIndex: balanced.correctIndex,
         explanationAr: `تنص الملاحظة المعتمدة في الصفحة على: ${block.text.ar}`,
         explanationEn: `The page callout establishes this verified principle: ${block.text.en}`,
+        mistakeSim: traps.defaultSim,
       });
     } else if (block.type === 'list' && block.items.length > 0 && items.length === 0) {
       const firstPoint = block.items[0];
@@ -320,15 +364,19 @@ function buildEdbPageItems(doc: EdbDocument, page: EdbPage): QuickCheckItem[] {
           questionEn: `Based on the key points on page "${page.title.en}", which statement is accurate?`,
           optionsAr: [
             firstPoint.ar,
-            'لا يلزم التحقق من حساسية الجهاز قبل بدء الوردية',
-            'تُهمل اشتراطات السلامة المهنية عند الفحص السريع',
-            'تتساوى جميع المواد في الخواص الفيزيائية والمقاومة الصوتية',
+            ...traps.keyPointDistractorsAr.slice(0, 3),
           ],
           optionsEn: [
             firstPoint.en,
-            'Sensitivity verification is optional prior to shift start',
-            'Safety controls may be skipped for rapid spot checks',
-            'All alloys exhibit identical acoustic and magnetic properties',
+            ...traps.keyPointDistractorsEn.slice(0, 3),
+          ],
+          optionFeedbackAr: [
+            `صحيح: ${firstPoint.ar}`,
+            ...traps.keyPointFeedbackAr.slice(0, 3),
+          ],
+          optionFeedbackEn: [
+            `Correct: ${firstPoint.en}`,
+            ...traps.keyPointFeedbackEn.slice(0, 3),
           ],
           correctIndex: 0,
           explanationAr: `النقطة المحورية المقررة في هذه الصفحة هي: ${firstPoint.ar}`,
@@ -354,9 +402,12 @@ function buildEdbPageItems(doc: EdbDocument, page: EdbPage): QuickCheckItem[] {
         questionEn: `Based on the key points on page "${page.title.en}", which statement is accurate?`,
         optionsAr: balanced.optionsAr,
         optionsEn: balanced.optionsEn,
+        optionFeedbackAr: balanced.optionFeedbackAr,
+        optionFeedbackEn: balanced.optionFeedbackEn,
         correctIndex: balanced.correctIndex,
         explanationAr: `النقطة المحورية المقررة في هذه الصفحة هي: ${firstPoint.ar}`,
         explanationEn: `The key point established on this page is: ${firstPoint.en}`,
+        mistakeSim: traps.defaultSim,
       });
     }
   });

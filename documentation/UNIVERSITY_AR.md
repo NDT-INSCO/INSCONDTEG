@@ -127,7 +127,7 @@ MIT OCW · Iowa State NDE-ED · PRSA · AMA…).
 
 لتفعيل Firestore على Vercel (أو أي مضيف):
 
-1. Firebase Console → المشروع `ai-studio-applet-webapp-18922` → ⚙️ Project settings
+1. Firebase Console → المشروع `gen-lang-client-0684748032` → ⚙️ Project settings
    → Service accounts → **Generate new private key** (ملف JSON — لا يُرفع إلى git أبدًا).
 2. Vercel → Project → Settings → Environment Variables → أضف
    `FIREBASE_SERVICE_ACCOUNT_JSON` بقيمة محتوى ملف الـ JSON كاملًا في سطر واحد

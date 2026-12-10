@@ -22,7 +22,7 @@
  * the service-family list, so the app shell can import it without pulling the
  * academy library into the first payload.
  */
-import { isAcademyTab, type AcademyTab } from '../academyTabs';
+import { isAcademyTab, readAcademyTab, type AcademyTab } from '../academyTabs';
 import {
   readServiceFamilyHash,
   serviceFamilyHash,
@@ -95,7 +95,7 @@ export type AcademySectionId = (typeof ACADEMY_SECTIONS)[number];
  */
 export const ACADEMY_SECTION_TABS: Record<AcademySectionId, readonly AcademyTab[]> = {
   choose: ['paths', 'curriculum', 'courses', 'methods'],
-  learn: ['encyclopedia', 'knowledge', 'edb', 'flashcards', 'standards'],
+  learn: ['textbooks', 'knowledge', 'edb', 'flashcards', 'standards'],
   practice: [
     'sim_labs_rt',
     'sim_labs_ar',
@@ -120,7 +120,7 @@ export const ACADEMY_SECTION_TABS: Record<AcademySectionId, readonly AcademyTab[
 
 export const ACADEMY_SECTION_DEFAULT_TAB: Record<AcademySectionId, AcademyTab> = {
   choose: 'paths',
-  learn: 'encyclopedia',
+  learn: 'textbooks',
   practice: 'sim_labs_rt',
   test: 'quiz',
   progress: 'completion_map',
@@ -319,10 +319,12 @@ export type CompanyRoute =
   | { portal: 'company'; page: 'detail'; detail: CompanyDetailId; anchor: string }
   | { portal: 'company'; page: 'demo'; anchor?: CompanyDemoAnchor; legacyAnchor?: true };
 
+export type DisciplineArea = 'study' | 'books' | 'labs' | 'exams';
+
 export type AcademyRoute =
   | { portal: 'academy'; page: 'hub' }
   | { portal: 'academy'; page: 'disciplines' }
-  | { portal: 'academy'; page: 'discipline'; disciplineId: string }
+  | { portal: 'academy'; page: 'discipline'; disciplineId: string; area?: DisciplineArea }
   | {
       portal: 'academy';
       page: 'section';
@@ -401,14 +403,19 @@ export function parseRoute(hash: string): Route {
     if (parts[1] === 'disciplines') {
       const requested = raw.split('/').filter(Boolean)[2];
       if (requested && DISCIPLINE_SLUG.test(requested)) {
-        return { portal: 'academy', page: 'discipline', disciplineId: requested };
+        const requestedArea = parts[3];
+        const area: DisciplineArea | undefined =
+          requestedArea === 'books' || requestedArea === 'labs' || requestedArea === 'exams'
+            ? requestedArea
+            : requestedArea === 'study' ? 'study' : undefined;
+        return { portal: 'academy', page: 'discipline', disciplineId: requested, ...(area ? { area } : {}) };
       }
       return { portal: 'academy', page: 'disciplines' };
     }
 
     if (isAcademySectionId(parts[1])) {
       const tabCandidate = parts[2];
-      const tab = tabCandidate && isAcademyTab(tabCandidate) ? tabCandidate : undefined;
+      const tab = tabCandidate ? readAcademyTab(`#${tabCandidate}`) : undefined;
       return { portal: 'academy', page: 'section', section: parts[1], tab };
     }
 
@@ -416,12 +423,15 @@ export function parseRoute(hash: string): Route {
   }
 
   // A bare tab (the legacy scheme) is still the canonical academy deep link.
-  if (isAcademyTab(raw)) {
+  // `readAcademyTab` also resolves tabs that were folded into another one, so an
+  // old `#encyclopedia` bookmark opens the textbooks page instead of the home page.
+  const bareTab = readAcademyTab(raw);
+  if (bareTab) {
     return {
       portal: 'academy',
       page: 'section',
-      section: academySectionOfTab(raw),
-      tab: raw,
+      section: academySectionOfTab(bareTab),
+      tab: bareTab,
     };
   }
 
@@ -456,7 +466,7 @@ export function routeToHash(route: Route): string {
   }
   if (route.page === 'hub') return '#academy';
   if (route.page === 'disciplines') return '#academy/disciplines';
-  if (route.page === 'discipline') return `#academy/disciplines/${route.disciplineId}`;
+  if (route.page === 'discipline') return `#academy/disciplines/${route.disciplineId}${route.area && route.area !== 'study' ? `/${route.area}` : ''}`;
   return route.tab
     ? `#academy/${route.section}/${route.tab}`
     : `#academy/${route.section}`;
@@ -476,8 +486,8 @@ export function isClientRoute(route: Route): route is ClientRoute {
   return route.portal === 'client';
 }
 
-export function disciplineHash(disciplineId: string): string {
-  return `#academy/disciplines/${disciplineId}`;
+export function disciplineHash(disciplineId: string, area?: DisciplineArea): string {
+  return `#academy/disciplines/${disciplineId}${area && area !== 'study' ? `/${area}` : ''}`;
 }
 
 export function academySectionHash(

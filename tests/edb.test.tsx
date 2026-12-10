@@ -4,6 +4,8 @@ import test from 'node:test';
 import { mergeBilingualBlocks, parseLanguageBlocks } from '../src/edb/paragraphs';
 import { courseToEdb, textbookToEdb } from '../src/edb/convert';
 import { parseEdb, stableStringify, validateEdb } from '../src/edb/validate';
+import { EDB_MAX_BYTES } from '../src/edb/types';
+import { loadEdbDocument, localEdbIndex } from '../src/utils/edbLibrary';
 import { NDE_ED_COURSES, NDE_ED_SOURCE_MAP } from '../src/data/ndeEd';
 import { NDT_TEXTBOOKS } from '../src/data/ndeTextbooksData';
 
@@ -115,9 +117,88 @@ test('conversion is deterministic and stableStringify is key-order independent',
   assert.equal(stableStringify(scrambled), first);
 });
 
+test('stableStringify omits undefined object fields and preserves JSON array semantics', () => {
+  assert.equal(stableStringify({ z: undefined, b: [undefined, 'kept'], a: 1 }), '{"a":1,"b":[null,"kept"]}');
+  const generated = textbookToEdb(NDT_TEXTBOOKS[0], {
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  });
+  assert.doesNotThrow(() => JSON.parse(stableStringify(generated)));
+});
+
 test('course EDB carries the nde-ed.org attribution and the non-certifying notice', () => {
   const edb = courseToEdb(NDE_ED_COURSES[0], NDE_ED_SOURCE_MAP);
   const text = JSON.stringify(edb);
   assert.match(text, /nde-ed\.org/);
   assert.match(text, /not a formal|certif/i);
+});
+
+
+test('EDB validation supports 1,001-page books and rejects documents above the 5,000-page safety ceiling', () => {
+  const base = textbookToEdb(NDT_TEXTBOOKS[0]);
+  const makeLargeDocument = (count: number) => {
+    const pageIds = Array.from({ length: count }, (_, index) => `large-book-p${index + 1}`);
+    return {
+      ...base,
+      id: 'large-book-test',
+      chapters: [{
+        id: 'large-book-chapter-1',
+        title: { ar: 'فصل اختبار الحجم', en: 'Large-book validation chapter' },
+        pageIds,
+      }],
+      pages: pageIds.map((id, index) => ({
+        id,
+        number: index + 1,
+        chapterId: 'large-book-chapter-1',
+        kind: 'content' as const,
+        title: { ar: `صفحة اختبار ${index + 1}`, en: `Test page ${index + 1}` },
+        blocks: [{ type: 'paragraph' as const, text: { ar: 'محتوى تعليمي تجريبي.', en: 'Sample educational content.' } }],
+      })),
+    };
+  };
+
+  const thousandPlus = validateEdb(makeLargeDocument(1_001));
+  assert.equal(thousandPlus.valid, true, thousandPlus.errors.join(' | '));
+  const atCeiling = validateEdb(makeLargeDocument(5_000));
+  assert.equal(atCeiling.valid, true, atCeiling.errors.join(' | '));
+  const beyondCeiling = validateEdb(makeLargeDocument(5_001));
+  assert.equal(beyondCeiling.valid, false);
+  assert.ok(beyondCeiling.errors.some(error => error.includes('pages exceeds 5000')));
+});
+
+test('EDB payload byte limit measures UTF-8 bytes, not JavaScript character count', () => {
+  const multibytePayload = 'ع'.repeat(Math.ceil(EDB_MAX_BYTES / 2) + 1);
+  const result = parseEdb(multibytePayload);
+  assert.ok(result.result.errors.some(error => error.includes('EDB payload exceeds')));
+});
+
+
+test('EDB book loading deduplicates concurrent requests and caches the validated book', async () => {
+  const entry = localEdbIndex().books.find(item => item.id === 'edb-book-ut');
+  assert.ok(entry, 'UT textbook must be present in the local EDB manifest');
+  const document = textbookToEdb(NDT_TEXTBOOKS.find(book => book.id === 'book-ut')!);
+  const originalFetch = globalThis.fetch;
+  let fetchCount = 0;
+  globalThis.fetch = (async () => {
+    fetchCount += 1;
+    return new Response(JSON.stringify(document), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  }) as typeof fetch;
+
+  try {
+    const [first, concurrent] = await Promise.all([
+      loadEdbDocument(entry),
+      loadEdbDocument(entry),
+    ]);
+    assert.equal(first.source, 'file');
+    assert.equal(first.document?.id, document.id);
+    assert.strictEqual(first.document, concurrent.document);
+    const cached = await loadEdbDocument(entry);
+    assert.strictEqual(cached.document, first.document);
+    assert.equal(fetchCount, 1, 'one validated book download should serve all callers');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

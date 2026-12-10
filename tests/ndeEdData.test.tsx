@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { ENGINEERING_DISCIPLINES } from '../src/data/academyCurriculum';
+import { NDE_ED_REVIEW_REGISTER } from '../src/data/ndeEd/review';
+import { ADVANCED_NDE_LESSONS } from '../src/data/inscoAdvancedCourses';
 import {
   NDE_ED_COURSES,
   NDE_ED_LESSONS,
@@ -18,7 +20,7 @@ test('the NDE-Ed library exposes the seven seeded courses and their lessons', ()
     NDE_ED_COURSES.map(course => course.id).sort(),
     ['nde-et', 'nde-mt', 'nde-physics', 'nde-pt', 'nde-rt', 'nde-ut', 'nde-vt']
   );
-  assert.equal(NDE_ED_LESSONS.length, 35);
+  assert.equal(NDE_ED_LESSONS.length, 38);
   assert.equal(NDE_ED_TOTAL_MINUTES, NDE_ED_COURSES.reduce((sum, course) => sum + courseMinutes(course), 0));
 });
 
@@ -94,4 +96,50 @@ test('the non-accreditation notice is present on every course', () => {
   for (const course of NDE_ED_COURSES) {
     assert.match(`${course.limits.ar} ${course.limits.en}`, /certif|accredit|exam|qualif|اعتماد|شهادة|يؤهل/i, `${course.id} limits text`);
   }
+});
+
+
+test('course lesson governance never claims technical approval without a signed Level III review', () => {
+  for (const course of NDE_ED_COURSES) {
+    const review = NDE_ED_REVIEW_REGISTER.find(entry => entry.courseId === course.id);
+    assert.ok(review, `${course.id} needs a technical review register entry`);
+    for (const lesson of course.lessons) {
+      if (lesson.governance) {
+        assert.notEqual(
+          lesson.governance.status,
+          'approved',
+          `${lesson.id} must not claim approval while ${review!.stage} in the signed review register`
+        );
+        assert.equal(
+          lesson.governance.lastReviewedAt,
+          undefined,
+          `${lesson.id} cannot publish a technical review date without a signature`
+        );
+      }
+    }
+  }
+});
+
+
+test('all NDE-Ed and advanced lesson prerequisites resolve and form an acyclic path', () => {
+  const lessons = [...NDE_ED_LESSONS, ...ADVANCED_NDE_LESSONS];
+  const byId = new Map(lessons.map(lesson => [lesson.id, lesson]));
+  for (const lesson of lessons) {
+    for (const prerequisiteId of lesson.prerequisiteLessonIds || []) {
+      assert.ok(byId.has(prerequisiteId), `${lesson.id} references missing prerequisite ${prerequisiteId}`);
+      assert.notEqual(prerequisiteId, lesson.id, `${lesson.id} cannot require itself`);
+    }
+  }
+
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const visit = (lessonId: string) => {
+    if (visited.has(lessonId)) return;
+    assert.ok(!visiting.has(lessonId), `prerequisite cycle detected at ${lessonId}`);
+    visiting.add(lessonId);
+    for (const prerequisiteId of byId.get(lessonId)?.prerequisiteLessonIds || []) visit(prerequisiteId);
+    visiting.delete(lessonId);
+    visited.add(lessonId);
+  };
+  for (const lesson of lessons) visit(lesson.id);
 });

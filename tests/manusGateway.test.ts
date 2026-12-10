@@ -21,7 +21,8 @@ delete process.env.GEMINI_API_KEY;
 delete process.env.API_KEY;
 process.env.MANUS_API_KEY = MANUS_KEY;
 process.env.MANUS_AGENT_PROFILE = 'lite';
-// The local engine is the default now; this file is about the external second engine.
+// This file explicitly exercises the optional external second engine.
+process.env.AI_EXTERNAL_ENABLED = 'true';
 process.env.AI_PROVIDER = 'auto';
 process.env.MANUS_AUTO_FALLBACK = 'true';
 process.env.TUTOR_RATE_PER_MINUTE = '10';
@@ -116,7 +117,16 @@ const realFetch = globalThis.fetch.bind(globalThis);
 globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url =
     typeof input === 'string' ? input : input instanceof URL ? input.href : String((input as Request).url);
-  if (new URL(url).origin !== 'https://api.manus.ai') return realFetch(input, init);
+  const parsedUrl = new URL(url);
+  // Tutor fallback tests should not depend on public scholarly API availability.
+  // The unmatched question below deliberately exercises the empty-index path.
+  if (parsedUrl.origin === 'https://api.crossref.org' && parsedUrl.pathname === '/works') {
+    return json({ message: { items: [] } });
+  }
+  if (parsedUrl.origin === 'https://api.openalex.org' && parsedUrl.pathname === '/works') {
+    return json({ results: [] });
+  }
+  if (parsedUrl.origin !== 'https://api.manus.ai') return realFetch(input, init);
   assert.equal(init?.redirect, 'error');
   return handleManus(url, init);
 }) as typeof fetch;
@@ -393,13 +403,13 @@ test('auto mode keeps supported method-selection requests local instead of escal
   const cases = [
     {
       message: 'اختر طريقة فحص لحام بها عيب داخلي وكيف أوثق الاختيار',
-      expected: /UT.*RT|RT.*UT/,
-      caveat: /السماكة|التعاقد/,
+      expected: /لا أستطيع ترشيح طريقة فحص/,
+      caveat: /إجراء الفحص المعتمد|السمك/,
     },
     {
       message: 'كيف أفحص شقاً سطحياً في قطعة حديدية؟',
-      expected: /PT.*MT|MT.*PT/,
-      caveat: /حديدية|السطح/,
+      expected: /لا أستطيع ترشيح طريقة فحص/,
+      caveat: /إجراء الفحص المعتمد|السمك/,
     },
   ];
 
@@ -414,6 +424,8 @@ test('auto mode keeps supported method-selection requests local instead of escal
     assert.equal(body.model, 'insco-local-1');
     assert.match(body.reply, sample.expected);
     assert.match(body.reply, sample.caveat);
+    assert.doesNotMatch(body.reply, /\b(?:PT|MT|UT|RT|PAUT|TOFD)\b.*(?:اختر|رشح)|(?:اختر|رشح).*\b(?:PT|MT|UT|RT|PAUT|TOFD)\b/i,
+      'a broad description must not trigger an unsupported method recommendation');
   }
 
   assert.equal(upstream.length, before, 'these deterministic rules must not create a paid Manus task');

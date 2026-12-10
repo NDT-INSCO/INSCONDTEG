@@ -19,6 +19,8 @@ import {
 } from '../../utils/driveAcademyStore';
 import type { SimulationLabsSectionId } from './InteractiveWorkshops';
 import { clickableRow } from '../../utils/a11y';
+import { BookSimulatorSpatialAr4d7dPanel } from './BookSimulatorSpatialAr4d7dPanel';
+import { ALL_LESSON_EXPERIMENT_IDS, KNOWLEDGE_LESSON_SIMULATOR_MAP } from '../../data/lessonSimulatorMap';
 
 interface DriveSimulatorRunnerProps {
   language: Language;
@@ -39,6 +41,28 @@ function mapTabToWorkshopSection(tab: string): SimulationLabsSectionId | null {
     default:
       return null;
   }
+}
+
+function mapDriveSimToBookExperimentId(sim: ImportedDriveSimulator): string {
+  const raw = `${sim.discipline} ${sim.targetLabTab} ${sim.titleEn}`.toLowerCase();
+  for (const id of ALL_LESSON_EXPERIMENT_IDS) {
+    if (raw.includes(id)) return id;
+  }
+  const discKey = sim.discipline.toLowerCase();
+  if (discKey in KNOWLEDGE_LESSON_SIMULATOR_MAP) {
+    return KNOWLEDGE_LESSON_SIMULATOR_MAP[discKey];
+  }
+  if (/pwht|thermal|heat/.test(raw)) return 'exp-pwht-thermal-lab';
+  if (/rt|radio|gamma|ge_exposure/.test(raw)) return 'exp-rt-shielding-lab';
+  if (/paut|phased/.test(raw)) return 'exp-paut-beam-steering';
+  if (/tofd/.test(raw)) return 'exp-tofd-diffraction-lab';
+  if (/eddy|\bet\b/.test(raw)) return 'exp-et-skin-depth';
+  if (/mt|magnet/.test(raw)) return 'exp-mt-flux-leakage';
+  if (/pt|penetrant/.test(raw)) return 'exp-pt-capillary-lab';
+  if (/vt|visual/.test(raw)) return 'exp-vt-optics-lab';
+  if (/corros|api/.test(raw)) return 'exp-corrosion-remaining-life';
+  if (/coat|dew/.test(raw)) return 'exp-coating-dewpoint-lab';
+  return 'exp-ut-snell-beam';
 }
 
 export const DriveSimulatorRunner: React.FC<DriveSimulatorRunnerProps> = ({
@@ -338,6 +362,17 @@ export const DriveSimulatorRunner: React.FC<DriveSimulatorRunnerProps> = ({
             </table>
           </div>
         ) : null}
+
+        <BookSimulatorSpatialAr4d7dPanel
+          experimentId={mapDriveSimToBookExperimentId(activeSim)}
+          language={language}
+          liveContext={{
+            primaryMetric: metrics[0] ? `${isAr ? metrics[0].labelAr : metrics[0].labelEn}: ${metrics[0].value}` : undefined,
+            secondaryMetric: metrics[1] ? metrics[1].value : activeSim.discipline,
+            status: metrics[0]?.status === 'warning' ? 'warn' : metrics[0]?.status === 'pass' ? 'pass' : 'pass',
+            intensity01: 0.8,
+          }}
+        />
       </div>
     </section>
   );

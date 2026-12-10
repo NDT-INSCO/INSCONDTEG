@@ -17,6 +17,12 @@ export interface EdbBookProgress {
 
 const EMPTY_PROGRESS: EdbBookProgress = { lastPage: 1, readPages: [], bookmarks: [], updatedAt: '' };
 
+// Each EDB book is fetched independently. Cache validated documents and share
+// concurrent requests so opening the same book twice never downloads it twice.
+type LoadedEdbDocument = { document: EdbDocument | null; source: 'file' | 'runtime'; error?: string };
+const edbDocumentCache = new Map<string, LoadedEdbDocument>();
+const edbDocumentRequests = new Map<string, Promise<LoadedEdbDocument>>();
+
 export function textOf(value: { ar: string; en: string }, language: 'ar' | 'en'): string {
   return value[language]?.trim() ? value[language] : value[language === 'ar' ? 'en' : 'ar'];
 }
@@ -129,23 +135,49 @@ export async function loadEdbIndex(): Promise<{ index: EdbIndex; source: 'files'
   return { index: localEdbIndex(), source: 'runtime' };
 }
 
-export async function loadEdbDocument(entry: EdbIndexEntry): Promise<{ document: EdbDocument | null; source: 'file' | 'runtime'; error?: string }> {
-  let remoteError = '';
-  if (entry.file) {
-    const response = await fetchFirst(assetCandidates(`edb/${entry.file}`));
-    if (response) {
-      try {
-        const raw = await response.text();
-        const parsed = parseEdb(raw);
-        if (parsed.document) return { document: parsed.document, source: 'file' };
-        remoteError = parsed.result.errors.slice(0, 2).join('; ');
-      } catch (error) {
-        remoteError = error instanceof Error ? error.message : String(error);
+export async function loadEdbDocument(entry: EdbIndexEntry): Promise<LoadedEdbDocument> {
+  const cached = edbDocumentCache.get(entry.id);
+  if (cached) return cached;
+
+  const pending = edbDocumentRequests.get(entry.id);
+  if (pending) return pending;
+
+  const request = (async (): Promise<LoadedEdbDocument> => {
+    let remoteError = '';
+    if (entry.file) {
+      const response = await fetchFirst(assetCandidates(`edb/${entry.file}`));
+      if (response) {
+        try {
+          const raw = await response.text();
+          const parsed = parseEdb(raw);
+          if (parsed.document) {
+            const loaded: LoadedEdbDocument = { document: parsed.document, source: 'file' };
+            edbDocumentCache.set(entry.id, loaded);
+            return loaded;
+          }
+          remoteError = parsed.result.errors.slice(0, 2).join('; ');
+        } catch (error) {
+          remoteError = error instanceof Error ? error.message : String(error);
+        }
       }
     }
+
+    const runtime = localEdbDocument(entry.id);
+    const loaded: LoadedEdbDocument = {
+      document: runtime,
+      source: 'runtime',
+      error: runtime ? undefined : remoteError || 'EDB document not found',
+    };
+    if (runtime) edbDocumentCache.set(entry.id, loaded);
+    return loaded;
+  })();
+
+  edbDocumentRequests.set(entry.id, request);
+  try {
+    return await request;
+  } finally {
+    edbDocumentRequests.delete(entry.id);
   }
-  const runtime = localEdbDocument(entry.id);
-  return { document: runtime, source: 'runtime', error: runtime ? undefined : remoteError || 'EDB document not found' };
 }
 
 export function readEdbProgress(): Record<string, EdbBookProgress> {

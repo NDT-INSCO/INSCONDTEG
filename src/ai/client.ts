@@ -83,6 +83,39 @@ export async function fetchTutorStatus(timeoutMs = 2500): Promise<TutorStatus> {
   }
 }
 
+
+export type LocalTutorFeedbackRating = 'helpful' | 'not_helpful';
+
+export interface LocalTutorFeedbackResult {
+  accepted: boolean;
+  duplicate?: boolean;
+  appliedTo?: number;
+  persistence?: 'filesystem' | 'memory-only';
+}
+
+/**
+ * Sends only the vote and public INSCO citation IDs. No question, answer text,
+ * account token, attachment, or private source is sent with this feedback.
+ */
+export async function submitLocalTutorFeedback(input: {
+  rating: LocalTutorFeedbackRating;
+  citationIds: string[];
+  feedbackId: string;
+}): Promise<LocalTutorFeedbackResult> {
+  try {
+    const response = await fetch(tutorUrl(TUTOR_ENDPOINTS.feedback), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(input),
+    });
+    const body = await response.json().catch(() => null) as LocalTutorFeedbackResult | null;
+    if (!response.ok || body?.accepted !== true) return { accepted: false };
+    return body;
+  } catch {
+    return { accepted: false };
+  }
+}
+
 export interface StreamHandlers {
   onMeta?: (meta: Extract<TutorStreamEvent, { type: 'meta' }>['meta']) => void;
   onDelta?: (text: string) => void;

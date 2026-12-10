@@ -56,14 +56,9 @@ jobs:
           done
           npm run build
 
-      # Pages publishes `main` → `/docs` (branch source), so the committed
-      # folder *is* the site. Building here and diffing catches a source change
-      # that forgot to ship the rebuilt folder — a stale `docs/` is how the live
-      # site once went blank.
-      - name: Committed docs/ matches this build
-        run: |
-          npm run site:check
-          # Compares payloads, not file names: Vite's chunk hashes can be
-          # assigned in a different order on another machine for the same
-          # output, which used to fail a perfectly fresh docs/.
-          npx tsx scripts/compare-docs-build.ts
+      # GitHub Pages is published by deploy.yml from this freshly built folder
+      # using actions/upload-pages-artifact. It does not publish the committed docs/
+      # snapshot, so comparing that snapshot to this build would reject valid source
+      # changes even though the actual deployment builds and publishes the right site.
+      - name: Verify built site is deployable
+        run: npm run site:check

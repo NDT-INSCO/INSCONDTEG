@@ -145,7 +145,12 @@ export function textbookToEdb(book: NdtTextbook, options: EdbBuildOptions = {}):
     }
 
     if (page.experimentId) {
-      blocks.push({ type: 'experiment', experimentId: page.experimentId, label: LOCAL('افتح التجربة التفاعلية المرتبطة', 'Open the linked interactive experiment') });
+      blocks.push({
+        type: 'experiment',
+        experimentId: page.experimentId,
+        experimentFocus: page.experimentFocus,
+        label: LOCAL('افتح المحاكاة المخصصة لهذه الصفحة', 'Open page-focused micro-simulation'),
+      });
     }
 
     if (page.quizQuestion) {

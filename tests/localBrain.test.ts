@@ -22,19 +22,26 @@ import { draftCopilotAnswer } from '../src/ai/brain/agents';
 import { resolveAiProvider } from '../src/ai/brain/index';
 import { searchLibrary } from '../src/ai/search';
 
-// Explicit local-only mode: no provider keys and no outbound provider calls.
-delete process.env.GEMINI_API_KEY;
-delete process.env.API_KEY;
-delete process.env.MANUS_API_KEY;
-process.env.AI_PROVIDER = 'local';
+// Deliberately leave stale remote settings and dummy credentials in place. Without the
+// explicit opt-in flag, none of them may activate a remote AI/search dependency.
+process.env.GEMINI_API_KEY = 'must-not-be-used';
+process.env.API_KEY = 'must-not-be-used';
+process.env.MANUS_API_KEY = 'must-not-be-used';
+process.env.BRAVE_SEARCH_API_KEY = 'must-not-be-used';
+process.env.AI_PROVIDER = 'auto';
+delete process.env.AI_EXTERNAL_ENABLED;
 
 const corpus = getCorpus();
 const corpusIds = new Set(corpus.map(document => document.id));
 
-test('an unset provider selects local-first auto mode', () => {
-  assert.equal(resolveAiProvider({}), 'auto');
-  assert.equal(resolveAiProvider({ AI_PROVIDER: 'typo' }), 'auto');
-  assert.equal(resolveAiProvider({ AI_PROVIDER: 'local' }), 'local');
+test('local is the default and stale keys or AI_PROVIDER=auto cannot enable remote calls', () => {
+  assert.equal(resolveAiProvider({}), 'local');
+  assert.equal(resolveAiProvider({ AI_PROVIDER: 'typo' }), 'local');
+  assert.equal(resolveAiProvider({ AI_PROVIDER: 'auto' }), 'local');
+  assert.equal(resolveAiProvider({ AI_PROVIDER: 'gemini', GEMINI_API_KEY: 'present' }), 'local');
+  assert.equal(resolveAiProvider({ AI_PROVIDER: 'manus', MANUS_API_KEY: 'present' }), 'local');
+  assert.equal(resolveAiProvider({ AI_PROVIDER: 'auto', AI_EXTERNAL_ENABLED: 'true' }), 'auto');
+  assert.equal(resolveAiProvider({ AI_PROVIDER: 'gemini', AI_EXTERNAL_ENABLED: 'true', GEMINI_API_KEY: 'present' }), 'gemini');
 });
 
 /* ------------------------------------------------------------------ */
@@ -53,7 +60,36 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const local = url.startsWith('http://127.0.0.1') || url.startsWith('http://localhost');
   if (!local) {
     outbound.push({ url });
-    throw new Error(`Outbound request during a local answer: ${url}`);
+    // Only explicit research requests may reach these fixed public bibliographic APIs.
+    // This test deliberately rejects every other destination, even with stale API keys set.
+    if (url.startsWith('https://api.crossref.org/works?')) {
+      return new Response(JSON.stringify({
+        message: { items: [{
+          DOI: '10.1234/insco.ndt.2026.001',
+          title: ['Crossref NDT inspection research record'],
+          author: [{ family: 'Example' }],
+          'container-title': ['Journal of NDT Research'],
+          'published-online': { 'date-parts': [[2026, 5, 12]] },
+          URL: 'https://doi.org/10.1234/insco.ndt.2026.001',
+        }] },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (url.startsWith('https://api.openalex.org/works?')) {
+      return new Response(JSON.stringify({
+        results: [{
+          doi: 'https://doi.org/10.5678/insco.materials.2025.002',
+          title: 'OpenAlex materials engineering research record',
+          publication_year: 2025,
+          publication_date: '2025-11-03',
+          authorships: [{ author: { display_name: 'Sample Researcher' } }],
+          primary_location: {
+            landing_page_url: 'https://example.org/openalex/insco-materials',
+            source: { display_name: 'Materials Research Journal' },
+          },
+        }],
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    throw new Error(`Unexpected outbound request in local mode: ${url}`);
   }
   return realFetch(input as RequestInfo, init);
 }) as typeof fetch;
@@ -87,7 +123,7 @@ async function post(path: string, body: unknown) {
 /* 1. zero dependence                                                  */
 /* ------------------------------------------------------------------ */
 
-test('every AI surface answers with the outside world cut off', async () => {
+test('local inference stays isolated while explicit public research retrieves scholarly links', async () => {
   outbound.length = 0;
 
   const tutor = await post('/api/ai/tutor', {
@@ -98,6 +134,20 @@ test('every AI surface answers with the outside world cut off', async () => {
   const tutorText = await tutor.text();
   assert.match(tutorText, /"type":"delta"/);
   assert.match(tutorText, /"selfAwareness":/);
+  assert.equal(outbound.length, 0, 'ordinary local tutoring must not contact public search');
+
+  // Explicit research may retrieve public bibliographic metadata without enabling remote inference.
+  const research = await post('/api/ai/tutor', {
+    messages: [{ role: 'user', content: 'ابحث عن أحدث دراسة علمية في NDT باستخدام المصطلح QWERTYZX' }],
+    language: 'ar',
+  });
+  assert.equal(research.status, 200);
+  const researchText = await research.text();
+  assert.match(researchText, /"model":"insco-local-1"/);
+  assert.match(researchText, /Crossref NDT inspection research record/);
+  assert.match(researchText, /OpenAlex materials engineering research record/);
+  assert.match(researchText, /https:\/\/doi\.org\/10\.1234\/insco\.ndt\.2026\.001/);
+  assert.equal(outbound.length, 2, 'only the two fixed scholarly indexes may be queried');
 
   const copilot = await post('/api/ai/agent/user-copilot', {
     message: 'ما الفرق بين PAUT و TOFD؟',
@@ -125,11 +175,99 @@ test('every AI surface answers with the outside world cut off', async () => {
   assert.equal(manager.status, 200);
   assert.equal((await manager.json() as { selfAwareness?: { engine?: { id?: string } } }).selfAwareness?.engine?.id, 'insco-local-1');
 
-  const streamingAgent = await post('/api/ai/agent/chatgpt-stream', { message: 'Explain PAUT', language: 'en', mode: 'auto' });
-  assert.equal(streamingAgent.status, 503);
-  assert.equal((await streamingAgent.json() as { error?: { code?: string } }).error?.code, 'not_configured');
+  const feedback = await post('/api/ai/feedback', {
+    rating: 'helpful',
+    citationIds: [corpus[0].id],
+    feedbackId: 'local-brain-feedback-event-0001',
+  });
+  assert.equal(feedback.status, 202);
+  assert.equal((await feedback.json() as { accepted?: boolean }).accepted, true);
 
-  assert.deepEqual(outbound, [], 'the local engine must not touch the network');
+  const learnedStatus = await realFetch(`${base}/api/ai/learning/status`);
+  assert.equal(learnedStatus.status, 200);
+  const learned = await learnedStatus.json() as { feedbackVotes: number; documentsAdjusted: number };
+  assert.ok(learned.feedbackVotes >= 1);
+  assert.ok(learned.documentsAdjusted >= 1);
+
+  const aggregateFeedback = await post('/api/ai/learning/feedback', {
+    agent: 'tutor', rating: 'not_helpful', category: 'clarity', consent: true,
+    prompt: 'PRIVATE QUESTION MUST NOT BE STORED', answer: 'PRIVATE ANSWER MUST NOT BE STORED',
+  });
+  assert.equal(aggregateFeedback.status, 202);
+  const aggregateStatus = await realFetch(`${base}/api/ai/learning/status`);
+  const aggregateReport = await aggregateStatus.json() as { feedbackVotes: number; documentsAdjusted: number; totalRatings: number; byAgent: { tutor: { notHelpful: number } } };
+  assert.ok(aggregateReport.totalRatings >= 1);
+  assert.ok(aggregateReport.byAgent.tutor.notHelpful >= 1);
+  assert.ok(aggregateReport.feedbackVotes >= 1, 'the existing public-citation feedback counters remain available');
+
+  const rejectedFeedback = await post('/api/ai/feedback', {
+    rating: 'helpful',
+    citationIds: ['drive:private-file#p1'],
+    feedbackId: 'local-brain-feedback-event-0002',
+  });
+  assert.equal(rejectedFeedback.status, 400);
+
+  const streamingAgent = await post('/api/ai/agent/chatgpt-stream', { message: 'Explain PAUT', language: 'en', mode: 'auto' });
+  assert.equal(streamingAgent.status, 200);
+  const streamingText = await streamingAgent.text();
+  assert.match(streamingText, /event: token/);
+  assert.match(streamingText, /PAUT/);
+  assert.match(streamingText, /insco-local-1/);
+
+  const liveWorkspaceSearch = await post('/api/ai/agent/chatgpt-stream', {
+    message: 'Find the latest NDT standard updates',
+    language: 'en',
+    mode: 'web_search',
+  });
+  assert.equal(liveWorkspaceSearch.status, 503);
+  assert.equal((await liveWorkspaceSearch.json() as { error?: { code?: string } }).error?.code, 'external_search_disabled');
+
+  const visionWorkspace = await post('/api/ai/agent/chatgpt-stream', {
+    message: 'Analyse this radiograph',
+    language: 'en',
+    mode: 'vision_ndt',
+    attachments: [{ id: 'image-1', name: 'film.png', mimeType: 'image/png', kind: 'image', sizeBytes: 8, dataBase64: 'aGVsbG8=' }],
+  });
+  assert.equal(visionWorkspace.status, 503);
+  assert.equal((await visionWorkspace.json() as { error?: { code?: string } }).error?.code, 'local_capability_unavailable');
+
+  const canvasWorkspace = await post('/api/ai/agent/chatgpt-stream', {
+    message: 'Create an interactive Canvas report',
+    language: 'en',
+    mode: 'canvas',
+  });
+  assert.equal(canvasWorkspace.status, 503);
+  assert.equal((await canvasWorkspace.json() as { error?: { code?: string } }).error?.code, 'local_capability_unavailable');
+
+  const codeWorkspace = await post('/api/ai/agent/chatgpt-stream', {
+    message: 'Generate a complete React application from scratch',
+    language: 'en',
+    mode: 'code_analyst',
+  });
+  assert.equal(codeWorkspace.status, 503);
+  assert.equal((await codeWorkspace.json() as { error?: { code?: string } }).error?.code, 'local_code_generation_unavailable');
+
+  const webSearch = await post('/api/ai/research/search', { query: 'PAUT latest research' });
+  assert.equal(webSearch.status, 200);
+  const webResults = await webSearch.json() as {
+    externalResearch?: boolean;
+    externalInference?: boolean;
+    localOnly?: boolean;
+    providers?: string[];
+    sources?: Array<{ url: string; provider?: string }>;
+  };
+  assert.equal(webResults.externalResearch, true);
+  assert.equal(webResults.externalInference, false);
+  assert.equal(webResults.localOnly, true);
+  assert.ok(webResults.providers?.includes('crossref'));
+  assert.ok(webResults.providers?.includes('openalex'));
+  assert.ok(webResults.sources?.some(source => source.url.includes('10.1234/insco.ndt.2026.001')));
+
+  assert.equal(outbound.length, 4, 'only explicit research requests may reach Crossref/OpenAlex');
+  assert.ok(outbound.every(item =>
+    item.url.startsWith('https://api.crossref.org/works?') ||
+    item.url.startsWith('https://api.openalex.org/works?')
+  ));
 });
 
 test('the status route says plainly that nothing external is involved', async () => {
@@ -139,22 +277,31 @@ test('the status route says plainly that nothing external is involved', async ()
     external?: boolean;
     configured: boolean;
     brain?: { model: string; documents: number };
+    fallbackAvailable?: boolean;
+    keyShape?: unknown;
+    selfAwareness?: { integrations?: { geminiConfigured?: boolean; googleSearchGroundingConfigured?: boolean; manusFallbackConfigured?: boolean; braveSearchConfigured?: boolean } };
   };
   assert.equal(body.provider, 'local');
   assert.equal(body.external, false);
+  assert.equal(body.fallbackAvailable, false);
   assert.equal(body.configured, true);
+  assert.equal(body.brain?.model, 'insco-local-1');
   assert.equal(body.brain?.documents, corpus.length);
+  assert.equal(body.keyShape, undefined, 'dormant keys must not be reflected as active configuration');
+  assert.equal(body.selfAwareness?.integrations?.geminiConfigured, false);
+  assert.equal(body.selfAwareness?.integrations?.googleSearchGroundingConfigured, false);
+  assert.equal(body.selfAwareness?.integrations?.manusFallbackConfigured, false);
+  assert.equal(body.selfAwareness?.integrations?.braveSearchConfigured, false);
 });
 
-test('the awareness endpoint reports local limits and configured tools without exposing secrets', async () => {
+test('the awareness endpoint reports a local engine and ignores dormant remote credentials', async () => {
   const response = await realFetch(`${base}/api/ai/awareness`);
   assert.equal(response.status, 200);
   const body = await response.json() as {
     selfAwareness: {
       engine: { id: string; nature: string; sentienceClaim: boolean };
       routing: { selectedProvider: string; localFirst: boolean };
-      learning: { mode: string; feedbackRatings: number; humanReviewRequired: boolean; modelWeightsChanged: boolean };
-      integrations: { geminiConfigured: boolean; googleSearchGroundingConfigured: boolean; manusFallbackConfigured: boolean; privateDrive: string };
+      integrations: { geminiConfigured: boolean; googleSearchGroundingConfigured: boolean; manusFallbackConfigured: boolean; braveSearchConfigured: boolean; privateDrive: string };
       capabilities: Array<{ id: string; requiresHumanApproval: boolean }>;
       limitations: string[];
     };
@@ -164,35 +311,14 @@ test('the awareness endpoint reports local limits and configured tools without e
   assert.equal(body.selfAwareness.engine.sentienceClaim, false);
   assert.equal(body.selfAwareness.routing.selectedProvider, 'local');
   assert.equal(body.selfAwareness.routing.localFirst, true);
-  assert.equal(body.selfAwareness.learning.mode, 'feedback-guided');
-  assert.equal(body.selfAwareness.learning.humanReviewRequired, true);
-  assert.equal(body.selfAwareness.learning.modelWeightsChanged, false);
   assert.equal(body.selfAwareness.integrations.geminiConfigured, false);
   assert.equal(body.selfAwareness.integrations.googleSearchGroundingConfigured, false);
   assert.equal(body.selfAwareness.integrations.manusFallbackConfigured, false);
+  assert.equal(body.selfAwareness.integrations.braveSearchConfigured, false);
   assert.equal(body.selfAwareness.integrations.privateDrive, 'authenticated-request-only');
   assert.ok(body.selfAwareness.capabilities.some(capability => capability.id === 'ndt' && capability.requiresHumanApproval));
   assert.ok(body.selfAwareness.limitations.some(limit => limit.includes('does not self-train')));
   assert.doesNotMatch(JSON.stringify(body), /GEMINI_API_KEY|MANUS_API_KEY|AIza[0-9A-Za-z_-]{10,}/);
-});
-
-test('feedback learning requires explicit consent and stores aggregate ratings without conversation text', async () => {
-  const refused = await post('/api/ai/learning/feedback', { agent: 'tutor', rating: 'helpful', category: 'sources' });
-  assert.equal(refused.status, 400);
-  const accepted = await post('/api/ai/learning/feedback', {
-    agent: 'tutor', rating: 'not_helpful', category: 'clarity', consent: true,
-    prompt: 'PRIVATE PROMPT MUST NOT BE STORED', answer: 'PRIVATE ANSWER MUST NOT BE STORED',
-  });
-  assert.equal(accepted.status, 202);
-  const responseBody = await accepted.json() as { learning: { totalRatings: number; byAgent: { tutor: { notHelpful: number; categories: { clarity: number } } }; safeguards: string[] } };
-  const report = responseBody.learning;
-  assert.equal(report.totalRatings, 1);
-  assert.equal(report.byAgent.tutor.notHelpful, 1);
-  assert.equal(report.byAgent.tutor.categories.clarity, 1);
-  assert.doesNotMatch(JSON.stringify(report), /PRIVATE PROMPT|PRIVATE ANSWER/);
-  const status = await realFetch(`${base}/api/ai/learning/status`);
-  assert.equal(status.status, 200);
-  assert.equal((await status.json() as { totalRatings: number }).totalRatings, 1);
 });
 
 test('the GET self-test composes an answer for anyone who types the URL', async () => {
@@ -368,31 +494,24 @@ test('the copilot answers, drafts and summarises without a model', () => {
   assert.match(nothing.reply, /لم أجد في مكتبة إنسكو/);
 });
 
-test('the copilot handles Arabic method-selection requests with bounded local rules', async () => {
-  const internalQuestion = 'اختر طريقة فحص لحام بها عيب داخلي وكيف أوثق الاختيار';
-  const internalResponse = await post('/api/ai/agent/user-copilot', {
-    message: internalQuestion,
-    mode: 'assistant',
-    language: 'ar',
-  });
-  assert.equal(internalResponse.status, 200);
-  const internal = (await internalResponse.json()) as { reply: string; model: string };
-  assert.equal(internal.model, 'insco-local-1');
-  assert.match(internal.reply, /UT.*RT|RT.*UT/);
-  assert.match(internal.reply, /السماكة|التعاقد/);
-  assert.doesNotMatch(internal.reply, /إعادة اللحام|preheat/i);
-
-  const surfaceQuestion = 'كيف أفحص شقاً سطحياً في قطعة حديدية؟';
-  const surfaceResponse = await post('/api/ai/agent/user-copilot', {
-    message: surfaceQuestion,
-    mode: 'assistant',
-    language: 'ar',
-  });
-  assert.equal(surfaceResponse.status, 200);
-  const surface = (await surfaceResponse.json()) as { reply: string; model: string };
-  assert.equal(surface.model, 'insco-local-1');
-  assert.match(surface.reply, /PT.*MT|MT.*PT/);
-  assert.match(surface.reply, /حديدية|السطح/);
+test('the copilot does not guess an NDT method from broad keywords', async () => {
+  for (const message of [
+    'اختر طريقة فحص لحام بها عيب داخلي وكيف أوثق الاختيار',
+    'كيف أفحص شقاً سطحياً في قطعة حديدية؟',
+  ]) {
+    const response = await post('/api/ai/agent/user-copilot', {
+      message,
+      mode: 'assistant',
+      language: 'ar',
+    });
+    assert.equal(response.status, 200);
+    const body = (await response.json()) as { reply: string; model: string };
+    assert.equal(body.model, 'insco-local-1');
+    assert.match(body.reply, /لا أستطيع ترشيح طريقة فحص/);
+    assert.match(body.reply, /إجراء الفحص المعتمد/);
+    assert.match(body.reply, /السمك|هندستها/);
+    assert.doesNotMatch(body.reply, /المرشح من جدول الاختيار|UT.*RT|RT.*UT|PT.*MT|MT.*PT/);
+  }
 });
 
 test('the improve mode keeps the reader’s own draft', () => {

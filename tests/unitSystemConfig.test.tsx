@@ -156,7 +156,7 @@ test('NdeEncyclopediaView formula calculators default to the global unit system 
   const ui = render(<NdeEncyclopediaView language="en" />);
 
   // Open Formula Lab tab
-  const calcTabBtn = ui.getByRole('button', { name: 'Formula Lab' });
+  const calcTabBtn = ui.getByRole('button', { name: /Formula Lab/i });
   assert.ok(calcTabBtn);
   fireEvent.click(calcTabBtn);
 

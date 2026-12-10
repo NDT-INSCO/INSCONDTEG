@@ -180,3 +180,65 @@ test('NdeEdCourseCatalog embeds lesson simulator inside LessonPlayer', () => {
   assert.ok(ui.getByTestId('nde-ed-lesson-simulator'));
   assert.ok(ui.getByTestId('simulator-exp-vt-weld-geometry'));
 });
+
+test('topicFocus renders only the page topic micro-simulation and companion bars link simulator pages back to textbooks', async () => {
+  const { SimulatorLessonCompanionBar } = await import('../src/components/academy/SimulatorLessonCompanionBar');
+
+  // RT Page 3 (Ug & IQI) shows focused Ug/IQI micro-sim, NOT full spatial panel
+  const ugUi = render(
+    <InteractiveBookExperiment
+      experimentId="exp-rt-shielding-lab"
+      language="en"
+      scope="lesson"
+      topicFocus="ug_iqi"
+    />
+  );
+  assert.ok(ugUi.getByTestId('rt-ug-iqi-micro-sim'));
+  assert.equal(ugUi.queryByTestId('book-spatial-ar-4d-7d-exp-rt-shielding-lab'), null);
+  assert.ok(ugUi.getByTestId('lesson-open-full-simulator-btn'));
+  cleanup();
+
+  // Coating Page 1 (Corrosion Cell) shows interactive 4-element corrosion cell breaker
+  const cellUi = render(
+    <InteractiveBookExperiment
+      experimentId="exp-coating-dewpoint-lab"
+      language="en"
+      scope="lesson"
+      topicFocus="corrosion_cell"
+    />
+  );
+  const cellPanel = cellUi.getByTestId('coating-corrosion-cell-micro-sim');
+  assert.ok(cellPanel);
+  assert.ok(cellPanel.textContent?.includes('active galvanic corrosion proceeds'));
+  fireEvent.click(cellUi.getByTestId('corr-cell-electrolyte'));
+  assert.ok(cellPanel.textContent?.includes('Corrosion Halted'));
+  cleanup();
+
+  // Focused qual topic hides the ALARA switcher button
+  const qualUi = render(
+    <InteractiveBookExperiment
+      experimentId="exp-safety-qualification-lab"
+      language="en"
+      scope="lesson"
+      topicFocus="qual"
+    />
+  );
+  assert.ok(qualUi.getByText(/Approve Procedures/));
+  assert.equal(qualUi.queryByRole('button', { name: /ALARA Radiation Safety/i }), null);
+  cleanup();
+
+  // Companion bar on simulator pages opens the exact textbook bookId & pageNumber
+  let navigated: { bookId: string; pageNumber: number } | null = null;
+  const companionUi = render(
+    <SimulatorLessonCompanionBar
+      language="ar"
+      practiceKey="eddy_current_console"
+      onOpenTextbook={(bookId, pageNumber) => {
+        navigated = { bookId, pageNumber };
+      }}
+    />
+  );
+  assert.ok(companionUi.getByTestId('simulator-lesson-companion-bar'));
+  fireEvent.click(companionUi.getByTestId('companion-open-textbook-btn'));
+  assert.deepEqual(navigated, { bookId: 'book-et', pageNumber: 2 });
+});

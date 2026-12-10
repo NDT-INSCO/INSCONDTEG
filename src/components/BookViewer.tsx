@@ -25,7 +25,10 @@ import {
   FileText
 } from 'lucide-react';
 import { Language } from '../types';
-import { NDT_TEXTBOOKS, NdtTextbook, BookPage } from '../data/ndeTextbooksData';
+import { NDT_TEXTBOOK_MANIFEST } from '../data/ndeTextbookManifest';
+import { loadNdtTextbook } from '../data/ndeTextbookLibrary';
+import type { NdtTextbook, BookPage } from '../data/ndeTextbookTypes';
+import { getPageWindow } from '../utils/bookPagination';
 import { InteractiveBookExperiment } from './academy/InteractiveBookExperiment';
 import { FormulaDisplay } from './FormulaDisplay';
 import { 
@@ -98,6 +101,16 @@ const playPageFlipSound = () => {
   }
 };
 
+const EMPTY_BOOK_PAGE: BookPage = {
+  pageNumber: 1,
+  chapterTitleAr: '',
+  chapterTitleEn: '',
+  pageTitleAr: '',
+  pageTitleEn: '',
+  contentAr: '',
+  contentEn: '',
+};
+
 export const BookViewer: React.FC<BookViewerProps> = ({ 
   language = 'ar',
   initialBookId,
@@ -110,22 +123,43 @@ export const BookViewer: React.FC<BookViewerProps> = ({
 }) => {
   const isAr = language === 'ar';
 
-  // Selected Textbook
-  const [selectedBookId, setSelectedBookId] = useState<string>(initialBookId || NDT_TEXTBOOKS[0].id);
-  const activeBook: NdtTextbook = useMemo(() => {
-    return NDT_TEXTBOOKS.find(b => b.id === selectedBookId) || NDT_TEXTBOOKS[0];
-  }, [selectedBookId]);
+  // The visible shelf uses metadata only; the chosen book body arrives as a separate chunk.
+  const firstBookMeta = NDT_TEXTBOOK_MANIFEST[0];
+  const initialBookMeta = NDT_TEXTBOOK_MANIFEST.find(book => book.id === initialBookId) || firstBookMeta;
+  const [selectedBookId, setSelectedBookId] = useState<string>(initialBookMeta.id);
+  const [loadedBooks, setLoadedBooks] = useState<Record<string, NdtTextbook>>({});
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const activeBookMeta = useMemo(
+    () => NDT_TEXTBOOK_MANIFEST.find(book => book.id === selectedBookId) || firstBookMeta,
+    [selectedBookId],
+  );
+  const loadedActiveBook = loadedBooks[selectedBookId];
+  const isBookLoaded = Boolean(loadedActiveBook);
+  const activeBook: NdtTextbook = loadedActiveBook || { ...activeBookMeta, pages: [] };
+
+  useEffect(() => {
+    if (loadedActiveBook) {
+      setLoadError(null);
+      return;
+    }
+    let current = true;
+    setLoadError(null);
+    loadNdtTextbook(selectedBookId)
+      .then(book => { if (current) setLoadedBooks(previous => ({ ...previous, [selectedBookId]: book })); })
+      .catch(error => { if (current) setLoadError(error instanceof Error ? error.message : String(error)); });
+    return () => { current = false; };
+  }, [selectedBookId, loadAttempt, loadedActiveBook]);
 
   // Resume the last page for this book unless a deep link explicitly requests a page.
   const [currentPageIndex, setCurrentPageIndex] = useState<number>(() => {
-    const initialBook = NDT_TEXTBOOKS.find(book => book.id === (initialBookId || NDT_TEXTBOOKS[0].id)) || NDT_TEXTBOOKS[0];
     if (Number.isInteger(initialPageNumber) && (initialPageNumber || 0) > 0) {
-      return Math.min((initialPageNumber as number) - 1, initialBook.pages.length - 1);
+      return Math.min(Math.max((initialPageNumber as number) - 1, 0), Math.max(0, initialBookMeta.totalPages - 1));
     }
     try {
       const saved = JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}');
-      const savedPage = Number(saved[initialBook.id]);
-      return Number.isInteger(savedPage) && savedPage >= 1 && savedPage <= initialBook.pages.length ? savedPage - 1 : 0;
+      const savedPage = Number(saved[initialBookMeta.id]);
+      return Number.isInteger(savedPage) && savedPage >= 1 && savedPage <= initialBookMeta.totalPages ? savedPage - 1 : 0;
     } catch {
       return 0;
     }
@@ -149,18 +183,18 @@ export const BookViewer: React.FC<BookViewerProps> = ({
   // Deep links cancel a pending turn before opening the requested page.
   useEffect(() => {
     if (!initialBookId) return;
-    const target = NDT_TEXTBOOKS.find(book => book.id === initialBookId);
+    const target = NDT_TEXTBOOK_MANIFEST.find(book => book.id === initialBookId);
     if (!target) return;
     setSelectedBookId(target.id);
     if (Number.isInteger(initialPageNumber) && (initialPageNumber || 0) > 0) {
-      const index = Math.min(Math.max((initialPageNumber as number) - 1, 0), target.pages.length - 1);
+      const index = Math.min(Math.max((initialPageNumber as number) - 1, 0), target.totalPages - 1);
       jumpToPage(index);
       return;
     }
     try {
       const saved = JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}');
       const savedPage = Number(saved[target.id]);
-      jumpToPage(Number.isInteger(savedPage) && savedPage >= 1 && savedPage <= target.pages.length ? savedPage - 1 : 0);
+      jumpToPage(Number.isInteger(savedPage) && savedPage >= 1 && savedPage <= target.totalPages ? savedPage - 1 : 0);
     } catch {
       jumpToPage(0);
     }
@@ -220,14 +254,18 @@ export const BookViewer: React.FC<BookViewerProps> = ({
   // Keep interactive learning tools outside the printed reading leaf.
   const [activeLearningPanel, setActiveLearningPanel] = useState<'quiz' | 'lab'>('quiz');
 
-  const currentPage = activeBook.pages[currentPageIndex] || activeBook.pages[0];
+  const currentPage = activeBook.pages[currentPageIndex] || activeBook.pages[0] || EMPTY_BOOK_PAGE;
 
   useEffect(() => {
     if (!currentPage.experimentId && activeLearningPanel === 'lab') {
       setActiveLearningPanel('quiz');
     }
   }, [currentPage.experimentId, activeLearningPanel]);
-  const totalPages = activeBook.pages.length;
+  const totalPages = activeBookMeta.totalPages;
+  const tocPageWindow = useMemo(
+    () => getPageWindow(totalPages, currentPageIndex),
+    [totalPages, currentPageIndex],
+  );
   const facingPage = currentPageIndex > 0 ? activeBook.pages[currentPageIndex - 1] : null;
   const activePageColumn = isAr
     ? (currentPageIndex % 2 === 0 ? 'col-start-1' : 'col-start-2')
@@ -235,6 +273,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
 
   // Persist reading position independently for each textbook.
   useEffect(() => {
+    if (!isBookLoaded) return;
     try {
       const saved = JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}');
       localStorage.setItem('insco_book_reading_progress', JSON.stringify({ ...saved, [activeBook.id]: currentPage.pageNumber }));
@@ -244,13 +283,14 @@ export const BookViewer: React.FC<BookViewerProps> = ({
   }, [activeBook.id, currentPage.pageNumber]);
 
   useEffect(() => {
+    if (!isBookLoaded) return;
     onBookStateChange?.(activeBook, currentPage.pageNumber);
-  }, [activeBook, currentPage.pageNumber, onBookStateChange]);
+  }, [isBookLoaded, activeBook, currentPage.pageNumber, onBookStateChange]);
 
   // Generate Knowledge Check questions dynamically for current page
   const pageQuestions: KnowledgeCheckQuestion[] = useMemo(() => {
-    return generateKnowledgeCheckQuestions(currentPage, language, activeBook.discipline);
-  }, [currentPage, language, activeBook.discipline]);
+    return isBookLoaded ? generateKnowledgeCheckQuestions(currentPage, language, activeBook.discipline) : [];
+  }, [isBookLoaded, currentPage, language, activeBook.discipline]);
 
   const currentQIndex = (activeQuestionIndexes[currentPage.pageNumber] || 0) % (pageQuestions.length || 1);
   const currentQuestion = pageQuestions[currentQIndex] || pageQuestions[0];
@@ -294,7 +334,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
   // =========================================================================
   const turnPage = useCallback((direction: PageTurn['direction']) => {
     const targetIndex = currentPageIndex + (direction === 'forward' ? 1 : -1);
-    if (pageTurnTimer.current !== null || targetIndex < 0 || targetIndex >= totalPages) return;
+    if (!isBookLoaded || pageTurnTimer.current !== null || targetIndex < 0 || targetIndex >= totalPages) return;
 
     if (soundEnabled) playPageFlipSound();
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
@@ -304,7 +344,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
 
     setPageTurn({ direction, targetIndex });
     pageTurnTimer.current = setTimeout(() => jumpToPage(targetIndex), PAGE_TURN_DURATION_MS);
-  }, [currentPageIndex, totalPages, soundEnabled, jumpToPage]);
+  }, [isBookLoaded, currentPageIndex, totalPages, soundEnabled, jumpToPage]);
   const flipToNextPage = useCallback(() => turnPage('forward'), [turnPage]);
   const flipToPrevPage = useCallback(() => turnPage('backward'), [turnPage]);
 
@@ -393,7 +433,20 @@ export const BookViewer: React.FC<BookViewerProps> = ({
   const leftStackThickness = Math.max(3, Math.round(((currentPageIndex + 1) / totalPages) * 14));
   const rightStackThickness = Math.max(3, Math.round(((totalPages - currentPageIndex) / totalPages) * 14));
 
-  const turningToPage = pageTurn ? activeBook.pages[pageTurn.targetIndex] : null;
+  const turningToPage = pageTurn && isBookLoaded ? activeBook.pages[pageTurn.targetIndex] : null;
+
+  if (!isBookLoaded) {
+    return (
+      <div className={`insco-book-reader rounded-3xl border border-[#29315b] bg-[#0a0d24] p-6 text-center text-slate-300 ${className}`} role="status" aria-live="polite">
+        <p className="font-bold">{loadError ? (isAr ? 'تعذر تحميل هذا المجلد.' : 'This volume could not be loaded.') : (isAr ? 'جارٍ تحميل صفحات المجلد المختار…' : 'Loading the selected textbook pages…')}</p>
+        {loadError && (
+          <button type="button" onClick={() => setLoadAttempt(value => value + 1)} className="mt-3 rounded-lg border border-amber-400/50 px-3 py-2 text-xs font-bold text-amber-300">
+            {isAr ? 'إعادة المحاولة' : 'Retry'}
+          </button>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div 
@@ -425,7 +478,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
             <div className="absolute top-full mt-2 z-40 w-80 sm:w-[440px] bg-[#0d112d] border-2 border-amber-500/40 rounded-3xl p-3.5 shadow-2xl space-y-2 animate-fadeIn">
               <div className="flex items-center justify-between px-2 py-1">
                 <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
-                  {isAr ? `رف الكتب التخصصية (${NDT_TEXTBOOKS.length} مجلدات)` : `NDT Library Shelf (${NDT_TEXTBOOKS.length} Volumes)`}
+                  {isAr ? `رف الكتب التخصصية (${NDT_TEXTBOOK_MANIFEST.length} مجلدات)` : `NDT Library Shelf (${NDT_TEXTBOOK_MANIFEST.length} Volumes)`}
                 </span>
                 <button
                   type="button"
@@ -437,7 +490,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
                 </button>
               </div>
               <div className="max-h-80 overflow-y-auto space-y-1.5 pr-1">
-                {NDT_TEXTBOOKS.map(b => {
+                {NDT_TEXTBOOK_MANIFEST.map(b => {
                   let savedPg = 0;
                   try {
                     const saved = JSON.parse(localStorage.getItem('insco_book_reading_progress') || '{}');
@@ -451,7 +504,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
                       type="button"
                       onClick={() => {
                         setSelectedBookId(b.id);
-                        jumpToPage(savedPg >= 1 && savedPg <= b.pages.length ? savedPg - 1 : 0);
+                        jumpToPage(savedPg >= 1 && savedPg <= b.totalPages ? savedPg - 1 : 0);
                         setIsBookSelectorOpen(false);
                         if (soundEnabled) playPageFlipSound();
                       }}
@@ -470,7 +523,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
                       <div className="min-w-0 flex-1">
                         <span className="truncate block">{isAr ? b.titleAr : b.titleEn}</span>
                         <span className="text-[10px] font-mono text-slate-400 font-normal block mt-0.5">
-                          {b.totalPages} {isAr ? 'صفحة' : 'pp'} · {b.edition}
+                          {b.totalPages} {isAr ? 'صفحة' : 'pp'} · {isAr ? 'إصدار تعليمي · 2026' : 'Educational Edition · 2026'}
                           {savedPg > 1 ? ` · ${isAr ? `ص ${savedPg}` : `p.${savedPg}`}` : ''}
                         </span>
                       </div>
@@ -645,8 +698,14 @@ export const BookViewer: React.FC<BookViewerProps> = ({
             </button>
           </div>
 
+          <p className="mb-2 text-[11px] text-slate-400" aria-live="polite">
+            {isAr
+              ? `عرض الصفحات ${tocPageWindow.start + 1}–${tocPageWindow.end} من ${totalPages}؛ انتقل إلى أي صفحة من حقل رقم الصفحة.`
+              : `Showing pages ${tocPageWindow.start + 1}–${tocPageWindow.end} of ${totalPages}; use the page number field to jump anywhere.`}
+          </p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-80 overflow-y-auto pr-1">
-            {activeBook.pages.map((p, idx) => {
+            {activeBook.pages.slice(tocPageWindow.start, tocPageWindow.end).map((p, offset) => {
+              const idx = tocPageWindow.start + offset;
               const isCurrent = idx === currentPageIndex;
               const isBookmarked = (bookmarks[activeBook.id] || []).includes(p.pageNumber);
               const isMastered = masteredPages[p.pageNumber];
@@ -968,8 +1027,15 @@ export const BookViewer: React.FC<BookViewerProps> = ({
         </div>
         {activeLearningPanel === 'lab' && currentPage.experimentId && (
           <div role="tabpanel" className="rounded-xl border border-slate-700/70 bg-[#10182b] p-3 sm:p-5">
-            <h4 className="text-sm font-bold text-amber-300 mb-4">{isAr ? 'المعمل الافتراضي المرتبط بالدرس' : 'Lesson virtual laboratory'}</h4>
-            <InteractiveBookExperiment experimentId={currentPage.experimentId} language={language} />
+            <h4 className="text-sm font-bold text-amber-300 mb-4">{isAr ? 'التوضيح التفاعلي لموضوع الصفحة' : 'Page-focused interactive illustration'}</h4>
+            <InteractiveBookExperiment
+              experimentId={currentPage.experimentId}
+              language={language}
+              scope="lesson"
+              topicFocus={currentPage.experimentFocus}
+              lessonTitleAr={currentPage.pageTitleAr}
+              lessonTitleEn={currentPage.pageTitleEn}
+            />
           </div>
         )}
         {activeLearningPanel === 'quiz' && (
@@ -1104,7 +1170,7 @@ export const BookViewer: React.FC<BookViewerProps> = ({
 
                         <p className="text-xs text-slate-200 leading-relaxed pt-1">
                           <span className="font-bold text-amber-300 block mb-1">
-                            {isAr ? 'التفسير العلمي المعتمد للصفحة:' : 'Certified Engineering Explanation:'}
+                            {isAr ? 'التفسير العلمي التعليمي للصفحة:' : 'Educational Engineering Explanation:'}
                           </span>
                           {isAr ? currentQuestion.explanationAr : currentQuestion.explanationEn}
                         </p>

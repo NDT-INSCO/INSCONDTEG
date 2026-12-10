@@ -34,6 +34,22 @@ test('the current shape is accepted and normalised', () => {
   assert.equal(result.value?.mode, 'compare');
 });
 
+test('external research is enabled only by an explicit true flag', () => {
+  const enabled = normaliseTutorRequest({
+    messages: [{ role: 'user', content: 'Explain WPS and PQR' }],
+    externalResearch: true,
+  });
+  assert.equal(enabled.ok, true);
+  assert.equal(enabled.value?.externalResearch, true);
+
+  const ignored = normaliseTutorRequest({
+    messages: [{ role: 'user', content: 'Explain WPS and PQR' }],
+    externalResearch: 'true',
+  });
+  assert.equal(ignored.ok, true);
+  assert.equal(ignored.value?.externalResearch, undefined);
+});
+
 test('the legacy {topic, queryType} body still works', () => {
   const result = normaliseTutorRequest({ topic: 'ما هو DAC؟', queryType: 'code_clause', language: 'ar' });
   assert.equal(result.ok, true);

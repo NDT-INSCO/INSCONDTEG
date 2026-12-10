@@ -48,6 +48,7 @@ import {
 } from '../../utils/curriculumExamGenerator';
 import { ENGINEERING_DISCIPLINES } from '../../data/academyCurriculum';
 import { CertificationExamD3TrendChart } from './CertificationExamD3TrendChart';
+import { QuizDistractorDiscussion } from './QuizDistractorDiscussion';
 import { saveExamHistoryEntry } from '../../utils/examSimulationHistoryStore';
 
 const resolveDisciplineForModule = (moduleId: string): string => {
@@ -546,12 +547,18 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
                   <option value="both">{isAr ? 'المستوى 1 و 2 الشامل (Levels 1 & 2 Composite)' : 'Comprehensive (Levels 1 & 2)'}</option>
                   <option value="level1">{isAr ? 'المستوى الأول (Level 1 Technician)' : 'Level 1 (Technician / Operator)'}</option>
                   <option value="level2">{isAr ? 'المستوى الثاني (Level 2 Inspector / Evaluator)' : 'Level 2 (Certified Inspector)'}</option>
+                  <option value="level3">{isAr ? 'المستوى الثالث (Level 3 Principal Engineer / Examiner)' : 'Level 3 (Principal Engineer & Code Authority)'}</option>
+                  <option value="all">{isAr ? 'كل المستويات (Level 1 + 2 + 3 Mastery)' : 'All Tiers (Levels 1, 2 & 3 Mastery)'}</option>
                 </select>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
                   {selectedLevel === 'level1'
                     ? (isAr ? 'المبادئ الفيزيائية، المعايرة، وحدود الصلاحيات' : 'Physics, calibration, instrument setup')
                     : selectedLevel === 'level2'
                     ? (isAr ? 'تحديد أحجام العيوب وتطبيق أكواد ASME/API/AWS' : 'Flaw sizing, DAC curves, code acceptance')
+                    : selectedLevel === 'level3'
+                    ? (isAr ? 'صياغة الإجراءات، المتغيرات الجوهرية، POD، وتحكيم الأكواد' : 'Procedure authoring, essential variables, POD & code arbitration')
+                    : selectedLevel === 'all'
+                    ? (isAr ? 'بنك شامل يغطي المستويات الثلاثة كاملة' : 'Complete bank spanning Levels 1, 2, and 3')
                     : (isAr ? 'اختبار مركب شامل للمستويين معاً' : 'Full composite examination covering both stages')}
                 </span>
               </div>
@@ -752,7 +759,7 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
               <div className="text-xs text-slate-500 dark:text-slate-400">
                 <span>{isAr ? 'نسبة النجاح المقررة:' : 'Passing Threshold:'}</span>{' '}
                 <strong className="text-amber-600 dark:text-amber-400 font-mono">
-                  {selectedLevel === 'level2' || selectedLevel === 'both' ? '80%' : '70%'}
+                  {selectedLevel === 'level2' || selectedLevel === 'both' || selectedLevel === 'level3' || selectedLevel === 'all' ? '80%' : '70%'}
                 </strong>{' '}
                 <span>({isAr ? 'وفق توصيات ASNT SNT-TC-1A' : 'per ASNT SNT-TC-1A guidelines'})</span>
               </div>
@@ -787,7 +794,7 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3">
               <span className="px-3 py-1 rounded-lg text-xs font-mono font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                {currentQ.level === 'level1' ? 'NDT LEVEL I' : 'NDT LEVEL II'} • {currentQ.method}
+                {currentQ.level === 'level1' ? 'NDT LEVEL I' : currentQ.level === 'level3' ? 'NDT LEVEL III' : 'NDT LEVEL II'} • {currentQ.method}
               </span>
 
               {/* Difficulty badge */}
@@ -1169,6 +1176,20 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                       {isAr ? 'الكود المعتمد:' : 'Governing Code:'} {currentQ.codeReference}
                     </div>
+                    <QuizDistractorDiscussion
+                      language={language}
+                      question={isAr ? currentQ.question.ar : currentQ.question.en}
+                      options={isAr ? currentQ.options.ar : currentQ.options.en}
+                      selectedIndex={userAnswers[currentQuestionIndex]}
+                      correctIndex={currentQ.correctIndex}
+                      explanation={isAr ? currentQ.explanation.ar : currentQ.explanation.en}
+                      optionFeedback={
+                        isAr ? currentQ.optionFeedback?.ar : currentQ.optionFeedback?.en
+                      }
+                      codeReference={currentQ.codeReference}
+                      mistakeSim={currentQ.mistakeSim}
+                      disciplineId={currentQ.method}
+                    />
                   </div>
                 )}
 
@@ -1631,7 +1652,7 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
                           #{idx + 1}
                         </span>
                         <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                          {q.method} · {q.level === 'level1' ? 'L1' : 'L2'}
+                          {q.method} · {q.level === 'level1' ? 'L1' : q.level === 'level3' ? 'L3' : 'L2'}
                         </span>
                         <span className="font-mono text-cyan-600 dark:text-cyan-400 text-[11px]">
                           {q.codeReference}
@@ -1689,13 +1710,27 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
                       })}
                     </div>
 
-                    <div className="pt-2 text-xs text-slate-600 dark:text-slate-300 bg-white/50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-200/50 dark:border-slate-800/50">
-                      <strong className="text-sky-600 dark:text-sky-400 block mb-0.5 font-bold">
-                        {isAr ? 'الشرح والتوثيق الكودي:' : 'Technical Code Justification:'}
-                      </strong>
-                      <p className="leading-relaxed">
-                        {isAr ? q.explanation.ar : q.explanation.en}
-                      </p>
+                    <div className="pt-2 text-xs text-slate-600 dark:text-slate-300 bg-white/50 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-200/50 dark:border-slate-800/50 space-y-3">
+                      <div>
+                        <strong className="text-sky-600 dark:text-sky-400 block mb-0.5 font-bold">
+                          {isAr ? 'الشرح والتوثيق الكودي:' : 'Technical Code Justification:'}
+                        </strong>
+                        <p className="leading-relaxed">
+                          {isAr ? q.explanation.ar : q.explanation.en}
+                        </p>
+                      </div>
+                      <QuizDistractorDiscussion
+                        language={language}
+                        question={isAr ? q.question.ar : q.question.en}
+                        options={isAr ? q.options.ar : q.options.en}
+                        selectedIndex={userChoice}
+                        correctIndex={q.correctIndex}
+                        explanation={isAr ? q.explanation.ar : q.explanation.en}
+                        optionFeedback={isAr ? q.optionFeedback?.ar : q.optionFeedback?.en}
+                        codeReference={q.codeReference}
+                        mistakeSim={q.mistakeSim}
+                        disciplineId={q.method}
+                      />
                     </div>
                   </div>
                 );

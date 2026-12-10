@@ -5,7 +5,7 @@ import { recordSimulationAttempt } from './simulationHistoryStore';
 export interface WorkshopTrainingAttempt {
   id: string;
   timestampIso: string;
-  instrument: 'UT' | 'PAUT' | 'DAC';
+  instrument: 'UT' | 'PAUT' | 'DAC' | 'ET';
   deviceModel: string;
   specimenGeometry: 'flat' | 'curved' | 'calibration_block';
   defectId: ExtendedWeldFlawId | 'sound_weld';

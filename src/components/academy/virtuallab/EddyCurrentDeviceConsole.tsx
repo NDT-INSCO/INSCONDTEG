@@ -3,12 +3,14 @@ import {
   Activity,
   AlertTriangle,
   Award,
+  Cable,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Compass,
   HelpCircle,
   Layers,
+  Monitor,
   Pause,
   Play,
   Radio,
@@ -34,6 +36,7 @@ import {
   ET_MODERN_INSTRUMENTS,
   ET_PRESET_SCENARIOS,
   EtAlloyId,
+  EtAlloySpec,
   EtDefectTrainingSignatureId,
   EtExternalMode,
   EtInspectionDomain,
@@ -46,13 +49,16 @@ import {
 } from '../../../data/eddyCurrentEngine';
 import { EtMechanismAndTrainingPanel } from './EtMechanismAndTrainingPanel';
 import { CalibratedEtParams, EddyCurrentCalibrationLab } from './EddyCurrentCalibrationLab';
+import { EddyfiMagnifiSoftwareView } from './EddyfiMagnifiSoftwareView';
+import { EtConnectionsAndWiringStudio } from './EtConnectionsAndWiringStudio';
+import { EtSpatialAr4d7dAndExamPanel } from './EtSpatialAr4d7dAndExamPanel';
 
 export interface EddyCurrentDeviceConsoleProps {
   language: Language;
   variant?: 'full' | 'compact';
   initialDomain?: EtInspectionDomain;
   initialPresetId?: string;
-  initialWorkspaceView?: 'console' | 'calibration';
+  initialWorkspaceView?: 'console' | 'calibration' | 'software' | 'wiring' | 'ar_practical';
 }
 
 type SoftMenuId = 'freq_probe' | 'phase_null' | 'gain_alarm' | 'mix_rft' | 'code_log';
@@ -61,15 +67,22 @@ type ScreenLayoutMode = 'dual' | 'lissajous' | 'strip_skin' | 'cscan';
 const INTERNAL_MODES: Array<{ id: EtInternalMode; labelAr: string; labelEn: string }> = [
   { id: 'bobbin_diff', labelAr: 'بوبين تفاضلي (Bobbin Diff)', labelEn: 'Bobbin Diff' },
   { id: 'bobbin_abs', labelAr: 'بوبين مطلق (Bobbin Abs)', labelEn: 'Bobbin Abs' },
+  { id: 'ect_multifreq_mix', labelAr: 'مزج الترددات (Magnifi Mix)', labelEn: 'Multi-Freq Mix' },
+  { id: 'eca_tube_array', labelAr: 'مصفوفة أنبوبية (DefHi® ECA)', labelEn: 'DefHi® Tube ECA' },
   { id: 'rotating_mrpc', labelAr: 'مجس دوّار (MRPC / +Point)', labelEn: 'Rotating MRPC' },
-  { id: 'rft_carbon_steel', labelAr: 'تيار عن بُعد (RFT كربون ستيل)', labelEn: 'RFT Ferromagnetic' },
+  { id: 'rft_carbon_steel', labelAr: 'تيار عن بُعد (RFT كربون)', labelEn: 'RFT Ferromagnetic' },
+  { id: 'nft_fin_fan', labelAr: 'حقل قريب (NFT مبرد هواء)', labelEn: 'NFT Fin-Fan' },
+  { id: 'mfl_array_tube', labelAr: 'تسرب فيض (MFL دوبلكس)', labelEn: 'MFL Array' },
+  { id: 'iris_rotary_ut', labelAr: 'دوار بالمياه (IRIS UT)', labelEn: 'IRIS Rotary UT' },
 ];
 
 const EXTERNAL_MODES: Array<{ id: EtExternalMode; labelAr: string; labelEn: string }> = [
   { id: 'pencil_surface', labelAr: 'مجس قلم سطحي (Pencil Probe)', labelEn: 'Pencil Surface' },
-  { id: 'weld_scan', labelAr: 'فحص لحام سطحي (Weld Toe Scan)', labelEn: 'Weld Scan Probe' },
+  { id: 'weld_scan', labelAr: 'فحص لحام سطحي (Weld Scan)', labelEn: 'Weld Scan Probe' },
+  { id: 'eca_surface_array', labelAr: 'مصفوفة سطحية (I-Flex® ECA)', labelEn: 'I-Flex® ECA Array' },
+  { id: 'teca_tangential_weld', labelAr: 'لحام مماسي (Sharck™ TECA)', labelEn: 'Sharck™ TECA Weld' },
   { id: 'conductivity_sort', labelAr: 'فرز السبائك (% IACS)', labelEn: 'Conductivity %IACS' },
-  { id: 'pec_cui', labelAr: 'نبضي تحت العزل (PEC CUI)', labelEn: 'Pulsed EC (CUI)' },
+  { id: 'pec_cui', labelAr: 'نبضي تحت العزل (PEC / PECA)', labelEn: 'Lyft® PEC / PECA' },
 ];
 
 export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> = ({
@@ -81,7 +94,9 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
 }) => {
   const isAr = language === 'ar';
   const { isLight } = useTheme();
-  const [workspaceView, setWorkspaceView] = useState<'console' | 'calibration'>(initialWorkspaceView);
+  const [workspaceView, setWorkspaceView] = useState<
+    'console' | 'calibration' | 'software' | 'wiring' | 'ar_practical'
+  >(initialWorkspaceView);
 
   const initialPreset = initialPresetId
     ? ET_PRESET_SCENARIOS.find((p) => p.id === initialPresetId)
@@ -239,11 +254,43 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
       setAlloyId('carbon_steel_sa179');
       setFrequencyKhz(2.5);
       setGainDb(54);
-    } else if (nextMode === 'pec_cui') {
+    } else if (nextMode === 'nft_fin_fan') {
       setAlloyId('carbon_steel_sa179');
+      setFrequencyKhz(24);
+      setMixEnabled(true);
+      setGainDb(48);
+    } else if (nextMode === 'mfl_array_tube') {
+      setAlloyId('duplex_2205');
+      setFrequencyKhz(15);
+      setGainDb(46);
+      setScreenLayout('cscan');
+    } else if (nextMode === 'iris_rotary_ut') {
+      setAlloyId('carbon_steel_sa179');
+      setFrequencyKhz(15);
+      setGainDb(44);
+      setScreenLayout('cscan');
+    } else if (nextMode === 'eca_tube_array' || nextMode === 'ect_multifreq_mix') {
+      setMixEnabled(true);
+      setFrequencyKhz(160);
+      setScreenLayout('cscan');
+    } else if (nextMode === 'pec_cui') {
+      setAlloyId('cast_iron_gray');
       setFrequencyKhz(1.5);
       setLiftOffMm(2.0);
       setGainDb(52);
+      setScreenLayout('cscan');
+    } else if (nextMode === 'teca_tangential_weld') {
+      setAlloyId('carbon_steel_sa179');
+      setFrequencyKhz(120);
+      setLiftOffMm(1.2);
+      setGainDb(45);
+      setScreenLayout('cscan');
+    } else if (nextMode === 'eca_surface_array') {
+      setAlloyId('al_2024_t3');
+      setFrequencyKhz(200);
+      setLiftOffMm(0.3);
+      setGainDb(42);
+      setScreenLayout('cscan');
     } else if (nextMode === 'weld_scan') {
       setFrequencyKhz(220);
       setLiftOffMm(0.8);
@@ -272,11 +319,22 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
     setLoggedXpBanner(null);
     if (preset.mode === 'pec_cui') {
       setInstrumentId('eddyfi_lyft');
+      setScreenLayout('cscan');
+    } else if (preset.mode === 'teca_tangential_weld' || preset.mode === 'eca_surface_array') {
+      setInstrumentId('eddyfi_reddy');
+      setScreenLayout('cscan');
     } else if (preset.mode === 'rotating_mrpc') {
       setInstrumentId('miz_200');
       setScreenLayout('cscan');
     } else if (preset.domain === 'internal') {
       setInstrumentId('ectane_3');
+      if (
+        preset.mode === 'eca_tube_array' ||
+        preset.mode === 'mfl_array_tube' ||
+        preset.mode === 'iris_rotary_ut'
+      ) {
+        setScreenLayout('cscan');
+      }
     } else {
       setInstrumentId('nortec_600d');
     }
@@ -290,9 +348,14 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
     setMode(spec.recommendedMode);
     setFrequencyKhz(spec.defaultFreqKhz);
     if (id === 'eddyfi_lyft') {
-      setAlloyId('carbon_steel_sa179');
+      setAlloyId('cast_iron_gray');
       setLiftOffMm(2.1);
       setProbePositionMm(900);
+      setScreenLayout('cscan');
+    } else if (id === 'eddyfi_reddy') {
+      setAlloyId('carbon_steel_sa179');
+      setLiftOffMm(1.1);
+      setProbePositionMm(575);
       setScreenLayout('cscan');
     } else if (id === 'miz_200') {
       setAlloyId('inconel_600');
@@ -310,6 +373,32 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
       setProbePositionMm(575);
       setScreenLayout('dual');
     }
+  };
+
+  const handleLoadAlloyFromStudio = (alloy: EtAlloySpec) => {
+    setAlloyId(alloy.id);
+    setDomain(alloy.recommendedDomain);
+    setInstrumentId(alloy.recommendedInstrumentId);
+    if (alloy.id === 'carbon_steel_sa179') {
+      setMode('rft_carbon_steel');
+      setFrequencyKhz(2.5);
+    } else if (alloy.id === 'cast_iron_gray') {
+      setMode('pec_cui');
+      setFrequencyKhz(1.5);
+    } else if (alloy.id === 'duplex_2205') {
+      setMode('mfl_array_tube');
+      setFrequencyKhz(15);
+    } else if (alloy.id === 'al_2024_t3' || alloy.id === 'al_7075_t6') {
+      setMode('eca_surface_array');
+      setFrequencyKhz(200);
+    } else if (alloy.id === 'copper_c11000') {
+      setMode('bobbin_diff');
+      setFrequencyKhz(12);
+    } else {
+      setMode('bobbin_diff');
+      setFrequencyKhz(120);
+    }
+    setWorkspaceView('console');
   };
 
   const handleNullBalance = () => {
@@ -477,7 +566,57 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
           </h3>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* EDDYFI MAGNIFI / LYFT PRO SOFTWARE WORKSPACE SWITCHER */}
+          <button
+            type="button"
+            data-testid="et-workspace-software-btn"
+            onClick={() =>
+              setWorkspaceView((v) => (v === 'software' ? 'console' : 'software'))
+            }
+            className={`px-3 py-2 rounded-xl text-xs font-black border transition cursor-pointer flex items-center gap-1.5 ${
+              workspaceView === 'software'
+                ? 'bg-sky-400 text-slate-950 border-sky-200 shadow'
+                : 'bg-slate-900 text-sky-300 border-sky-500/40 hover:border-sky-400 hover:text-white'
+            }`}
+          >
+            <Monitor className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>
+              {workspaceView === 'software'
+                ? isAr
+                  ? 'العودة لوجه الجهاز Hardware'
+                  : 'Hardware View'
+                : isAr
+                ? 'برنامج Magnifi® / Lyft® سوفت الجهاز'
+                : 'Magnifi® / Lyft® Software'}
+            </span>
+          </button>
+
+          {/* HARDWARE WIRING, CONNECTIONS & METALS MATRIX */}
+          <button
+            type="button"
+            data-testid="et-workspace-wiring-btn"
+            onClick={() =>
+              setWorkspaceView((v) => (v === 'wiring' ? 'console' : 'wiring'))
+            }
+            className={`px-3 py-2 rounded-xl text-xs font-black border transition cursor-pointer flex items-center gap-1.5 ${
+              workspaceView === 'wiring'
+                ? 'bg-amber-400 text-slate-950 border-amber-200 shadow'
+                : 'bg-slate-900 text-amber-300 border-amber-500/40 hover:border-amber-400 hover:text-white'
+            }`}
+          >
+            <Cable className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>
+              {workspaceView === 'wiring'
+                ? isAr
+                  ? 'العودة لجهاز الفحص'
+                  : 'Back to Console'
+                : isAr
+                ? 'التوصيلات والمخارج والـ13 معدن'
+                : 'Wiring, Pinouts & 13 Metals'}
+            </span>
+          </button>
+
           {/* CALIBRATION vs LIVE INSPECTION WORKSPACE SWITCHER */}
           <button
             type="button"
@@ -485,7 +624,7 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
             onClick={() =>
               setWorkspaceView((v) => (v === 'calibration' ? 'console' : 'calibration'))
             }
-            className={`px-3.5 py-2 rounded-xl text-xs font-black border transition cursor-pointer flex items-center gap-2 ${
+            className={`px-3 py-2 rounded-xl text-xs font-black border transition cursor-pointer flex items-center gap-1.5 ${
               workspaceView === 'calibration'
                 ? 'bg-emerald-500 text-slate-950 border-emerald-300 shadow'
                 : 'bg-slate-900 text-emerald-300 border-emerald-500/40 hover:border-emerald-400 hover:text-white'
@@ -498,8 +637,33 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
                   ? 'العودة لجهاز الفحص المباشر'
                   : 'Back to Live ET Console'
                 : isAr
-                ? 'معمل المعايرة الكاملة (ET Calibration)'
+                ? 'معمل المعايرة الكاملة'
                 : 'Full ET Calibration Lab'}
+            </span>
+          </button>
+
+          {/* AR / 3D / 4D / 7D SPATIAL STAGE & GUIDED PRACTICAL EXAM */}
+          <button
+            type="button"
+            data-testid="et-workspace-ar-exam-btn"
+            onClick={() =>
+              setWorkspaceView((v) => (v === 'ar_practical' ? 'console' : 'ar_practical'))
+            }
+            className={`px-3 py-2 rounded-xl text-xs font-black border transition cursor-pointer flex items-center gap-1.5 ${
+              workspaceView === 'ar_practical'
+                ? 'bg-cyan-400 text-slate-950 border-cyan-200 shadow'
+                : 'bg-slate-900 text-cyan-300 border-cyan-500/40 hover:border-cyan-400 hover:text-white'
+            }`}
+          >
+            <Compass className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>
+              {workspaceView === 'ar_practical'
+                ? isAr
+                  ? 'العودة لجهاز الفحص'
+                  : 'Back to Live Console'
+                : isAr
+                ? 'الاختبار العملي AR / 3D / 4D / 7D'
+                : 'AR / 3D / 4D / 7D Practical Exam'}
             </span>
           </button>
 
@@ -516,7 +680,7 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
                 setScreenLayout('dual');
               }
             }}
-            className={`px-3.5 py-2 rounded-xl text-xs font-black border transition cursor-pointer flex items-center gap-2 ${
+            className={`px-3 py-2 rounded-xl text-xs font-black border transition cursor-pointer flex items-center gap-1.5 ${
               isDefectsTrainingMode
                 ? 'bg-purple-500 text-white border-purple-300 shadow-lg shadow-purple-950/50'
                 : 'bg-slate-900 text-purple-300 border-purple-500/40 hover:border-purple-400 hover:text-white'
@@ -526,8 +690,8 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
             <span>
               {isAr
                 ? isDefectsTrainingMode
-                  ? 'وضع التدريب على العيوب (مفعّل)'
-                  : 'وضع التدريب على العيوب (تراكب + دليل)'
+                  ? 'وضع التدريب (مفعّل)'
+                  : 'دليل تفسير العيوب'
                 : isDefectsTrainingMode
                 ? 'Defects Training Mode (ON)'
                 : 'Defects Training Mode'}
@@ -547,7 +711,7 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
                 setWorkspaceView('console');
                 handleDomainSwitch('internal');
               }}
-              className={`px-3.5 py-2 rounded-lg text-xs font-black transition cursor-pointer flex items-center justify-center gap-2 ${
+              className={`px-3 py-2 rounded-lg text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5 ${
                 domain === 'internal'
                   ? 'bg-cyan-500 text-slate-950 shadow'
                   : 'text-slate-300 hover:text-white'
@@ -566,7 +730,7 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
                 setWorkspaceView('console');
                 handleDomainSwitch('external');
               }}
-              className={`px-3.5 py-2 rounded-lg text-xs font-black transition cursor-pointer flex items-center justify-center gap-2 ${
+              className={`px-3 py-2 rounded-lg text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5 ${
                 domain === 'external'
                   ? 'bg-amber-400 text-slate-950 shadow'
                   : 'text-slate-300 hover:text-white'
@@ -599,19 +763,106 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
             setWorkspaceView('console');
           }}
         />
+      ) : workspaceView === 'software' ? (
+        <EddyfiMagnifiSoftwareView
+          language={language}
+          instrument={activeInstrument}
+          inputs={{
+            domain,
+            mode,
+            alloyId,
+            frequencyKhz,
+            mixFrequencyKhz,
+            gainDb,
+            phaseRotationDeg,
+            liftOffMm,
+            fillFactorPct,
+            probePositionMm,
+            nullOffsetX,
+            nullOffsetY,
+            mixEnabled,
+            highPassHz,
+            lowPassHz,
+            alarmThresholdPct,
+          }}
+          output={liveOutput}
+          onChangePosition={(pos) => {
+            setIsAutoSweeping(false);
+            setProbePositionMm(pos);
+          }}
+          onChangeMode={handleModeSwitch}
+          onChangeAlloy={setAlloyId}
+          onChangeFrequency={setFrequencyKhz}
+          onToggleMix={() => setMixEnabled((v) => !v)}
+          onPhaseAlign={handleAutoAlignLiftOffHorizontal}
+          onApplyPreset={applyPreset}
+        />
+      ) : workspaceView === 'wiring' ? (
+        <EtConnectionsAndWiringStudio
+          language={language}
+          activeInstrumentId={instrumentId}
+          activeAlloyId={alloyId}
+          onSelectInstrument={handleSelectInstrument}
+          onLoadAlloyIntoConsole={handleLoadAlloyFromStudio}
+        />
+      ) : workspaceView === 'ar_practical' ? (
+        <EtSpatialAr4d7dAndExamPanel
+          language={language}
+          instrumentId={instrumentId}
+          onSelectInstrument={handleSelectInstrument}
+          inputs={{
+            domain,
+            mode,
+            alloyId,
+            frequencyKhz,
+            mixFrequencyKhz,
+            gainDb,
+            phaseRotationDeg,
+            liftOffMm,
+            fillFactorPct,
+            probePositionMm,
+            nullOffsetX,
+            nullOffsetY,
+            mixEnabled,
+            highPassHz,
+            lowPassHz,
+            alarmThresholdPct,
+          }}
+          output={liveOutput}
+          onChangeDomain={handleDomainSwitch}
+          onChangeMode={handleModeSwitch}
+          onChangeAlloy={setAlloyId}
+          onChangeFrequency={setFrequencyKhz}
+          onChangeLiftOff={setLiftOffMm}
+          onChangePosition={(pos) => {
+            setIsAutoSweeping(false);
+            setProbePositionMm(pos);
+          }}
+          onNullBalance={handleNullBalance}
+          onAlignHorizontalLiftOff={handleAutoAlignLiftOffHorizontal}
+          onToggleMix={() => setMixEnabled((v) => !v)}
+          onClearNullAndReset={handleClearNull}
+          traineeDisposition={traineeDisposition}
+          onChangeTraineeDisposition={setTraineeDisposition}
+        />
       ) : (
         <>
 
       {/* ====================================================================
-          MODERN INDUSTRY ET INSTRUMENTS FLEET SELECTOR (2025/2026)
+          MODERN INDUSTRY ET & EDDYFI INSTRUMENTS FLEET SELECTOR (5 DEVICES)
          ==================================================================== */}
       <div className="space-y-2">
-        <div className="text-[11px] font-mono font-bold text-cyan-400">
-          {isAr
-            ? 'أحدث أجهزة الفحص المعتمدة في الصناعة (اختر الجهاز لتشغيل واجهته الفعلية):'
-            : 'Latest Industry ET Instruments (Select Hardware Model):'}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono font-bold text-cyan-400">
+          <span>
+            {isAr
+              ? 'منظومة أجهزة Eddyfi والشركات المعتمدة عالمياً (اختر الجهاز لتشغيل واجهته وتوصيلاته):'
+              : 'Industry Eddyfi & Partner Hardware Fleet (Select Hardware + Software Link):'}
+          </span>
+          <span className="text-sky-300">
+            {isAr ? `البرنامج المتصل: ${activeInstrument.softwareDisplayName}` : `Linked Software: ${activeInstrument.softwareDisplayName}`}
+          </span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
           {ET_MODERN_INSTRUMENTS.map((inst) => {
             const isSel = inst.id === instrumentId;
             return (
@@ -628,16 +879,19 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
                     : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-700'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-1.5">
                   <span className="text-[10px] font-mono font-bold text-cyan-400">
-                    {inst.brand}
+                    {inst.brand.split(' ')[0]}
                   </span>
-                  <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-slate-950/70 border border-slate-700 text-amber-300">
+                  <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-950/70 border border-slate-700 text-amber-300">
                     {inst.freqRangeText}
                   </span>
                 </div>
                 <div className="text-xs sm:text-sm font-black">
                   {inst.modelName}
+                </div>
+                <div className="text-[10px] font-mono text-sky-300">
+                  {inst.softwareDisplayName}
                 </div>
                 <div className="text-[10.5px] opacity-85 leading-snug">
                   {isAr ? inst.fieldUseAr : inst.fieldUseEn}
@@ -756,9 +1010,9 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
                 aria-label={isAr ? 'كتم صوت الإنذار' : 'Mute Alarm'}
               >
                 {isAlarmMuted ? (
-                  <VolumeX className="w-3.5 h-3.5" />
+                  <VolumeX className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 ) : (
-                  <Volume2 className="w-3.5 h-3.5 text-cyan-400" />
+                  <Volume2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" aria-hidden="true" />
                 )}
               </button>
             </div>
@@ -1068,10 +1322,25 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
                         </text>
                       </g>
                     ) : screenLayout === 'cscan' ? (
-                      /* 360° MRPC / ECA / PEC C-SCAN ROLL-OUT HEATMAP */
+                      /* 360° MRPC / ECA / TECA / PEC / IRIS C-SCAN ROLL-OUT HEATMAP */
                       <g>
                         <text x="12" y="21" fill="#fbbf24" fontSize="8.5" fontFamily="monospace">
-                          360° C-SCAN MAP ({activeInstrument.modelName}) · EST LOSS {liveOutput.estimatedWallLossPct}%
+                          {mode === 'teca_tangential_weld'
+                            ? 'TECA SHARCK C-SCAN'
+                            : mode === 'eca_surface_array'
+                            ? 'I-FLEX ECA C-SCAN'
+                            : mode === 'eca_tube_array'
+                            ? 'DEFHI ECA 360°'
+                            : mode === 'iris_rotary_ut'
+                            ? 'IRIS UT B/C-SCAN'
+                            : mode === 'mfl_array_tube'
+                            ? 'MFL ARRAY MAP'
+                            : mode === 'nft_fin_fan'
+                            ? 'NFT FIN-FAN MAP'
+                            : mode === 'pec_cui'
+                            ? 'PEC/PECA C-SCAN'
+                            : '360° MRPC C-SCAN'}{' '}
+                          ({activeInstrument.modelName}) · LOSS {liveOutput.estimatedWallLossPct}%
                         </text>
                         {liveOutput.cscanGrid.map((cell) => {
                           const cxCell = 22 + cell.posIdx * 19;
@@ -1160,7 +1429,7 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
                         className="p-1 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:text-white cursor-pointer"
                         aria-label={isAr ? 'الخطوة السابقة' : 'Previous step'}
                       >
-                        <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                        <ChevronLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       </button>
                       <button
                         type="button"
@@ -1176,7 +1445,7 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
                         className="p-1 rounded bg-slate-900 border border-slate-700 text-slate-300 hover:text-white cursor-pointer"
                         aria-label={isAr ? 'الخطوة التالية' : 'Next step'}
                       >
-                        <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                        <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       </button>
                       <button
                         type="button"
@@ -1185,7 +1454,7 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
                         className="p-1 rounded bg-slate-900 border border-slate-700 text-slate-400 hover:text-rose-300 cursor-pointer"
                         aria-label={isAr ? 'إغلاق الدليل' : 'Close training guide'}
                       >
-                        <X className="w-3.5 h-3.5" aria-hidden="true" />
+                        <X className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -1367,7 +1636,7 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
                   onClick={handleClearNull}
                   className="py-1.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-rose-400 text-slate-300 font-bold cursor-pointer flex items-center justify-center gap-1"
                 >
-                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                  <RotateCcw className="w-3 h-3 shrink-0" aria-hidden="true" />
                   <span>CLEAR</span>
                 </button>
               </div>
@@ -1592,12 +1861,12 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
               >
                 {isAutoSweeping ? (
                   <>
-                    <Pause className="w-3 h-3" aria-hidden="true" />
+                    <Pause className="w-3 h-3 shrink-0" aria-hidden="true" />
                     <span>{isAr ? 'إيقاف السحب الآلي' : 'Pause Puller'}</span>
                   </>
                 ) : (
                   <>
-                    <Play className="w-3 h-3" aria-hidden="true" />
+                    <Play className="w-3 h-3 shrink-0" aria-hidden="true" />
                     <span>{isAr ? 'سحب آلي (1 m/s)' : 'Auto Sweep'}</span>
                   </>
                 )}
@@ -1967,7 +2236,7 @@ export const EddyCurrentDeviceConsole: React.FC<EddyCurrentDeviceConsoleProps> =
             {/* Trainee Disposition Decision + Log XP */}
             <div className="space-y-2 pt-1 border-t border-slate-800/70">
               <div className="text-[11px] font-bold flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
                 <span>
                   {isAr ? 'قرار المفتش الهندسي (TEMA / ASME Art. 8):' : 'Inspector Disposition (TEMA / ASME Art. 8):'}
                 </span>

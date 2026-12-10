@@ -1,4 +1,5 @@
-import { BookPage } from '../data/ndeTextbooksData';
+import type { BookPage } from '../data/ndeTextbookTypes';
+import { MistakeSimSpec } from '../data/ndeEd';
 import { Language } from '../types';
 
 export interface KnowledgeCheckQuestion {
@@ -10,6 +11,9 @@ export interface KnowledgeCheckQuestion {
   correctIndex: number;
   explanationAr: string;
   explanationEn: string;
+  optionFeedbackAr?: string[];
+  optionFeedbackEn?: string[];
+  mistakeSim?: MistakeSimSpec;
   conceptTagAr: string;
   conceptTagEn: string;
 }
@@ -378,22 +382,300 @@ const CURATED_PAGE_QUESTIONS: Record<string, KnowledgeCheckQuestion[]> = {
         'التدفق الجزيئي الحر (Molecular Flow حيث رقم كنودسن Kn > 1)',
         'التدفق اللزج الصفائحي (Viscous Laminar)',
         'التدفق المضطرب العاصف (Turbulent)',
-        'التدفق دون الصوتي'
+        'التدفق دون الصوتي في الضغط الجوي المرتفع'
       ],
       optionsEn: [
         'Molecular Flow regime (Knudsen number Kn > 1)',
         'Viscous Laminar flow regime',
         'Turbulent choked flow',
-        'Subsonic bulk flow'
+        'High-pressure atmospheric subsonic bulk flow'
       ],
       correctIndex: 0,
       explanationAr: 'في التخلخل العالي حيث Kn > 1، يسود التدفق الجزيئي الحر وتتحرك الجزيئات دون تصادمات بينية، لذا ينفذ الهيليوم الخفيف (M=4) أسرع بكثير من الهواء (M=28.9) وفق قانون غراهام 1/√M.',
       explanationEn: "In high vacuum where Kn > 1, molecular flow dominates; lighter helium gas (M=4) passes ~2.7x faster than air (M=28.9) according to Graham's Law.",
       conceptTagAr: 'التدفق الجزيئي وقانون غراهام',
-      conceptTagEn: "Molecular Flow & Graham's Law"
+      conceptTagEn: "Molecular Flow & Graham's Law",
+      mistakeSim: {
+        experimentId: 'exp-lt-vacuum-leak',
+        topicFocus: 'flow_regimes',
+        preset: { knudsenMode: 'viscous' },
+        mistakeLabel: { ar: 'افتراض التدفق اللزج عند اختبار تخلخل عميق Kn > 1', en: 'Assuming viscous flow in high-vacuum molecular testing' }
+      }
+    }
+  ],
+  // --- Materials & Metallurgy ---
+  'materials_p1': [
+    {
+      id: 'mat-q1-1',
+      questionAr: 'عند التبريد السريع (Quenching) للفولاذ الأوستنيتي الغني بالكربون متجاوزاً معدل التبريد الحرج، ما البنية المجهرية الصلبة والهشة المتكونة؟',
+      questionEn: 'When high-carbon austenite cools faster than the critical cooling rate, which hard, brittle needle-like microstructure forms?',
+      optionsAr: [
+        'المارتنسيت (Martensite) الحساس للتشقق الهيدروجيني ما لم تجرَ معالجة حرارية PWHT',
+        'الفيريت المطيلي الناعم منخفض الصلادة',
+        'البرليت الخشن المتكون بالتبريد داخل الفرن',
+        'الأوستنيت المستقر غير الحديدي عند حرارة الغرفة'
+      ],
+      optionsEn: [
+        'Untempered Martensite, highly susceptible to hydrogen cracking without PWHT tempering',
+        'Soft ductile ferrite with low hardness',
+        'Coarse furnace-cooled pearlite',
+        'Non-ferromagnetic stable room-temperature austenite'
+      ],
+      correctIndex: 0,
+      explanationAr: 'يحاصر التبريد الخاطف ذرات الكربون داخل شبكة رباعية مشوهة (BCT Martensite) شديدة الصلادة والهشاشة ما يستوجب التسخين المسبق والمعالجة الحرارية.',
+      explanationEn: 'Rapid quenching traps carbon in a distorted BCT martensite lattice, creating high hardness and hydrogen-cracking susceptibility.',
+      conceptTagAr: 'تحولات الأطوار والمعالجة الحرارية',
+      conceptTagEn: 'Phase Transformations & Martensite',
+      mistakeSim: {
+        experimentId: 'exp-pwht-thermal-lab',
+        topicFocus: 'p91_martensite',
+        preset: { preheatC: 20, ceqPct: 0.52 },
+        mistakeLabel: { ar: 'لحام فولاذ مرتفع Ceq بدون تسخين مسبق يولّد مارتنسيت هشاً', en: 'Welding high-Ceq steel without preheat yields brittle martensite' }
+      }
+    }
+  ],
+  // --- API 510/570/653 Integrity ---
+  'api_p1': [
+    {
+      id: 'api-book-q1',
+      questionAr: 'إذا كان معدل التآكل المقاس لوعاء ضغط هو 0.25 مم/سنة، والسماكة الفعلية 14.0 مم، والسماكة الدنيا التصميمية t_min = 9.0 مم، فما أقصى فترة فحص وفق قاعدة نصف العمر في API 510؟',
+      questionEn: 'A pressure vessel has t_actual = 14.0 mm, t_min = 9.0 mm, and corrosion rate = 0.25 mm/yr. What is the maximum half-life internal/thickness inspection interval per API 510?'
+    ,
+      optionsAr: [
+        'العمر المتبقي 20 سنة، وبالتالي قاعدة نصف العمر (1/2 RL) = 10 سنوات (أو الحد الكودي الأقصى 10 سنوات للداخلي و5 سنوات للسماكة)',
+        'العمر المتبقي 40 سنة والحد الأقصى 20 سنة دائماً',
+        'فترة الفحص 2.5 سنة فقط بقسمة السماكة الدنيا على معدل التآكل',
+        'لا حاجة للفحص طالما أن السماكة الفعلية أكبر من 12 مم'
+      ],
+      optionsEn: [
+        'Remaining Life = (14.0 − 9.0) / 0.25 = 20 years -> half-life = 10 years (capped by code 10-yr internal / 5-yr UT limits)',
+        'Remaining life = 40 years with a 20-year un-capped interval',
+        'Interval = 2.5 years from dividing t_min by corrosion rate',
+        'No inspection required while thickness exceeds 12 mm'
+      ],
+      correctIndex: 0,
+      explanationAr: 'RL = (14 − 9) / 0.25 = 20 سنة؛ وتفرض API 510 أن لا يتعدى موعد الفحص القادم نصف العمر المتبقي (10 سنوات) أو السقف الكودي.',
+      explanationEn: 'RL = (14 − 9)/0.25 = 20 years; API 510 restricts interval to min(RL/2 = 10 yr, statutory code cap).',
+      conceptTagAr: 'حساب العمر المتبقي API 510',
+      conceptTagEn: 'API Remaining Life & Intervals',
+      mistakeSim: {
+        experimentId: 'exp-corrosion-remaining-life',
+        topicFocus: 'remaining_life',
+        preset: { actualThicknessMm: 14, tMinMm: 9, corrosionRateMmYr: 0.25 },
+        mistakeLabel: { ar: 'تعيين فترة الفحص مساوية لكامل العمر المتبقي بدلاً من نصفه', en: 'Setting inspection interval equal to full RL instead of RL/2' }
+      }
+    }
+  ],
+  // --- Protective Coatings & QA/QC ---
+  'coating_p1': [
+    {
+      id: 'coat-book-q1',
+      questionAr: 'في تطبيق الطلاء الصناعي الواقي، ما الهامش الحراري الإلزامي لدرجة حرارة المعدن فوق نقطة الندى، وما قاعدة بقاع القياس في SSPC-PA 2؟',
+      questionEn: 'Before applying protective industrial coatings, what minimum steel margin above Dew Point applies, and what spot minimum governs SSPC-PA 2?'
+    ,
+      optionsAr: [
+        'حرارة المعدن ≥ نقطة الندى + 3°C (5°F)، وبمتوسط بقعة واحدة ≥ 80% من السماكة المحددة مع متوسط منطقة ≥ 100%',
+        'حرارة المعدن ≥ نقطة الندى − 3°C، والحد الأدنى للبقعة 40% فقط',
+        'تُؤخذ قراءة واحدة لكل خزان بدون اشتراط حرارة السطح',
+        'يُطبق الطلاء أثناء المطر لزيادة التصاق الإيبوكسي'
+      ],
+      optionsEn: [
+        'Steel temperature ≥ Dew Point + 3°C (5°F), and single SSPC-PA 2 spot average ≥ 80% of target minimum DFT while area mean ≥ 100%',
+        'Steel temperature ≥ Dew Point − 3°C, and spot floor at 40%',
+        'Single spot reading per tank with no dew-point restriction',
+        'Spray epoxy directly over damp wet steel to improve cure'
+      ],
+      correctIndex: 0,
+      explanationAr: 'قاعدة +3°C تحمي من التكثف المجهري (Flash Rust)، وتضبط قاعدة SSPC-PA 2 توزيع السماكة الجافة عبر 5 بقع/10م² بحد أدنى 80% لكل بقعة.',
+      explanationEn: 'The +3°C spread stops invisible surface condensation, while SSPC-PA 2 enforces 80% spot floor and 100% area-average DFT.',
+      conceptTagAr: 'نقطة الندى و SSPC-PA 2',
+      conceptTagEn: 'Dew Point & SSPC-PA 2 Rules',
+      mistakeSim: {
+        experimentId: 'exp-coating-dewpoint-lab',
+        topicFocus: 'surface_prep',
+        preset: { steelTempC: 22, dewPointC: 20.5 },
+        mistakeLabel: { ar: 'الطلاء بفارق +1.5°C فقط فوق نقطة الندى يؤدي لتقشر الطلاء', en: 'Coating at only +1.5°C dew-point spread causes delamination' }
+      }
+    }
+  ],
+  // --- IRT & Guided Waves ---
+  'irt_p1': [
+    {
+      id: 'irt-book-q1',
+      questionAr: 'لماذا يعطي التصوير الحراري بالأشعة تحت الحمراء (IRT) قراءة درجة حرارة خاطئة منخفضة جداً عند توجيهه نحو أنبوب ألومنيوم أو ستانلس ستيل لامع بدون ضبط الانبعاثية (ε)؟',
+      questionEn: 'Why does an infrared thermography camera read artificially low temperatures on bare shiny aluminum or stainless steel if emissivity (ε) is left at 0.95?'
+    ,
+      optionsAr: [
+        'لأن السطح اللامع ذو انبعاثية منخفضة جداً (ε ≈ 0.05–0.20) وانعكاسية عالية؛ فيعكس برودة المحيط بدلاً من إشعاع حرارته الحقيقية',
+        'لأن الأشعة تحت الحمراء لا تنتقل في الهواء المحيط بالمعادن',
+        'لأن الألومنيوم يمتص 100% من الحرارة دون إشعاع',
+        'لأن الكاميرا الحرارية تقيس الموجات فوق الصوتية بدل الطيف الحراري'
+      ],
+      optionsEn: [
+        'Polished metals have very low emissivity (ε ≈ 0.05–0.20) and high reflectivity, reflecting cooler surroundings rather than radiating true thermal energy',
+        'Infrared photons cannot propagate through air near metals',
+        'Aluminum absorbs 100% thermal radiation with zero reflection',
+        'Thermal imagers sense ultrasonic shear echoes instead of IR radiance'
+      ],
+      correctIndex: 0,
+      explanationAr: 'الأجسام اللامعة تعكس الخلفية الباردة فتخفي حرارتها الحقيقية؛ لذا يلزم ضبط معامل الانبعاثية ε أو وضع شريط قياس معروف الانبعاثية (ε ≈ 0.95).',
+      explanationEn: 'Low-emissivity bright metals mirror ambient room temperature; engineers use calibrated ε targets or matte black reference tape (ε ≈ 0.95).',
+      conceptTagAr: 'الانبعاثية والانعكاس الحراري',
+      conceptTagEn: 'IR Emissivity & Reflectance Error',
+      mistakeSim: {
+        experimentId: 'exp-irt-blackbody-emissivity',
+        topicFocus: 'emissivity_wien',
+        preset: { targetEmissivity: 0.12, cameraEmissivity: 0.95 },
+        mistakeLabel: { ar: 'ترك إعداد الكاميرا عند ε=0.95 على سطح مصقول يسبب خطأ قياس حاداً', en: 'Leaving camera ε=0.95 on polished ε=0.12 metal gives false cold reading' }
+      }
     }
   ]
 };
+
+interface DisciplineTrapBank {
+  formulaDistractorsAr: string[];
+  formulaDistractorsEn: string[];
+  formulaFeedbackAr: string[];
+  formulaFeedbackEn: string[];
+  keyPointDistractorsAr: string[];
+  keyPointDistractorsEn: string[];
+  keyPointFeedbackAr: string[];
+  keyPointFeedbackEn: string[];
+  fallbackDistractorsAr: string[];
+  fallbackDistractorsEn: string[];
+  defaultSim?: MistakeSimSpec;
+}
+
+const DEFAULT_TRAPS: DisciplineTrapBank = {
+  formulaDistractorsAr: [
+    'التوهين الخطي الثابت في الفراغ دون الاعتماد على خصائص المادة أو الهندسة',
+    'تحويل القراءة المباشرة من النظام الإمبراطوري إلى المتري عبر قسمتها على معامل الانعكاس',
+    'تحديد زمن صلاحية شهادة التأهيل السنوية للفاحص في كود التفتيش'
+  ],
+  formulaDistractorsEn: [
+    'Linear vacuum attenuation independent of material constants or beam geometry',
+    'Converting imperial gauge readings to metric by dividing by the reflection factor',
+    'Determining the inspector annual certification renewal window in the governing code'
+  ],
+  formulaFeedbackAr: [
+    'خطأ: الفيزياء المعروضة في المعادلة تحكم تغيراً كمياً محدداً لمتغيرات الاختبار وليست توهيناً في الفراغ.',
+    'خطأ: المعادلة تمثل علاقة فيزيائية هندسية وليست معامل تحويل وحدات.',
+    'خطأ: فترات التأهيل تحددها مواصفات الأفراد (SNT-TC-1A / ISO 9712) لا معادلات الفحص.'
+  ],
+  formulaFeedbackEn: [
+    'Incorrect: the governing equation links physical inspection variables rather than vacuum propagation.',
+    'Incorrect: this equation models physical behavior, not a unit-conversion shortcut.',
+    'Incorrect: certification renewal schedules belong to personnel codes, not physical wave/field equations.'
+  ],
+  keyPointDistractorsAr: [
+    'الاعتماد على الكسب الافتراضي للمصنع دون التحقق بالكتلة المرجعية عند بدء الوردية',
+    'تعميم حدود القبول نفسها لجميع الأكواد دون التفريق بين أوعية الضغط وخطوط الأنابيب',
+    'استبعاد الفحص المرجعي عندما يبدو مظهر اللحام الخارجي منتظماً بصرياً'
+  ],
+  keyPointDistractorsEn: [
+    'Relying on factory default instrument sensitivity without shift-start reference verification',
+    'Applying identical defect acceptance tables across pressure vessels and cross-country pipelines indiscriminately',
+    'Waiving required volumetric or surface NDE whenever the external weld cap looks smooth'
+  ],
+  keyPointFeedbackAr: [
+    'خطأ: المعايرة والتحقق على المرجع القياسي شرط إلزامي قبل كل فحص في جميع مواصفات ASME و ISO.',
+    'خطأ: تختلف حدود القبول جذرياً بين ASME VIII و API 1104 و AWS D1.1.',
+    'خطأ: المظهر الخارجي السليم لا ينفي وجود نقص انصهار أو شقوق جذرية أو مسامية داخلية.'
+  ],
+  keyPointFeedbackEn: [
+    'Incorrect: shift-start verification on reference standards is mandatory in every NDE code.',
+    'Incorrect: acceptance criteria differ significantly across ASME VIII, API 1104, and AWS D1.1.',
+    'Incorrect: a smooth external weld cap cannot guarantee absence of subsurface cracks or lack of fusion.'
+  ],
+  fallbackDistractorsAr: [
+    'استبدال خطة الفحص المعتمدة بالاختبارات الإتلافية لكل وصلة إنتاجية',
+    'تفويض التقييم النهائي للعيوب إلى مشغل غير مؤهل دون مرجع كودي مكتوب',
+    'تجاوز خطوات التحضير والمعايرة للاكتفاء بالتخمين الميداني السريع'
+  ],
+  fallbackDistractorsEn: [
+    'Replacing accredited NDE procedures with destructive couponing on every production weld',
+    'Delegating final flaw disposition without a written procedure or qualification record',
+    'Skipping preparation and calibration verification in favor of uncalibrated spot estimates'
+  ],
+};
+
+const DISCIPLINE_TRAPS_BY_KEY: Record<string, Partial<DisciplineTrapBank>> = {
+  ut: {
+    formulaDistractorsAr: [
+      'معامل التوهين المغناطيسي بالتيار المتردد AC في السبائك الحديدية السطحية',
+      'نسبة الجرعة الإشعاعية الآمنة عند مسافة العزل لمصادر Ir-192',
+      'معدل تبخر المذيب في اختبارات السائل النافذ فوق 52°C'
+    ],
+    formulaDistractorsEn: [
+      'Alternating-current skin-depth attenuation in ferromagnetic surface layers',
+      'Safe radiation boundary dose rate at controlled barriers for Ir-192 sources',
+      'Solvent penetrant evaporation rate when surface exceeds 52°C'
+    ],
+    defaultSim: { experimentId: 'exp-ut-snell-beam', topicFocus: 'critical_angles', preset: { wedgeAngle: 39 } },
+  },
+  rt: {
+    formulaDistractorsAr: [
+      'قانون سنيل لانكسار الموجات الصوتية القصية داخل إسفين الأكريليك',
+      'حساب عمق النفاذ القياسي للتيارات الدوامية عالية التردد',
+      'فارق نقطة الندى الأدنى المسموح به قبل رش البرايمر الإيبوكسي'
+    ],
+    formulaDistractorsEn: [
+      'Snell’s Law refraction of ultrasonic shear waves inside an acrylic wedge',
+      'Standard depth of penetration for high-frequency eddy current coils',
+      'Minimum steel-to-dew-point temperature margin prior to epoxy priming'
+    ],
+    defaultSim: { experimentId: 'exp-rt-shielding-lab', topicFocus: 'ug_iqi', preset: { focalSpotMm: 3, sodMm: 90 } },
+  },
+  mt: {
+    formulaDistractorsAr: [
+      'حساب الكثافة الضوئية H&D لفيلم التصوير الإشعاعي بعد التحميض',
+      'الخاصية الشعرية العكسية لامتصاص المظهر الجاف في الشقوق المفتوحة',
+      'زاوية انكسار الموجة الطولية عند الزاوية الحرجة الأولى في الفولاذ'
+    ],
+    formulaDistractorsEn: [
+      'H&D optical density calculation for processed radiographic film',
+      'Reverse capillary blotting of developer powder from surface cracks',
+      'First critical angle refraction of longitudinal ultrasonic beams in steel'
+    ],
+    defaultSim: { experimentId: 'exp-mt-flux-leakage', topicFocus: 'ac_vs_dc', preset: { currentType: 'AC', flawDepthMm: 3.5 } },
+  },
+  pt: {
+    formulaDistractorsAr: [
+      'نسبة أمبير-لفة المغنطة الطولية لقطعة اسطوانية حسب L/D',
+      'حساب اللاتحديدية الهندسية Ug لمصدر أشعة جاما Se-75',
+      'معدل فقد السماكة السنوي لحساب العمر المتبقي في API 510'
+    ],
+    formulaDistractorsEn: [
+      'Coil Ampere-Turns magnetization ratio for cylindrical parts via L/D',
+      'Geometric unsharpness Ug for a Se-75 gamma radiography projector',
+      'Annual wall-loss corrosion rate for API 510 remaining life'
+    ],
+    defaultSim: { experimentId: 'exp-pt-capillary-lab', topicFocus: 'surface_prep', preset: { partTempC: 65 } },
+  },
+  et: {
+    formulaDistractorsAr: [
+      'سماكة نصف القيمة HVL لحجب إشعاع كوبالت-60 بالرصاص',
+      'تحويل قراءات مقياس Hi-Lo إلى عمق تحزز حافي وفق AWS D1.1',
+      'نسبة الحلق النظري إلى طول الساق في لحام الزاوية'
+    ],
+    formulaDistractorsEn: [
+      'Half-value layer (HVL) lead shielding thickness for Co-60 gamma sources',
+      'Converting Hi-Lo pipe alignment gauge readings into AWS undercut limits',
+      'Theoretical throat-to-leg thickness ratio in equal fillet welds'
+    ],
+    defaultSim: { experimentId: 'exp-et-skin-depth', topicFocus: 'skin_depth', preset: { frequencyKhz: 20 } },
+  },
+};
+
+export function resolveDisciplineTrapBank(discipline: string): DisciplineTrapBank {
+  const key = (discipline || '').toLowerCase();
+  const matchedKey = Object.keys(DISCIPLINE_TRAPS_BY_KEY).find((k) => key.includes(k));
+  const partial = matchedKey ? DISCIPLINE_TRAPS_BY_KEY[matchedKey] : {};
+  return {
+    ...DEFAULT_TRAPS,
+    ...partial,
+  };
+}
 
 /**
  * Intelligent Dynamic Question Generator:
@@ -401,11 +683,12 @@ const CURATED_PAGE_QUESTIONS: Record<string, KnowledgeCheckQuestion[]> = {
  */
 export function generateKnowledgeCheckQuestions(
   page: BookPage,
-  language: Language = 'ar',
+  _language: Language = 'ar',
   bookDiscipline: string = 'NDT'
 ): KnowledgeCheckQuestion[] {
   const result: KnowledgeCheckQuestion[] = [];
   const pageIdKey = `${bookDiscipline.toLowerCase()}_p${page.pageNumber}`;
+  const traps = resolveDisciplineTrapBank(bookDiscipline);
 
   // 1. Check curated high-fidelity questions for this specific discipline & page
   if (CURATED_PAGE_QUESTIONS[pageIdKey] && CURATED_PAGE_QUESTIONS[pageIdKey].length > 0) {
@@ -414,15 +697,29 @@ export function generateKnowledgeCheckQuestions(
 
   // 2. If the page already has a predefined quizQuestion, incorporate it
   if (page.quizQuestion) {
+    const pq = page.quizQuestion;
+    const fbAr = pq.optionsAr.map((_, idx) =>
+      idx === pq.correctIndex
+        ? `صحيح: ${pq.explanationAr}`
+        : `خطأ: هذا الاختيار لا يتوافق مع المبدأ المعتمد (${pq.explanationAr})`
+    );
+    const fbEn = pq.optionsEn.map((_, idx) =>
+      idx === pq.correctIndex
+        ? `Correct: ${pq.explanationEn}`
+        : `Incorrect: conflicts with the verified page principle (${pq.explanationEn})`
+    );
     result.push({
       id: `page-def-q-${page.pageNumber}`,
-      questionAr: page.quizQuestion.questionAr,
-      questionEn: page.quizQuestion.questionEn,
-      optionsAr: page.quizQuestion.optionsAr,
-      optionsEn: page.quizQuestion.optionsEn,
-      correctIndex: page.quizQuestion.correctIndex,
-      explanationAr: page.quizQuestion.explanationAr,
-      explanationEn: page.quizQuestion.explanationEn,
+      questionAr: pq.questionAr,
+      questionEn: pq.questionEn,
+      optionsAr: pq.optionsAr,
+      optionsEn: pq.optionsEn,
+      correctIndex: pq.correctIndex,
+      explanationAr: pq.explanationAr,
+      explanationEn: pq.explanationEn,
+      optionFeedbackAr: fbAr,
+      optionFeedbackEn: fbEn,
+      mistakeSim: traps.defaultSim,
       conceptTagAr: page.chapterTitleAr,
       conceptTagEn: page.chapterTitleEn
     });
@@ -436,19 +733,24 @@ export function generateKnowledgeCheckQuestions(
       questionEn: `Based on the governing engineering equation on this page: [ ${page.formula.latex} ], what physical relationship does it define?`,
       optionsAr: [
         page.formula.descriptionAr,
-        'حساب نسبة الرطوبة النسبية في بيئة الورشة',
-        'معدل التآكل الكيميائي السطحي للمعادن غير الحديدية',
-        'تحديد التكلفة التشغيلية الإجمالية للمعدة'
+        ...traps.formulaDistractorsAr.slice(0, 3),
       ],
       optionsEn: [
         page.formula.descriptionEn,
-        'Relative humidity calculation in the workshop environment',
-        'Surface chemical corrosion rate in non-ferrous alloys',
-        'Total operational lifecycle cost estimation'
+        ...traps.formulaDistractorsEn.slice(0, 3),
       ],
       correctIndex: 0,
       explanationAr: `المعادلة الرياضية المعروضة [ ${page.formula.latex} ] تمثل بدقة: ${page.formula.descriptionAr}، وهي ركيزة أساسية في التحليل الحسابي لهذا الباب.`,
       explanationEn: `The mathematical equation [ ${page.formula.latex} ] specifically defines: ${page.formula.descriptionEn}, serving as a key analytical baseline for this chapter.`,
+      optionFeedbackAr: [
+        `صحيح: هذه هي العلاقة الفيزيائية المباشرة للمعادلة [ ${page.formula.latex} ].`,
+        ...traps.formulaFeedbackAr.slice(0, 3),
+      ],
+      optionFeedbackEn: [
+        `Correct: this is the exact physical relationship quantified by [ ${page.formula.latex} ].`,
+        ...traps.formulaFeedbackEn.slice(0, 3),
+      ],
+      mistakeSim: traps.defaultSim,
       conceptTagAr: 'المعادلة الهندسية الحاكمة',
       conceptTagEn: 'Governing Engineering Formula'
     };
@@ -459,27 +761,31 @@ export function generateKnowledgeCheckQuestions(
   if (page.keyPointsAr && page.keyPointsAr.length > 0) {
     const primaryTakeawayAr = page.keyPointsAr[0];
     const primaryTakeawayEn = (page.keyPointsEn && page.keyPointsEn[0]) || primaryTakeawayAr;
-    
-    // Choose distractor styles based on common engineering traps
+
     const keyPointQ: KnowledgeCheckQuestion = {
       id: `dyn-keypoint-${page.pageNumber}`,
-      questionAr: `وفقاً للمفاهيم الهندسية المقررة في صفحة "${page.pageTitleAr}"، أي من العبارات التالية صحيحة؟`,
+      questionAr: `وفقاً للمفاهيم الهندسية المقررة في صفحة "${page.pageTitleAr}"، أي من العبارات التالية صحيحة علمياً وتطبيقياً؟`,
       questionEn: `According to the technical concepts established on page "${page.pageTitleEn}", which of the following statements is scientifically accurate?`,
       optionsAr: [
         primaryTakeawayAr,
-        'لا تلزم معايرة الأجهزة قبل الفحص إذا كانت جديدة الصنع ومحفوظة بمستودع جاف',
-        'يمكن تجاهل توجيهات الأكواد القياسية الدولية في حالات الفحص الميداني العاجل',
-        'جميع المواد الهندسية تتفاعل بنفس المقدار المتطابق مع الطاقة المطبقة دون تباين في المقاومة'
+        ...traps.keyPointDistractorsAr.slice(0, 3),
       ],
       optionsEn: [
         primaryTakeawayEn,
-        'Instrument calibration is unnecessary if the device is recently purchased and stored dry',
-        'International standard code mandates may be omitted during urgent field operations',
-        'All engineering materials respond identically to applied excitation energy without impedance variation'
+        ...traps.keyPointDistractorsEn.slice(0, 3),
       ],
       correctIndex: 0,
-      explanationAr: `العبارة الصحيحة المؤكدة في محتوى الصفحة هي: "${primaryTakeawayAr}". أما بقية الخيارات فتمثل أخطاء تشغيلية شائعة تتعارض مع معايير الجودة وسلامة المنشآت.`,
-      explanationEn: `The verified fact highlighted in this page is: "${primaryTakeawayEn}". The other options represent common operational pitfalls violating standard quality assurance protocols.`,
+      explanationAr: `العبارة الصحيحة المؤكدة في محتوى الصفحة هي: "${primaryTakeawayAr}". أما بقية الخيارات فتمثل أخطاء تشغيلية أو كودية شائعة.`,
+      explanationEn: `The verified fact highlighted in this page is: "${primaryTakeawayEn}". The remaining choices represent common operational or code traps.`,
+      optionFeedbackAr: [
+        `صحيح: ${primaryTakeawayAr}`,
+        ...traps.keyPointFeedbackAr.slice(0, 3),
+      ],
+      optionFeedbackEn: [
+        `Correct: ${primaryTakeawayEn}`,
+        ...traps.keyPointFeedbackEn.slice(0, 3),
+      ],
+      mistakeSim: traps.defaultSim,
       conceptTagAr: 'المفاهيم الهندسية الجوهرية',
       conceptTagEn: 'Core Engineering Takeaways'
     };
@@ -495,20 +801,25 @@ export function generateKnowledgeCheckQuestions(
       questionAr: `ما هو الهدف الفني الرئيسي من دراسة "${pageTitleAr}" ضمن فحص ${bookDiscipline}؟`,
       questionEn: `What is the primary technical objective of studying "${pageTitleEn}" within ${bookDiscipline} inspection?`,
       optionsAr: [
-        `فهم آليات التشغيل والتحكم في المتغيرات الفيزيائية لضمان دقة كشف وتوصيف العيوب بدقة`,
-        'استبدال عمليات الفحص الدوري كلياً بالاختبارات الإتلافية',
-        'تقليل متطلبات تدريب الفاحصين إلى الصفر',
-        'إلغاء الحاجة لتدوين تقارير الفحص والاحتفاظ بها'
+        `فهم آليات التشغيل والتحكم في المتغيرات الفيزيائية لضمان دقة كشف وتوصيف العيوب وفق الكود`,
+        ...traps.fallbackDistractorsAr.slice(0, 3),
       ],
       optionsEn: [
-        `Understanding physical mechanisms and variable control to ensure accurate flaw detection and sizing`,
-        'Completely replacing routine non-destructive surveillance with destructive coupons',
-        'Eliminating all personnel certification and qualification requirements',
-        'Abolishing test report documentation and archiving protocols'
+        `Understanding physical mechanisms and variable control to ensure code-compliant flaw detection and sizing`,
+        ...traps.fallbackDistractorsEn.slice(0, 3),
       ],
       correctIndex: 0,
       explanationAr: `الهدف الهندسي المحوري لموضوع "${pageTitleAr}" هو ضبط المتغيرات وتطبيق المبادئ الفيزيائية لاكتشاف العيوب بدقة معيارية عالية تتوافق مع اشتراطات السلامة.`,
       explanationEn: `The core objective of "${pageTitleEn}" is controlling variables and applying physical principles for accurate flaw evaluation meeting safety codes.`,
+      optionFeedbackAr: [
+        'صحيح: التحكم المنهجي في المتغيرات المعايرة هو شرط الكشف الموثوق.',
+        ...traps.keyPointFeedbackAr.slice(0, 3),
+      ],
+      optionFeedbackEn: [
+        'Correct: disciplined variable control and calibration drive reliable NDE detection.',
+        ...traps.keyPointFeedbackEn.slice(0, 3),
+      ],
+      mistakeSim: traps.defaultSim,
       conceptTagAr: 'أهداف الفحص المعياري',
       conceptTagEn: 'Inspection Objectives'
     };

@@ -46,6 +46,8 @@ import { NdeReferenceTablesView } from './NdeReferenceTablesView';
 import { VirtualLab } from './VirtualLab';
 import { QuickKnowledgeCheckQuiz } from './QuickKnowledgeCheckQuiz';
 import { useDefaultUnitSystem, type GlobalUnitSystem } from '../../utils/unitSystemStore';
+import { appendicesForTextbook, appendixLessonIds } from '../../utils/textbookAppendices';
+import { consumePendingTextbookTarget, LAB_LESSON_BRIDGE_EVENT } from '../../utils/labLessonBridge';
 
 const DriveReferenceLibrary = lazy(() => import('./DriveReferenceLibrary'));
 
@@ -71,9 +73,17 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
   const [activeTab, setActiveTab] = useState<MainTab>('textbooks');
   const [textbookDisplayMode, setTextbookDisplayMode] = useState<'3d' | 'shelf'>('3d');
 
+  const [initialPendingTarget] = useState(() =>
+    initialBookId ? null : consumePendingTextbookTarget()
+  );
+
   // Synchronized Loaded Textbook & Active Page state for Quick Knowledge Check
-  const [loadedBookId, setLoadedBookId] = useState<string>(initialBookId || NDT_TEXTBOOKS[0].id);
-  const [loadedPageNumber, setLoadedPageNumber] = useState<number>(initialPageNumber || 1);
+  const [loadedBookId, setLoadedBookId] = useState<string>(
+    initialBookId || initialPendingTarget?.bookId || NDT_TEXTBOOKS[0].id
+  );
+  const [loadedPageNumber, setLoadedPageNumber] = useState<number>(
+    initialPageNumber || initialPendingTarget?.pageNumber || 1
+  );
   const [readerJumpTarget, setReaderJumpTarget] = useState<{
     bookId: string;
     pageNumber: number;
@@ -81,6 +91,8 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
   } | null>(
     initialBookId
       ? { bookId: initialBookId, pageNumber: initialPageNumber || 1, nonce: 1 }
+      : initialPendingTarget
+      ? { bookId: initialPendingTarget.bookId, pageNumber: initialPendingTarget.pageNumber, nonce: 1 }
       : null
   );
   const quickCheckSectionRef = useRef<HTMLDivElement>(null);
@@ -96,6 +108,25 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
       nonce: (prev?.nonce || 0) + 1,
     }));
   }, [initialBookId, initialPageNumber]);
+
+  useEffect(() => {
+    const handleBridge = (event: Event) => {
+      const detail = (event as CustomEvent<{ type?: string; bookId?: string; pageNumber?: number }>).detail;
+      if (detail?.type === 'textbookTarget' && detail.bookId) {
+        consumePendingTextbookTarget();
+        setActiveTab('textbooks');
+        setLoadedBookId(detail.bookId);
+        setLoadedPageNumber(detail.pageNumber || 1);
+        setReaderJumpTarget(prev => ({
+          bookId: detail.bookId!,
+          pageNumber: detail.pageNumber || 1,
+          nonce: (prev?.nonce || 0) + 1,
+        }));
+      }
+    };
+    window.addEventListener(LAB_LESSON_BRIDGE_EVENT, handleBridge);
+    return () => window.removeEventListener(LAB_LESSON_BRIDGE_EVENT, handleBridge);
+  }, []);
 
   const loadedTextbook: NdtTextbook = useMemo(() => {
     return NDT_TEXTBOOKS.find(b => b.id === loadedBookId) || NDT_TEXTBOOKS[0];
@@ -149,6 +180,20 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
   const currentArticle = useMemo(() => {
     return ENCYCLOPEDIA_ARTICLES.find(a => a.id === selectedArticleId) || ENCYCLOPEDIA_ARTICLES[0];
   }, [selectedArticleId]);
+
+  // The lessons filed as appendices of the book that is open right now.
+  const bookAppendix = useMemo(() => appendicesForTextbook(loadedTextbook), [loadedTextbook]);
+  const bookAppendixIds = useMemo(() => new Set(appendixLessonIds(loadedTextbook)), [loadedTextbook]);
+  const [onlyBookLessons, setOnlyBookLessons] = useState<boolean>(true);
+
+  // Opening another book re-files the appendices: if the reader was on a lesson
+  // that does not belong to the new volume, move to the first of its own.
+  useEffect(() => {
+    if (!onlyBookLessons || bookAppendix.length === 0) return;
+    if (bookAppendixIds.has(selectedArticleId)) return;
+    setSelectedArticleId(bookAppendix[0].id);
+  }, [bookAppendix, bookAppendixIds, onlyBookLessons, selectedArticleId]);
+
 
   // Sidebar visibility (expand/collapse)
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(true);
@@ -313,6 +358,7 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
   const filteredSidebarArticles = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
     return ENCYCLOPEDIA_ARTICLES.filter(art => {
+      if (onlyBookLessons && !bookAppendixIds.has(art.id)) return false;
       if (selectedChapterId !== 'all') {
         const chapter = SYLLABUS_CHAPTERS.find(c => c.id === selectedChapterId);
         if (chapter && !chapter.articleIds.includes(art.id)) return false;
@@ -326,7 +372,7 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
         art.tags.some(t => t.toLowerCase().includes(q))
       );
     });
-  }, [searchQuery, selectedChapterId]);
+  }, [searchQuery, selectedChapterId, onlyBookLessons, bookAppendixIds]);
 
   // Get current lesson chapter metadata
   const currentChapterMeta = useMemo(() => {
@@ -353,16 +399,16 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-black tracking-wider uppercase">
-              <GraduationCap className="w-4 h-4 text-amber-400" />
-              <span>{isAr ? 'أكاديمية إنسكو الهندسية • المنهاج الأكاديمي الشامل لعلوم وفحوصات NDT' : 'INSCO NDT ACADEMY • Comprehensive Academic Syllabus'}</span>
+              <BookOpen className="w-4 h-4 text-amber-400" aria-hidden="true" />
+              <span>{isAr ? 'أكاديمية إنسكو الهندسية • مكتبة الكتب التعليمية' : 'INSCO NDT ACADEMY • The textbooks library'}</span>
             </div>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight">
-              {isAr ? 'الموسوعة والمنهاج الأكاديمي التخصصي للفحوصات الهندسية' : 'Comprehensive NDT Engineering & Science Syllabus'}
+              {isAr ? 'الكتب الدراسية التفاعلية ومكتبة إنسكو الهندسية' : 'Interactive Textbooks & the INSCO Engineering Library'}
             </h2>
             <p className="text-slate-300 max-w-3xl text-xs sm:text-sm leading-relaxed">
-              {isAr 
-                ? 'مرجع هندسي وأكاديمي متكامل مبني ومبوب طبقاً لأعلى المعايير العالمية: الأبواب الأكاديمية الستة، المبادئ الفيزيائية، موسوعة طرق الفحص (VT, PT, MT, UT, RT, ET)، علم المواد وتشكيل العيوب، معمل المعادلات، وأطلس التوصيف المورفولوجي.'
-                : 'Authoritative university-level reference inside INSCO: 6 Academic Chapters, wave and radiation physics, 12 core and advanced methods, metallurgy, interactive formula lab, and cross-method defect atlas.'}
+              {isAr
+                ? 'كل كتاب دراسي يحمل الآن ملاحقه الخاصة: دروس المنهاج التي تخص تخصصه، والفيزياء التي يبني عليها، ومعمل المعادلات، وأطلس العيوب، وجداول الخواص — تفتح داخل الكتاب المفتوح نفسه، فلا تحتاج مغادرة الكتاب للوصول إليها، وتتغيّر ملاحقه تلقائياً عند الانتقال إلى كتاب آخر.'
+                : 'Every textbook now carries its own appendices: the syllabus lessons of its discipline, the physics it is built on, the formula lab, the defect atlas and the reference tables all open inside the book you are reading, and they re-file themselves when you move to another volume.'}
             </p>
           </div>
 
@@ -374,7 +420,7 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
             </div>
             <div className="bg-[#14193d] border border-[#273273] rounded-2xl p-3 text-center">
               <span className="block text-emerald-400 font-black text-lg sm:text-xl font-mono">{ENCYCLOPEDIA_ARTICLES.length}</span>
-              <span className="text-[11px] text-slate-300">{isAr ? 'مبحثاً أكاديمياً' : 'Lessons'}</span>
+              <span className="text-[11px] text-slate-300">{isAr ? 'ملحقاً أصلياً داخل الكتب' : 'Original appendices'}</span>
             </div>
             <div className="bg-[#14193d] border border-[#273273] rounded-2xl p-3 text-center">
               <span className="block text-sky-400 font-black text-lg sm:text-xl font-mono">{NDT_INTERACTIVE_FORMULAS.length}</span>
@@ -391,109 +437,63 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
       {/* ========================================================================= */}
       {/* 2. MAIN NAVIGATION TABS */}
       {/* ========================================================================= */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#21295c] pb-3">
-        <div className="flex flex-wrap items-center gap-2 bg-[#0c0f2b] p-1.5 rounded-2xl border border-[#202755]">
-          {/* Tab 0: Digital Flippable Textbooks with Labs */}
-          <button
-            onClick={() => setActiveTab('textbooks')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-              activeTab === 'textbooks'
-                ? 'bg-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/25'
-                : 'text-slate-300 hover:text-white hover:bg-[#161a3f]'
-            }`}
-          >
-            <BookOpen className="w-4 h-4" />
-            <span>{isAr ? `الكتب الدراسية والتجارب (${NDT_TEXTBOOKS.length} مراجع)` : `Textbooks & 3D Reader (${NDT_TEXTBOOKS.length})`}</span>
-          </button>
+      <div className="flex flex-col gap-3 border-b border-[#21295c] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-2xl border border-[#202755] bg-[#0c0f2b] p-1.5">
+            {/* Tab 0: Digital Flippable Textbooks with Labs */}
+            <button
+              onClick={() => setActiveTab('textbooks')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                activeTab === 'textbooks'
+                  ? 'bg-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/25'
+                  : 'text-slate-300 hover:text-white hover:bg-[#161a3f]'
+              }`}
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>{isAr ? `الكتب الدراسية والتجارب (${NDT_TEXTBOOKS.length} مراجع)` : `Textbooks & 3D Reader (${NDT_TEXTBOOKS.length})`}</span>
+            </button>
 
-          <button
-            type="button"
-            aria-pressed={activeTab === 'drive'}
-            onClick={() => setActiveTab('drive')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-300 ${
-              activeTab === 'drive' ? 'bg-sky-300 text-slate-950' : 'text-slate-300 hover:text-white hover:bg-[#161a3f]'
-            }`}
-          >
-            <BookOpen className="w-4 h-4" aria-hidden="true" />
-            <span>{isAr ? 'مكتبة مراجع Drive' : 'Drive reference library'}</span>
-          </button>
+            <button
+              type="button"
+              aria-pressed={activeTab === 'drive'}
+              onClick={() => setActiveTab('drive')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-300 ${
+                activeTab === 'drive' ? 'bg-sky-300 text-slate-950' : 'text-slate-300 hover:text-white hover:bg-[#161a3f]'
+              }`}
+            >
+              <BookOpen className="w-4 h-4" aria-hidden="true" />
+              <span>{isAr ? 'مكتبة مراجع Drive' : 'Drive reference library'}</span>
+            </button>
 
-          {/* Tab 0B: Quick Knowledge Check for Loaded Textbook */}
-          <button
-            type="button"
-            data-testid="academy-quick-check-tab"
-            onClick={() => setActiveTab('quick_check')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-              activeTab === 'quick_check'
-                ? 'bg-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/25'
-                : 'text-slate-300 hover:text-white hover:bg-[#161a3f]'
-            }`}
-          >
-            <HelpCircle className="w-4 h-4 text-emerald-400" />
-            <span>{isAr ? 'اختبار المعرفة السريع' : 'Quick Knowledge Check'}</span>
-          </button>
+            {/* Tab 0B: Quick Knowledge Check for Loaded Textbook */}
+            <button
+              type="button"
+              data-testid="academy-quick-check-tab"
+              onClick={() => setActiveTab('quick_check')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                activeTab === 'quick_check'
+                  ? 'bg-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/25'
+                  : 'text-slate-300 hover:text-white hover:bg-[#161a3f]'
+              }`}
+            >
+              <HelpCircle className="w-4 h-4 text-emerald-400" />
+              <span>{isAr ? 'اختبار المعرفة السريع' : 'Quick Knowledge Check'}</span>
+            </button>
 
-          {/* Tab 1: 3D Virtual NDT Lab */}
-          <button
-            onClick={() => setActiveTab('virtual_lab')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-              activeTab === 'virtual_lab'
-                ? 'bg-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/25'
-                : 'text-slate-300 hover:text-white hover:bg-[#161a3f]'
-            }`}
-          >
-            <FlaskConical className="w-4 h-4 text-sky-400" />
-            <span>{isAr ? 'المختبر ثلاثي الأبعاد 3D Virtual Lab' : '3D Virtual Lab'}</span>
-          </button>
+            {/* Tab 1: 3D Virtual NDT Lab */}
+            <button
+              onClick={() => setActiveTab('virtual_lab')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                activeTab === 'virtual_lab'
+                  ? 'bg-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/25'
+                  : 'text-slate-300 hover:text-white hover:bg-[#161a3f]'
+              }`}
+            >
+              <FlaskConical className="w-4 h-4 text-sky-400" />
+              <span>{isAr ? 'المختبر ثلاثي الأبعاد 3D Virtual Lab' : '3D Virtual Lab'}</span>
+            </button>
 
-          <button
-            onClick={() => setActiveTab('syllabus')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-              activeTab === 'syllabus'
-                ? 'bg-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/25'
-                : 'text-slate-300 hover:text-white hover:bg-[#161a3f]'
-            }`}
-          >
-            <GraduationCap className="w-4 h-4" />
-            <span>{isAr ? 'المنهاج والدروس الأكاديمية (18 درساً)' : 'Syllabus & Lessons (18)'}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('calculators')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-              activeTab === 'calculators'
-                ? 'bg-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/25'
-                : 'text-slate-300 hover:text-white hover:bg-[#161a3f]'
-            }`}
-          >
-            <Calculator className="w-4 h-4" />
-            <span>{isAr ? 'معمل المعادلات والحسابات' : 'Formula Lab'}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('defect_atlas')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-              activeTab === 'defect_atlas'
-                ? 'bg-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/25'
-                : 'text-slate-300 hover:text-white hover:bg-[#161a3f]'
-            }`}
-          >
-            <Activity className="w-4 h-4" />
-            <span>{isAr ? 'أطلس العيوب والتوصيف' : 'Defect Atlas'}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('tables')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-              activeTab === 'tables'
-                ? 'bg-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/25'
-                : 'text-slate-300 hover:text-white hover:bg-[#161a3f]'
-            }`}
-          >
-            <Table className="w-4 h-4" />
-            <span>{isAr ? 'جداول الخواص والمعايير الهندسية' : 'Engineering Reference Tables'}</span>
-          </button>
-        </div>
+          </div>
 
         {/* Focus Mode & Sidebar Toggle when in Syllabus tab */}
         {activeTab === 'syllabus' && (
@@ -517,6 +517,92 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
             </button>
           </div>
         )}
+        </div>
+
+        {/*
+          Everything the separate encyclopedia section used to own is filed here
+          as an appendix of the book that is currently open, so the lessons, the
+          formula lab, the defect atlas and the reference tables read as INSCO's
+          own content inside the books instead of a second, competing section.
+        */}
+        <div
+          data-testid="textbook-appendices"
+          className="min-w-0 rounded-2xl border border-amber-500/25 bg-[#10122c] p-2"
+        >
+          <div className="mb-1.5 flex min-w-0 items-center gap-1.5 px-1 font-mono text-[10px] uppercase tracking-wider text-amber-300/80">
+            <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0">
+              {isAr
+                ? `ملاحق إنسكو الأصلية داخل الكتاب المفتوح: ${loadedTextbook.titleAr}`
+                : `Original INSCO appendices inside the open book: ${loadedTextbook.titleEn}`}
+            </span>
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="appendix-lessons-tab"
+              aria-pressed={activeTab === 'syllabus'}
+              onClick={() => setActiveTab('syllabus')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                activeTab === 'syllabus'
+                  ? 'bg-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/25'
+                  : 'text-slate-300 hover:text-white hover:bg-[#161a3f]'
+              }`}
+            >
+              <GraduationCap className="w-4 h-4" />
+              <span>
+                {isAr
+                  ? `ملحق دروس هذا الكتاب (${bookAppendix.length} من ${ENCYCLOPEDIA_ARTICLES.length})`
+                  : `This book's lessons appendix (${bookAppendix.length} of ${ENCYCLOPEDIA_ARTICLES.length})`}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="appendix-formulas-tab"
+              aria-pressed={activeTab === 'calculators'}
+              onClick={() => setActiveTab('calculators')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                activeTab === 'calculators'
+                  ? 'bg-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/25'
+                  : 'text-slate-300 hover:text-white hover:bg-[#161a3f]'
+              }`}
+            >
+              <Calculator className="w-4 h-4" />
+              <span>{isAr ? 'ملحق معمل المعادلات' : 'Formula Lab Appendix'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="appendix-defect-atlas-tab"
+              aria-pressed={activeTab === 'defect_atlas'}
+              onClick={() => setActiveTab('defect_atlas')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                activeTab === 'defect_atlas'
+                  ? 'bg-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/25'
+                  : 'text-slate-300 hover:text-white hover:bg-[#161a3f]'
+              }`}
+            >
+              <Activity className="w-4 h-4" />
+              <span>{isAr ? 'ملحق أطلس العيوب' : 'Defect Atlas Appendix'}</span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="appendix-tables-tab"
+              aria-pressed={activeTab === 'tables'}
+              onClick={() => setActiveTab('tables')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                activeTab === 'tables'
+                  ? 'bg-amber-500 text-slate-950 font-black shadow-lg shadow-amber-500/25'
+                  : 'text-slate-300 hover:text-white hover:bg-[#161a3f]'
+              }`}
+            >
+              <Table className="w-4 h-4" />
+              <span>{isAr ? 'ملحق الجداول والمعايير' : 'Reference Tables Appendix'}</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* ========================================================================= */}
@@ -566,6 +652,8 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
           {textbookDisplayMode === 'shelf' ? (
             <NdtTextbookReader
               language={language}
+              initialBookId={readerJumpTarget?.bookId}
+              initialPageNumber={readerJumpTarget?.pageNumber}
               onOpenQuiz={onOpenQuiz}
               onOpenIn3DBook={handleOpenBookIn3DSpread}
             />
@@ -638,6 +726,33 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
                 </span>
               </div>
 
+              {/* Which book these appendices belong to */}
+              <div
+                data-testid="appendix-book-scope"
+                className="rounded-xl border border-[#232c66] bg-[#101438] px-2.5 py-2"
+              >
+                <p className="text-[10px] font-bold leading-relaxed text-slate-300">
+                  {isAr
+                    ? `ملاحق كتاب: ${loadedTextbook.titleAr}`
+                    : `Appendices of: ${loadedTextbook.titleEn}`}
+                </p>
+                <button
+                  type="button"
+                  data-testid="appendix-scope-toggle"
+                  aria-pressed={onlyBookLessons}
+                  onClick={() => setOnlyBookLessons(v => !v)}
+                  className={`mt-1.5 w-full rounded-lg px-2 py-1.5 text-[10px] font-black transition cursor-pointer ${
+                    onlyBookLessons
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'bg-[#161a3f] text-slate-300 hover:text-white'
+                  }`}
+                >
+                  {onlyBookLessons
+                    ? (isAr ? `دروس هذا الكتاب فقط (${bookAppendix.length})` : `This book only (${bookAppendix.length})`)
+                    : (isAr ? `كل الدروس (${ENCYCLOPEDIA_ARTICLES.length})` : `All lessons (${ENCYCLOPEDIA_ARTICLES.length})`)}
+                </button>
+              </div>
+
               {/* Search bar inside sidebar */}
               <div className="relative">
                 <Search className={`absolute top-2.5 ${isAr ? 'right-3' : 'left-3'} w-3.5 h-3.5 text-slate-400`} />
@@ -662,7 +777,7 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
                       : 'bg-[#12163b] text-slate-400 hover:text-white'
                   }`}
                 >
-                  {isAr ? 'كل الأبواب (6)' : 'All Chapters'}
+                  {isAr ? `كل الأبواب (${SYLLABUS_CHAPTERS.length})` : `All Chapters (${SYLLABUS_CHAPTERS.length})`}
                 </button>
                 {SYLLABUS_CHAPTERS.map(ch => (
                   <button

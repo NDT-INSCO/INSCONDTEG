@@ -6,9 +6,27 @@
 > الحقيقة التي يجب أن تُقال: **لا شيء كان ينشرها.** سير عمل `deploy.yml` ينشر الموقع
 > فقط. لذلك قد تكون الواجهة حيّة والخادم يرفض العملية — وهذا أسوأ من خطأ ظاهر.
 
-المشروع: `ai-studio-applet-webapp-18922`
-قاعدة Firestore: `ai-studio-inscointeractive-2ab74c2d-acdd-4fa3-a16b-53ea46221179`
-حزمة التخزين: `ai-studio-applet-webapp-18922.firebasestorage.app`
+المشروع: `gen-lang-client-0684748032` (هو نفسه في `firebase-applet-config.json`)
+قاعدة Firestore: القاعدة الافتراضية `(default)` — التطبيق ينادي `getFirestore(app)` بلا اسم قاعدة
+حزمة التخزين: `gen-lang-client-0684748032.firebasestorage.app`
+
+> **تصحيح ثانٍ (2026-12):** الحزمة أعلاه **غير موجودة أصلاً**، وسببها ليس إعداداً خاطئاً:
+> خطة Firebase المجانية (Spark) ترفض إنشاء Storage — الكونسول يرد «Storage requires a
+> billing account (Blaze)». لذلك:
+> - **`firestore.rules` هي التي يجب نشرها الآن** — فيها قيد الصور الجديد
+>   (`isMediaRef`: رابط https ≤ 500 حرف، أو صورة محفوظة مع البطاقة ≤ 40 000/72 000 حرف).
+>   بدون نشرها سيُرفض حفظ أي صورة من الخطة المجانية.
+> - **`storage.rules` أصبحت اختيارية**: خطوتها في سير العمل لا تعمل إلا إذا ضبطت متغيّر
+>   المستودع `REQUIRE_STORAGE=1` (بعد الترقية إلى Blaze). قبل ذلك تُذكر في التقرير كـ`skipped`
+>   بدل أن تفشل كل تشغيل بسبب حزمة لا يمكن وجودها.
+> - الصور تعمل بلا أي حزمة: تُضغط في المتصفح وتُحفظ مع البطاقة —
+>   التفاصيل في [NETWORK_AR.md](NETWORK_AR.md) قسم «الصور على الخطة المجانية».
+
+> **تصحيح مهم (كان سبب فشل رفع بانر الأعضاء):** كان `firebase.json` وسير العمل يسمّيان
+> مشروعاً قديماً (`ai-studio-applet-webapp-18922`) وحزمة تخزين قديمة، بينما الموقع
+> يكتب إلى حزمة أخرى — فلم تصل `storage.rules` قط إلى الحزمة التي يُرفع إليها، ورفض
+> الخادم كل رفع. صار الآن مصدر الحقيقة واحداً، ويوجد اختبار (`tests/firebaseTargets.test.ts`)
+> يفشل إذا اختلف `firebase.json` عن `firebase-applet-config.json`.
 
 ---
 
@@ -17,16 +35,16 @@
 يصلح لمن يملك الدخول على حساب Firebase للمشروع فقط. لا يحتاج خدمة حساب ولا CLI.
 
 1. افتح محرّر قواعد Firestore:
-   `https://console.firebase.google.com/project/ai-studio-applet-webapp-18922/firestore/databases/ai-studio-inscointeractive-2ab74c2d-acdd-4fa3-a16b-53ea46221179/rules`
+   `https://console.firebase.google.com/project/gen-lang-client-0684748032/firestore/rules`
 2. افتح الملف الخام من المستودع:
    `https://github.com/NDT-INSCO/INSCONDTEG/raw/main/firestore.rules`
    (أو: الملف في المستودع ← زر **Raw** ← `Ctrl+A` ← `Ctrl+C`)
 3. الصق المحتوى بالكامل **بدل** ما في المحرّر، ثم **Publish**.
-4. افتح محرّر قواعد Storage:
-   `https://console.firebase.google.com/project/ai-studio-applet-webapp-18922/storage/ai-studio-applet-webapp-18922.firebasestorage.app/rules`
-5. كرّر اللصق من:
-   `https://github.com/NDT-INSCO/INSCONDTEG/raw/main/storage.rules`
-   ثم **Publish**.
+4. **قواعد Storage اختيارية** ولا تُنشر الآن: لا توجد حزمة على الخطة المجانية، ولن يفتح
+   الكونسول محرّرها (يُعيدك إلى صفحة المشروع). تُترك للمستقبل بعد الترقية إلى Blaze:
+   `https://console.firebase.google.com/project/gen-lang-client-0684748032/storage/gen-lang-client-0684748032.firebasestorage.app/rules`
+   ثم الصق `https://raw.githubusercontent.com/NDT-INSCO/INSCONDTEG/main/storage.rules`
+   واضغط **Publish**.
 
 > الصق الملف **كاملاً**: استبدال جزء منه فقط يترك قواعد قديمة تحكم مسارات جديدة.
 
@@ -41,7 +59,7 @@
 ### الإعداد (مرة واحدة، ~٣ دقائق)
 
 1. **اصنع مفتاح خدمة** يملك دور «Firebase Admin» على المشروع:
-   `https://console.firebase.google.com/project/ai-studio-applet-webapp-18922/settings/serviceaccounts/adminsdk`
+   `https://console.firebase.google.com/project/gen-lang-client-0684748032/settings/serviceaccounts/adminsdk`
    ← **Generate new private key** ← ينزل ملف `.json`.
 2. **أضفه سرّاً في المستودع** (لا في الشات ولا في ملف داخل المستودع):
    `https://github.com/NDT-INSCO/INSCONDTEG/settings/secrets/actions`
@@ -57,8 +75,25 @@
 
 ### بعد ذلك
 
-كل تغيير على `firestore.rules` أو `storage.rules` أو `firebase.json` يصل إلى `main`
-يُنشر تلقائياً، ويظهر تعليق على التشغيل يقول ما أصبح حيّاً.
+كل تغيير على `firestore.rules` أو `storage.rules` أو `firebase.json` أو
+`firebase-applet-config.json` يصل إلى `main` يُنشر تلقائياً، ويظهر في ملخّص التشغيل
+جدول بخطوتين:
+
+| الهدف | ما يعنيه |
+| --- | --- |
+| `storage.rules` → حزمة الأعضاء | صور وأغلفة الأعضاء: لو فشلت، الرفع سيظل مرفوضاً |
+| `firestore.rules` → القاعدة الافتراضية | صلاحيات القراءة والكتابة في قاعدة البيانات |
+
+ولماذا خطوتان منفصلتان: فشل قواعد Firestore كان يمنع نشر قواعد التخزين معه في نفس
+الأمر، فيبقى رفع بانر الأعضاء معطّلاً بسبب مشكلة لا علاقة لها به.
+
+**قبل النشر** يتحقّق السير من ثلاثة أشياء ويرفض التشغيل إن اختلفت، برسالة تسمّي السبب:
+
+1. المشروع يُقرأ من `firebase-applet-config.json` نفسه — لا نسخة ثانية مكتوبة بخط اليد.
+2. حزمة `firebase.json` = حزمة الموقع نفسها.
+3. **`project_id` داخل مفتاح الخدمة = مشروع الموقع.** إن كان السرّ لمشروع آخر، تفشل
+   الخطوة فوراً برسالة: «المفتاح لمشروع كذا والموقع على كذا» + رابط محرّر القواعد
+   للمشروع الصحيح. هذا هو الفحص الذي كان غائباً حين ظلّت الحزمة القديمة في الإعدادات.
 
 ### الرفض المتعمّد
 
@@ -102,7 +137,7 @@ npm run rules:deploy
 export GOOGLE_APPLICATION_CREDENTIALS=/path/to/serviceAccount.json
 npx --yes firebase-tools@15.37.0 deploy \
   --only firestore:rules,storage \
-  --project ai-studio-applet-webapp-18922 --non-interactive
+  --project gen-lang-client-0684748032 --non-interactive
 ```
 
 ---

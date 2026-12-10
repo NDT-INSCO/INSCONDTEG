@@ -42,11 +42,14 @@ afterEach(() => {
 test('Every accredited curriculum module across all 8 disciplines and every NDE-Ed lesson has a multi-question quiz pack', () => {
   const curriculumPacks = getAllCurriculumQuizPacks();
   assert.equal(ENGINEERING_DISCIPLINES.length, 8);
-  assert.ok(curriculumPacks.length >= 26, `Expected >=26 module quiz packs, got ${curriculumPacks.length}`);
+  assert.equal(curriculumPacks.length, 56, `Expected 56 module quiz packs across all 8 disciplines, got ${curriculumPacks.length}`);
 
+  const seenQuestionIds = new Set<string>();
   for (const pack of curriculumPacks) {
     assert.ok(pack.questions.length >= 3, `Pack ${pack.packId} should have >=3 questions`);
     for (const q of pack.questions) {
+      assert.ok(!seenQuestionIds.has(q.id), `Duplicate or fallback quiz question id ${q.id} in ${pack.packId}`);
+      seenQuestionIds.add(q.id);
       assert.ok(q.question.ar.length > 10 && q.question.en.length > 10);
       assert.ok(q.options.length >= 4);
       assert.ok(q.correctIndex >= 0 && q.correctIndex < q.options.length);
@@ -208,4 +211,73 @@ test('NdeEdCourseCatalog embeds interactive Post-Lesson Quiz (+XP) inside Lesson
   const lbUi = render(<KnowledgeLeaderboard language="en" />);
   assert.ok(lbUi.getAllByText(new RegExp(boardAfter.currentUser.xp.toLocaleString())).length > 0);
   assert.ok(lbUi.getAllByText(/100% Code Mastery|Curriculum Quiz Qualifier/i).length > 0);
+});
+
+test('All 8 disciplines include Level 1-3 stages with developmental explanations, worked examples, and interactive Code Study drills', () => {
+  let totalModules = 0;
+
+  for (const disc of ENGINEERING_DISCIPLINES) {
+    const levelIds = disc.levels.map((l) => l.levelId);
+    assert.ok(levelIds.includes('level1'), `${disc.id} missing level1`);
+    assert.ok(levelIds.includes('level2'), `${disc.id} missing level2`);
+    assert.ok(levelIds.includes('level3'), `${disc.id} missing level3`);
+
+    for (const lvl of disc.levels) {
+      assert.ok(lvl.modules.length >= 2, `${disc.id}:${lvl.levelId} should have >=2 modules`);
+      assert.ok((lvl.keyFormulas?.length || 0) >= 1, `${disc.id}:${lvl.levelId} missing keyFormulas`);
+      assert.ok((lvl.practicalSkillsChecklist?.length || 0) >= 1, `${disc.id}:${lvl.levelId} missing practicalSkillsChecklist`);
+      assert.ok((lvl.referenceTextbooks?.length || 0) >= 1, `${disc.id}:${lvl.levelId} missing referenceTextbooks`);
+
+      for (const mod of lvl.modules) {
+        totalModules += 1;
+        assert.ok((mod.explanationSections?.length || 0) >= 1, `${mod.id} missing explanationSections`);
+        assert.ok((mod.workedExamples?.length || 0) >= 1, `${mod.id} missing workedExamples`);
+        assert.ok(mod.codeTraining, `${mod.id} missing codeTraining`);
+        assert.ok(mod.codeTraining.clauseGuide.length >= 1, `${mod.id} missing clauseGuide`);
+        assert.ok(mod.codeTraining.drills.length >= 1, `${mod.id} missing code drills`);
+        for (const drill of mod.codeTraining.drills) {
+          assert.ok(drill.optionsAr.length >= 4 && drill.optionsEn.length >= 4);
+          assert.ok(drill.correctIndex >= 0 && drill.correctIndex < drill.optionsAr.length);
+          assert.ok(drill.governingClause.length > 2);
+        }
+      }
+    }
+  }
+
+  assert.equal(totalModules, 56);
+});
+
+test('DisciplineCurriculumView renders Level 2/3 dossier, worked examples, and interactive Code Study drills with instant feedback', () => {
+  const ui = render(
+    <DisciplineCurriculumView
+      language="ar"
+      targetDisciplineId="welding_inspection"
+      targetLevelIdx={2}
+    />
+  );
+
+  // Open Level 3 dossier (formulas, skills, textbooks)
+  fireEvent.click(ui.getByTestId('toggle-level-dossier'));
+  assert.ok(ui.getByText(/المعادلات الهندسية/));
+
+  // Locate first Level 3 module (mod_weld_3_eng) and inspect Explanations, Examples, and Code Drills
+  const modId = 'mod_weld_3_eng';
+  fireEvent.click(ui.getByTestId(`module-tab-explanations-${modId}`));
+  assert.ok(ui.getByTestId(`module-study-workbench-${modId}`));
+
+  fireEvent.click(ui.getByTestId(`module-tab-examples-${modId}`));
+  assert.ok(ui.getByText(/الخلاصة الهندسية:/));
+
+  fireEvent.click(ui.getByTestId(`module-tab-code-${modId}`));
+
+  const weldDisc = ENGINEERING_DISCIPLINES.find((d) => d.id === 'welding_inspection')!;
+  const l3Mod = weldDisc.levels[2].modules[0];
+  const drill = l3Mod.codeTraining!.drills[0];
+
+  fireEvent.click(ui.getByTestId(`drill-option-${drill.id}-${drill.correctIndex}`));
+  fireEvent.click(ui.getByTestId(`drill-check-${drill.id}`));
+
+  const feedback = ui.getByTestId(`drill-feedback-${drill.id}`);
+  assert.match(feedback.textContent || '', /قرار كودي سليم/);
+  assert.ok(feedback.textContent?.includes(drill.governingClause));
 });

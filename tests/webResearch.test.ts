@@ -4,6 +4,10 @@ import {
   normalisePublicHttpsUrl,
   searchPublicWeb,
   WebSearchError,
+  extractReadablePublicPage,
+  isPublicIpAddress,
+  fetchPublicPage,
+  PublicPageFetchError,
 } from '../server/ai/webResearch.ts';
 
 test('public result URLs allow HTTPS domains and remove fragments', () => {
@@ -83,4 +87,52 @@ test('provider HTTP failures are surfaced as safe typed errors', async () => {
     }),
     (error: unknown) => error instanceof WebSearchError && error.code === 'provider_error' && !error.message.includes('private'),
   );
+});
+
+
+test('direct page extraction preserves page metadata and readable headings while excluding active content', () => {
+  const html = [
+    '<html><head>',
+    '<title>List of ASME Codes &amp; Standards - ASME</title>',
+    '<meta name="description" content="Find codes and standards for mechanical engineering.">',
+    '<script>window.secret = "do not include";</script>',
+    '</head><body><nav>Navigation should not be included.</nav><main>',
+    '<h1>Standards</h1>',
+    '<p>ASME offers standards across pressure technology, power plants, piping and nuclear components.</p>',
+    '<h2>Find a Standard</h2>',
+    '<p>Search standards by topic or designation using the standard finder.</p>',
+    '<h2>Resources &amp; Tools</h2>',
+    '<p>Find certificate holders and access committee information and standards tools.</p>',
+    '</main><footer>Footer should not be included.</footer></body></html>',
+  ].join('');
+  const page = extractReadablePublicPage('https://www.asme.org/codes-standards', html);
+  assert.equal(page.title, 'List of ASME Codes & Standards - ASME');
+  assert.match(page.description, /Find codes and standards/);
+  assert.deepEqual(page.headings, ['Standards', 'Find a Standard', 'Resources & Tools']);
+  assert.equal(page.sections.length, 3);
+  assert.match(page.text, /pressure technology/);
+  assert.doesNotMatch(page.text, /window.secret|Navigation should not|Footer should not/);
+});
+
+test('direct page reader accepts public addresses and rejects reserved network ranges', () => {
+  assert.equal(isPublicIpAddress('8.8.8.8'), true);
+  assert.equal(isPublicIpAddress('2606:4700:4700::1111'), true);
+  for (const address of ['127.0.0.1', '10.1.2.3', '172.16.0.1', '192.168.1.1', '169.254.10.2', '198.51.100.10', '224.0.0.1', '::1', 'fc00::1', 'fe80::1', '2001:db8::1']) {
+    assert.equal(isPublicIpAddress(address), false, address);
+  }
+});
+
+test('direct page reader blocks private DNS answers before opening a network connection', async () => {
+  let requests = 0;
+  await assert.rejects(
+    fetchPublicPage('https://public.example/article', {
+      resolveHost: async () => [{ address: '127.0.0.1', family: 4 }],
+      requestPage: async () => {
+        requests += 1;
+        return { status: 200, contentType: 'text/html', body: '<main><p>This should not be fetched.</p></main>' };
+      },
+    }),
+    (error: unknown) => error instanceof PublicPageFetchError && error.code === 'private_address',
+  );
+  assert.equal(requests, 0);
 });

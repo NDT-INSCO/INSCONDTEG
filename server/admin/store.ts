@@ -206,10 +206,7 @@ export class AdminStore {
       INSERT INTO agent_tasks (id, agent, title, summary, status, created_at)
       VALUES (?, ?, ?, ?, 'proposed', ?)
     `, input.id, input.agent, input.title, input.summary, input.createdAt);
-    await this.db.run(
-      "INSERT INTO agent_task_events (task_id, event, actor, created_at) VALUES (?, 'proposed', ?, ?)",
-      input.id, input.agent, input.createdAt
-    );
+
     return this.agentTask(input.id);
   }
 
@@ -237,10 +234,7 @@ export class AdminStore {
       WHERE id = ? AND status = 'proposed'
     `, decision, reviewedAt, actor, id);
     if (!changed) return false;
-    await this.db.run(
-      'INSERT INTO agent_task_events (task_id, event, actor, created_at) VALUES (?, ?, ?, ?)',
-      id, decision, actor, reviewedAt
-    );
+
     return true;
   }
 

@@ -27,6 +27,8 @@ import {
 import { Language } from '../../types';
 import { EdbBlock, EdbDocument, EdbPage, EdbText } from '../../edb/types';
 import { QuickKnowledgeCheckQuiz } from './QuickKnowledgeCheckQuiz';
+import { InteractiveBookExperiment } from './InteractiveBookExperiment';
+import { ALL_LESSON_EXPERIMENT_IDS } from '../../data/lessonSimulatorMap';
 import {
   downloadEdb,
   epubAssetUrl,
@@ -267,19 +269,64 @@ const BlockView: React.FC<BlockViewProps> = ({
           </span>
         </a>
       );
-    case 'experiment':
+    case 'experiment': {
+      const validIds = new Set<string>(ALL_LESSON_EXPERIMENT_IDS);
+      const resolvedExpId = validIds.has(block.experimentId)
+        ? block.experimentId
+        : /rt|radio/i.test(block.experimentId)
+        ? 'exp-rt-shielding-lab'
+        : /pwht|therm/i.test(block.experimentId)
+        ? 'exp-pwht-thermal-lab'
+        : 'exp-ut-snell-beam';
+      const isExpanded = Boolean(checked[`exp:${block.experimentId}`]);
       return (
-        <button
-          type="button"
-          onClick={() => onOpenLab?.(block.experimentId)}
-          disabled={!onOpenLab}
-          className="my-3 flex w-full items-center gap-2 rounded-xl border px-3 py-3 text-sm font-bold disabled:opacity-60"
-          style={{ borderColor: `${accent}44`, color: accent }}
-        >
-          <FlaskConical className="w-4 h-4" aria-hidden="true" />
-          {textOf(block.label, language)}
-        </button>
+        <div className="my-4 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid={`edb-inline-exp-${block.experimentId}`}
+              onClick={() => (isExpanded ? onReset(`exp:${block.experimentId}`) : onCheck(`exp:${block.experimentId}`))}
+              className="flex flex-1 min-w-0 items-center justify-between gap-2 rounded-xl border px-3 py-3 text-sm font-bold cursor-pointer transition"
+              style={{
+                borderColor: `${accent}66`,
+                color: accent,
+                backgroundColor: isExpanded ? `${accent}18` : 'transparent',
+              }}
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                <FlaskConical className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span className="break-words">{textOf(block.label, language)}</span>
+              </span>
+              <span className="text-[11px] font-mono shrink-0">
+                {isExpanded ? (isAr ? 'إخفاء توضيح الصفحة ▲' : 'Hide Page Illustration ▲') : (isAr ? 'تشغيل توضيح الصفحة ▼' : 'Launch Page Illustration ▼')}
+              </span>
+            </button>
+            {onOpenLab && (
+              <button
+                type="button"
+                onClick={() => onOpenLab(block.experimentId)}
+                className="rounded-xl border px-3 py-3 text-xs font-bold cursor-pointer"
+                style={{ borderColor: `${accent}44`, color: ink }}
+              >
+                {isAr ? 'فتح الورشة الكاملة' : 'Full Workspace'}
+              </button>
+            )}
+          </div>
+          {isExpanded && (
+            <div data-testid={`edb-inline-exp-mount-${block.experimentId}`}>
+              <InteractiveBookExperiment
+                experimentId={resolvedExpId}
+                language={language}
+                scope="lesson"
+                topicFocus={block.experimentFocus}
+                lessonTitleAr={textOf(block.label, 'ar')}
+                lessonTitleEn={textOf(block.label, 'en')}
+              />
+            </div>
+          )}
+        </div>
       );
+    }
     case 'image':
       return (
         <figure className="my-4">

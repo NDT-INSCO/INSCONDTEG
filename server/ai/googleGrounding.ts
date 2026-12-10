@@ -32,6 +32,22 @@ export function buildGoogleGroundingPrompt(query: string, language: 'ar' | 'en')
       ].join('\n');
 }
 
+/** Return Google's compliant Search Suggestions HTML exactly as supplied. */
+export function extractGoogleSearchSuggestionHtml(raw: unknown): string | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const root = raw as {
+    candidates?: Array<{
+      groundingMetadata?: {
+        searchEntryPoint?: { renderedContent?: unknown };
+      };
+    }>;
+  };
+  const rendered = root.candidates?.[0]?.groundingMetadata?.searchEntryPoint?.renderedContent;
+  if (typeof rendered !== 'string' || !rendered.trim() || rendered.length > 20000) return null;
+  // Do not rewrite provider HTML: Google requires the suggestion to be displayed as returned.
+  return rendered;
+}
+
 /** Extract only grounded HTTPS links; never surface arbitrary model-generated URLs as citations. */
 export function extractGoogleGroundingCitations(raw: unknown, limit = 6): AgentCitation[] {
   if (!raw || typeof raw !== 'object') return [];

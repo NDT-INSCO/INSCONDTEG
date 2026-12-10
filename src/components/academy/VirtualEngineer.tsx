@@ -64,7 +64,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const [question, setQuestion] = useState('');
   const [pageContext, setPageContext] = useState<LivePageContext>(() => readLivePageContext(route, language === 'ar'));
   const [answer, setAnswer] = useState('');
-  const [boardContext, setBoardContext] = useState('');
+  const [boardContext, setBoardContext] = useState(() => [pageContext.title, pageContext.heading].filter(Boolean).join(' '));
   const [sessionEnded, setSessionEnded] = useState(false);
   const lastQuestion = useRef('');
   const lessonTopic = useRef('');
@@ -108,6 +108,11 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
           ? previous
           : next
       );
+      setBoardContext([
+        lessonTopic.current || lastQuestion.current,
+        next.title,
+        next.heading,
+      ].filter(Boolean).join(' '));
     };
     refresh();
     let frame = 0;

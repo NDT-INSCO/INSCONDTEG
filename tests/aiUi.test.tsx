@@ -85,6 +85,10 @@ test('the virtual engineer keeps its classroom visible for general lessons and c
     await waitFor(() => assert.equal(requests.length, 1));
     assert.equal(requests[0].externalResearch, true, 'the explicit research action must reach the tutor gateway');
     await waitFor(() => assert.match(ui.container.textContent || '', /external research/));
+    await waitFor(() => {
+      assert.equal(ui.container.querySelector('[data-testid="ve-live-board"]')?.getAttribute('data-board-topic'), 'welding');
+      assert.ok(ui.container.querySelector('svg[aria-label="Weld joint teaching cross-section"]'));
+    });
     assert.ok(ui.container.querySelector('[data-testid="ve-research-platform-links"]'), 'external scholarly search platforms are always offered for a usable question');
   } finally {
     cleanup();

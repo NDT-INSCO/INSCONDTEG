@@ -179,9 +179,10 @@ export function buildTutorLearningPlan(
   const pageTerms = [page?.heading, page?.selectedText].filter(Boolean).join(' ');
   const questionWithoutUrls = resolvedQuestion.replace(/https?:\/\/[^\s<>"']+/gi, ' ').replace(/\s+/g, ' ').trim();
   const retrievalQuery = [questionWithoutUrls, pageTerms].filter(Boolean).join(' ').slice(0, 1400);
-  // Do not send nearby page text, prior dialogue, private documents or account data
-  // to a public search provider. Only the learner's actual question and section title.
-  const researchQuery = [questionWithoutUrls, page?.heading].filter(Boolean).join(' ').slice(0, 500);
+  // Do not send nearby page text, selected passages, prior dialogue, private documents
+  // or account data to public search. Public page title/heading are safe query context.
+  const researchQuery = [questionWithoutUrls, page?.title, page?.heading]
+    .filter(Boolean).join(' ').slice(0, 500);
 
   return {
     intent,

@@ -52,6 +52,7 @@ test('the virtual engineer identifies the current page section and offers page-a
     assert.match(ui.container.textContent || '', /Angle Beam Sound Path/);
     assert.match(ui.container.textContent || '', /Explain this page/);
     assert.match(ui.container.textContent || '', /Explain current section/);
+    assert.equal(ui.container.querySelector('[data-testid="ve-live-board"]')?.getAttribute('data-board-topic'), 'ut', 'the opening diagram follows the visible UT lesson');
   } finally {
     cleanup();
   }

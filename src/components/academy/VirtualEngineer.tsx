@@ -117,7 +117,11 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     return () => { if (frame) window.cancelAnimationFrame(frame); window.removeEventListener('scroll', onScroll, true); window.removeEventListener('hashchange', refresh); window.removeEventListener('popstate', refresh); window.removeEventListener('resize', refresh); document.removeEventListener('selectionchange', refresh); };
   }, [route, isAr]);
 
-  const ask = async (raw: string, focusOverride?: 'ascan' | 'dac' | 'ut') => {
+  const ask = async (
+    raw: string,
+    focusOverride?: 'ascan' | 'dac' | 'ut',
+    forceExternalResearch = false
+  ) => {
     const q = raw.trim();
     // The controller is also the "busy" flag: a stopped stream clears it, so
     // the learner can ask the next question without waiting for the old one.
@@ -171,7 +175,13 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     // A stopped or replaced stream must never write into a newer answer.
     const isCurrent = () => abortRef.current === controller;
     await streamTutor(
-      { messages, language: tutorLanguage, mode: 'explain', pageContext: liveContext },
+      {
+        messages,
+        language: tutorLanguage,
+        mode: 'explain',
+        pageContext: liveContext,
+        ...(forceExternalResearch ? { externalResearch: true } : {}),
+      },
       {
         signal: controller.signal,
         onMeta: meta => {
@@ -289,9 +299,6 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   // Show direct platform search links beside returned paper/DOI citations. The query is
   // only the learner's own question; no page text, conversation history, or private docs.
   const researchQuery = (lessonTopic.current || lastQuestion.current).trim();
-  const hasScholarlyResults = citations.some(citation =>
-    citation.researchProvider === 'crossref' || citation.researchProvider === 'openalex'
-  );
   const asmePageRequested = /asme\.org\/codes-standards/i.test(`${lastQuestion.current} ${pageContext.url}`);
   const externalPageRequested = /https?:\/\//i.test(lastQuestion.current) || /external webpage/i.test(pageContext.contentType);
   const weldingPage = /(?:WPS|PQR|weld(?:ing)?|لحام|تأهيل إجراءات)/i.test(`${pageContext.title} ${pageContext.heading}`);
@@ -309,10 +316,8 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
             : ['Explain the difference between WPS and PQR', 'What are the essential variables in ASME IX?', 'How do I review a welding procedure qualification record?'])
         : suggestions[isAr ? 'ar' : 'en'];
   const simulatorTopic = lessonTopic.current || lastQuestion.current;
-  const boardQuery = `${simulatorTopic} ${pageContext.heading}`;
-  const showNdtBoard = /(?:\bUT\b|\bPAUT\b|\bTOFD\b|\bDAC\b|A[\s-]?Scan|ultrasonic|ultrasound|(?:موجة|موجات|الموجة)\s+فوق|مسار\s+الموجة|فحص بالموجات)/i.test(boardQuery);
   const showSimulatorAction = /(?:\bUT\b|\bPAUT\b|\bTOFD\b|\bRT\b|\bMT\b|\bPT\b|\bVT\b|\bET\b|\bDAC\b|\bV1\b|\bV2\b|A[\s-]?Scan|ultrasonic|radiograph|calibrat|معايرة|معاير|(?:موجة|موجات|الموجة)\s+فوق|مسار\s+الموجة|فحص بالموجات|أشعة|جسيمات مغناطيسية|سوائل متغلغلة)/i.test(simulatorTopic);
-  const researchPlatformLinks = hasScholarlyResults && researchQuery.length >= 3
+  const researchPlatformLinks = researchQuery.length >= 3
     ? [
         { label: 'Google Scholar', url: `https://scholar.google.com/scholar?q=${encodeURIComponent(researchQuery)}` },
         { label: 'Semantic Scholar', url: `https://www.semanticscholar.org/search?q=${encodeURIComponent(researchQuery)}` },
@@ -337,7 +342,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
             {pageContext.selectedText && <button type="button" disabled={loading} onClick={() => void ask(isAr ? 'اشرح النص الذي حددته تحديداً جملة جملة مع المصطلحات والآليات والأمثلة.' : 'Explain the exact text I selected sentence by sentence, including terminology, mechanisms and examples.')}>{isAr ? 'اشرح النص المحدد' : 'Explain selected text'}</button>}
           </div>
         </div>
-        {showNdtBoard && <div className="ve-classroom" aria-label={isAr ? 'المهندس يشرح على السبورة' : 'Engineer teaching at the whiteboard'}>
+        <div className="ve-classroom" aria-label={isAr ? 'المهندس يشرح على السبورة' : 'Engineer teaching at the whiteboard'} data-testid="ve-classroom">
           <VirtualEngineerClassroomBoard isAr={isAr} answer={answer} lesson={lessonFocus} onAsk={(prompt, focus) => { setLessonFocus(focus); void ask(prompt, focus); }} />
           <div className={`ve-instructor ${loading ? "is-thinking" : answer ? "is-speaking" : "is-idle"}`} aria-label={isAr ? "مهندس ثلاثي الأبعاد يشير إلى السبورة" : "3D instructor pointing at the whiteboard"} role="img">
             <VirtualEngineer3D speaking={loading && Boolean(answer)} thinking={loading} lesson={lessonFocus} />
@@ -362,7 +367,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
             </svg>
             <div className={`ve-speech-indicator ${loading ? 'is-thinking' : answer ? 'is-speaking' : ''}`}><span/>{loading ? (isAr ? 'بيحضّر الشرح' : 'Preparing') : answer ? (isAr ? 'بيشرح' : 'Explaining') : (isAr ? 'جاهز للشرح' : 'Ready to teach')}</div>
           </div>
-        </div>}
+        </div>
         {status === null && <small className="ve-disclaimer">{isAr ? 'جارٍ التحقق من اتصال المدرّس…' : 'Checking tutor availability…'}</small>}
         {status && !status.configured && status.reason !== 'unreachable' && <small className="ve-disclaimer">{isAr ? 'الرد من مكتبة إنسكو التعليمية عند عدم توفر نموذج خارجي.' : 'The INSCO learning library may answer when no external model is configured.'}</small>}
         <div className="ve-chips">{suggestionsForQuestion.map(item => <button key={item} type="button" disabled={loading} onClick={() => void ask(item)}>{item}</button>)}</div>
@@ -439,6 +444,15 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
         {failure && <p className="ve-error" role="alert">{failureMessage(failure.code, tutorLanguage)}{failure.retryAfterSeconds ? ` (${failure.retryAfterSeconds}s)` : ''}</p>}
         {loading && !answer && <small className="ve-disclaimer">{isAr ? 'المدرّس بيبحث في المصادر وبيجهز الشرح…' : 'The tutor is retrieving sources and preparing an explanation…'}</small>}
         <form className="ve-input" onSubmit={e => { e.preventDefault(); void ask(question); }}><input value={question} onChange={e => setQuestion(e.target.value)} maxLength={4000} placeholder={isAr ? 'اكتب سؤالك هنا…' : 'Ask a question…'} aria-label={isAr ? 'سؤالك' : 'Your question'}/><button type="submit" disabled={!question.trim() || loading} aria-label={isAr ? 'إرسال' : 'Send'}><Send size={17}/></button></form>
+        <button
+          className="ve-external-research"
+          type="button"
+          data-testid="ve-external-research"
+          disabled={loading || !(lastQuestion.current.trim() || question.trim())}
+          onClick={() => void ask(lastQuestion.current || question, undefined, true)}
+        >
+          {isAr ? 'ابحث في مواقع البحث والمصادر الخارجية' : 'Search external websites and sources'}
+        </button>
         <small className="ve-disclaimer">{isAr ? 'للتعلّم فقط. لا تعتمد عليه في قرارات قبول/رفض الفحص؛ ارجع للإجراء والمراجع المعتمدة ومراجعة المختص.' : 'For learning only. Do not use it for inspection acceptance/rejection; follow the approved procedure, references and qualified review.'}</small>
       </div>}
     </section>}

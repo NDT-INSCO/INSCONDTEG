@@ -842,6 +842,12 @@ test('the virtual engineer separates a directly opened webpage from internal boo
     assert.ok(ui.container.querySelector('[data-testid="ve-open-book-citation"]'), 'the book citation opens its exact internal page');
     assert.ok(ui.container.querySelector('.ve-classroom'), 'the interactive classroom remains available on standards pages');
     assert.ok(ui.container.querySelector('.ve-instructor'), 'the instructor remains visible independently of lesson topic');
+    const scholarLink = [...ui.container.querySelectorAll('[data-testid="ve-research-platform-links"] a')]
+      .find(link => link.textContent === 'Google Scholar') as HTMLAnchorElement | undefined;
+    assert.ok(scholarLink, 'a direct scholarly search link is available after page reading');
+    const scholarQuery = new URL(scholarLink!.href).searchParams.get('q') || '';
+    assert.match(scholarQuery, /List of ASME Codes & Standards/);
+    assert.doesNotMatch(scholarQuery, /https?:\/\//i, 'pasted page URLs must not pollute scholarly search terms');
     assert.match(ui.container.textContent || '', /كيف أبحث عن معيار ASME محدد/);
   } finally {
     cleanup();

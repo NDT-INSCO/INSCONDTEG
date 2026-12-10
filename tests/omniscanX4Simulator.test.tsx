@@ -370,4 +370,3 @@ test('Evident OmniScan X4 10.6" Electronic Touchscreen OS supports capacitive To
   // 7. Layout guardrail: zero .whitespace-nowrap
   assert.equal(ui.container.querySelectorAll('.whitespace-nowrap').length, 0);
 });
-

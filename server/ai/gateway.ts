@@ -54,6 +54,7 @@ import { getCorpus } from '../../src/ai/corpus.js';
 import { LocalLearningStore } from './localLearning.js';
 import { composeSelfAnswer } from '../../src/ai/selfAnswer.js';
 import { learnedMemory } from './learnedMemory.js';
+import { aiLearningLoop, isAiFeedbackCategory, isAiLearningAgent } from './learningLoop.js';
 import { universityKnowledgeHits, formatUniversityHits, isUniversityArchiveAvailable } from '../university/agentsKnowledge.js';
 import { searchPrivateKnowledge } from './privateKnowledge.js';
 import { searchPublicWeb, WebSearchError, fetchPublicPage, PublicPageFetchError, type PublicPageContent, type WebSearchSource } from './webResearch.js';
@@ -182,6 +183,7 @@ export function createAiGateway(edbRoot: string): express.Router {
 
   async function runtimeSelfAwareness(): Promise<AiSelfAwareness> {
     const library = await loadAiLibrary();
+    const learning = aiLearningLoop.snapshot();
     return createAiSelfAwareness({
       provider: AI_PROVIDER,
       localDocuments: library.documents,
@@ -191,6 +193,8 @@ export function createAiGateway(edbRoot: string): express.Router {
       manusFallbackConfigured: EXTERNAL_AI_ENABLED && manusFallbackEnabled,
       braveSearchConfigured: EXTERNAL_AI_ENABLED && Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
       universityArchiveAvailable: await isUniversityArchiveAvailable(),
+      feedbackRatings: learning.totalRatings,
+      learningStorage: learning.storage,
     });
   }
 
@@ -865,6 +869,8 @@ router.get(TUTOR_ENDPOINTS.status, async (_req: Request, res: Response) => {
       manusFallbackConfigured: EXTERNAL_AI_ENABLED && manusFallbackEnabled,
       braveSearchConfigured: EXTERNAL_AI_ENABLED && Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
       universityArchiveAvailable: await isUniversityArchiveAvailable(),
+      feedbackRatings: aiLearningLoop.snapshot().totalRatings,
+      learningStorage: aiLearningLoop.snapshot().storage,
     }),
     model: LOCAL_ONLY ? BRAIN_MODEL : MODEL_CHAIN[0],
     deepModel: LOCAL_ONLY ? BRAIN_MODEL : TUTOR_MODELS.deep,
@@ -938,7 +944,7 @@ router.post('/api/ai/feedback', express.json({ limit: '4kb' }), (req: Request, r
  */
 router.get('/api/ai/learning/status', (_req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
-  res.json(localLearning.stats());
+  res.json({ ...localLearning.stats(), ...aiLearningLoop.snapshot() });
 });
 
 /** A compact, secret-free runtime self-model for every connected AI surface. */
@@ -995,7 +1001,16 @@ router.post(MANUS_ENDPOINTS.ask, async (req: Request, res: Response) => {
     if (!res.writableEnded) controller.abort();
   });
   try {
-    const view = await manus.ask(input, {
+    const selfAwareness = await runtimeSelfAwareness();
+    const awareInput = {
+      ...input,
+      message: [
+        selfAwarenessInstruction(selfAwareness, input.language),
+        aiLearningLoop.guidance('manus', input.language),
+        input.message,
+      ].filter(Boolean).join('\n\n'),
+    };
+    const view = await manus.ask(awareInput, {
       waitMs: Math.min(input.waitMs ?? MANUS_LIMITS.waitMs, REQUEST_TIMEOUT_MS - 3000),
       signal: controller.signal,
     });
@@ -1003,7 +1018,7 @@ router.post(MANUS_ENDPOINTS.ask, async (req: Request, res: Response) => {
     // 202 is the honest code for "a task exists and is still running": the body carries
     // everything needed to collect it, so no client has to guess.
     const taskReceipt = taskReceipts.issue(view.taskId);
-    res.status(finished ? 200 : 202).json({ ...view, ...(taskReceipt ? { taskReceipt } : {}) });
+    res.status(finished ? 200 : 202).json({ ...view, selfAwareness, ...(taskReceipt ? { taskReceipt } : {}) });
   } catch (error) {
     const code: ManusErrorCode = error instanceof ManusError ? error.code : 'upstream_error';
     console.error(`[ai] manus ask failed: ${code}`);
@@ -1819,7 +1834,10 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
     selfAwareness,
     ...researchMeta,
   };
-  const selfModelInstructions = selfAwarenessInstruction(selfAwareness, payload.language);
+  const selfModelInstructions = [
+    selfAwarenessInstruction(selfAwareness, payload.language),
+    aiLearningLoop.guidance('tutor', payload.language),
+  ].filter(Boolean).join('\n\n');
   const effectiveSystem = `${payload.system}\n\n${selfModelInstructions}`;
   const fallbackPrompt = `${effectiveSystem}\n\n${payload.prompt}`;
 
@@ -2141,6 +2159,30 @@ router.get('/api/ai/learned/status', (_req: Request, res: Response) => {
   res.json(learnedMemory.stats());
 });
 
+const feedbackRate = new Map<string, number>();
+router.post('/api/ai/learning/feedback', (req: Request, res: Response) => {
+  const { agent, rating, category, consent } = req.body && typeof req.body === 'object' ? req.body as Record<string, unknown> : {};
+  if (consent !== true || !isAiLearningAgent(agent) || (rating !== 'helpful' && rating !== 'not_helpful') || !isAiFeedbackCategory(category)) {
+    res.status(400).json({ error: { code: 'invalid_feedback', message: 'Choose an AI surface, rating, category, and explicitly consent to aggregate feedback collection.' } });
+    return;
+  }
+  // Transient per-IP throttle only; IPs are neither persisted nor included in the ledger.
+  const now = Date.now();
+  const key = req.ip || req.socket.remoteAddress || 'unknown';
+  const last = feedbackRate.get(key) ?? 0;
+  if (now - last < 1500) {
+    res.status(429).json({ error: { code: 'feedback_rate_limited', message: 'Please wait before sending another rating.' } });
+    return;
+  }
+  feedbackRate.set(key, now);
+  if (feedbackRate.size > 2000) {
+    for (const [ip, at] of feedbackRate) if (now - at > 60_000) feedbackRate.delete(ip);
+  }
+  aiLearningLoop.record(agent, rating, category);
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(202).json({ accepted: true, learning: aiLearningLoop.snapshot() });
+});
+
 router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => {
   const parsed = normaliseUserCopilotRequest(req.body);
   if (!parsed.ok) {
@@ -2233,7 +2275,7 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
           '3) When the user asks to draft or improve a post (or mode is draft_post / improve_post), populate draftPost completely.',
           '4) Respond strictly as JSON matching the schema.',
         ].join('\n');
-  const awareSystemInstruction = `${systemInstruction}\n\n${selfAwarenessInstruction(selfAwareness, input.language)}`;
+  const awareSystemInstruction = [systemInstruction, selfAwarenessInstruction(selfAwareness, input.language), aiLearningLoop.guidance('user_copilot', input.language)].filter(Boolean).join('\n\n');
 
   const historyBlock = input.history
     .map(m => `${m.role === 'assistant' ? 'Copilot' : 'User'}: ${m.content}`)
@@ -2320,7 +2362,7 @@ router.post(AGENT_ENDPOINTS.userCopilot, async (req: Request, res: Response) => 
     const { code, signal, detail } = upstreamFailure(error, controller.signal.aborted);
     console.error(`[ai] user-copilot failed: ${signal}: ${detail}`);
     const fallback = !allowManus ? null : await manusAnswerFor(
-      `You are the INSCO copilot. Reply with plain text in the requested language. Draft only; don't take actions.\n\n${selfAwarenessInstruction(selfAwareness, input.language)}\n\n${prompt}`,
+      `You are the INSCO copilot. Reply with plain text in the requested language. Draft only; don't take actions.\n\n${selfAwarenessInstruction(selfAwareness, input.language)}\n\n${aiLearningLoop.guidance('user_copilot', input.language)}\n\n${prompt}`,
       input.language,
       REQUEST_TIMEOUT_MS - (Date.now() - started),
       'INSCO copilot',
@@ -2413,7 +2455,7 @@ router.post(AGENT_ENDPOINTS.siteManager, async (req: Request, res: Response) => 
           'Rely strictly on the telemetry snapshot provided; never fabricate counts or employee alerts.',
           'Return strict JSON matching the schema.',
         ].join('\n');
-  const awareSystemInstruction = `${systemInstruction}\n\n${selfAwarenessInstruction(selfAwareness, input.language)}`;
+  const awareSystemInstruction = [systemInstruction, selfAwarenessInstruction(selfAwareness, input.language), aiLearningLoop.guidance('site_manager', input.language)].filter(Boolean).join('\n\n');
 
   const prompt = [
     `Operation Mode: ${input.mode}`,
@@ -2547,7 +2589,7 @@ router.post(AGENT_ENDPOINTS.communityAssist, async (req: Request, res: Response)
     input.language === 'ar'
       ? 'أنت مساعد تحرير في مجتمع INSCO. ساعد في الصياغة والتلخيص، وعند مراجعة سؤال فني التزم بالمصادر المتاحة ولا تدّعِ اعتمادًا هندسيًا أو مطابقة للكود؛ أجب بصيغة JSON فقط.'
       : 'You are an editorial assistant for the INSCO community. Draft and summarize from supplied material; for engineering questions, use available evidence and never claim code approval or engineering certification. Return strict JSON.';
-  const awareSystemInstruction = `${systemInstruction}\n\n${selfAwarenessInstruction(selfAwareness, input.language)}`;
+  const awareSystemInstruction = [systemInstruction, selfAwarenessInstruction(selfAwareness, input.language), aiLearningLoop.guidance('community_assist', input.language)].filter(Boolean).join('\n\n');
 
   const prompt = JSON.stringify({
     action: input.action,
@@ -2594,7 +2636,7 @@ router.post(AGENT_ENDPOINTS.communityAssist, async (req: Request, res: Response)
     const { code, signal, detail } = upstreamFailure(error, controller.signal.aborted);
     console.error(`[ai] community-assist failed: ${signal}: ${detail}`);
     const fallback = await manusAnswerFor(
-      `You are the INSCO Community editor. Reply with plain text in the requested language. Draft only; don't take actions.\n\n${selfAwarenessInstruction(selfAwareness, input.language)}\n\n${prompt}`,
+      `You are the INSCO Community editor. Reply with plain text in the requested language. Draft only; don't take actions.\n\n${selfAwarenessInstruction(selfAwareness, input.language)}\n\n${aiLearningLoop.guidance('community_assist', input.language)}\n\n${prompt}`,
       input.language,
       REQUEST_TIMEOUT_MS - (Date.now() - started),
       'INSCO community',
@@ -2621,6 +2663,7 @@ router.use(createChatGptStreamRouter({
   ai,
   guardAgentPreconditions,
   loadAiLibrary,
+  learningGuidance: language => aiLearningLoop.guidance('chatgpt_stream', language),
   requestTimeoutMs: REQUEST_TIMEOUT_MS,
 }));
 

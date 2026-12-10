@@ -3250,6 +3250,3 @@ export function evaluateEtPracticalExam(
     summaryFeedbackEn,
   };
 }
-
-
-

@@ -4,6 +4,7 @@ import { VirtualEngineer3D } from './VirtualEngineer3D';
 import { VirtualEngineerClassroomBoard } from './VirtualEngineerClassroomBoard';
 import type { Language } from '../../types';
 import { fetchTutorStatus, streamTutor, submitLocalTutorFeedback, type LocalTutorFeedbackRating } from '../../ai/client';
+import { submitAiFeedback } from '../../ai/agentsClient';
 import { navigateToCompanionCourse, navigateToCompanionTextbook } from '../../utils/labLessonBridge';
 import {
   failureMessage,
@@ -19,6 +20,7 @@ type Props = { language: Language; route: string; onOpenHash: (hash: string) => 
 
 const simulatorForQuestion = (question: string): string => {
   const q = question.toLowerCase();
+  if (/\btofd\b|time of flight diffraction|زمن حيود الطيران|الحيود/.test(q)) return 'paut_controller';
   if (/paut|phased array|مصفوفة/.test(q)) return 'paut_controller';
   if (/dac|دك|منحنى/.test(q)) return 'dac_builder';
   if (/v1|v2|معاير/.test(q)) return 'v1_v2_calibration';
@@ -225,9 +227,23 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     );
 
     if (isCurrent()) {
+      if (answerRef.current.trim() && !recordedRef.current) {
+        recordedRef.current = true;
+        history.current = [...messages, { role: 'assistant' as const, content: answerRef.current }].slice(-20);
+      }
       abortRef.current = null;
       setLoading(false);
     }
+  };
+
+  const retainPartialAnswer = () => {
+    if (recordedRef.current || !answerRef.current.trim()) return;
+    recordedRef.current = true;
+    history.current = [
+      ...history.current,
+      { role: 'user' as const, content: sentQuestionRef.current },
+      { role: 'assistant' as const, content: answerRef.current },
+    ].slice(-20);
   };
 
   const stopExplanation = () => {
@@ -235,14 +251,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     if (!controller) return;
     controller.abort();
     abortRef.current = null;
-    if (!recordedRef.current && answerRef.current.trim()) {
-      recordedRef.current = true;
-      history.current = [
-        ...history.current,
-        { role: 'user' as const, content: sentQuestionRef.current },
-        { role: 'assistant' as const, content: answerRef.current },
-      ].slice(-20);
-    }
+    retainPartialAnswer();
     setLoading(false);
     setSessionEnded(true);
   };
@@ -260,12 +269,18 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     const feedbackId = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID()
       : `ve-feedback-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const result = await submitLocalTutorFeedback({ rating, citationIds, feedbackId });
+    const [result, aggregateAccepted] = await Promise.all([
+      submitLocalTutorFeedback({ rating, citationIds, feedbackId }),
+      submitAiFeedback('tutor', rating, rating === 'helpful' ? 'other' : 'clarity'),
+    ]);
     if (result.accepted) {
       setFeedbackVote(rating);
-      setFeedbackMessage(result.persistence === 'filesystem'
+      const aggregateNote = aggregateAccepted
+        ? (isAr ? ' وتم احتساب التصويت ضمن مؤشرات مجمّعة دون إرسال السؤال أو الإجابة.' : ' The vote was also counted in aggregate; no question or answer text was sent.')
+        : '';
+      setFeedbackMessage((result.persistence === 'filesystem'
         ? (isAr ? 'شكرًا لتقييمك؛ سيساعد في تحسين ترتيب مراجع إنسكو.' : 'Thanks. Your rating will help improve INSCO source ranking.')
-        : (isAr ? 'شكرًا؛ تم تطبيق تقييمك داخل جلسة الخادم الحالية فقط، لأن التخزين الدائم غير متاح.' : 'Thanks. Your rating was applied in this server session; durable storage is unavailable.'));
+        : (isAr ? 'شكرًا؛ تم تطبيق تقييمك داخل جلسة الخادم الحالية فقط، لأن التخزين الدائم غير متاح.' : 'Thanks. Your rating was applied in this server session; durable storage is unavailable.')) + aggregateNote);
     } else {
       setFeedbackMessage(isAr ? 'تعذر حفظ التقييم الآن. لم يتم إرسال سؤالك أو إجابتك.' : 'Could not save the rating. Your question and answer were not sent.');
     }
@@ -293,6 +308,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const handleClose = () => {
     abortRef.current?.abort();
     abortRef.current = null;
+    retainPartialAnswer();
     setLoading(false);
     setOpen(false);
   };
@@ -454,7 +470,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
             </span>)}
           </div>}
           {answerMeta?.provider === 'local' && citations.some(citation => citation.kind !== 'web' && citation.sourceType === 'site-library') && <div className="ve-feedback" data-testid="ve-local-feedback">
-            <span>{isAr ? 'هل ساعدك الشرح؟' : 'Was this explanation helpful?'}</span>
+            <span>{isAr ? 'هل ساعدك الشرح؟ يُرسل التقييم ومعرّفات المراجع العامة فقط، دون نص السؤال أو الإجابة.' : 'Was this explanation helpful? Only the rating and public citation IDs are sent; never your question or answer text.'}</span>
             <div>
               <button type="button" data-testid="ve-feedback-helpful" disabled={feedbackBusy || Boolean(feedbackVote)} aria-pressed={feedbackVote === 'helpful'} onClick={() => void submitFeedback('helpful')}><ThumbsUp size={14}/>{isAr ? 'مفيد' : 'Helpful'}</button>
               <button type="button" data-testid="ve-feedback-not-helpful" disabled={feedbackBusy || Boolean(feedbackVote)} aria-pressed={feedbackVote === 'not_helpful'} onClick={() => void submitFeedback('not_helpful')}><ThumbsDown size={14}/>{isAr ? 'غير مفيد' : 'Not helpful'}</button>

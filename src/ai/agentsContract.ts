@@ -19,6 +19,7 @@ export const AGENT_ENDPOINTS = {
   communityAssist: '/api/ai/community/assist',
   chatgptStream: '/api/ai/agent/chatgpt-stream',
   webSearch: '/api/ai/research/search',
+  learningFeedback: '/api/ai/learning/feedback',
 } as const;
 
 export type AgentLanguage = 'ar' | 'en';

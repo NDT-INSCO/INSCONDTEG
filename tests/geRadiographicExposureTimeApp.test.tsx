@@ -5239,19 +5239,3 @@ test('D3 isotope decay curve in ge-isotope-decay-d3-chart smoothly transitions i
     window.matchMedia = origMatchMedia;
   }
 });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

@@ -189,6 +189,17 @@ test('local inference stays isolated while explicit public research retrieves sc
   assert.ok(learned.feedbackVotes >= 1);
   assert.ok(learned.documentsAdjusted >= 1);
 
+  const aggregateFeedback = await post('/api/ai/learning/feedback', {
+    agent: 'tutor', rating: 'not_helpful', category: 'clarity', consent: true,
+    prompt: 'PRIVATE QUESTION MUST NOT BE STORED', answer: 'PRIVATE ANSWER MUST NOT BE STORED',
+  });
+  assert.equal(aggregateFeedback.status, 202);
+  const aggregateStatus = await realFetch(`${base}/api/ai/learning/status`);
+  const aggregateReport = await aggregateStatus.json() as { feedbackVotes: number; documentsAdjusted: number; totalRatings: number; byAgent: { tutor: { notHelpful: number } } };
+  assert.ok(aggregateReport.totalRatings >= 1);
+  assert.ok(aggregateReport.byAgent.tutor.notHelpful >= 1);
+  assert.ok(aggregateReport.feedbackVotes >= 1, 'the existing public-citation feedback counters remain available');
+
   const rejectedFeedback = await post('/api/ai/feedback', {
     rating: 'helpful',
     citationIds: ['drive:private-file#p1'],

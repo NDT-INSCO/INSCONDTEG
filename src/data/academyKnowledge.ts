@@ -708,4 +708,3 @@ text('الفصل المنهجي بين القياس الفعلي بالوحدا�
   preset: { undercutMm: 0.8, hiLoMm: 1.5 },
   mistakeLabel: { ar: 'تطبيق حدود كود ثابت على وصلة دورية بها قضم 0.8mm', en: 'Accepting 0.8 mm undercut on a cyclic weld where limit is 0.25 mm' },
 });
-

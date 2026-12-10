@@ -119,6 +119,8 @@ export function AdminAgents({ language, active }: AdminAgentsProps) {
               <li><span>{ar ? 'بحث الويب Brave' : 'Brave web search'}</span><span>{status.selfAwareness?.integrations.braveSearchConfigured ? (ar ? 'مهيأ' : 'Configured') : (ar ? 'غير مهيأ' : 'Not configured')}</span></li>
               <li><span>{ar ? 'مكتبة الجامعة الروبوتية' : 'Robotic University archive'}</span><span>{status.selfAwareness?.integrations.universityArchiveAvailable ? (ar ? 'متاحة' : 'Available') : (ar ? 'غير متاحة' : 'Unavailable')}</span></li>
               <li><span>{ar ? 'الوعي التشغيلي' : 'Operational self-model'}</span><span>{status.selfAwareness ? (ar ? 'هوية وأدوات وحدود تشغيلية، دون ادعاء وعي بشري' : 'Runtime identity, tools, and limits; no claim of human consciousness') : (ar ? 'غير متاح' : 'Unavailable')}</span></li>
+              <li><span>{ar ? 'حلقة التحسين بالتقييمات' : 'Feedback-guided improvement'}</span><span>{status.selfAwareness?.learning.feedbackRatings ?? 0} {ar ? 'تقييم · لا تعديل أوزان أو كود' : 'ratings · no weight or code changes'}</span></li>
+              <li><span>{ar ? 'تخزين إشارات التعلم' : 'Learning signal storage'}</span><span>{status.selfAwareness?.learning.storage === 'persistent-configured' ? (ar ? 'مخزن مهيأ' : 'Persistent configured') : (ar ? 'ذاكرة العملية الحالية' : 'Current process memory')}</span></li>
               <li><span>{ar ? 'الاسترجاع' : 'Retrieval'}</span><span>{status.retrieval.ready ? (ar ? 'متاح' : 'Available') : (ar ? 'غير جاهز' : 'Not ready')}</span></li>
             </ul>
             {status.retrieval.error && <p>{ar ? 'ملاحظة في مكتبة المعرفة: ' : 'Knowledge library note: '}{status.retrieval.error}</p>}

@@ -10,6 +10,7 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
+  ThumbsDown,
   ThumbsUp,
   Trash2,
 } from 'lucide-react';
@@ -28,7 +29,7 @@ import {
   subscribePostReactions,
   updateCommunityPostModeration,
 } from '../../client/firestoreClientService';
-import { runCommunityAssist } from '../../ai/agentsClient';
+import { runCommunityAssist, submitAiFeedback } from '../../ai/agentsClient';
 
 interface InscoCommunityFeedCardProps {
   language: Language;
@@ -79,6 +80,7 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
   const [commentText, setCommentText] = useState('');
   const [submittingComment, setSubmittingComment] = useState(false);
   const [aiAnalysis, setAiAnalysis] = useState<string | null>(post.aiSummary ?? null);
+  const [aiFeedback, setAiFeedback] = useState<'helpful' | 'not_helpful' | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [reacting, setReacting] = useState(false);
@@ -144,6 +146,7 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
   const handleAiSummarizeOrCheck = async (action: 'summarize_post' | 'code_check') => {
     setAiLoading(true);
     setAiError(null);
+    setAiFeedback(null);
     try {
       const res = await runCommunityAssist({
         action,
@@ -337,6 +340,11 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
             <span>{isAr ? 'تحليل المساعد الذكي INSCO' : 'INSCO AI Technical Brief'}</span>
           </div>
           <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line">{aiAnalysis}</p>
+          <div className="flex items-center gap-2 border-t border-slate-800 pt-2 text-[10px] text-slate-500">
+            <span>{isAr ? 'التقييم فقط؛ لا يُرسل نص المنشور.' : 'Rating only; post text is not sent.'}</span>
+            <button type="button" aria-label={isAr ? 'مفيد' : 'Helpful'} onClick={() => { setAiFeedback('helpful'); void submitAiFeedback('community_assist', 'helpful'); }} className={aiFeedback === 'helpful' ? 'text-emerald-400' : ''}><ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" /></button>
+            <button type="button" aria-label={isAr ? 'غير مفيد' : 'Not helpful'} onClick={() => { setAiFeedback('not_helpful'); void submitAiFeedback('community_assist', 'not_helpful', 'accuracy'); }} className={aiFeedback === 'not_helpful' ? 'text-rose-400' : ''}><ThumbsDown className="h-3.5 w-3.5" aria-hidden="true" /></button>
+          </div>
         </div>
       )}
 

@@ -281,4 +281,3 @@ test('DisciplineCurriculumView renders Level 2/3 dossier, worked examples, and i
   assert.match(feedback.textContent || '', /قرار كودي سليم/);
   assert.ok(feedback.textContent?.includes(drill.governingClause));
 });
-

@@ -36,6 +36,11 @@ const OLD_CANNED_TEXT = 'في تقنيات الفحص غير الإتلافي و
 
 
 test('the virtual engineer identifies the current page section and offers page-aware prompts', () => {
+  const originalRect = HTMLElement.prototype.getBoundingClientRect;
+  HTMLElement.prototype.getBoundingClientRect = () => ({
+    x: 0, y: 10, width: 100, height: 20, top: 10, right: 100, bottom: 30, left: 0,
+    toJSON: () => ({}),
+  }) as DOMRect;
   const ui = render(
     <div data-portal="academy">
       <main>
@@ -55,6 +60,7 @@ test('the virtual engineer identifies the current page section and offers page-a
     assert.equal(ui.container.querySelector('[data-testid="ve-live-board"]')?.getAttribute('data-board-topic'), 'ut', 'the opening diagram follows the visible UT lesson');
   } finally {
     cleanup();
+    HTMLElement.prototype.getBoundingClientRect = originalRect;
   }
 });
 

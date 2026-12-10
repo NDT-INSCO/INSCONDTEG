@@ -246,7 +246,7 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({
       <div className="ve-board-stage" data-testid="ve-board-stage">
         <div className="ve-board-stage-title">
           <strong>{isAr ? selected.ar : selected.en}</strong>
-          <small aria-live="polite">{lessonSteps.length ? (isAr ? 'المرحلة ' + (stepIndex+1) + ' من ' + lessonSteps.length : 'Stage ' + (stepIndex+1) + ' of ' + lessonSteps.length) : (isStreaming ? (isAr ? 'جارٍ تجهيز المحتوى...' : 'Preparing the board...') : (isAr ? 'اختر موضوعًا أو ابدأ سؤالًا' : 'Choose a topic or ask a question'))}</small>
+          <small aria-live="polite">{lessonSteps.length ? (isAr ? 'المرحلة ' + (stepIndex+1) + ' من ' + lessonSteps.length : 'Step ' + (stepIndex+1) + ' of ' + lessonSteps.length) : (isStreaming ? (isAr ? 'جارٍ تجهيز المحتوى...' : 'Preparing the board...') : (isAr ? 'اختر موضوعًا أو ابدأ سؤالًا' : 'Choose a topic or ask a question'))}</small>
         </div>
         {diagram}
         <div className="ve-board-stage-copy" data-testid="ve-board-stage-copy" aria-live="polite">
@@ -267,13 +267,19 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({
         {lessonSteps.length > 0 && <div className="ve-board-progress" role="progressbar" aria-valuemin={0} aria-valuemax={lessonSteps.length} aria-valuenow={stepIndex+1}><span style={{ width: (progress*100) + '%' }}/></div>}
         <p data-testid="ve-board-current-step">{currentStep || (isAr ? 'عندما يبدأ المهندس في الشرح ستظهر النقاط هنا تلقائيًا.' : 'As the engineer explains, each teaching point appears automatically.')}</p>
         {lessonSteps.length > 1 && <div className="ve-board-step-nav">
-          <button type="button" data-testid="ve-board-previous" disabled={stepIndex <= 0} onClick={() => setStepIndex(index => Math.max(0,index-1))}>{isAr ? 'المرحلة السابقة' : 'Previous stage'}</button>
-          <button type="button" data-testid="ve-board-next" disabled={stepIndex >= lessonSteps.length-1} onClick={() => setStepIndex(index => Math.min(lessonSteps.length-1,index+1))}>{isAr ? 'المرحلة التالية' : 'Next stage'}</button>
+          <button type="button" data-testid="ve-board-previous" disabled={stepIndex <= 0} onClick={() => setStepIndex(index => Math.max(0,index-1))}>{isAr ? 'المرحلة السابقة' : 'Previous step'}</button>
+          <button type="button" data-testid="ve-board-next" disabled={stepIndex >= lessonSteps.length-1} onClick={() => setStepIndex(index => Math.min(lessonSteps.length-1,index+1))}>{isAr ? 'المرحلة التالية' : 'Next step'}</button>
         </div>}
         <button className="ve-board-explain" type="button" onClick={() => onAsk(
-          isAr ? 'اشرح المرحلة المعروضة على السبورة واربطها بالرسم: ' + (currentStep || selected.ar) : 'Explain the active board stage and connect it to the diagram: ' + (currentStep || selected.en),
+          ['ascan','dac','ut','paut','tofd'].includes(active)
+            ? (isAr
+                ? 'اشرح لي على السبورة تأثير كسب ' + gain + '% وموضع الصدى ' + depth + '% على قراءة الإشارة، واذكر أن هذه قيم توضيحية وليست إعدادات فحص معتمدة.'
+                : 'Explain on the board how gain ' + gain + '% and echo position ' + depth + '% affect the signal. Clarify these are illustrative values, not approved inspection settings.')
+            : (isAr
+                ? 'اشرح المرحلة المعروضة على السبورة واربطها بالرسم: ' + (currentStep || selected.ar)
+                : 'Explain the active board stage and connect it to the diagram: ' + (currentStep || selected.en)),
           active
-        )}>{isAr ? 'اشرح المرحلة المعروضة' : 'Explain active stage'}</button>
+        )}>{isAr ? 'اشرح المرحلة المعروضة' : (['ascan','dac','ut'].includes(active) ? 'Explain these settings' : 'Explain active stage')}</button>
       </footer>
       <small className="ve-board-safety-note">{isAr ? 'الرسومات تخطيطية للتعليم فقط وليست مخططات تنفيذية أو إعدادات فحص معتمدة.' : 'Diagrams are instructional schematics, not construction drawings or approved inspection settings.'}</small>
     </div>

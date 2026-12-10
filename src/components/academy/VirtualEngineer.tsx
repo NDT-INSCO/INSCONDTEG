@@ -52,7 +52,7 @@ const readLivePageContext = (route: string, isAr: boolean): LivePageContext => {
   const visual = point?.closest('img,svg,canvas,table,[role="img"],[role="application"]');
   const tag = visual?.tagName.toLowerCase();
   const contentType = tag === 'table' ? (isAr ? 'جدول' : 'table') : tag === 'img' ? (isAr ? 'صورة' : 'image') : tag === 'canvas' ? (isAr ? 'محاكاة تفاعلية' : 'interactive simulation') : visual ? (isAr ? 'رسم أو مخطط' : 'diagram or chart') : (isAr ? 'نص الدرس' : 'lesson text');
-  return { title: document.title || route, url: window.location.pathname + window.location.hash, heading: heading?.innerText?.trim().slice(0, 240) ?? '', selectedText, nearbyText, contentType };
+  return { title: document.title || route, url: window.location.pathname + window.location.hash, heading: String(heading?.innerText || heading?.textContent || '').trim().slice(0, 240), selectedText, nearbyText, contentType };
 };
 
 

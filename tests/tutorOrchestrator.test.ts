@@ -154,5 +154,6 @@ test('an explicit external URL is treated as a page-reading task and removed fro
   assert.equal(plan.intent, 'webpage_explanation');
   assert.equal(plan.shouldUseLiveResearch, true);
   assert.match(plan.retrievalQuery, /Standards/);
+  assert.match(plan.researchQuery, /List of ASME Codes & Standards/);
   assert.doesNotMatch(plan.researchQuery, /https?:\/\//i);
 });

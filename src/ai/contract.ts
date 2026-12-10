@@ -95,6 +95,8 @@ export interface TutorRequest {
   pageContext?: TutorPageContextInput;
   /** Book ids the reader wants prioritised, e.g. ['edb-book-ut']. */
   focusBookIds?: string[];
+  /** Explicit learner request to search public information sources for this turn. */
+  externalResearch?: boolean;
 }
 
 export type TutorRequestInput = {
@@ -107,6 +109,7 @@ export type TutorRequestInput = {
   queryType?: unknown;
   focusBookIds?: unknown;
   pageContext?: unknown;
+  externalResearch?: unknown;
 };
 
 export interface TutorRequestResult {
@@ -201,7 +204,14 @@ export function normaliseTutorRequest(input: unknown): TutorRequestResult {
   if (errors.length > 0) return { ok: false, errors };
 
   const messages = rawMessages.slice(-TUTOR_LIMITS.messages);
-  return { ok: true, errors: [], value: { messages, language, mode, focusBookIds, pageContext } };
+  return {
+    ok: true,
+    errors: [],
+    value: {
+      messages, language, mode, focusBookIds, pageContext,
+      ...(body.externalResearch === true ? { externalResearch: true } : {}),
+    },
+  };
 }
 
 /** The text the model should answer: everything except the system prompt. */

@@ -296,9 +296,16 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
     };
     return labels[isAr ? 'ar' : 'en'][provider];
   };
-  // Show direct platform search links beside returned paper/DOI citations. The query is
-  // only the learner's own question; no page text, conversation history, or private docs.
-  const researchQuery = (lessonTopic.current || lastQuestion.current).trim();
+  // Search links use the learner's question plus visible public page context. Strip
+  // pasted URLs and never include nearby text, conversation history, or private documents.
+  const rawResearchQuery = (lessonTopic.current || lastQuestion.current)
+    .replace(/https?:\/\/[^\s<>"']+/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const fetchedPageTitle = citations.find(citation => citation.researchProvider === 'direct')
+    ?.title?.[tutorLanguage];
+  const researchQuery = [rawResearchQuery, fetchedPageTitle || pageContext.heading]
+    .filter(Boolean).join(' ').slice(0, 500);
   const asmePageRequested = /asme\.org\/codes-standards/i.test(`${lastQuestion.current} ${pageContext.url}`);
   const externalPageRequested = /https?:\/\//i.test(lastQuestion.current) || /external webpage/i.test(pageContext.contentType);
   const weldingPage = /(?:WPS|PQR|weld(?:ing)?|لحام|تأهيل إجراءات)/i.test(`${pageContext.title} ${pageContext.heading}`);

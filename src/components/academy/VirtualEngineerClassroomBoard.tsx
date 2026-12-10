@@ -182,12 +182,16 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({
           <path d="M372 70H246L216 112L246 158H372Z" fill="#d5e2de" stroke="#78938b" strokeWidth="2"/>
           <path d="M154 70L200 112L246 70L216 112L200 143L184 112Z" fill="#e7b85b" stroke="#9a6b27" strokeWidth="2"/>
           <path d="M184 112L200 143L216 112" fill="none" stroke="#8b5731" strokeWidth="3"/>
+          <ellipse cx="200" cy="132" rx="11" ry="8" fill="#b96e38" opacity={progress >= 0.25 ? 1 : 0.15}/>
+          <ellipse cx="200" cy="113" rx="15" ry="8" fill="#d49a45" opacity={progress >= 0.5 ? 1 : 0.15}/>
+          <ellipse cx="200" cy="94" rx="20" ry="7" fill="#e3b967" opacity={progress >= 0.75 ? 1 : 0.15}/>
+          <path d="M179 80Q200 68 221 80" stroke="#8b5731" strokeWidth="4" fill="none" opacity={progress >= 1 ? 1 : 0.18}/>
           {showLabels && <g fill="#355d55" fontSize="11" fontWeight="700"><text x="42" y="55">{isAr?'المعدن الأساسي':'Base metal'}</text><text x="270" y="55">{isAr?'المعدن الأساسي':'Base metal'}</text><text x="165" y="183">{isAr?'معدن اللحام':'Weld metal'}</text><text x="12" y="198">{isAr?'رسم تعليمي فقط':'Illustrative sketch only'}</text></g>}
         </svg>;
       case 'rt':
         return <svg className="ve-board-diagram" viewBox="0 0 400 205" role="img" aria-label={isAr?'ترتيب الفحص الإشعاعي':'Radiography arrangement'}>
           <circle cx="200" cy="28" r="17" fill="#d89a42" stroke="#95642b" strokeWidth="2"/>
-          <path d="M200 45L88 145M200 45L312 145M200 45V145" stroke="#d89a42" strokeWidth="2" strokeDasharray="6 4"/>
+          <path d="M200 45L88 145M200 45L312 145M200 45V145" stroke="#d89a42" strokeWidth="2" strokeDasharray="6 4" opacity={progress >= 0.25 ? 1 : 0.25}/>
           <rect x="42" y="92" width="316" height="42" rx="5" fill="#dce8e2" stroke="#78938b" strokeWidth="2"/>
           <rect x="188" y="92" width="24" height="42" fill="#e6b85d" stroke="#95642b" strokeWidth="1.5"/>
           <rect x="42" y="150" width="316" height="12" rx="3" fill="#294c62"/>
@@ -219,6 +223,7 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({
         return <svg className="ve-board-diagram" viewBox="0 0 400 205" role="img" aria-label={isAr?'دورة حرارية توضيحية':'Illustrative PWHT temperature cycle'}>
           <path d="M34 22V166H372" stroke="#78938b" strokeWidth="2" fill="none"/>
           <path d="M42 150L116 48L230 48L330 150" fill="none" stroke="#078b80" strokeWidth="4"/>
+          <circle cx={progress < 0.34 ? 78 : progress < 0.67 ? 172 : 282} cy={progress < 0.34 ? 100 : 48} r="7" fill="#d89a42" stroke="#fff" strokeWidth="2"/>
           <path d="M116 48V166M230 48V166" stroke="#d89a42" strokeWidth="2" strokeDasharray="5 4"/>
           <path d="M120 56H225" stroke="#d89a42" strokeWidth="5" strokeLinecap="round"/>
           {showLabels && <g fill="#355d55" fontSize="11" fontWeight="700"><text x="50" y="184">{isAr?'زمن':'Time'}</text><text x="8" y="18">{isAr?'حرارة':'Temp.'}</text><text x="65" y="40">{isAr?'تسخين':'Ramp'}</text><text x="145" y="35">{isAr?'ثبات':'Soak'}</text><text x="285" y="40">{isAr?'تبريد':'Cool'}</text></g>}
@@ -245,7 +250,7 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({
       </nav>
       <div className="ve-board-stage" data-testid="ve-board-stage">
         <div className="ve-board-stage-title">
-          <strong>{isAr ? selected.ar : selected.en}</strong>
+          <strong>{isAr ? TOPIC_LABELS[active].ar : TOPIC_LABELS[active].en}</strong>
           <small aria-live="polite">{lessonSteps.length ? (isAr ? 'المرحلة ' + (stepIndex+1) + ' من ' + lessonSteps.length : 'Step ' + (stepIndex+1) + ' of ' + lessonSteps.length) : (isStreaming ? (isAr ? 'جارٍ تجهيز المحتوى...' : 'Preparing the board...') : (isAr ? 'اختر موضوعًا أو ابدأ سؤالًا' : 'Choose a topic or ask a question'))}</small>
         </div>
         {diagram}

@@ -44,9 +44,11 @@ app.use((_req, res, next) => {
 // The standalone server and Vercel expose the exact same ChatGPT stream handler. The
 // browser previously hit the gateway's generic 404 on this route, despite its UI and
 // server.ts implementation being present.
-// The explicit live-search switch may initialize Gemini for the streamed agent
-// only; it does not turn on external inference for the tutor or other gateways.
+// Chat-only inference and explicit live search may initialize Gemini for the
+// streamed workspace without turning on external inference for the tutor or
+// other gateway routes.
 const chatExternalEnabled = resolveAiProvider(process.env) !== 'local'
+  || String(process.env.AI_CHAT_EXTERNAL_ENABLED ?? '').trim().toLowerCase() === 'true'
   || String(process.env.AI_LIVE_SEARCH_ENABLED ?? '').trim().toLowerCase() === 'true';
 const chatKey = chatExternalEnabled
   ? (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim()

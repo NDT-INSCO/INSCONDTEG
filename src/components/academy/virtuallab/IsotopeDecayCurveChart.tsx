@@ -96,8 +96,12 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
   const decaySvgRef = useRef<SVGSVGElement | null>(null);
   const linePathRef = useRef<SVGPathElement | null>(null);
   const areaPathRef = useRef<SVGPathElement | null>(null);
+  const gradStopTopRef = useRef<SVGStopElement | null>(null);
+  const gradStopBottomRef = useRef<SVGStopElement | null>(null);
+  const compareGroupRef = useRef<SVGGElement | null>(null);
   const initialLinePathRef = useRef<string | null>(null);
   const initialAreaPathRef = useRef<string | null>(null);
+  const initialStrokeColorRef = useRef<string | null>(null);
   const renderedScreenPointsRef = useRef<Array<{ x: number; y: number }>>([]);
   const prevCurveMetaRef = useRef<{
     initialCi: number;
@@ -105,6 +109,7 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
     isGamma: boolean;
     domainMaxDays: number;
     initialCalibrationDate: string;
+    activeColor: string;
   } | null>(null);
   const saveChartTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -252,17 +257,24 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
     return generator(targetScreenPoints) || '';
   }, [targetScreenPoints, baselineY]);
 
+  const activeColor = isGamma ? COMPARISON_COLORS[isotope.id] || '#f59e0b' : '#06b6d4';
+
   if (initialLinePathRef.current === null) {
     initialLinePathRef.current = linePath;
   }
   if (initialAreaPathRef.current === null) {
     initialAreaPathRef.current = areaPath;
   }
+  if (initialStrokeColorRef.current === null) {
+    initialStrokeColorRef.current = activeColor;
+  }
 
-  // Smoothly animate D3 decay curve path & shaded area when initialActivityCi updates
+  // Smoothly animate D3 decay curve path, shaded area, and isotope stroke color on curve switches
   useEffect(() => {
     const lineEl = linePathRef.current;
     const areaEl = areaPathRef.current;
+    const stopTopEl = gradStopTopRef.current;
+    const stopBottomEl = gradStopBottomRef.current;
     if (!lineEl) return;
 
     const nextMeta = {
@@ -270,7 +282,8 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
       isotopeId: isotope.id,
       isGamma,
       domainMaxDays,
-      initialCalibrationDate
+      initialCalibrationDate,
+      activeColor
     };
     const prevMeta = prevCurveMetaRef.current;
 
@@ -279,28 +292,47 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const isInitialCiUpdate =
+    const isIsotopeSwitch =
       prevMeta !== null &&
-      prevMeta.isotopeId === nextMeta.isotopeId &&
-      prevMeta.isGamma === nextMeta.isGamma &&
-      prevMeta.domainMaxDays === nextMeta.domainMaxDays &&
-      prevMeta.initialCalibrationDate === nextMeta.initialCalibrationDate &&
-      prevMeta.initialCi !== nextMeta.initialCi;
+      (prevMeta.isotopeId !== nextMeta.isotopeId || prevMeta.isGamma !== nextMeta.isGamma);
+
+    const isHorizonOrCalibUpdate =
+      prevMeta !== null &&
+      (prevMeta.domainMaxDays !== nextMeta.domainMaxDays ||
+        prevMeta.initialCalibrationDate !== nextMeta.initialCalibrationDate);
+
+    const isInitialCiUpdate = prevMeta !== null && prevMeta.initialCi !== nextMeta.initialCi;
+
+    const shouldAnimateCurve = isIsotopeSwitch || isHorizonOrCalibUpdate || isInitialCiUpdate;
 
     d3.select(lineEl).interrupt('decay-ci-transition');
     if (areaEl) {
       d3.select(areaEl).interrupt('decay-ci-transition');
     }
+    if (stopTopEl) {
+      d3.select(stopTopEl).interrupt('decay-ci-transition');
+    }
+    if (stopBottomEl) {
+      d3.select(stopBottomEl).interrupt('decay-ci-transition');
+    }
 
     if (
-      !isInitialCiUpdate ||
+      !shouldAnimateCurve ||
       prefersReducedMotion ||
       renderedScreenPointsRef.current.length !== targetScreenPoints.length
     ) {
       lineEl.setAttribute('d', linePath);
+      lineEl.setAttribute('stroke', activeColor);
+      lineEl.setAttribute('stroke-width', '2.5');
       lineEl.setAttribute('data-transitioning', 'false');
       if (areaEl) {
         areaEl.setAttribute('d', areaPath);
+      }
+      if (stopTopEl) {
+        stopTopEl.setAttribute('stop-color', activeColor);
+      }
+      if (stopBottomEl) {
+        stopBottomEl.setAttribute('stop-color', activeColor);
       }
       renderedScreenPointsRef.current = targetScreenPoints;
       prevCurveMetaRef.current = nextMeta;
@@ -308,6 +340,7 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
     }
 
     const fromPoints = renderedScreenPointsRef.current;
+    const fromColor = prevMeta?.activeColor || lineEl.getAttribute('stroke') || activeColor;
     prevCurveMetaRef.current = nextMeta;
 
     const lineGenerator = d3
@@ -322,28 +355,52 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
       .y1((d) => d.y)
       .curve(d3.curveMonotoneX);
 
+    const colorInterp = d3.interpolateRgb(fromColor, activeColor);
+    const interpolatePoints = (progress: number) =>
+      targetScreenPoints.map((toPt, idx) => {
+        const fromPt = fromPoints[idx] ?? toPt;
+        return {
+          x: fromPt.x + (toPt.x - fromPt.x) * progress,
+          y: fromPt.y + (toPt.y - fromPt.y) * progress
+        };
+      });
+
+    // Apply an immediate initial morph step so switching curves starts gliding on the first frame
+    const initialProgress = 0.04;
+    const initialStepPts = interpolatePoints(initialProgress);
+    renderedScreenPointsRef.current = initialStepPts;
+    lineEl.setAttribute('d', lineGenerator(initialStepPts) || linePath);
+    lineEl.setAttribute('stroke', colorInterp(initialProgress));
     lineEl.setAttribute('data-transitioning', 'true');
+    if (areaEl) {
+      areaEl.setAttribute('d', areaGenerator(initialStepPts) || areaPath);
+    }
+
+    const durationMs = isIsotopeSwitch ? 480 : 420;
 
     d3.select(lineEl)
       .transition('decay-ci-transition')
-      .duration(420)
+      .duration(durationMs)
       .ease(d3.easeCubicOut)
       .attrTween('d', () => {
         return (t: number) => {
-          const interpolated = targetScreenPoints.map((toPt, idx) => {
-            const fromPt = fromPoints[idx] ?? toPt;
-            return {
-              x: fromPt.x + (toPt.x - fromPt.x) * t,
-              y: fromPt.y + (toPt.y - fromPt.y) * t
-            };
-          });
+          const progress = initialProgress + (1 - initialProgress) * t;
+          const interpolated = interpolatePoints(progress);
           renderedScreenPointsRef.current = interpolated;
           return lineGenerator(interpolated) || '';
         };
       })
+      .attrTween('stroke', () => (t: number) => colorInterp(initialProgress + (1 - initialProgress) * t))
+      .attrTween('stroke-width', () =>
+        isIsotopeSwitch
+          ? (t: number) => String((2.5 + 0.7 * Math.sin(Math.PI * t)).toFixed(2))
+          : () => '2.5'
+      )
       .on('end', () => {
         renderedScreenPointsRef.current = targetScreenPoints;
         lineEl.setAttribute('d', linePath);
+        lineEl.setAttribute('stroke', activeColor);
+        lineEl.setAttribute('stroke-width', '2.5');
         lineEl.setAttribute('data-transitioning', 'false');
       })
       .on('interrupt', () => {
@@ -353,22 +410,39 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
     if (areaEl) {
       d3.select(areaEl)
         .transition('decay-ci-transition')
-        .duration(420)
+        .duration(durationMs)
         .ease(d3.easeCubicOut)
         .attrTween('d', () => {
           return (t: number) => {
-            const interpolated = targetScreenPoints.map((toPt, idx) => {
-              const fromPt = fromPoints[idx] ?? toPt;
-              return {
-                x: fromPt.x + (toPt.x - fromPt.x) * t,
-                y: fromPt.y + (toPt.y - fromPt.y) * t
-              };
-            });
+            const progress = initialProgress + (1 - initialProgress) * t;
+            const interpolated = interpolatePoints(progress);
             return areaGenerator(interpolated) || '';
           };
         })
         .on('end', () => {
           areaEl.setAttribute('d', areaPath);
+        });
+    }
+
+    if (stopTopEl) {
+      d3.select(stopTopEl)
+        .transition('decay-ci-transition')
+        .duration(durationMs)
+        .ease(d3.easeCubicOut)
+        .attrTween('stop-color', () => (t: number) => colorInterp(initialProgress + (1 - initialProgress) * t))
+        .on('end', () => {
+          stopTopEl.setAttribute('stop-color', activeColor);
+        });
+    }
+
+    if (stopBottomEl) {
+      d3.select(stopBottomEl)
+        .transition('decay-ci-transition')
+        .duration(durationMs)
+        .ease(d3.easeCubicOut)
+        .attrTween('stop-color', () => (t: number) => colorInterp(initialProgress + (1 - initialProgress) * t))
+        .on('end', () => {
+          stopBottomEl.setAttribute('stop-color', activeColor);
         });
     }
 
@@ -378,6 +452,12 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
       }
       if (areaPathRef.current) {
         d3.select(areaPathRef.current).interrupt('decay-ci-transition');
+      }
+      if (gradStopTopRef.current) {
+        d3.select(gradStopTopRef.current).interrupt('decay-ci-transition');
+      }
+      if (gradStopBottomRef.current) {
+        d3.select(gradStopBottomRef.current).interrupt('decay-ci-transition');
       }
     };
   }, [
@@ -389,8 +469,33 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
     isotope.id,
     isGamma,
     domainMaxDays,
-    initialCalibrationDate
+    initialCalibrationDate,
+    activeColor
   ]);
+
+  // Animate optional comparison overlay curves cleanly when isotope or compare mode updates
+  useEffect(() => {
+    const groupEl = compareGroupRef.current;
+    if (!groupEl || !isGamma || !showCompareIsotopes) return;
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    d3.select(groupEl).interrupt('decay-compare-transition');
+    if (prefersReducedMotion) {
+      groupEl.setAttribute('opacity', '1');
+      return;
+    }
+    groupEl.setAttribute('opacity', '0.18');
+    d3.select(groupEl)
+      .transition('decay-compare-transition')
+      .duration(360)
+      .ease(d3.easeCubicOut)
+      .attr('opacity', 1);
+    return () => {
+      d3.select(groupEl).interrupt('decay-compare-transition');
+    };
+  }, [isGamma, showCompareIsotopes, isotope.id, horizonHalfLives]);
 
   // Optional comparison curves for the other gamma isotopes on the same day domain
   const comparisonCurves = useMemo(() => {
@@ -480,11 +585,44 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
     const fraction = isGamma ? Math.pow(0.5, clampedDay / isotope.halfLifeDays) : 1;
     const activityCi = Number((safeInitialCi * fraction).toFixed(2));
     const percentRemaining = Number((fraction * 100).toFixed(1));
+    const halfLivesElapsed =
+      isGamma && isotope.halfLifeDays > 0
+        ? Number((clampedDay / isotope.halfLifeDays).toFixed(2))
+        : 0;
+    const nearestMilestone = isGamma
+      ? halfLifeMilestones.find(
+          (m) =>
+            Math.abs(m.dayOffset - clampedDay) <=
+            Math.max(1, Math.round(domainMaxDays * 0.015))
+        ) ?? null
+      : null;
+    const comparisonPoints =
+      isGamma && showCompareIsotopes
+        ? (['ir192', 'se75', 'co60', 'yb169'] as GeSourceType[])
+            .filter((k) => k !== isotope.id)
+            .map((k) => {
+              const spec = GE_ISOTOPES[k];
+              const cmpFrac = Math.pow(0.5, clampedDay / spec.halfLifeDays);
+              const cmpCi = Number((safeInitialCi * cmpFrac).toFixed(2));
+              const cmpPct = Number((cmpFrac * 100).toFixed(1));
+              return {
+                id: spec.id,
+                label: spec.id.toUpperCase(),
+                color: COMPARISON_COLORS[k] || '#94a3b8',
+                activityCi: cmpCi,
+                percentRemaining: cmpPct,
+                y: yScale(cmpCi)
+              };
+            })
+        : [];
     return {
       dayOffset: clampedDay,
       isoDate,
       activityCi,
       percentRemaining,
+      halfLivesElapsed,
+      nearestMilestone,
+      comparisonPoints,
       x: xDayScale(clampedDay),
       y: yScale(activityCi),
       deltaFromShotDays: clampedDay - clampedShotDays
@@ -494,8 +632,11 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
     domainMaxDays,
     calibDateUtc,
     isGamma,
+    isotope.id,
     isotope.halfLifeDays,
     safeInitialCi,
+    halfLifeMilestones,
+    showCompareIsotopes,
     xDayScale,
     yScale,
     clampedShotDays
@@ -547,7 +688,7 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
     [calibDateUtc, onChangeMeasurementDate]
   );
 
-  const activeColor = isGamma ? '#f59e0b' : '#06b6d4';
+  // activeColor resolved earlier for D3 curve & gradient transitions
 
   // Ensure label stays inside SVG viewport near edges
   const shotLabelAnchor =
@@ -760,22 +901,33 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
 
       {/* Main D3 SVG Canvas */}
       <div className="relative overflow-x-auto rounded-2xl bg-white dark:bg-slate-900 p-3 sm:p-4 border border-slate-200 dark:border-slate-800">
-        <svg
-          ref={decaySvgRef}
-          data-testid="isotope-decay-svg"
-          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-          role="img"
-          aria-label={
-            isAr
-              ? `منحنى التحلل الإشعاعي للنظير ${isotope.nameAr} مع خط تاريخ التصوير ${measurementDate}`
-              : `Radioactive decay curve for ${isotope.nameEn} with vertical shot date line at ${measurementDate}`
-          }
-          className="w-full h-auto min-w-[540px] select-none"
-        >
+        <div className="relative min-w-[540px]">
+          <svg
+            ref={decaySvgRef}
+            data-testid="isotope-decay-svg"
+            viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+            role="img"
+            aria-label={
+              isAr
+                ? `منحنى التحلل الإشعاعي للنظير ${isotope.nameAr} مع خط تاريخ التصوير ${measurementDate}`
+                : `Radioactive decay curve for ${isotope.nameEn} with vertical shot date line at ${measurementDate}`
+            }
+            className="w-full h-auto select-none block"
+          >
           <defs>
             <linearGradient id="ge-decay-area-grad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={activeColor} stopOpacity={0.28} />
-              <stop offset="100%" stopColor={activeColor} stopOpacity={0.02} />
+              <stop
+                ref={gradStopTopRef}
+                offset="0%"
+                stopColor={initialStrokeColorRef.current || activeColor}
+                stopOpacity={0.28}
+              />
+              <stop
+                ref={gradStopBottomRef}
+                offset="100%"
+                stopColor={initialStrokeColorRef.current || activeColor}
+                stopOpacity={0.02}
+              />
             </linearGradient>
           </defs>
 
@@ -954,19 +1106,21 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
           </text>
 
           {/* Optional Comparison Isotope Curves */}
-          {comparisonCurves.map((cmp) => (
-            <g key={cmp.spec.id} opacity={0.55}>
-              <path
-                data-testid={`isotope-decay-compare-${cmp.spec.id}`}
-                d={cmp.path}
-                fill="none"
-                stroke={cmp.color}
-                strokeWidth={1.5}
-                strokeDasharray="4 3"
-                className="rt-beam-curve-transition"
-              />
-            </g>
-          ))}
+          <g ref={compareGroupRef}>
+            {comparisonCurves.map((cmp) => (
+              <g key={cmp.spec.id} opacity={0.55}>
+                <path
+                  data-testid={`isotope-decay-compare-${cmp.spec.id}`}
+                  d={cmp.path}
+                  fill="none"
+                  stroke={cmp.color}
+                  strokeWidth={1.5}
+                  strokeDasharray="4 3"
+                  className="rt-beam-curve-transition"
+                />
+              </g>
+            ))}
+          </g>
 
           {/* Shaded Area under Primary Decay Curve (animated via D3 attrTween) */}
           <path
@@ -979,9 +1133,10 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
           <path
             ref={linePathRef}
             data-testid="isotope-decay-path"
+            data-isotope-id={isotope.id}
             d={initialLinePathRef.current || ''}
             fill="none"
-            stroke={activeColor}
+            stroke={initialStrokeColorRef.current || activeColor}
             strokeWidth={2.5}
             strokeLinecap="round"
           />
@@ -1082,16 +1237,49 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
                 x2={hoverTelemetry.x}
                 y1={margin.top}
                 y2={svgHeight - margin.bottom}
-                stroke="#06b6d4"
+                stroke={activeColor}
+                strokeOpacity={0.75}
                 strokeWidth={1.25}
+                strokeDasharray="3 3"
               />
+              <line
+                data-testid="isotope-decay-hover-hline"
+                x1={margin.left}
+                x2={svgWidth - margin.right}
+                y1={hoverTelemetry.y}
+                y2={hoverTelemetry.y}
+                stroke={activeColor}
+                strokeOpacity={0.35}
+                strokeWidth={1}
+                strokeDasharray="2 3"
+              />
+              {hoverTelemetry.comparisonPoints.map((cmp) => (
+                <circle
+                  key={`hover-cmp-${cmp.id}`}
+                  data-testid={`isotope-decay-hover-compare-dot-${cmp.id}`}
+                  cx={hoverTelemetry.x}
+                  cy={cmp.y}
+                  r={3.5}
+                  fill={cmp.color}
+                  stroke="#0f172a"
+                  strokeWidth={1.25}
+                />
+              ))}
               <circle
                 cx={hoverTelemetry.x}
                 cy={hoverTelemetry.y}
+                r={7.5}
+                fill={activeColor}
+                fillOpacity={0.18}
+              />
+              <circle
+                data-testid="isotope-decay-hover-dot"
+                cx={hoverTelemetry.x}
+                cy={hoverTelemetry.y}
                 r={4.5}
-                fill="#06b6d4"
-                stroke="#0f172a"
-                strokeWidth={1.5}
+                fill={activeColor}
+                stroke="#ffffff"
+                strokeWidth={1.75}
               />
             </g>
           )}
@@ -1110,6 +1298,115 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
             onClick={handlePlotClick}
           />
         </svg>
+
+        {/* Floating Interactive Data Point Tooltip */}
+        {hoverTelemetry && (() => {
+          const flipLeft = hoverTelemetry.x > svgWidth * 0.6;
+          const flipTop = hoverTelemetry.y > svgHeight * 0.55;
+          const leftPct = (hoverTelemetry.x / svgWidth) * 100;
+          const topPct = (hoverTelemetry.y / svgHeight) * 100;
+          const deltaLabel =
+            hoverTelemetry.deltaFromShotDays === 0
+              ? isAr
+                ? 'نقطة التصوير'
+                : 'At Shot Date'
+              : hoverTelemetry.deltaFromShotDays > 0
+              ? `+${hoverTelemetry.deltaFromShotDays}d`
+              : `${hoverTelemetry.deltaFromShotDays}d`;
+
+          return (
+            <div
+              data-testid="isotope-decay-tooltip"
+              role="status"
+              aria-live="polite"
+              dir={isAr ? 'rtl' : 'ltr'}
+              style={{
+                left: `${leftPct.toFixed(2)}%`,
+                top: `${topPct.toFixed(2)}%`,
+                transform: `translate(${flipLeft ? 'calc(-100% - 14px)' : '14px'}, ${
+                  flipTop ? 'calc(-100% - 10px)' : '10px'
+                })`
+              }}
+              className="pointer-events-none absolute z-20 w-56 rounded-xl border border-slate-700/90 bg-slate-950/95 px-3 py-2.5 text-[11px] font-mono text-slate-100 shadow-lg tabular-nums"
+            >
+              <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-800">
+                <span className="font-bold text-slate-100">{hoverTelemetry.isoDate}</span>
+                <span className="text-slate-400">+{hoverTelemetry.dayOffset}d</span>
+              </div>
+
+              <div className="pt-1.5 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-slate-300">
+                    <span
+                      className="inline-block w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: activeColor }}
+                    />
+                    <span className="font-semibold">{isotope.id.toUpperCase()}</span>
+                  </span>
+                  <span className="font-bold text-white">
+                    {isGamma
+                      ? `${hoverTelemetry.activityCi} Ci · ${hoverTelemetry.percentRemaining}%`
+                      : '100%'}
+                  </span>
+                </div>
+
+                {isGamma && (
+                  <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+                    <span>
+                      {isAr ? 'أنصاف العمر:' : 'Elapsed:'} {hoverTelemetry.halfLivesElapsed}×T½
+                    </span>
+                    <span>
+                      {isAr ? 'عن التصوير:' : 'vs Shot:'} {deltaLabel}
+                    </span>
+                  </div>
+                )}
+
+                {hoverTelemetry.nearestMilestone && (
+                  <div
+                    data-testid="isotope-decay-tooltip-milestone"
+                    className="text-[10px] text-amber-300 font-semibold pt-0.5"
+                  >
+                    {isAr
+                      ? `معلم ${hoverTelemetry.nearestMilestone.index}×T½ (${hoverTelemetry.nearestMilestone.percent}%)`
+                      : `${hoverTelemetry.nearestMilestone.index}×T½ Milestone (${hoverTelemetry.nearestMilestone.percent}%)`}
+                  </div>
+                )}
+
+                {hoverTelemetry.comparisonPoints.length > 0 && (
+                  <div
+                    data-testid="isotope-decay-tooltip-comparisons"
+                    className="pt-1.5 mt-1 border-t border-slate-800 space-y-0.5"
+                  >
+                    {hoverTelemetry.comparisonPoints.map((cmp) => (
+                      <div
+                        key={cmp.id}
+                        className="flex items-center justify-between gap-2 text-[10px] text-slate-300"
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <span
+                            className="inline-block w-1.5 h-1.5 rounded-full shrink-0"
+                            style={{ backgroundColor: cmp.color }}
+                          />
+                          <span>{cmp.label}</span>
+                        </span>
+                        <span>
+                          {cmp.activityCi} Ci · {cmp.percentRemaining}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {isGamma && onChangeMeasurementDate && (
+                  <div className="pt-1 text-[10px] text-cyan-400/90">
+                    {isAr ? 'انقر لتعيين تاريخ التصوير' : 'Click curve to set Shot Date'}
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+        </div>
 
         {/* Legend Strip when Comparison Mode is Enabled */}
         {isGamma && showCompareIsotopes && (

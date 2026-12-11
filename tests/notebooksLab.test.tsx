@@ -190,6 +190,13 @@ test('a guardian cycle report is validated and displayed with its measured numbe
   assert.match(panel.textContent || '', /Published files: \d+/);
   // The page must repeat that the bot does not change anything by itself.
   assert.match(panel.textContent || '', /changes no budget, content or weight/i);
+
+  // The same cycle counts the corpus backlog, and says the count clears nothing.
+  const backlog = ui.getByTestId('notebooks-cycle-corpus');
+  assert.match(backlog.textContent || '', /of 384 samples trainable/);
+  assert.match(backlog.textContent || '', /144 decisions/);
+  assert.match(backlog.textContent || '', /clears nothing from it/i);
+  assert.match(backlog.textContent || '', /book-ae-lt#p1/);
 });
 
 test('a forged guardian report is refused and no cycle panel appears', async () => {

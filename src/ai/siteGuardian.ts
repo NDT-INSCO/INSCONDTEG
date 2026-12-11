@@ -12,6 +12,8 @@
  *      caught when it is still one chunk growing 20%, not after it doubles;
  *   3. check the external reading links are still reachable;
  *   4. re-run the answer benchmark and its drift verdict (retrieval/confidence);
+ *   5. count the training-corpus review backlog, so a blocked sample is a number
+ *      somebody owns rather than a silent exclusion;
  *
  * Every number here is measured from files on disk. Nothing is inferred, nothing
  * is averaged away, and a missing measurement is reported as missing rather than
@@ -20,6 +22,8 @@
  * This module is pure so the thresholds are unit-testable and the report can be
  * validated before anyone acts on it (same rule as the benchmark report).
  */
+
+import { corpusReviewProblems, type GuardianCorpusReview } from './guardianCorpus.js';
 
 export const GUARDIAN_FORMAT = 'insco-guardian/1';
 
@@ -91,6 +95,12 @@ export interface GuardianCycle {
   verdict: GuardianSeverity;
   /** True when anything requires a human before the cycle is called a success. */
   needsReview: boolean;
+  /**
+   * The corpus backlog as measured this cycle. Deliberately **not** part of
+   * `needsReview`: a standing backlog that fails every cycle is noise, and noise is
+   * how a real breach gets ignored. It is reported, with its own section.
+   */
+  corpus?: GuardianCorpusReview;
 }
 
 export interface GuardianReport {
@@ -204,17 +214,37 @@ export function evaluateSnapshot(current: GuardianSnapshot, previous: GuardianSn
   });
 }
 
-export function buildCycle(current: GuardianSnapshot, previous: GuardianSnapshot | null): GuardianCycle {
+export function buildCycle(
+  current: GuardianSnapshot,
+  previous: GuardianSnapshot | null,
+  corpus?: GuardianCorpusReview,
+): GuardianCycle {
   const metrics = evaluateSnapshot(current, previous);
   const verdict: GuardianSeverity = metrics.some(metric => metric.severity === 'breach')
     ? 'breach'
     : metrics.some(metric => metric.severity === 'warn') ? 'warn' : 'ok';
-  return { at: current.at, snapshot: current, metrics, verdict, needsReview: verdict !== 'ok' };
+  return {
+    at: current.at,
+    snapshot: current,
+    metrics,
+    verdict,
+    needsReview: verdict !== 'ok',
+    ...(corpus ? { corpus } : {}),
+  };
 }
 
 export function appendCycle(report: GuardianReport | null, cycle: GuardianCycle, generatedAt: string): GuardianReport {
   const cycles = [...(report?.cycles ?? []), cycle].slice(-GUARDIAN_BUDGETS.history);
   return { format: GUARDIAN_FORMAT, generatedAt, cycles, note: ENGINEERING_NOTE };
+}
+
+/**
+ * The corpus backlog as a summary line. Reported every cycle, never a failure: the
+ * number to watch is that it goes down, not that it exists.
+ */
+export function corpusBacklog(report: GuardianReport): GuardianCorpusReview | null {
+  const cycle = report.cycles[report.cycles.length - 1];
+  return cycle?.corpus ?? null;
 }
 
 /** A `Warn`/`breach` sentence for the summary, in the reader's language. */
@@ -273,12 +303,25 @@ export function parseGuardianReport(raw: string): { ok: boolean; report?: Guardi
         ? 'breach'
         : metrics.some((metric: { severity?: string }) => metric.severity === 'warn') ? 'warn' : 'ok';
       if (stored !== computed) errors.push(`a cycle says "${String(stored)}" but its metrics say "${computed}"`);
+      let corpus: GuardianCorpusReview | undefined;
+      if (cycle.corpus !== undefined) {
+        // A hand-edited queue must not be able to claim a smaller backlog: the
+        // arithmetic is re-derived here, exactly as the sheet derives it.
+        const candidate = cycle.corpus as GuardianCorpusReview;
+        if (!candidate || typeof candidate !== 'object') errors.push('a cycle carries a corpus queue that is not an object');
+        else {
+          const problems = corpusReviewProblems(candidate);
+          for (const problem of problems) errors.push(problem);
+          if (problems.length === 0) corpus = candidate;
+        }
+      }
       cycles.push({
         at: cycle.at as string,
         snapshot: snapshot as unknown as GuardianSnapshot,
         metrics: metrics as BudgetMetric[],
         verdict: stored as GuardianSeverity,
         needsReview: cycle.needsReview === true,
+        ...(corpus ? { corpus } : {}),
       });
     }
   }

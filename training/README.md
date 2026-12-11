@@ -78,6 +78,11 @@ line per decision with the blocked reason, the claim the sample would teach, wha
 reference is needed, and blank boxes for reference / edition / reviewer / date.
 Both are also downloadable from the Notebooks lab.
 
+The guardian counts the same backlog every 12 hours (`guardian/summary.md`, step 5) so
+the queue is visible on a schedule rather than only when someone remembers it. That
+count never clears a sample: it has no review field, and the report is not an input to
+this exporter.
+
 The sheet is the evidence for a review, not the review. Its columns are exported
 empty on purpose, and nothing in it can open a gate — that stays a change to
 `corpusGates()` in a reviewed pull request.

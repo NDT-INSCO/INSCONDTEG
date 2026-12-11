@@ -819,6 +819,29 @@ export const NotebooksLab: React.FC<NotebooksLabProps> = ({ language, onOpenLibr
               </tbody>
             </table>
           </div>
+          {cycle.cycle.corpus && (
+            <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3 space-y-1" data-testid="notebooks-cycle-corpus">
+              <p className="text-[11px] font-bold text-slate-200">
+                {tr('حاجز المراجعة في هذه الدورة', 'The review backlog in this cycle')}
+              </p>
+              <p className="text-[11px] text-slate-400">
+                {tr(
+                  `${cycle.cycle.corpus.trainableSamples} من ${cycle.cycle.corpus.totalSamples} عيّنة صالحة · ${cycle.cycle.corpus.blockedSamples} محظورة = ${cycle.cycle.corpus.decisions} قرارًا.`,
+                  `${cycle.cycle.corpus.trainableSamples} of ${cycle.cycle.corpus.totalSamples} samples trainable · ${cycle.cycle.corpus.blockedSamples} blocked = ${cycle.cycle.corpus.decisions} decisions.`)}
+              </p>
+              {cycle.cycle.corpus.next.length > 0 && (
+                <p className="text-[10px] text-slate-500">
+                  {tr('ابدأ من:', 'Start with:')}{' '}
+                  {cycle.cycle.corpus.next.map(item => item.locator).join(' · ')}
+                </p>
+              )}
+              <p className="text-[10px] text-slate-500">
+                {tr(
+                  'العدّ لا يفتح بوابة: الحارس يحسب الحاجز ولا يمسح منه شيئًا.',
+                  'Counting never opens a gate: the guardian measures the backlog and clears nothing from it.')}
+              </p>
+            </div>
+          )}
           <div className="text-[11px] text-slate-400 space-y-1">
             <p>{tr('أكبر حزمة:', 'Largest chunk:')} <code className="text-slate-300" dir="ltr">{cycle.cycle.snapshot.largestChunk}</code></p>
             <p>{tr('حزمة الدخول:', 'Entry bundle:')} <code className="text-slate-300" dir="ltr">{cycle.cycle.snapshot.entryBundle}</code></p>

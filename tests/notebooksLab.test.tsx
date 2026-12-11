@@ -139,3 +139,38 @@ test('a report for one gateway is still shown, but its own gateway is the one pr
   assert.match(ui.container.textContent || '', /inscondteg\.vercel\.app\/api\/ai\/tutor/);
   assert.match(ui.container.textContent || '', /staging\.json/);
 });
+
+test('two loaded reports are compared, and a regression asks for a reviewer', async () => {
+  const ui = render(<NotebooksLab language="en" />);
+  const input = ui.getByTestId('notebooks-report-input') as HTMLInputElement;
+
+  // First run: everything confident.
+  fireEvent.change(input, { target: { files: [new File([report(true)], 'run-1.json', { type: 'application/json' })] } });
+  await waitFor(() => assert.ok(ui.queryByTestId('notebooks-report')));
+  // It is a baseline: nothing to compare, and the page says so.
+  const driftPanel = ui.getByTestId('notebooks-drift');
+  assert.match(driftPanel.textContent || '', /first accepted run/i);
+  fireEvent.click(ui.getByTestId('notebooks-set-baseline'));
+
+  // Second run: the confident case is gone.
+  fireEvent.change(input, { target: { files: [new File([report(false)], 'run-2.json', { type: 'application/json' })] } });
+  await waitFor(() => assert.match(ui.getByTestId('notebooks-drift').textContent || '', /regressed/i));
+  const panel = ui.getByTestId('notebooks-drift');
+  assert.match(panel.textContent || '', /confident rate/i);
+  assert.match(panel.textContent || '', /A human should look/i);
+  assert.match(panel.textContent || '', /2 shared cases/i);
+  assert.match(panel.textContent || '', /run-1\.json/);
+});
+
+test('a baseline from one gateway refuses to become a trend against another', async () => {
+  const ui = render(<NotebooksLab language="en" />);
+  const input = ui.getByTestId('notebooks-report-input') as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [new File([report(true)], 'prod.json', { type: 'application/json' })] } });
+  await waitFor(() => assert.ok(ui.queryByTestId('notebooks-report')));
+  fireEvent.click(ui.getByTestId('notebooks-set-baseline'));
+
+  const other = { ...JSON.parse(report(false)), gateway: 'https://staging.example.test' };
+  fireEvent.change(input, { target: { files: [new File([JSON.stringify(other)], 'staging.json', { type: 'application/json' })] } });
+  await waitFor(() => assert.match(ui.getByTestId('notebooks-drift').textContent || '', /incomparable/i));
+  assert.match(ui.getByTestId('notebooks-drift').textContent || '', /gateway changed/i);
+});

@@ -48,6 +48,7 @@ import {
   parseBenchmarkReport,
   type BenchmarkReport,
 } from '../../ai/notebookHub';
+import { compareBenchmarkReports, type DriftReport } from '../../ai/notebookDrift';
 
 interface NotebooksLabProps {
   language: Language;
@@ -97,6 +98,9 @@ export const NotebooksLab: React.FC<NotebooksLabProps> = ({ language, onOpenLibr
   const [report, setReport] = useState<BenchmarkReport | null>(null);
   const [reportName, setReportName] = useState('');
   const reportInput = useRef<HTMLInputElement>(null);
+  // The previous accepted run stays in this browser session only: no server keeps it.
+  const [previous, setPrevious] = useState<{ report: BenchmarkReport; name: string } | null>(null);
+  const [drift, setDrift] = useState<DriftReport | null>(null);
 
   // Built once per session: the dataset is a few hundred KB of deterministic text.
   const dataset = useMemo(() => {
@@ -158,9 +162,22 @@ export const NotebooksLab: React.FC<NotebooksLabProps> = ({ language, onOpenLibr
       setReportStatus({ tone: 'error', text: (isAr ? 'تقرير غير صالح: ' : 'Invalid report: ') + parsed.errors.slice(0, 3).join(' · ') });
       return;
     }
+    setDrift(previous ? compareBenchmarkReports(previous.report, parsed.report) : compareBenchmarkReports(null, parsed.report));
     setReport(parsed.report);
     setReportStatus({ tone: 'ok', text: isAr ? 'تقرير مقبول — الأرقام محسوبة من الصفوف نفسها.' : 'Report accepted — totals recomputed from the rows.' });
-  }, [isAr]);
+  }, [isAr, previous]);
+
+  const acceptAsBaseline = useCallback(() => {
+    if (!report) return;
+    setPrevious({ report, name: reportName || 'report' });
+    setDrift(null);
+    setReportStatus({
+      tone: 'ok',
+      text: isAr
+        ? 'حُفظ هذا التشغيل كخط أساس في الجلسة الحالية فقط. حمّل التقرير القادم وسيُقارن به تلقائيًا.'
+        : 'Saved as the baseline for this browser session only. Load the next report and it is compared automatically.',
+    });
+  }, [isAr, report, reportName]);
 
   const pct = report && report.totals.answered > 0
     ? Math.round((report.totals.confident / report.totals.answered) * 100)
@@ -384,6 +401,13 @@ export const NotebooksLab: React.FC<NotebooksLabProps> = ({ language, onOpenLibr
               {reportName} · {new Date(report.generatedAt).toLocaleString(isAr ? 'ar-EG' : 'en-GB')}
             </p>
           </div>
+          {report.placeholder && (
+            <p className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100" role="alert">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
+              {tr('هذا التقرير مُعلَّم كعيّنة (placeholder): قيس على بوابة اختبار وليس على الموقع المنشور — لا تنشر أرقامه.',
+                'This report is flagged as a placeholder: it was recorded against a test double, not the deployed site — do not quote its numbers.')}
+            </p>
+          )}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-center">
             {[
               { label: tr('أسئلة', 'cases'), value: int(report.totals.cases) },
@@ -444,6 +468,112 @@ export const NotebooksLab: React.FC<NotebooksLabProps> = ({ language, onOpenLibr
         </section>
       )}
 
+      {/* ── drift between runs ─────────────────────────────────── */}
+      {report && drift && (
+        <section className={CARD} aria-labelledby="lab-drift" data-testid="notebooks-drift">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <TrendingDownValue verdict={drift.verdict} />
+              <h4 id="lab-drift" className="text-sm font-black text-white">
+                {tr('مقارنة بالتشغيل السابق', 'Compared with the previous run')}
+              </h4>
+            </div>
+            <span className={`rounded-lg px-2 py-0.5 text-[10px] font-black ${
+              drift.verdict === 'regressed' ? 'bg-rose-500/20 text-rose-200'
+                : drift.verdict === 'improved' ? 'bg-emerald-500/20 text-emerald-200'
+                  : drift.verdict === 'stable' ? 'bg-slate-700/50 text-slate-200'
+                    : 'bg-amber-500/20 text-amber-100'
+            }`}>
+              {drift.verdict === 'regressed' ? tr('تراجع', 'regressed')
+                : drift.verdict === 'improved' ? tr('تحسّن', 'improved')
+                  : drift.verdict === 'stable' ? tr('مستقر', 'stable')
+                    : tr('غير قابل للمقارنة', 'incomparable')}
+            </span>
+          </div>
+
+          {drift.verdict === 'incomparable' ? (
+            <div className="space-y-2">
+              <p className="text-[11px] text-amber-100/90">
+                {previous
+                  ? tr(`لا يمكن حساب اتجاه مقابل «${previous.name}».`, `No trend can be computed against “${previous.name}”.`)
+                  : tr('هذا أول تشغيل مقبول في الجلسة — لا يوجد ما يُقارن به بعد.', 'This is the first accepted run in this session — there is nothing to compare it with yet.')}
+              </p>
+              {drift.reasons.map(reason => (
+                <p key={reason.en} className="text-[11px] text-amber-100/80">• {isAr ? reason.ar : reason.en}</p>
+              ))}
+              <button type="button" className={GHOST} onClick={acceptAsBaseline} data-testid="notebooks-set-baseline">
+                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                {tr('اتخاذ هذا التشغيل خط أساس', 'Use this run as the baseline')}
+              </button>
+            </div>
+          ) : (
+            <>
+              <p className="text-[11px] text-slate-400">
+                {tr(
+                  `مقابل «${previous?.name ?? ''}» · ${drift.overlap} سؤالًا مشتركًا`,
+                  `Against “${previous?.name ?? ''}” · ${drift.overlap} shared cases`,
+                )}
+              </p>
+              <div className="overflow-x-auto">
+                <table className="w-full text-[11px] text-slate-300">
+                  <thead>
+                    <tr className="text-slate-400">
+                      <th scope="col" className="text-start font-bold py-1">{tr('المقياس', 'Metric')}</th>
+                      <th scope="col" className="text-start font-bold py-1">{tr('السابق', 'Previous')}</th>
+                      <th scope="col" className="text-start font-bold py-1">{tr('الحالي', 'Current')}</th>
+                      <th scope="col" className="text-start font-bold py-1">{tr('الفرق', 'Change')}</th>
+                      <th scope="col" className="text-start font-bold py-1">{tr('الحكم', 'Read as')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {drift.metrics.map(metric => {
+                      const better = metric.change === 'flat' ? null : (metric.delta > 0) === metric.higherIsBetter;
+                      return (
+                        <tr key={metric.key} className="border-t border-slate-800">
+                          <td className="py-1">{isAr ? metric.ar : metric.en}</td>
+                          <td className="py-1 font-mono tabular-nums" dir="ltr">{metric.previous}{metric.unit === 'percent' ? '%' : ''}</td>
+                          <td className="py-1 font-mono tabular-nums" dir="ltr">{metric.current}{metric.unit === 'percent' ? '%' : ''}</td>
+                          <td className={`py-1 font-mono tabular-nums ${better === null ? 'text-slate-400' : better ? 'text-emerald-300' : 'text-rose-300'}`} dir="ltr">
+                            {metric.delta > 0 ? '+' : ''}{metric.delta}
+                          </td>
+                          <td className="py-1 text-slate-400">
+                            {better === null
+                              ? tr('داخل هامش الضجيج', 'within noise')
+                              : better ? tr('أفضل', 'better') : tr('أسوأ', 'worse')}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              {drift.reasons.length > 0 && (
+                <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-3 space-y-1">
+                  <p className="text-[11px] font-black text-rose-200">
+                    {tr('يحتاج مراجعة بشرية قبل نشر الرقم الجديد', 'A human should look before the new figure is quoted')}
+                  </p>
+                  {drift.reasons.map(reason => (
+                    <p key={reason.en} className="text-[11px] text-rose-100/80">• {isAr ? reason.ar : reason.en}</p>
+                  ))}
+                </div>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={GHOST} onClick={acceptAsBaseline}>
+                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  {tr('اجعل التشغيل الحالي هو الأساس', 'Make the current run the baseline')}
+                </button>
+              </div>
+            </>
+          )}
+          <p className="text-[10px] text-slate-500">
+            {tr(
+              'المقارنة على الأسئلة المشتركة فقط، ولا تُحسب أبدًا بين بوابتين مختلفتين. لا شيء من هذا يُدرَّب أو يُحفظ على خادم.',
+              'Only shared questions are compared, and never across two different gateways. None of this trains anything or is stored on a server.',
+            )}
+          </p>
+        </section>
+      )}
+
       {/* ── honest limits ──────────────────────────────────────── */}
       <section className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-4 space-y-2">
         <p className="flex items-center gap-2 text-xs font-black text-amber-200">
@@ -459,6 +589,12 @@ export const NotebooksLab: React.FC<NotebooksLabProps> = ({ language, onOpenLibr
       </section>
     </div>
   );
+};
+
+const TrendingDownValue: React.FC<{ verdict: DriftReport['verdict'] }> = ({ verdict }) => {
+  const Icon = verdict === 'regressed' ? AlertTriangle : verdict === 'improved' ? Sparkles : Gauge;
+  const tone = verdict === 'regressed' ? 'text-rose-400' : verdict === 'improved' ? 'text-emerald-400' : 'text-cyan-400';
+  return <Icon className={`w-5 h-5 ${tone}`} aria-hidden="true" />;
 };
 
 const StatusLine: React.FC<{ tone: 'ok' | 'warn' | 'error'; text: string }> = ({ tone, text }) => {

@@ -274,3 +274,12 @@ test('an empty run is legal and reports zeroes instead of NaN', () => {
     cases: 0, answered: 0, confident: 0, withCitations: 0, avgLatencyMs: 0, avgChars: 0,
   });
 });
+
+test('a report that says it is a placeholder keeps that flag — and only true flags it', () => {
+  const flagged = parseBenchmarkReport(report({ placeholder: true }));
+  assert.equal(flagged.ok, true);
+  assert.equal(flagged.report!.placeholder, true);
+  assert.equal(parseBenchmarkReport(report()).report!.placeholder, undefined);
+  // A string is not a claim: only the boolean survives validation.
+  assert.equal(parseBenchmarkReport(report({ placeholder: 'yes' })).report!.placeholder, undefined);
+});

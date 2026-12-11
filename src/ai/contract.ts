@@ -244,7 +244,7 @@ export interface TutorCitation {
   /** Distinguishes licensed private Drive sources from the public site library. */
   sourceType?: 'private-drive' | 'site-library' | 'university-seed' | 'university-live' | 'web-search';
   /** Identifies which external research provider supplied this web citation. */
-  researchProvider?: 'google' | 'brave' | 'crossref' | 'openalex' | 'direct';
+  researchProvider?: 'google' | 'brave' | 'crossref' | 'openalex' | 'microsoft' | 'direct';
   url?: string;
 }
 

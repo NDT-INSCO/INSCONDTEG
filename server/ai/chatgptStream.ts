@@ -30,6 +30,7 @@ import { answerCopilot } from '../../src/ai/agentBrain.js';
 import { BRAIN_MODEL, resolveAiProvider } from '../../src/ai/brain/index.js';
 import { createAiSelfAwareness, selfAwarenessInstruction } from '../../src/ai/selfAwareness.js';
 import { isManusAutoFallback, isManusConfigured } from '../../src/ai/manusContract.js';
+import { isMicrosoftFoundrySearchConfigured } from './microsoftFoundrySearch.js';
 
 export interface ChatGptLibrary {
   retrieve(query: string): SearchHit[];
@@ -403,7 +404,8 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
     geminiConfigured: Boolean(ai),
     googleSearchGroundingConfigured: Boolean(ai && liveSearchRequest),
     manusFallbackConfigured: isManusConfigured(process.env) && isManusAutoFallback(process.env),
-    braveSearchConfigured: Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
+    braveSearchConfigured: (resolveAiProvider(process.env) !== 'local' || String(process.env.AI_LIVE_SEARCH_ENABLED ?? '').trim().toLowerCase() === 'true') && Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
+    microsoftSearchConfigured: (resolveAiProvider(process.env) !== 'local' || String(process.env.AI_LIVE_SEARCH_ENABLED ?? '').trim().toLowerCase() === 'true') && isMicrosoftFoundrySearchConfigured(process.env),
     universityArchiveAvailable: await isUniversityArchiveAvailable(),
   });
 

@@ -39,6 +39,7 @@ export interface AiSelfAwareness {
     googleSearchGroundingConfigured: boolean;
     manusFallbackConfigured: boolean;
     braveSearchConfigured: boolean;
+    microsoftSearchConfigured: boolean;
     universityArchiveAvailable: boolean;
     privateDrive: 'authenticated-request-only';
   };
@@ -58,6 +59,7 @@ export interface AiSelfAwarenessInput {
   googleSearchGroundingConfigured: boolean;
   manusFallbackConfigured: boolean;
   braveSearchConfigured: boolean;
+  microsoftSearchConfigured?: boolean;
   universityArchiveAvailable: boolean;
   feedbackRatings?: number;
   learningStorage?: 'persistent-configured' | 'process-memory';
@@ -96,6 +98,7 @@ export function createAiSelfAwareness(input: AiSelfAwarenessInput): AiSelfAwaren
       googleSearchGroundingConfigured: input.googleSearchGroundingConfigured,
       manusFallbackConfigured: input.manusFallbackConfigured,
       braveSearchConfigured: input.braveSearchConfigured,
+      microsoftSearchConfigured: input.microsoftSearchConfigured ?? false,
       universityArchiveAvailable: input.universityArchiveAvailable,
       privateDrive: 'authenticated-request-only',
     },

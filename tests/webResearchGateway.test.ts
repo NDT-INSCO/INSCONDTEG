@@ -8,14 +8,26 @@ test('the research endpoint calls the configured search provider and returns sou
   const oldKey = process.env.BRAVE_SEARCH_API_KEY;
   const oldAiProvider = process.env.AI_PROVIDER;
   const oldExternalEnabled = process.env.AI_EXTERNAL_ENABLED;
+  const oldLiveSearch = process.env.AI_LIVE_SEARCH_ENABLED;
+  const oldGeminiKey = process.env.GEMINI_API_KEY;
+  const oldApiKey = process.env.API_KEY;
+  const oldMicrosoftEndpoint = process.env.MICROSOFT_FOUNDRY_PROJECT_ENDPOINT;
+  const oldMicrosoftKey = process.env.MICROSOFT_FOUNDRY_API_KEY;
+  const oldMicrosoftModel = process.env.MICROSOFT_FOUNDRY_MODEL;
   const realFetch = globalThis.fetch;
-  let requestedUrl = '';
+  const requestedUrls: string[] = [];
   let requestedBody = '';
   process.env.BRAVE_SEARCH_API_KEY = 'test-brave-key';
   process.env.AI_EXTERNAL_ENABLED = 'true';
   process.env.AI_PROVIDER = 'auto';
+  delete process.env.AI_LIVE_SEARCH_ENABLED;
+  delete process.env.GEMINI_API_KEY;
+  delete process.env.API_KEY;
+  delete process.env.MICROSOFT_FOUNDRY_PROJECT_ENDPOINT;
+  delete process.env.MICROSOFT_FOUNDRY_API_KEY;
+  delete process.env.MICROSOFT_FOUNDRY_MODEL;
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    requestedUrl = String(input);
+    requestedUrls.push(String(input));
     requestedBody = String(init?.body ?? '');
     return new Response(JSON.stringify({
       web: { results: [
@@ -42,7 +54,7 @@ test('the research endpoint calls the configured search provider and returns sou
     assert.equal(body.external, true);
     assert.equal(body.provider, 'brave');
     assert.equal(body.sources[0].url, 'https://www.asnt.org/resources');
-    assert.match(requestedUrl, /^https:\/\/api\.search\.brave\.com\//);
+    assert.ok(requestedUrls.some(url => /^https:\/\/api\.search\.brave\.com\//.test(url)));
     assert.equal(requestedBody, '', 'search tool does not forward conversation or private documents');
   } finally {
     globalThis.fetch = realFetch;
@@ -52,6 +64,18 @@ test('the research endpoint calls the configured search provider and returns sou
     else process.env.AI_PROVIDER = oldAiProvider;
     if (oldExternalEnabled === undefined) delete process.env.AI_EXTERNAL_ENABLED;
     else process.env.AI_EXTERNAL_ENABLED = oldExternalEnabled;
+    if (oldLiveSearch === undefined) delete process.env.AI_LIVE_SEARCH_ENABLED;
+    else process.env.AI_LIVE_SEARCH_ENABLED = oldLiveSearch;
+    if (oldGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = oldGeminiKey;
+    if (oldApiKey === undefined) delete process.env.API_KEY;
+    else process.env.API_KEY = oldApiKey;
+    if (oldMicrosoftEndpoint === undefined) delete process.env.MICROSOFT_FOUNDRY_PROJECT_ENDPOINT;
+    else process.env.MICROSOFT_FOUNDRY_PROJECT_ENDPOINT = oldMicrosoftEndpoint;
+    if (oldMicrosoftKey === undefined) delete process.env.MICROSOFT_FOUNDRY_API_KEY;
+    else process.env.MICROSOFT_FOUNDRY_API_KEY = oldMicrosoftKey;
+    if (oldMicrosoftModel === undefined) delete process.env.MICROSOFT_FOUNDRY_MODEL;
+    else process.env.MICROSOFT_FOUNDRY_MODEL = oldMicrosoftModel;
     if (server) {
       server.closeAllConnections?.();
       await new Promise<void>(resolve => server!.close(() => resolve()));

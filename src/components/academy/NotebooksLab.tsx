@@ -22,6 +22,7 @@ import {
   AlertTriangle,
   BookOpenCheck,
   CheckCircle2,
+  Database,
   Download,
   ExternalLink,
   FileJson,
@@ -50,6 +51,7 @@ import {
 } from '../../ai/notebookHub';
 import { compareBenchmarkReports, type DriftReport } from '../../ai/notebookDrift';
 import { parseGuardianReport, type GuardianCycle } from '../../ai/siteGuardian';
+import { loadTrainingCorpus, type CorpusResult } from '../../ai/trainingCorpusLoader';
 
 interface NotebooksLabProps {
   language: Language;
@@ -105,6 +107,10 @@ export const NotebooksLab: React.FC<NotebooksLabProps> = ({ language, onOpenLibr
   const [drift, setDrift] = useState<DriftReport | null>(null);
   // The 12-hour cycle report, if someone loads the committed guardian/latest.json.
   const [cycle, setCycle] = useState<{ cycle: GuardianCycle; name: string } | null>(null);
+  // The wider training corpus: heavy data, so it is loaded on request only.
+  const [corpus, setCorpus] = useState<CorpusResult | null>(null);
+  const [corpusStatus, setCorpusStatus] = useState<Status>(null);
+  const [corpusBusy, setCorpusBusy] = useState(false);
   const [cycleStatus, setCycleStatus] = useState<Status>(null);
 
   // Built once per session: the dataset is a few hundred KB of deterministic text.
@@ -182,6 +188,36 @@ export const NotebooksLab: React.FC<NotebooksLabProps> = ({ language, onOpenLibr
     setCycle({ cycle: parsed.report.cycles[parsed.report.cycles.length - 1], name: file.name });
     setCycleStatus({ tone: 'ok', text: isAr ? 'تقرير الحارس مقبول — الأرقام مقاسة من ملفات الموقع.' : 'Guardian report accepted — measured from the site files.' });
   }, [isAr]);
+
+  const runCorpus = useCallback(async () => {
+    if (corpus || corpusBusy) return;
+    setCorpusBusy(true);
+    setCorpusStatus(null);
+    const loaded = await loadTrainingCorpus();
+    setCorpusBusy(false);
+    if (!loaded.ok) {
+      setCorpusStatus({
+        tone: 'error',
+        text: (isAr ? 'تعذّر تحميل بيانات المصادر: ' : 'The source data could not be loaded: ') + loaded.error,
+      });
+      return;
+    }
+    setCorpus(loaded.result);
+    const trainable = loaded.result.trainable.length;
+    const total = loaded.result.samples.length;
+    setCorpusStatus({
+      tone: trainable < total ? 'warn' : 'ok',
+      text: isAr
+        ? `${total} عيّنة من كل المصادر، منها ${trainable} صالحة للتدريب فقط — الباقي ينتظر مرجعًا.`
+        : `${total} samples across all sources, of which only ${trainable} are trainable — the rest wait for a reference.`,
+    });
+  }, [corpus, corpusBusy, isAr]);
+
+  const saveCorpus = useCallback((which: 'all' | 'trainable') => {
+    if (!corpus) return;
+    const jsonl = which === 'all' ? corpus.samplesJsonl() : corpus.trainableJsonl();
+    download(jsonl, which === 'all' ? 'insco-corpus-review.jsonl' : 'insco-corpus-trainable.jsonl', 'application/x-ndjson');
+  }, [corpus]);
 
   const acceptAsBaseline = useCallback(() => {
     if (!report) return;
@@ -506,6 +542,87 @@ export const NotebooksLab: React.FC<NotebooksLabProps> = ({ language, onOpenLibr
           <p className="text-[10px] text-slate-500">{tr('الأرقام محسوبة من صفوف التقرير نفسها، لا من حقول الإجمالي. لا يحكم هذا المعمل على جودة الصياغة.', 'Totals are computed from the rows themselves, not from the summary fields. The lab does not judge wording quality.')}</p>
         </section>
       )}
+
+      {/* ── the wider corpus, gated by review ──────────────────── */}
+      <section className={CARD} aria-labelledby="lab-corpus" data-testid="notebooks-corpus">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <BookOpenCheck className="w-5 h-5 text-cyan-400" aria-hidden="true" />
+            <h4 id="lab-corpus" className="text-sm font-black text-white">
+              {tr('بيانات التدريب من كل المصادر — ببوابة مراجعة', 'Training data from every source — behind a review gate')}
+            </h4>
+          </div>
+          <button type="button" className={GHOST} onClick={() => void runCorpus()} disabled={corpusBusy || corpus !== null} data-testid="notebooks-load-corpus">
+            {corpusBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Database className="w-3.5 h-3.5" aria-hidden="true" />}
+            {corpus ? tr('تم التحميل', 'Loaded') : tr('تحميل بيانات المصادر', 'Load the source data')}
+          </button>
+        </div>
+        <p className="text-xs text-slate-400">
+          {tr(
+            'يشمل الدروس المؤلَّفة وصفحات الكتب ومقررات NDE-Ed وسجلات الجامعة الروبوتية. لا تُعدّ العيّنة صالحة للتدريب إلا إذا كان مصدرها يصرّح بذلك؛ الباقي يُصدَّر للمراجعة ويُعلَّم أنه ينتظر مرجعًا.',
+            'Covers authored lessons, textbook pages, NDE-Ed lessons and University records. A sample is trainable only when its source says so; the rest are exported for review and flagged as waiting for a reference.')}
+        </p>
+        {corpusStatus && <StatusLine tone={corpusStatus.tone} text={corpusStatus.text} />}
+        {corpus && (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-[11px] text-slate-300">
+                <thead>
+                  <tr className="text-slate-400">
+                    <th scope="col" className="text-start font-bold py-1">{tr('المصدر', 'Source')}</th>
+                    <th scope="col" className="text-start font-bold py-1">{tr('الكل', 'Total')}</th>
+                    <th scope="col" className="text-start font-bold py-1">{tr('مُراجَع', 'Reviewed')}</th>
+                    <th scope="col" className="text-start font-bold py-1">{tr('ينتظر مرجعًا', 'Needs a source')}</th>
+                    <th scope="col" className="text-start font-bold py-1">{tr('مستبعد', 'Excluded')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries(corpus.manifest.counts).map(([source, count]) => (
+                    <tr key={source} className="border-t border-slate-800">
+                      <td className="py-1"><code className="text-cyan-300" dir="ltr">{source}</code></td>
+                      <td className="py-1 font-mono tabular-nums">{count.total}</td>
+                      <td className="py-1 font-mono tabular-nums text-emerald-300">{count.reviewed}</td>
+                      <td className="py-1 font-mono tabular-nums text-amber-300">{count.needsSource}</td>
+                      <td className="py-1 font-mono tabular-nums text-slate-500">{count.excluded}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <details className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
+              <summary className="cursor-pointer text-[11px] font-bold text-slate-300">
+                {tr('ما الذي يمنع كل مصدر من التدريب؟', 'What blocks each source from training?')}
+              </summary>
+              <ul className="mt-2 space-y-2 text-[11px] text-slate-400">
+                {corpus.manifest.gates.map(gate => (
+                  <li key={gate.source}>
+                    <code className="text-slate-300" dir="ltr">{gate.source}</code>
+                    {' · '}
+                    <span className={gate.state === 'reviewed' ? 'text-emerald-300' : 'text-amber-300'}>
+                      {gate.state === 'reviewed' ? tr('مُراجَع', 'reviewed') : tr('ينتظر مرجعًا', 'needs a source')}
+                    </span>
+                    <span className="block">{isAr ? gate.ar : gate.en}</span>
+                    <span className="block text-[10px] text-slate-500">{tr('يمنعه:', 'Blocked by:')} {gate.blocks}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={GHOST} onClick={() => saveCorpus('all')} data-testid="notebooks-download-corpus">
+                <Download className="w-3.5 h-3.5" aria-hidden="true" />{tr('تنزيل حزمة المراجعة (JSONL)', 'Download the review bundle (JSONL)')}
+              </button>
+              <button type="button" className={GHOST} onClick={() => saveCorpus('trainable')} data-testid="notebooks-download-trainable">
+                <Download className="w-3.5 h-3.5" aria-hidden="true" />{tr('الصالح للتدريب فقط', 'Trainable subset only')}
+              </button>
+            </div>
+            <p className="text-[10px] text-slate-500">
+              {tr(
+                '«الصالح للتدريب» الآن = دروس الأكاديمية + سجلات الجامعة الروبوتية المُراجَعة فقط. رفع بوابة أي مصدر تغيير مُراجَع في الكود، لا زر في هذه الصفحة.',
+                '“Trainable” today means the authored lessons plus reviewed University records only. Widening a source gate is a reviewed code change, not a button on this page.')}
+            </p>
+          </>
+        )}
+      </section>
 
       {/* ── drift between runs ─────────────────────────────────── */}
       {report && drift && (

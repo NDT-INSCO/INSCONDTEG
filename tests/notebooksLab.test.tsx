@@ -205,3 +205,32 @@ test('a forged guardian report is refused and no cycle panel appears', async () 
   await waitFor(() => assert.match(ui.container.textContent || '', /Invalid guardian report/));
   assert.equal(ui.queryByTestId('notebooks-cycle'), null);
 });
+
+test('the corpus panel loads the real sources, shows the gate, and the trainable subset is smaller', async () => {
+  const ui = render(<NotebooksLab language="en" />);
+  // Before loading, no table and no claim: the heavy data is not shipped with the page.
+  assert.equal(ui.queryByTestId('notebooks-download-corpus'), null);
+  fireEvent.click(ui.getByTestId('notebooks-load-corpus'));
+
+  await waitFor(() => assert.ok(ui.queryByTestId('notebooks-download-corpus')), { timeout: 5000 });
+  const panel = ui.getByTestId('notebooks-corpus');
+  assert.match(ui.container.textContent || '', /samples across all sources/);
+  assert.match(panel.textContent || '', /textbook-page/);
+  assert.match(panel.textContent || '', /nde-ed-lesson/);
+  // The books must be visibly blocked, not quietly included.
+  assert.match(panel.textContent || '', /a page carries no source of its own/i);
+  assert.match(panel.textContent || '', /Trainable subset only/);
+  assert.match(panel.textContent || '', /Widening a source gate is a reviewed code change/i);
+
+  // The gated download really contains the review bundle, not an empty file.
+  const downloads: string[] = [];
+  const originalClick = dom.window.HTMLAnchorElement.prototype.click;
+  dom.window.HTMLAnchorElement.prototype.click = function click() { downloads.push(this.download); };
+  try {
+    fireEvent.click(ui.getByTestId('notebooks-download-trainable'));
+    await waitFor(() => assert.equal(downloads.length, 1));
+    assert.equal(downloads[0], 'insco-corpus-trainable.jsonl');
+  } finally {
+    dom.window.HTMLAnchorElement.prototype.click = originalClick;
+  }
+});

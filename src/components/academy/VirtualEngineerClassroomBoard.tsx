@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { MarkdownCanvasRenderer } from '../ai/MarkdownCanvasRenderer';
 
 export type BoardTopic = 'ascan' | 'dac' | 'ut' | 'paut' | 'tofd' | 'welding' | 'rt' | 'mt' | 'pt' | 'vt' | 'pwht' | 'general';
 type LessonFocus = 'ascan' | 'dac' | 'ut';
@@ -256,7 +257,12 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({
         {diagram}
         <div className="ve-board-stage-copy" data-testid="ve-board-stage-copy" aria-live="polite">
           <span>{lessonSteps.length ? (isAr ? 'المرحلة النشطة من الشرح' : 'ACTIVE EXPLANATION STAGE') : (isAr ? 'بانتظار شرح المهندس' : 'WAITING FOR THE ENGINEER')}</span>
-          <p>{currentStep || (isAr ? 'ستظهر هنا نقاط الشرح بالتتابع، وسيتغير المخطط حسب موضوع الدرس.' : 'Explanation points appear here in sequence and the diagram follows the current topic.')}</p>
+          <div className="ve-board-step-markdown">
+            <MarkdownCanvasRenderer
+              content={currentStep || (isAr ? 'ستظهر هنا نقاط الشرح بالتتابع، وسيتغير المخطط حسب موضوع الدرس.' : 'Explanation points appear here in sequence and the diagram follows the current topic.')}
+              isAr={isAr}
+            />
+          </div>
         </div>
       </div>
       {['ascan','dac','ut','paut','tofd'].includes(active) && <div className="ve-board-controls">
@@ -270,7 +276,12 @@ export const VirtualEngineerClassroomBoard: React.FC<Props> = ({
       <footer className="ve-board-live-note">
         <div className="ve-board-live-heading"><span>{isAr ? 'تسلسل الشرح' : 'EXPLANATION SEQUENCE'}</span><small>{lessonSteps.length ? (isAr ? 'تم عرض ' + (stepIndex+1) + ' من ' + lessonSteps.length : (stepIndex+1) + ' / ' + lessonSteps.length + ' shown') : (isAr ? 'بانتظار نص الشرح' : 'Waiting for explanation')}</small></div>
         {lessonSteps.length > 0 && <div className="ve-board-progress" role="progressbar" aria-valuemin={0} aria-valuemax={lessonSteps.length} aria-valuenow={stepIndex+1}><span style={{ width: (progress*100) + '%' }}/></div>}
-        <p data-testid="ve-board-current-step">{currentStep || (isAr ? 'عندما يبدأ المهندس في الشرح ستظهر النقاط هنا تلقائيًا.' : 'As the engineer explains, each teaching point appears automatically.')}</p>
+        <div data-testid="ve-board-current-step" className="ve-board-step-markdown">
+          <MarkdownCanvasRenderer
+            content={currentStep || (isAr ? 'عندما يبدأ المهندس في الشرح ستظهر النقاط هنا تلقائيًا.' : 'As the engineer explains, each teaching point appears automatically.')}
+            isAr={isAr}
+          />
+        </div>
         {lessonSteps.length > 1 && <div className="ve-board-step-nav">
           <button type="button" data-testid="ve-board-previous" disabled={stepIndex <= 0} onClick={() => setStepIndex(index => Math.max(0,index-1))}>{isAr ? 'المرحلة السابقة' : 'Previous step'}</button>
           <button type="button" data-testid="ve-board-next" disabled={stepIndex >= lessonSteps.length-1} onClick={() => setStepIndex(index => Math.min(lessonSteps.length-1,index+1))}>{isAr ? 'المرحلة التالية' : 'Next step'}</button>

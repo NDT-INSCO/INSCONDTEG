@@ -3,6 +3,7 @@ import type { User } from 'firebase/auth';
 import {
   Award,
   CheckCircle2,
+  ExternalLink,
   Flag,
   Lightbulb,
   MessageSquare,
@@ -15,6 +16,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { Language } from '../../types';
+import { normaliseSafeExternalUrl, type AgentCitation } from '../../ai/agentsContract';
 import type {
   CommunityPost,
   CommunityPostComment,
@@ -30,6 +32,8 @@ import {
   updateCommunityPostModeration,
 } from '../../client/firestoreClientService';
 import { runCommunityAssist, submitAiFeedback } from '../../ai/agentsClient';
+import { MarkdownCanvasRenderer } from '../ai/MarkdownCanvasRenderer';
+import { RichMediaEmbed } from '../content/RichMediaEmbed';
 
 interface InscoCommunityFeedCardProps {
   language: Language;
@@ -80,6 +84,7 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
   const [commentText, setCommentText] = useState('');
   const [submittingComment, setSubmittingComment] = useState(false);
   const [aiAnalysis, setAiAnalysis] = useState<string | null>(post.aiSummary ?? null);
+  const [aiCitations, setAiCitations] = useState<AgentCitation[]>([]);
   const [aiFeedback, setAiFeedback] = useState<'helpful' | 'not_helpful' | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -87,7 +92,8 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
 
   useEffect(() => {
     setAiAnalysis(post.aiSummary ?? null);
-  }, [post.aiSummary]);
+    setAiCitations([]);
+  }, [post.aiSummary, post.id]);
 
   useEffect(() => {
     if (!post.id) return;
@@ -104,6 +110,7 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
 
   const myReaction = user ? reactions.find(r => r.uid === user.uid) ?? null : null;
   const displayLikesCount = Math.max(post.likesCount ?? 0, reactions.length);
+  const attachmentUrl = normaliseSafeExternalUrl(post.documentUrl || post.linkUrl || post.externalLink);
   const isAuthor = Boolean(user && user.uid === post.authorUid);
 
   const handleReact = async (reactionType: CommunityReactionType) => {
@@ -156,6 +163,7 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
         body: post.body,
       });
       setAiAnalysis(res.reply);
+      setAiCitations(res.citations ?? []);
       if (isAdmin && !post.aiSummary) {
         void updateCommunityPostModeration(post.id, { aiSummary: res.reply }).catch(() => {});
       }
@@ -277,15 +285,27 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
       {/* Body */}
       <div className="space-y-2">
         <h3 className="text-base font-black text-white leading-snug">{post.title}</h3>
-        <p className="text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-line">
-          {post.body}
-        </p>
+        <MarkdownCanvasRenderer content={post.body} isAr={isAr} />
+
+        {post.mediaUrl ? <RichMediaEmbed url={post.mediaUrl} alt={post.title} isAr={isAr} /> : null}
 
         {post.technicalSnippet && (
-          <div className="rounded-lg border border-slate-800 bg-slate-950/90 p-3 font-mono text-[11px] text-emerald-300 overflow-x-auto">
-            {post.technicalSnippet}
+          <div className="rounded-lg border border-slate-800 bg-slate-950/90 p-3 text-[11px] text-emerald-300 overflow-x-auto">
+            <MarkdownCanvasRenderer content={post.technicalSnippet} isAr={isAr} />
           </div>
         )}
+
+        {attachmentUrl ? (
+          <a
+            href={attachmentUrl}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-cyan-300 underline underline-offset-2"
+          >
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{post.attachmentLabel || (isAr ? 'فتح المرجع المرفق' : 'Open attached reference')}</span>
+          </a>
+        ) : null}
 
         {post.tags && post.tags.length > 0 && (
           <div className="flex flex-wrap gap-2 text-[11px] font-mono text-cyan-400">
@@ -339,9 +359,36 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{isAr ? 'تحليل المساعد الذكي INSCO' : 'INSCO AI Technical Brief'}</span>
           </div>
-          <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line">{aiAnalysis}</p>
-          <div className="flex items-center gap-2 border-t border-slate-800 pt-2 text-[10px] text-slate-500">
-            <span>{isAr ? 'التقييم فقط؛ لا يُرسل نص المنشور.' : 'Rating only; post text is not sent.'}</span>
+          <MarkdownCanvasRenderer content={aiAnalysis} isAr={isAr} />
+          {aiCitations.length > 0 && (
+            <div className="space-y-1 border-t border-slate-800 pt-2" aria-label={isAr ? 'مصادر التحليل' : 'Analysis sources'}>
+              <div className="text-[10px] font-bold text-cyan-300">{isAr ? 'المصادر المستخدمة' : 'Sources used'}</div>
+              {aiCitations.map(citation => {
+                const url = normaliseSafeExternalUrl(citation.url);
+                const sourceLabel = citation.sourceType === 'academy-library'
+                  ? (isAr ? 'مادة تعليمية' : 'study material')
+                  : citation.sourceType === 'private-drive'
+                    ? (isAr ? 'Drive خاص' : 'private Drive')
+                    : citation.sourceType === 'web-search'
+                      ? (isAr ? 'بحث ويب' : 'web search')
+                      : citation.sourceType === 'university-live'
+                        ? (isAr ? 'جامعة INSCO · قيد المراجعة' : 'INSCO University · pending review')
+                        : citation.sourceType === 'university-seed'
+                          ? (isAr ? 'جامعة INSCO' : 'INSCO University')
+                          : (isAr ? 'مكتبة INSCO' : 'INSCO library');
+                return (
+                  <div key={citation.id} className="text-[10px] leading-relaxed text-slate-400">
+                    {url ? <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="text-cyan-300 underline">{citation.title}</a> : <span>{citation.title}</span>}
+                    {citation.section ? ` · ${citation.section}` : ''}
+                    {citation.page ? ` · ${isAr ? 'ص' : 'p.'}${citation.page}` : ''}
+                    {` · ${sourceLabel}`}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 pt-2 text-[10px] text-slate-500">
+            <span>{isAr ? 'الرد استرشادي وليس اعتماداً أو قرار قبول؛ التقييم المجهول لا يرسل نص المنشور.' : 'Guidance only—not an approval or acceptance decision. Anonymous rating does not send the post text.'}</span>
             <button type="button" aria-label={isAr ? 'مفيد' : 'Helpful'} onClick={() => { setAiFeedback('helpful'); void submitAiFeedback('community_assist', 'helpful'); }} className={aiFeedback === 'helpful' ? 'text-emerald-400' : ''}><ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" /></button>
             <button type="button" aria-label={isAr ? 'غير مفيد' : 'Not helpful'} onClick={() => { setAiFeedback('not_helpful'); void submitAiFeedback('community_assist', 'not_helpful', 'accuracy'); }} className={aiFeedback === 'not_helpful' ? 'text-rose-400' : ''}><ThumbsDown className="h-3.5 w-3.5" aria-hidden="true" /></button>
           </div>
@@ -416,7 +463,7 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
                   {c.authorHeadline && (
                     <div className="text-[10px] text-slate-400">{c.authorHeadline}</div>
                   )}
-                  <p className="text-xs text-slate-200 whitespace-pre-line">{c.body}</p>
+                  <MarkdownCanvasRenderer content={c.body} isAr={isAr} />
                 </div>
               ))}
             </div>

@@ -44,6 +44,7 @@ import {
 } from '../utils/portalRoutes';
 import { NDT_METHODS, EDUCATIONAL_DEFECTS, STANDARDS_LIBRARY, SAMPLE_QUIZZES } from '../data/inscoData';
 import { IndustrialVideoGen } from './IndustrialVideoGen';
+import { NotebooksLab } from './academy/NotebooksLab';
 import { InscoUniversity } from './academy/InscoUniversity';
 import { DisciplineCurriculumView } from './academy/DisciplineCurriculumView';
 import { InteractiveWorkshops } from './academy/InteractiveWorkshops';
@@ -1790,6 +1791,17 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
 
         {activeSubTab === 'video_gen' && (
           <IndustrialVideoGen language={language} />
+        )}
+
+        {/* Sub-Tab 8: معمل النوتبوكس — the free Kaggle path (export, train, benchmark). */}
+        {activeSubTab === 'notebooks_lab' && (
+          <NotebooksLab
+            language={language}
+            onOpenLibrary={() => {
+              setActiveSubTab('knowledge');
+              window.scrollTo({ top: 320, behavior: 'smooth' });
+            }}
+          />
         )}
       </div>
 

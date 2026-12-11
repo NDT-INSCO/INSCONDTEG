@@ -52,6 +52,7 @@ import {
 import { compareBenchmarkReports, type DriftReport } from '../../ai/notebookDrift';
 import { parseGuardianReport, type GuardianCycle } from '../../ai/siteGuardian';
 import { loadTrainingCorpus, type CorpusResult } from '../../ai/trainingCorpusLoader';
+import type { ReviewSheet } from '../../ai/corpusReview';
 
 interface NotebooksLabProps {
   language: Language;
@@ -111,6 +112,8 @@ export const NotebooksLab: React.FC<NotebooksLabProps> = ({ language, onOpenLibr
   const [corpus, setCorpus] = useState<CorpusResult | null>(null);
   const [corpusStatus, setCorpusStatus] = useState<Status>(null);
   const [corpusBusy, setCorpusBusy] = useState(false);
+  // Built once with the corpus, not on every render: 144 rows is cheap but pointless to redo.
+  const [sheet, setSheet] = useState<ReviewSheet | null>(null);
   const [cycleStatus, setCycleStatus] = useState<Status>(null);
 
   // Built once per session: the dataset is a few hundred KB of deterministic text.
@@ -203,6 +206,7 @@ export const NotebooksLab: React.FC<NotebooksLabProps> = ({ language, onOpenLibr
       return;
     }
     setCorpus(loaded.result);
+    setSheet(loaded.result.reviewSheet());
     const trainable = loaded.result.trainable.length;
     const total = loaded.result.samples.length;
     setCorpusStatus({
@@ -212,6 +216,12 @@ export const NotebooksLab: React.FC<NotebooksLabProps> = ({ language, onOpenLibr
         : `${total} samples across all sources, of which only ${trainable} are trainable — the rest wait for a reference.`,
     });
   }, [corpus, corpusBusy, isAr]);
+
+  const saveSheet = useCallback((which: 'md' | 'csv') => {
+    if (!corpus) return;
+    if (which === 'md') download(corpus.reviewMarkdown(), 'insco-corpus-review-sheet.md', 'text/markdown');
+    else download(corpus.reviewCsv(), 'insco-corpus-review-sheet.csv', 'text/csv');
+  }, [corpus]);
 
   const saveCorpus = useCallback((which: 'all' | 'trainable') => {
     if (!corpus) return;
@@ -607,6 +617,29 @@ export const NotebooksLab: React.FC<NotebooksLabProps> = ({ language, onOpenLibr
                 ))}
               </ul>
             </details>
+            <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3 space-y-2">
+              <p className="text-[11px] font-bold text-slate-200">
+                {tr('ورقة المراجعة — لكل قرار سطر واحد', 'The review sheet — one line per decision')}
+              </p>
+              <p className="text-[11px] text-slate-400">
+                {tr(
+                  `العيّنات المحظورة ${corpus.samples.length - corpus.trainable.length} عيّنة، لكن القرارات ${sheet?.rows.length ?? 0} فقط: الصفحة وعربيّها وإنجليزيّها قرار واحد. كل سطر فيه خانة للمرجع والإصدار والتاريخ.`,
+                  `${corpus.samples.length - corpus.trainable.length} blocked samples are only ${sheet?.rows.length ?? 0} decisions: a page and its translation are one decision. Each line has blank boxes for the reference, edition, reviewer and date.`)}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={GHOST} onClick={() => saveSheet('md')} data-testid="notebooks-download-sheet-md">
+                  <Download className="w-3.5 h-3.5" aria-hidden="true" />{tr('ورقة المراجعة (Markdown)', 'Review sheet (Markdown)')}
+                </button>
+                <button type="button" className={GHOST} onClick={() => saveSheet('csv')} data-testid="notebooks-download-sheet-csv">
+                  <Download className="w-3.5 h-3.5" aria-hidden="true" />{tr('ورقة المراجعة (CSV للجدول)', 'Review sheet (CSV for a spreadsheet)')}
+                </button>
+              </div>
+              <p className="text-[10px] text-slate-500">
+                {tr(
+                  'تعبئة الورقة دليل على المراجعة، وليست المراجعة نفسها: فتح البوابة يبقى تعديلًا في `corpusGates()` داخل PR مُراجَع، والورقة لا تفتح شيئًا.',
+                  'Filling the sheet is evidence of a review, not the review: opening a gate stays a change to `corpusGates()` in a reviewed PR, and this sheet opens nothing.')}
+              </p>
+            </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={GHOST} onClick={() => saveCorpus('all')} data-testid="notebooks-download-corpus">
                 <Download className="w-3.5 h-3.5" aria-hidden="true" />{tr('تنزيل حزمة المراجعة (JSONL)', 'Download the review bundle (JSONL)')}

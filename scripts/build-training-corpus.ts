@@ -16,10 +16,12 @@ import { NDT_TEXTBOOKS } from '../src/data/ndeTextbooksData.js';
 import { NDE_ED_COURSES } from '../src/data/ndeEd/index.js';
 import { SEED_KNOWLEDGE } from '../src/data/universitySeed.js';
 import { buildCorpus, toCorpusJsonl, type CorpusSample } from '../src/ai/trainingCorpus.js';
+import { buildReviewSheet, toReviewCsv, toReviewMarkdown } from '../src/ai/corpusReview.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const outputDir = path.resolve(process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : path.join(here, '..', 'training', 'corpus'));
 const withSplit = process.argv.includes('--train');
+const withSheet = process.argv.includes('--sheet');
 
 const { samples, trainable, manifest } = buildCorpus({
   books: NDT_TEXTBOOKS,
@@ -65,6 +67,9 @@ const reviewGuide = [
   '  `reviewed` subset, split per source so a page and its translation never straddle the',
   '  two files.',
   '- `manifest.json` — counts and gates as data.',
+  '- `review-sheet.md` / `review-sheet.csv` — one line per **decision** (a page and its',
+  '  translation are one decision), with a blank for the reference. Built with `--sheet`.',
+  '  Filling this sheet is evidence for a reviewed change; it does not open a gate.',
   '',
   '> Study material only. Not a code, procedure or acceptance-limit authority.',
   '',
@@ -91,6 +96,15 @@ if (withSplit) {
     writeFile(path.join(outputDir, 'validation.jsonl'), toCorpusJsonl(held), 'utf8'),
   );
   console.log(`Split: ${train.length} train / ${held.length} validation examples (${locators.length - validation.size} / ${validation.size} locators).`);
+}
+
+if (withSheet) {
+  const sheet = buildReviewSheet(samples, trainable, manifest.generatedAt);
+  files.push(
+    writeFile(path.join(outputDir, 'review-sheet.md'), toReviewMarkdown(sheet), 'utf8'),
+    writeFile(path.join(outputDir, 'review-sheet.csv'), toReviewCsv(sheet), 'utf8'),
+  );
+  console.log(`Review sheet: ${sheet.rows.length} decisions covering ${sheet.totalSamples - sheet.trainableSamples} blocked samples.`);
 }
 
 await Promise.all(files);

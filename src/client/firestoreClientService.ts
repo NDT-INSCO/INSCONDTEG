@@ -2029,9 +2029,12 @@ export function subscribeCommunityPosts(
     return () => {};
   }
   const path = 'community_posts';
+  // An unordered limit selects documents by ID before the client sorts them,
+  // so it can omit newly published posts. Read all public posts as an interim
+  // fix; replace with indexed, cursor-based pagination as the feed grows.
   const q = isAdmin
     ? query(collection(db, 'community_posts'), orderBy('createdAt', 'desc'), limit(60))
-    : query(collection(db, 'community_posts'), where('visibility', '==', 'public'), limit(60));
+    : query(collection(db, 'community_posts'), where('visibility', '==', 'public'));
 
   return onSnapshot(
     q,

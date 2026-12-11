@@ -57,6 +57,19 @@ The two notebooks cover the two directions:
 
 See [`documentation/NOTEBOOKS_KAGGLE_AR.md`](../documentation/NOTEBOOKS_KAGGLE_AR.md).
 
+## The wider corpus (books, NDE-Ed, University) — review bundle, not training data
+
+```sh
+npm run ai:corpus:build -- --train   # → training/corpus/ (ignored by Git)
+```
+
+Today that export is **384 samples, of which only 96 are trainable**: the authored
+lessons and the `reviewed` University records. Textbook pages and NDE-Ed lessons are
+exported with their content and their locator so a reviewer can work on them, but
+they stay `needs-source` — a page carries no source of its own, and the NDE-Ed topic
+structure comes from nde-ed.org. Clearing one is a reviewed change in
+`src/ai/trainingCorpus.ts`, never something the exporter does by itself.
+
 ## Required review before tuning
 
 The export is a **candidate dataset**, not a claim that all technical statements have been independently audited. A qualified INSCO reviewer must check every training and validation example, its source rights, technical correctness, translation, and intended use. Do not use it to teach code acceptance limits, qualification decisions, or site procedures. If sources conflict or are obsolete, correct/remove the source lesson and regenerate. Maintain a separate held-out set when iterating; never tune on validation examples.

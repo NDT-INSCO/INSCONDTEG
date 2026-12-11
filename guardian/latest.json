@@ -1,6 +1,6 @@
 {
   "format": "insco-guardian/1",
-  "generatedAt": "2026-12-11T03:59:32.343Z",
+  "generatedAt": "2026-12-11T04:09:36.217Z",
   "cycles": [
     {
       "at": "2026-12-11T03:57:12.439Z",
@@ -381,6 +381,163 @@
           "unit": "files",
           "value": 234,
           "previous": 234,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false
+    },
+    {
+      "at": "2026-12-11T04:09:26.182Z",
+      "snapshot": {
+        "at": "2026-12-11T04:09:26.182Z",
+        "entryBundleKb": 1485,
+        "largestChunkKb": 5682,
+        "totalJsKb": 12187,
+        "totalDocsKb": 30668,
+        "docsFiles": 249,
+        "largestChunk": "assets/AcademyContent-BqpuyFIv.js",
+        "entryBundle": "assets/index-O3Q6RkM1.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1485,
+          "previous": 1828,
+          "deltaPercent": -18.8,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5682,
+          "previous": 5666,
+          "deltaPercent": 0.3,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12187,
+          "previous": 12159,
+          "deltaPercent": 0.2,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30668,
+          "previous": 30639,
+          "deltaPercent": 0.1,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 249,
+          "previous": 234,
+          "deltaPercent": 6.4,
+          "limit": 250,
+          "severity": "warn",
+          "reason": {
+            "ar": "نما 6.4% في دورة واحدة (حد التحذير 4%)",
+            "en": "Grew 6.4% in one cycle (warning limit 4%)"
+          }
+        }
+      ],
+      "verdict": "warn",
+      "needsReview": true
+    },
+    {
+      "at": "2026-12-11T04:09:35.041Z",
+      "snapshot": {
+        "at": "2026-12-11T04:09:35.041Z",
+        "entryBundleKb": 1485,
+        "largestChunkKb": 5682,
+        "totalJsKb": 12187,
+        "totalDocsKb": 30668,
+        "docsFiles": 249,
+        "largestChunk": "assets/AcademyContent-BqpuyFIv.js",
+        "entryBundle": "assets/index-O3Q6RkM1.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1485,
+          "previous": 1485,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5682,
+          "previous": 5682,
+          "deltaPercent": 0,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12187,
+          "previous": 12187,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30668,
+          "previous": 30668,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 249,
+          "previous": 249,
           "deltaPercent": 0,
           "limit": 250,
           "severity": "ok",

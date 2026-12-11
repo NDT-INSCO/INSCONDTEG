@@ -49,6 +49,7 @@ import {
   type BenchmarkReport,
 } from '../../ai/notebookHub';
 import { compareBenchmarkReports, type DriftReport } from '../../ai/notebookDrift';
+import { parseGuardianReport, type GuardianCycle } from '../../ai/siteGuardian';
 
 interface NotebooksLabProps {
   language: Language;
@@ -98,9 +99,13 @@ export const NotebooksLab: React.FC<NotebooksLabProps> = ({ language, onOpenLibr
   const [report, setReport] = useState<BenchmarkReport | null>(null);
   const [reportName, setReportName] = useState('');
   const reportInput = useRef<HTMLInputElement>(null);
+  const cycleInput = useRef<HTMLInputElement>(null);
   // The previous accepted run stays in this browser session only: no server keeps it.
   const [previous, setPrevious] = useState<{ report: BenchmarkReport; name: string } | null>(null);
   const [drift, setDrift] = useState<DriftReport | null>(null);
+  // The 12-hour cycle report, if someone loads the committed guardian/latest.json.
+  const [cycle, setCycle] = useState<{ cycle: GuardianCycle; name: string } | null>(null);
+  const [cycleStatus, setCycleStatus] = useState<Status>(null);
 
   // Built once per session: the dataset is a few hundred KB of deterministic text.
   const dataset = useMemo(() => {
@@ -166,6 +171,17 @@ export const NotebooksLab: React.FC<NotebooksLabProps> = ({ language, onOpenLibr
     setReport(parsed.report);
     setReportStatus({ tone: 'ok', text: isAr ? 'تقرير مقبول — الأرقام محسوبة من الصفوف نفسها.' : 'Report accepted — totals recomputed from the rows.' });
   }, [isAr, previous]);
+
+  const openGuardianReport = useCallback(async (file: File) => {
+    const parsed = parseGuardianReport(await file.text());
+    if (!parsed.ok || !parsed.report || parsed.report.cycles.length === 0) {
+      setCycle(null);
+      setCycleStatus({ tone: 'error', text: (isAr ? 'تقرير حارس غير صالح: ' : 'Invalid guardian report: ') + parsed.errors.slice(0, 3).join(' · ') });
+      return;
+    }
+    setCycle({ cycle: parsed.report.cycles[parsed.report.cycles.length - 1], name: file.name });
+    setCycleStatus({ tone: 'ok', text: isAr ? 'تقرير الحارس مقبول — الأرقام مقاسة من ملفات الموقع.' : 'Guardian report accepted — measured from the site files.' });
+  }, [isAr]);
 
   const acceptAsBaseline = useCallback(() => {
     if (!report) return;
@@ -338,6 +354,29 @@ export const NotebooksLab: React.FC<NotebooksLabProps> = ({ language, onOpenLibr
               if (file) void openReport(file);
             }}
           />
+          <div className="border-t border-slate-800 pt-3 space-y-2">
+            <p className="text-[11px] text-slate-400">
+              {tr(
+                'تقرير الدورة المجدولة (كل 12 ساعة): حجم الحِزم مقابل الميزانية، ونضارة مجلد النشر، وصحة الروابط.',
+                'The scheduled cycle report (every 12 hours): bundle size against budget, release freshness, link health.')}
+            </p>
+            <button type="button" className={GHOST} onClick={() => cycleInput.current?.click()} data-testid="notebooks-open-guardian">
+              <FileUp className="w-3.5 h-3.5" aria-hidden="true" />{tr('تحميل guardian/latest.json', 'Load guardian/latest.json')}
+            </button>
+            <input
+              ref={cycleInput}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              data-testid="notebooks-guardian-input"
+              onChange={event => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (file) void openGuardianReport(file);
+              }}
+            />
+            {cycleStatus && <StatusLine tone={cycleStatus.tone} text={cycleStatus.text} />}
+          </div>
         </section>
       </div>
 
@@ -570,6 +609,75 @@ export const NotebooksLab: React.FC<NotebooksLabProps> = ({ language, onOpenLibr
               'المقارنة على الأسئلة المشتركة فقط، ولا تُحسب أبدًا بين بوابتين مختلفتين. لا شيء من هذا يُدرَّب أو يُحفظ على خادم.',
               'Only shared questions are compared, and never across two different gateways. None of this trains anything or is stored on a server.',
             )}
+          </p>
+        </section>
+      )}
+
+      {/* ── the 12-hour cycle ──────────────────────────────────── */}
+      {cycle && (
+        <section className={CARD} aria-labelledby="lab-cycle" data-testid="notebooks-cycle">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Gauge className="w-5 h-5 text-cyan-400" aria-hidden="true" />
+              <h4 id="lab-cycle" className="text-sm font-black text-white">
+                {tr('دورة الحارس (كل 12 ساعة)', 'Guardian cycle (every 12 hours)')}
+              </h4>
+            </div>
+            <span className={`rounded-lg px-2 py-0.5 text-[10px] font-black ${
+              cycle.cycle.verdict === 'breach' ? 'bg-rose-500/20 text-rose-200'
+                : cycle.cycle.verdict === 'warn' ? 'bg-amber-500/20 text-amber-100'
+                  : 'bg-emerald-500/20 text-emerald-200'
+            }`}>
+              {cycle.cycle.verdict === 'breach' ? tr('تجاوز', 'breach')
+                : cycle.cycle.verdict === 'warn' ? tr('تحذير', 'warn') : tr('داخل الميزانية', 'inside budget')}
+            </span>
+          </div>
+          <p className="text-[10px] text-slate-500">
+            {cycle.name} · {new Date(cycle.cycle.at).toLocaleString(isAr ? 'ar-EG' : 'en-GB')}
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[11px] text-slate-300">
+              <thead>
+                <tr className="text-slate-400">
+                  <th scope="col" className="text-start font-bold py-1">{tr('المقياس', 'Metric')}</th>
+                  <th scope="col" className="text-start font-bold py-1">{tr('القيمة', 'Value')}</th>
+                  <th scope="col" className="text-start font-bold py-1">{tr('السابق', 'Previous')}</th>
+                  <th scope="col" className="text-start font-bold py-1">{tr('النمو', 'Growth')}</th>
+                  <th scope="col" className="text-start font-bold py-1">{tr('الحكم', 'Read as')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {cycle.cycle.metrics.map(metric => (
+                  <tr key={metric.key} className="border-t border-slate-800">
+                    <td className="py-1">{isAr ? metric.ar : metric.en}</td>
+                    <td className="py-1 font-mono tabular-nums" dir="ltr">{metric.value}{metric.unit === 'kb' ? ' KB' : ''}</td>
+                    <td className="py-1 font-mono tabular-nums" dir="ltr">{metric.previous === null ? '—' : `${metric.previous}${metric.unit === 'kb' ? ' KB' : ''}`}</td>
+                    <td className={`py-1 font-mono tabular-nums ${metric.deltaPercent === null ? 'text-slate-500' : metric.deltaPercent > 0 ? 'text-amber-300' : 'text-emerald-300'}`} dir="ltr">
+                      {metric.deltaPercent === null ? '—' : `${metric.deltaPercent > 0 ? '+' : ''}${metric.deltaPercent}%`}
+                    </td>
+                    <td className="py-1">
+                      <span className={
+                        metric.severity === 'breach' ? 'text-rose-300'
+                          : metric.severity === 'warn' ? 'text-amber-300' : 'text-emerald-300'
+                      }>
+                        {metric.severity === 'breach' ? tr('تجاوز', 'over') : metric.severity === 'warn' ? tr('قريب من الحد', 'near limit') : tr('سليم', 'ok')}
+                      </span>
+                      {metric.reason && <span className="block text-[10px] text-slate-500">{isAr ? metric.reason.ar : metric.reason.en}</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="text-[11px] text-slate-400 space-y-1">
+            <p>{tr('أكبر حزمة:', 'Largest chunk:')} <code className="text-slate-300" dir="ltr">{cycle.cycle.snapshot.largestChunk}</code></p>
+            <p>{tr('حزمة الدخول:', 'Entry bundle:')} <code className="text-slate-300" dir="ltr">{cycle.cycle.snapshot.entryBundle}</code></p>
+            <p>{tr(`عدد الملفات المنشورة: ${cycle.cycle.snapshot.docsFiles}`, `Published files: ${cycle.cycle.snapshot.docsFiles}`)}</p>
+          </div>
+          <p className="text-[10px] text-slate-500">
+            {tr(
+              'الحارس يقيس ويبلّغ فقط: لا يعدّل ميزانية ولا محتوى ولا وزنًا. تجاوز الحد يفتح Issue ويحتاج إنسانًا.',
+              'The guardian measures and reports only: it changes no budget, content or weight. A breach opens an issue and needs a human.')}
           </p>
         </section>
       )}

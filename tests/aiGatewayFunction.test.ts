@@ -71,6 +71,20 @@ test('a tutor call without any key is answered locally, with citations', async (
   assert.match(text, /"model":"insco-local-1"/, 'the meta names the engine honestly');
 });
 
+test('Arabic liquid-penetrant question receives a fuller answer with PT-only citations', async () => {
+  const response = await fetch(`${base}/api/ai/tutor`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt: 'ما هو فحص الاختراق السائل؟', language: 'ar', mode: 'explain' }),
+  });
+  assert.equal(response.status, 200);
+  const text = await response.text();
+  assert.match(text, /الخاصية الشعرية/);
+  assert.match(text, /زمن المكوث/);
+  assert.match(text, /\[(?:book-pt|nde-pt)#/);
+  assert.doesNotMatch(text, /nde-et#|book-et#|التيارات الدوامية/);
+});
+
 test('every agent route the client calls is mounted', async () => {
   for (const route of ['/api/ai/agent/user-copilot', '/api/ai/agent/site-manager', '/api/ai/community/assist']) {
     const response = await fetch(`${base}${route}`, {

@@ -34,6 +34,7 @@ import {
   TutorErrorCode,
   TutorFailure,
   TutorMeta,
+  TutorMode,
   TutorStatus,
 } from './src/ai/contract.js';
 
@@ -45,6 +46,7 @@ import { getCorpus } from './src/ai/corpus.js';
 import { LocalLearningStore } from './server/ai/localLearning.js';
 import { BRAIN_MODEL, resolveAiProvider } from './src/ai/brain/index.js';
 import { composeSelfAnswer } from './src/ai/selfAnswer.js';
+import { composeTutorAnswer } from './src/ai/brain/compose.js';
 import { isModelMissing, streamTutorText, TutorAiClient, TutorTransportMode } from './src/ai/transport.js';
 import { buildTutorLibrary, type TutorLibrary } from './server/tutor/library.js';
 import { createOperations } from './server/admin/operations.js';
@@ -324,12 +326,10 @@ app.use(express.json({ limit: '6mb' }));
  * The Robotic University for industrial construction: twelve specialisations,
  * internet collectors per specialisation, neural cells, the Organising robot
  * and «المعمل» — the AI-agent teaching unit. Read-through is honest about
- * live vs reviewed-archive sources; see universityContract.
+ * public scholarly catalog metadata vs reviewed-archive sources; no AI provider is used.
  * ------------------------------------------------------------------------ */
 const UNIVERSITY_RATE = Math.max(1, parseInt(process.env.UNIVERSITY_RATE_PER_MINUTE || '10', 10));
 app.use('/api/university', createUniversityRouter({
-  apiKey: EXTERNAL_AI_ENABLED ? (process.env.GEMINI_API_KEY || process.env.API_KEY || '') : '',
-  model: (process.env.UNIVERSITY_MODEL || '').trim() || undefined,
   ratePerMinute: UNIVERSITY_RATE,
 }));
 
@@ -397,7 +397,7 @@ app.get(TUTOR_ENDPOINTS.status, async (_req: Request, res: Response) => {
 interface TutorPayload {
   question: string;
   language: 'ar' | 'en';
-  mode: string;
+  mode: TutorMode;
   citations: TutorCitation[];
   confident: boolean;
   /** Which corpus answered: the reviewed one, the academy one, or neither. */
@@ -509,14 +509,22 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
   if (!ai || payload.source === 'private-drive' || payload.source === 'mixed') {
     // Private Drive material is never sent to an external model provider. Without a key,
     // the public library path is likewise composed from retrieved passages only.
-    const selfAnswer = composeSelfAnswer({
-      question: payload.question,
-      language: payload.language,
-      hits: payload.hits,
-      corpusSize: payload.documents,
-      privatePassages: payload.hits.filter(hit => hit.document.id.startsWith('drive:')).length,
-    });
-    if (!selfAnswer) {
+    const privatePassages = payload.hits.filter(hit => hit.document.id.startsWith('drive:')).length;
+    const localAnswer = privatePassages > 0
+      ? composeSelfAnswer({
+          question: payload.question,
+          language: payload.language,
+          hits: payload.hits,
+          corpusSize: payload.documents,
+          privatePassages,
+        })
+      : composeTutorAnswer({
+          question: payload.question,
+          hits: payload.hits,
+          language: payload.language,
+          mode: payload.mode,
+        });
+    if (!localAnswer) {
       const emptyLibrary = payload.source === 'none';
       const message = payload.language === 'ar'
         ? emptyLibrary
@@ -544,12 +552,16 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
       source: payload.source,
       provider: 'local',
       kind: 'library',
-      steps: selfAnswer.steps,
+      steps: 'steps' in localAnswer
+        ? localAnswer.steps
+        : payload.language === 'ar'
+          ? [`استرجعت ${payload.hits.length} مقاطع ذات صلة من مكتبة الموقع.`, `صغت الإجابة من ${localAnswer.sentences} جمل موثقة وأرفقت معرّف مصدر كل جملة.`]
+          : [`Retrieved ${payload.hits.length} relevant passages from the site library.`, `Composed the answer from ${localAnswer.sentences} sourced sentences and attached each passage id.`],
     };
     res.setHeader('Cache-Control', 'no-store');
-    if (!streaming) { res.json({ text: selfAnswer.text, content: selfAnswer.text, meta }); return; }
+    if (!streaming) { res.json({ text: localAnswer.text, content: localAnswer.text, meta }); return; }
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-    res.end(encodeSse({ type: 'meta', meta }) + encodeSse({ type: 'delta', text: selfAnswer.text }) + encodeSse({ type: 'done' }));
+    res.end(encodeSse({ type: 'meta', meta }) + encodeSse({ type: 'delta', text: localAnswer.text }) + encodeSse({ type: 'done' }));
     return;
   }
 

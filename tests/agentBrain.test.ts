@@ -17,6 +17,18 @@ test('copilot answers technical questions from the site library without a model 
   assert.match(answer.reply, /مكتبة INSCO/);
 });
 
+test('Arabic liquid-penetrant wording cannot be answered with eddy-current depth-of-penetration material', () => {
+  const parsed = normaliseUserCopilotRequest({ message: 'ما هو فحص الاختراق السائل؟', language: 'ar', history: [], mode: 'assistant' });
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+  const answer = answerCopilot(parsed.value);
+  assert.equal(answer.kind, 'library');
+  assert.ok(answer.citations.length > 0);
+  assert.ok(answer.citations.every(citation => /^(?:book-pt|nde-pt)#/.test(citation.id)));
+  assert.doesNotMatch(answer.reply, /التيارات الدوامية|eddy current/i);
+  assert.match(answer.reply, /زمن المكوث|الخاصية الشعرية|الاختراق الشعري|penetrant/i);
+});
+
 test('copilot refuses to invent technical answers below the existing confidence gate', () => {
   const parsed = normaliseUserCopilotRequest({ message: 'Explain ZZZQX 8847 technical acceptance procedure', language: 'en', history: [], mode: 'assistant' });
   assert.equal(parsed.ok, true);

@@ -320,8 +320,8 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const researchProviderLabel = (provider: TutorCitation['researchProvider']) => {
     if (!provider) return '';
     const labels = {
-      ar: { brave: 'بحث Brave', crossref: 'فهرس Crossref', openalex: 'فهرس OpenAlex', google: 'بحث Google', direct: 'صفحة مفتوحة مباشرة' },
-      en: { brave: 'Brave Search', crossref: 'Crossref index', openalex: 'OpenAlex index', google: 'Google Search', direct: 'Directly opened page' },
+      ar: { brave: 'بحث Brave', crossref: 'فهرس Crossref', openalex: 'فهرس OpenAlex', google: 'بحث Google', microsoft: 'بحث Microsoft Foundry', direct: 'صفحة مفتوحة مباشرة' },
+      en: { brave: 'Brave Search', crossref: 'Crossref index', openalex: 'OpenAlex index', google: 'Google Search', microsoft: 'Microsoft Foundry Search', direct: 'Directly opened page' },
     };
     return labels[isAr ? 'ar' : 'en'][provider];
   };

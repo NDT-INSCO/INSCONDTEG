@@ -33,6 +33,23 @@ export function createUniversityFunctionApp(options: UniversityGatewayOptions) {
     next();
   });
 
+  // Vercel's rewrite can route `/api/university/<suffix>` to the function as
+  // `/api/university?path=<suffix>`. Normalize that form too, while preserving
+  // the original full-path and suffix-only forms used by local Express.
+  app.use((req, _res, next) => {
+    const rewrittenPath = typeof req.query.path === 'string' ? req.query.path : '';
+    if (rewrittenPath && (req.path === '/api/university' || req.path === '/')) {
+      const segments = rewrittenPath.split('/').filter(Boolean);
+      const safePath = segments.length > 0 && segments.every(segment => /^[a-z0-9_-]+$/i.test(segment));
+      if (safePath) {
+        const query = new URLSearchParams(req.url.split('?')[1] ?? '');
+        query.delete('path');
+        req.url = `/${segments.join('/')}${query.size ? `?${query.toString()}` : ''}`;
+      }
+    }
+    next();
+  });
+
   const router = createUniversityRouter(options);
   app.use('/api/university', router);
   app.use(router);

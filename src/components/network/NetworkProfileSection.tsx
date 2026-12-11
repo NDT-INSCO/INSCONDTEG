@@ -107,6 +107,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
   const selectedSkills = parseSkills(draft.skills);
   const [save, setSave] = useState<SaveState>({ status: 'idle' });
   const [uploadEnabled, setUploadEnabled] = useState(false);
+  const [mediaBusy, setMediaBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -131,6 +132,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
     setTouched(false);
     touchedRef.current = false;
     setSave({ status: 'idle' });
+    setMediaBusy(false);
     setLoadError(null);
     setProfileLoaded(false);
     editRevision.current = 0;
@@ -241,7 +243,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
       event.preventDefault();
       setTouched(true);
       const user = account?.user;
-      if (!user || !profileLoaded || loading || loadError) return;
+      if (!user || !profileLoaded || loading || loadError || mediaBusy) return;
       if (errors.length > 0) return;
       const submittedRevision = editRevision.current;
       setSave({ status: 'saving' });
@@ -267,7 +269,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
         setSave({ status: 'error', message: describeProfileSaveFailure(error, isAr).message });
       }
     },
-    [account?.user, draft, errors.length, isAr, profile, profileLoaded, loading, loadError]
+    [account?.user, draft, errors.length, isAr, profile, profileLoaded, loading, loadError, mediaBusy]
   );
 
   /* ----------------------------- not-ready states ---------------------------- */
@@ -906,6 +908,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
             uploadEnabled={uploadEnabled}
             errors={errorsByField}
             onChange={update}
+            onBusyChange={setMediaBusy}
           />
         </div>
 
@@ -937,7 +940,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <button
             type="submit"
-            disabled={!profileLoaded || loading || Boolean(loadError) || save.status === 'saving' || errors.length > 0}
+            disabled={!profileLoaded || loading || Boolean(loadError) || mediaBusy || save.status === 'saving' || errors.length > 0}
             className={s.buttonPrimary}
           >
             {save.status === 'saving' ? (
@@ -948,6 +951,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
             {profile ? (isAr ? 'حفظ التعديلات' : 'Save changes') : isAr ? 'إنشاء البطاقة' : 'Create the card'}
           </button>
 
+          {mediaBusy ? <span role="status" className="text-[10px] text-amber-400">{isAr ? 'انتظر انتهاء تجهيز الصورة قبل حفظ البطاقة.' : 'Wait for the image to finish processing before saving.'}</span> : null}
           {touched && errors.length > 0 ? (
             <span role="alert" className="text-[10px] text-rose-400">
               {isAr ? `أكمل ${errors.length} حقلاً قبل الحفظ.` : `Complete ${errors.length} field(s) before saving.`}
@@ -1244,7 +1248,11 @@ const CvStructuredField: React.FC<{
           className={`${s.input} resize-none`}
           rows={2}
           value={value}
-          onChange={event => onChange(event.target.value)}
+          onChange={event => {
+            // Keep the editor mounted while typing the first free-text entry.
+            setRawMode(true);
+            onChange(event.target.value);
+          }}
           maxLength={maxLength}
           placeholder={textPlaceholder}
         />

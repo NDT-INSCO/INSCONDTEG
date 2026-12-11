@@ -12,33 +12,42 @@
  * reviewed seed ships in the bundle and needs no disk at all.
  */
 import express from 'express';
-import { createUniversityRouter } from '../server/university/gateway.js';
+import { createUniversityRouter, type UniversityGatewayOptions } from '../server/university/gateway.js';
 import { resolveAiProvider } from '../src/ai/brain/index.js';
 
-const app = express();
-app.disable('x-powered-by');
+/**
+ * The rewrite may hand a Vercel function either the original `/api/university/...`
+ * path or the suffix-only path, depending on the invocation route. Mount both forms
+ * so the gateway behaves identically to the standalone server in either case.
+ */
+export function createUniversityFunctionApp(options: UniversityGatewayOptions) {
+  const app = express();
+  app.disable('x-powered-by');
 
-// Never let a stalled upstream turn into a silent hang.
-app.use((_req, res, next) => {
-  res.setTimeout(55_000, () => {
-    if (res.headersSent) return;
-    res.status(504).json({ error: { code: 'timeout', message: 'The university gateway did not answer in time.' } });
+  // Never let a stalled upstream turn into a silent hang.
+  app.use((_req, res, next) => {
+    res.setTimeout(55_000, () => {
+      if (res.headersSent) return;
+      res.status(504).json({ error: { code: 'timeout', message: 'The university gateway did not answer in time.' } });
+    });
+    next();
   });
-  next();
-});
+
+  const router = createUniversityRouter(options);
+  app.use('/api/university', router);
+  app.use(router);
+
+  app.use((_req, res) => {
+    res.status(404).json({ error: { code: 'not_found', message: 'Unknown university route.' } });
+  });
+  return app;
+}
 
 const universityExternalEnabled = resolveAiProvider(process.env) !== 'local';
-
-app.use(
-  createUniversityRouter({
-    apiKey: universityExternalEnabled ? (process.env.GEMINI_API_KEY || process.env.API_KEY || '') : '',
-    model: (process.env.UNIVERSITY_MODEL || '').trim() || undefined,
-    ratePerMinute: Math.max(1, parseInt(process.env.UNIVERSITY_RATE_PER_MINUTE || '10', 10)),
-  })
-);
-
-app.use((_req, res) => {
-  res.status(404).json({ error: { code: 'not_found', message: 'Unknown university route.' } });
+const app = createUniversityFunctionApp({
+  apiKey: universityExternalEnabled ? (process.env.GEMINI_API_KEY || process.env.API_KEY || '') : '',
+  model: (process.env.UNIVERSITY_MODEL || '').trim() || undefined,
+  ratePerMinute: Math.max(1, parseInt(process.env.UNIVERSITY_RATE_PER_MINUTE || '10', 10)),
 });
 
 export default app;

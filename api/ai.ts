@@ -83,6 +83,27 @@ const chatGuard = (req: Request, res: Response, lang: 'ar' | 'en'): boolean => {
 // Pages preflights and early 503 responses carry the same narrow origin policy.
 app.use(createAiCorsMiddleware());
 app.use(express.json({ limit: '6mb' }));
+
+// Vercel's /api/ai/:path* rewrite can invoke this function as
+// `/api/ai?path=<suffix>` rather than preserving the original URL. The Express
+// routers use canonical `/api/ai/...` paths, so restore that path before mounting
+// them. Without this, production requests fall through to the 404 handler even
+// though direct-path tests pass.
+app.use((req, _res, next) => {
+  const rewrittenPath = typeof req.query.path === 'string' ? req.query.path : '';
+  if (rewrittenPath && (req.path === '/api/ai' || req.path === '/')) {
+    const segments = rewrittenPath.split('/').filter(Boolean);
+    const safePath = segments.length > 0 && segments.every(segment => /^[a-z0-9_-]+$/i.test(segment));
+    if (safePath) {
+      const query = new URLSearchParams(req.url.split('?')[1] ?? '');
+      query.delete('path');
+      const suffix = segments.join('/');
+      req.url = `/api/ai/${suffix}${query.size ? `?${query.toString()}` : ''}`;
+    }
+  }
+  next();
+});
+
 app.use(createChatGptStreamRouter({
   ai: chatAi,
   guardAgentPreconditions: chatGuard,

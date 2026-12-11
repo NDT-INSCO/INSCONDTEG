@@ -13,7 +13,6 @@
  */
 import express from 'express';
 import { createUniversityRouter, type UniversityGatewayOptions } from '../server/university/gateway.js';
-import { resolveAiProvider } from '../src/ai/brain/index.js';
 
 /**
  * The rewrite may hand a Vercel function either the original `/api/university/...`
@@ -60,10 +59,7 @@ export function createUniversityFunctionApp(options: UniversityGatewayOptions) {
   return app;
 }
 
-const universityExternalEnabled = resolveAiProvider(process.env) !== 'local';
 const app = createUniversityFunctionApp({
-  apiKey: universityExternalEnabled ? (process.env.GEMINI_API_KEY || process.env.API_KEY || '') : '',
-  model: (process.env.UNIVERSITY_MODEL || '').trim() || undefined,
   ratePerMinute: Math.max(1, parseInt(process.env.UNIVERSITY_RATE_PER_MINUTE || '10', 10)),
 });
 

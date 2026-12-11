@@ -20,6 +20,7 @@
 import { getCorpus } from '../../src/ai/corpus.js';
 import { TUTOR_LIMITS } from '../../src/ai/contract.js';
 import { buildIndex, retrieveForTutor, type SearchHit } from '../../src/ai/search.js';
+import { bookIdsForExplicitMethod } from '../../src/ai/brain/methodScope.js';
 import { buildReviewedTutorLibrary } from './reviewedLibrary.js';
 
 export type TutorLibrarySource = 'reviewed' | 'academy' | 'none';
@@ -46,11 +47,26 @@ export function buildAcademyLibrary(): TutorLibrary {
   const documents = getCorpus();
   if (documents.length === 0) return EMPTY_TUTOR_LIBRARY;
   const index = buildIndex(documents);
+  const methodIndexes = new Map<string, ReturnType<typeof buildIndex>>();
   return {
     source: 'academy',
     documents: documents.length,
-    retrieve: (query: string, limit?: number) =>
-      retrieveForTutor(query, { index, limit: limit ?? TUTOR_LIMITS.passages }),
+    retrieve: (query: string, limit?: number) => {
+      const matchingBookIds = bookIdsForExplicitMethod(query);
+      if (matchingBookIds) {
+        const methodKey = matchingBookIds.join('+');
+        let scopedIndex = methodIndexes.get(methodKey);
+        if (!scopedIndex) {
+          scopedIndex = buildIndex(documents.filter(document => matchingBookIds.includes(document.bookId)));
+          methodIndexes.set(methodKey, scopedIndex);
+        }
+        // An explicit method name is a hard retrieval boundary. If its own
+        // corpus has no confident match, decline rather than answer from a
+        // different technique that happens to share a word such as “penetration”.
+        return retrieveForTutor(query, { index: scopedIndex, limit: limit ?? TUTOR_LIMITS.passages });
+      }
+      return retrieveForTutor(query, { index, limit: limit ?? TUTOR_LIMITS.passages });
+    },
   };
 }
 

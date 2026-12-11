@@ -241,9 +241,11 @@ export const InscoUniversity: React.FC<InscoUniversityProps> = ({
       setCollectResult(result);
       setCollectOrigin('gateway');
       pushLog(
-        result.mode === 'live'
-          ? (isAr ? `الجمع اكتمل: ${result.records.length} سجلات (نموذج حي) → قيد المراجعة` : `Collection done: ${result.records.length} live records → pending review`)
-          : (isAr ? `الجمع المحلي: عرض ${result.records.length} سجلات موثقة (لا بوابة)` : `Offline fallback: ${result.records.length} reviewed records served (no gateway)`)
+        result.mode === 'scholarly'
+          ? (isAr ? `جمع علمي: ${result.records.length} إحالات من الفهارس العامة → قيد المراجعة` : `Scholarly sweep: ${result.records.length} public catalog references → pending review`)
+          : result.mode === 'live'
+            ? (isAr ? `الجمع اكتمل: ${result.records.length} سجلات حية → قيد المراجعة` : `Collection done: ${result.records.length} live records → pending review`)
+            : (isAr ? `الجمع المحلي: عرض ${result.records.length} سجلات موثقة (لا بوابة)` : `Offline fallback: ${result.records.length} reviewed records served (no gateway)`)
       );
       if (result.persisted) void refreshRuntimeArchive();
     } catch (error) {

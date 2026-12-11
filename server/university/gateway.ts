@@ -1,13 +1,11 @@
 /**
  * بوابة الجامعة الروبوتية — the /api/university/* gateway. Express router:
  * the Rector's desk. Every route is honest about where its answer came from
- * (`live` = Gemini with Google Search grounding, `seed` = reviewed offline
- * archive) and everything collected lands as `pending-review`.
+ * (`scholarly` = public Crossref/OpenAlex metadata, `seed` = reviewed offline
+ * archive) and everything collected lands as `pending-review`. No AI provider is called.
  */
 import express, { Router, type Request, type Response } from 'express';
-import { GoogleGenAI } from '@google/genai';
-
-import { AGENT_MODELS } from '../../src/ai/agentsContract.js';
+import { searchScholarlyResearch, type ScholarlyResearchResult } from '../ai/scholarlyResearch.js';
 import { HOSTED_GATEWAY_URL, PAGES_SITE_ORIGIN } from '../../src/ai/pagesGateway.js';
 import {
   UNIVERSITY_LIMITS,
@@ -42,9 +40,8 @@ import {
 import { retrievalLog } from './retrievalLog.js';
 
 export interface UniversityGatewayOptions {
-  apiKey: string;
-  /** Optional model override (defaults to the agent chain). */
-  model?: string;
+  /** Public scholarly catalog lookup; injectable for deterministic tests. */
+  scholarlySearch?: (query: string) => Promise<ScholarlyResearchResult>;
   ratePerMinute?: number;
 }
 
@@ -94,18 +91,6 @@ const sendError = (res: Response, status: number, code: string, message: string)
 
 const asPayload = (record: KnowledgeRecord): UniversityCollectedRecordPayload => ({ ...record });
 
-function extractJsonArray(text: string): unknown[] | null {
-  const start = text.indexOf('[');
-  const end = text.lastIndexOf(']');
-  if (start === -1 || end <= start) return null;
-  try {
-    const parsed = JSON.parse(text.slice(start, end + 1)) as unknown;
-    return Array.isArray(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
 /* -------------------------------- router ---------------------------------- */
 
 export function createUniversityRouter(options: UniversityGatewayOptions): Router {
@@ -129,27 +114,8 @@ export function createUniversityRouter(options: UniversityGatewayOptions): Route
     next();
   });
   router.use(express.json({ limit: '64kb' }));
-  const apiKey = options.apiKey.trim();
   const rateLimit = makeRateLimiter(Math.max(1, options.ratePerMinute ?? 10));
-  const modelChain = [
-    (options.model || '').trim() || AGENT_MODELS.primary,
-    AGENT_MODELS.fallback,
-    ...AGENT_MODELS.fallbacks,
-  ];
-
-  const ai = apiKey
-    ? (() => {
-        try {
-          return new GoogleGenAI({
-            apiKey,
-            httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-          });
-        } catch (error) {
-          console.error('[university] AI client init failed:', error);
-          return null;
-        }
-      })()
-    : null;
+  const scholarlySearch = options.scholarlySearch ?? ((query: string) => searchScholarlyResearch(query));
 
   /** Seed + runtime, with runtime records rewritten to archive ids where needed. */
   const combinedPool = async (): Promise<KnowledgeRecord[]> => [
@@ -160,9 +126,9 @@ export function createUniversityRouter(options: UniversityGatewayOptions): Route
   /* ------------------------------- status -------------------------------- */
   router.get('/status', async (_req, res) => {
     res.json({
-      configured: Boolean(ai),
-      mode: ai ? 'live' : 'not_configured',
-      model: ai ? modelChain[0] : null,
+      configured: false,
+      mode: 'not_configured',
+      model: null,
       runtimeRecords: (await loadRuntimeArchive()).length,
       store: await storeBackend(),
       version: 'university-1',
@@ -198,114 +164,100 @@ export function createUniversityRouter(options: UniversityGatewayOptions): Route
       ?? UNIVERSITY_COLLECTORS.find(agent => agent.departmentId === department.id)!;
     const isAr = request.language === 'ar';
 
-    // ---- honest offline path: serve the reviewed seed, say so plainly. ----
-    if (!ai) {
-      const seeded = SEED_KNOWLEDGE.filter(record => record.departmentId === department.id);
+    // Research retrieval uses only fixed public Crossref/OpenAlex metadata APIs.
+    // No AI provider is called and no conversation history is transmitted.
+    const focus = request.query?.trim() || (isAr ? department.ar : department.en);
+    try {
+      const research = await scholarlySearch(focus);
+      const nowIso = new Date().toISOString();
+      const collected: KnowledgeRecord[] = research.sources.map((source, index) => {
+        const citation = `${source.title.replace(/^\[(?:Crossref|OpenAlex)\]\s*/, '')}${source.published ? ` (${source.published})` : ''}`;
+        const detailEn = `Bibliographic metadata only. ${source.snippet || 'Verify the paper and its findings before educational use.'} Paper text and findings have not been reviewed.`;
+        const detailAr = source.published
+          ? `بيانات ببليوغرافية فقط؛ سنة النشر ${source.published}. يجب مراجعة البحث ونتائجه قبل استخدامه تعليميًا.`
+          : 'بيانات ببليوغرافية فقط؛ يجب مراجعة البحث ونتائجه قبل استخدامه تعليميًا.';
+        const record = normaliseKnowledgeRecord({
+          titleAr: citation,
+          titleEn: citation,
+          summaryAr: detailAr,
+          summaryEn: detailEn,
+          keyPointsAr: [
+            `قاعدة البيانات: ${source.provider === 'crossref' ? 'Crossref' : 'OpenAlex'}`,
+            'لم يُسترجع نص البحث أو ملخصه؛ يلزم تحقق بشري من النتائج.',
+          ],
+          keyPointsEn: [
+            `Metadata catalog: ${source.provider === 'crossref' ? 'Crossref' : 'OpenAlex'}`,
+            'The paper text and abstract were not retrieved; a human must verify its findings.',
+          ],
+          sources: [{ title: citation, publisher: source.provider === 'crossref' ? 'Crossref' : 'OpenAlex', url: source.url }],
+        }, {
+          departmentId: department.id,
+          collectedBy: collector.id,
+          nowIso,
+          sequence: index,
+        });
+        return record;
+      }).filter((record): record is KnowledgeRecord => record !== null);
+
+      if (collected.length === 0) {
+        return sendError(res, 502, 'no_scholarly_results', isAr
+          ? 'لم تُرجع فهارس Crossref وOpenAlex مراجع صالحة لهذا البحث. جرّب كلمات أدق.'
+          : 'Crossref and OpenAlex returned no valid references for this search. Try more specific terms.');
+      }
+
+      // The archive is the shared knowledge pool: do not append the same DOI
+      // again when a collector repeats a mission. New citations stay pending.
+      const runtimeArchive = await loadRuntimeArchive();
+      const knownUrls = new Set([
+        ...SEED_KNOWLEDGE.flatMap(record => record.sources.map(source => source.url.toLowerCase())),
+        ...runtimeArchive.flatMap(record => record.sources.map(source => source.url.toLowerCase())),
+      ]);
+      const freshCollected = collected.filter(record => {
+        const citationUrl = record.sources[0]?.url.toLowerCase();
+        if (!citationUrl || knownUrls.has(citationUrl)) return false;
+        knownUrls.add(citationUrl);
+        return true;
+      });
+      if (freshCollected.length === 0) {
+        return res.json({
+          ok: true,
+          mode: 'scholarly',
+          departmentId: department.id,
+          collectorId: collector.id,
+          persisted: await storeIsWritable(),
+          message: {
+            ar: 'كل المراجع التي عُثر عليها موجودة أصلًا في الأرشيف؛ لم تُضف نسخ مكررة.',
+            en: 'All matching references are already in the archive; no duplicate copies were added.',
+          },
+          records: [],
+        });
+      }
+      // Give new records archive codes and merge with shared knowledge.
+      // Changes remain pending review and are never auto-approved.
+      const { records: organised } = organizeKnowledgeRecords([
+        ...SEED_KNOWLEDGE,
+        ...runtimeArchive.map(asRuntimeId),
+        ...freshCollected,
+      ]);
+      const collectedCoded = organised.filter(candidate => freshCollected.some(entry => entry.id === candidate.id));
+      const saveResult = await appendRuntimeRecords(collectedCoded.map(asRuntimeId));
       return res.json({
         ok: true,
-        mode: 'seed',
+        mode: 'scholarly',
         departmentId: department.id,
         collectorId: collector.id,
-        persisted: false,
+        persisted: saveResult.persisted,
         message: {
-          ar: 'بوابة الذكاء الاصطناعي غير مهيأة على هذه النسخة — هذه السجلات من الأرشيف العلمي الموثق المبدئي وليست نتيجة تصفح حي.',
-          en: 'No AI gateway configured on this deployment — these are reviewed archival records, not a live browse.',
+          ar: `جُمعت ${collectedCoded.length} إحالات ببليوغرافية من Crossref وOpenAlex. لم يُجلب نص البحث أو تُستخلص نتائجه؛ كل سجل قيد المراجعة البشرية.`,
+          en: `Collected ${collectedCoded.length} bibliographic references from Crossref and OpenAlex. Paper text and findings were not retrieved; every record requires human review.`,
         },
-        records: seeded.map(asPayload),
+        records: collectedCoded.map(asPayload),
       });
-    }
-
-    // ---- live path: Gemini + Google Search grounding. -------------------
-    const focus = request.query?.trim() || (isAr ? department.ar : department.en);
-    const systemInstruction = [
-      `You are the INSCO Industrial-Construction University internet collector «${collector.en}», assigned to the department «${department.en}» (${department.ar}).`,
-      'Harvest DOCUMENTED knowledge using live web search. Rules you must obey:',
-      '1. Prefer primary sources: standards bodies (ASME, API, AWS, ISO, ASTM, CEN/EN), authorities (OSHA, NIST), accredited education (MIT OCW, Iowa State NDE-ED), recognised publishers. Encyclopedias only as secondary support.',
-      '2. Paraphrase — never copy long passages verbatim.',
-      '3. Write in BOTH Arabic and English. Arabic is the primary language of the academy.',
-      '4. Every record MUST carry at least 2 HTTPS sources with title, publisher and url. Never invent a URL.',
-      '5. Name codes exactly as published (e.g. ASME B31.3, ISO 9606-1) — if unsure of an exact clause number, name the code without the clause.',
-      '6. Return 3 to 5 records, focused on: ' + focus,
-      '7. Respond with a strict JSON array only, no prose, with items shaped exactly:',
-      '{"titleAr": string, "titleEn": string, "summaryAr": string, "summaryEn": string, "keyPointsAr": string[], "keyPointsEn": string[], "formula": string | undefined, "sources": [{"title": string, "publisher": string, "url": string}]}',
-    ].join('\n');
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 60_000);
-    try {
-      let lastError: unknown = null;
-      for (const model of modelChain) {
-        try {
-          const response = await ai.models.generateContent({
-            model,
-            contents: `${isAr ? 'اجمع' : 'Collect'} documented knowledge for: ${focus}`,
-            config: {
-              systemInstruction,
-              tools: [{ googleSearch: {} }] as never,
-              abortSignal: controller.signal,
-            },
-          });
-          const text = (response.text || '').trim();
-          const items = text ? extractJsonArray(text) : null;
-          if (!items || items.length === 0) {
-            throw new Error('Model returned no parseable JSON array');
-          }
-          const nowIso = new Date().toISOString();
-          const collected: KnowledgeRecord[] = [];
-          for (const [index, item] of items.entries()) {
-            const record = normaliseKnowledgeRecord(item, {
-              departmentId: department.id,
-              collectedBy: collector.id,
-              nowIso,
-              sequence: index,
-            });
-            if (record) collected.push(record);
-            if (collected.length >= UNIVERSITY_LIMITS.maxRecordsReturned) break;
-          }
-          if (collected.length === 0) {
-            throw new Error('Model output failed validation (need HTTPS sources and ≥2 key points)');
-          }
-
-          // The Organising robot assigns archive codes to everything it stores.
-          const { records: organised } = organizeKnowledgeRecords([
-            ...SEED_KNOWLEDGE,
-            ...(await loadRuntimeArchive()).map(asRuntimeId),
-            ...collected,
-          ]);
-          const collectedCoded = organised.filter(candidate =>
-            collected.some(entry => entry.id === candidate.id)
-          );
-          const saveResult = await appendRuntimeRecords(collectedCoded.map(asRuntimeId));
-
-          return res.json({
-            ok: true,
-            mode: 'live',
-            departmentId: department.id,
-            collectorId: collector.id,
-            persisted: saveResult.persisted,
-            message: {
-              ar: `جمع ${collectedCoded.length} سجلات موثقة من الإنترنت (نموذج ${model}). كل سجل «قيد المراجعة» حتى يوقّعه مختص — لا يُعتمد تلقائيًا.`,
-              en: `Collected ${collectedCoded.length} documented records from the open web (model ${model}). Every record is «pending review» until a specialist signs it — never auto-approved.`,
-            },
-            records: collectedCoded.map(asPayload),
-          });
-        } catch (error) {
-          lastError = error;
-          if (controller.signal.aborted) break;
-          console.warn(`[university] collector model ${model} failed, trying next:`, error);
-        }
-      }
-      console.error('[university] collect failed:', lastError);
-      return sendError(
-        res,
-        502,
-        'upstream_error',
-        isAr
-          ? 'تعذر جمع مصادر موثقة من الإنترنت الآن — حاول لاحقًا أو راجع الأرشيف الموثق.'
-          : 'Could not gather documented sources from the web right now — try later or consult the archive.'
-      );
-    } finally {
-      clearTimeout(timer);
+    } catch (error) {
+      console.warn('[university] scholarly catalog search failed:', error);
+      return sendError(res, 502, 'scholarly_search_failed', isAr
+        ? 'تعذر الاتصال بفهرسي الأبحاث الآن. لم تُرسل بيانات المحادثة إلى مزود ذكاء اصطناعي.'
+        : 'The scholarly catalogs are unavailable right now. No conversation data was sent to an AI provider.');
     }
   });
 
@@ -335,7 +287,7 @@ export function createUniversityRouter(options: UniversityGatewayOptions): Route
 
     res.json({
       ok: true,
-      mode: ai ? 'live' : 'seed',
+      mode: 'local',
       departmentId: department.id,
       cellId: cell.id,
       mergedCount: merged.mergedCount,

@@ -45,11 +45,11 @@ export const NDT_METHODS: NdtMethod[] = [
   { code: 'UT', aliases: ['ut', 'ultrasonic', 'الموجات', 'الصوتيه', 'السونار'], ar: 'UT', en: 'UT' },
   { code: 'RT', aliases: ['rt', 'radiograph', 'radiographic', 'xray', 'الاشعه', 'الاشعاعي', 'التصوير'], ar: 'RT', en: 'RT' },
   { code: 'MT', aliases: ['mt', 'magnetic', 'المغناطيسيه', 'البراده'], ar: 'MT', en: 'MT' },
-  { code: 'PT', aliases: ['pt', 'penetrant', 'النافذه', 'السوائل', 'النفوذ'], ar: 'PT', en: 'PT' },
+  { code: 'PT', aliases: ['pt', 'penetrant', 'penetrant test', 'penetrant testing', 'liquid penetrant', 'liquid penetrant testing', 'النافذه', 'السوائل النافذه', 'سائل نافذ', 'سائل الاختراق', 'فحص السوائل النافذه', 'فحص الاختراق السائل', 'اختبار الاختراق السائل', 'الاختراق السائل'], ar: 'PT', en: 'PT' },
   { code: 'VT', aliases: ['vt', 'visual', 'البصري', 'الظاهري'], ar: 'VT', en: 'VT' },
   { code: 'PWHT', aliases: ['pwht', 'المعالجه', 'الحراريه', 'التقسيه'], ar: 'PWHT', en: 'PWHT' },
   { code: 'PMI', aliases: ['pmi', 'material', 'المواد', 'التركيب'], ar: 'PMI', en: 'PMI' },
-  { code: 'ET', aliases: ['eddy', 'التيارات'], ar: 'ET', en: 'ET' },
+  { code: 'ET', aliases: ['eddy', 'eddy current', 'eddy current testing', 'التيارات الدواميه', 'فحص التيارات الدواميه', 'اختبار التيارات الدواميه'], ar: 'ET', en: 'ET' },
   { code: 'AUT', aliases: ['aut', 'automated', 'الالي'], ar: 'AUT', en: 'AUT' },
 ];
 

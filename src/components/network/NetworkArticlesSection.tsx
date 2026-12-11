@@ -16,6 +16,7 @@ import { useOptionalSiteAccount } from '../../account/SiteAccountContext';
 import { useTheme } from '../../utils/themeStore';
 import { networkSurface } from './networkTheme';
 import { AiGeneratedBadge } from './NetworkBadges';
+import { MarkdownCanvasRenderer } from '../ai/MarkdownCanvasRenderer';
 import {
   ACADEMY_LINKABLE_COURSES,
   NDT_METHOD_TAXONOMY,
@@ -449,9 +450,9 @@ export const NetworkArticlesSection: React.FC<NetworkArticlesSectionProps> = ({
                 <p className={`text-[10px] ${s.subtext}`}>
                   {article.authorName} · {article.authorOrg}
                 </p>
-                <p className={`whitespace-pre-wrap text-[11px] leading-relaxed ${s.subtext}`}>
-                  {article.body}
-                </p>
+                <div className={`text-[11px] leading-relaxed ${s.subtext}`}>
+                  <MarkdownCanvasRenderer content={article.body} isAr={isAr} />
+                </div>
                 {article.tags && article.tags.length > 0 ? (
                   <div className="flex flex-wrap gap-1 pt-1">
                     {article.tags.map(t => (

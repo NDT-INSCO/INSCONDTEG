@@ -76,7 +76,15 @@ test('the virtual engineer keeps its classroom visible for general lessons and c
     }
     if (url.includes('/api/ai/tutor')) {
       requests.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>);
-      return new Response(sseAnswer('WPS and PQR explanation with external research.'), { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+      return new Response(sseAnswer([
+        'WPS and PQR explanation with external research.',
+        '',
+        '$$N = \\frac{D^2 \\cdot f}{4 \\cdot v}$$',
+        '',
+        '| Term | Meaning |',
+        '| --- | --- |',
+        '| PQR | Qualification record |',
+      ].join('\n')), { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
     }
     return new Response('{}', { status: 404 });
   };
@@ -94,6 +102,8 @@ test('the virtual engineer keeps its classroom visible for general lessons and c
     await waitFor(() => assert.equal(requests.length, 1));
     assert.equal(requests[0].externalResearch, true, 'the explicit research action must reach the tutor gateway');
     await waitFor(() => assert.match(ui.container.textContent || '', /external research/));
+    assert.ok(ui.container.querySelector('.ve-answer .katex'), 'Virtual Engineer equations are typeset');
+    assert.ok(ui.container.querySelector('.ve-answer table'), 'Virtual Engineer Markdown tables render');
     await waitFor(() => {
       assert.equal(ui.container.querySelector('[data-testid="ve-live-board"]')?.getAttribute('data-board-topic'), 'welding');
       assert.ok(ui.container.querySelector('svg[aria-label="Weld joint teaching cross-section"]'));

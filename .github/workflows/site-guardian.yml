@@ -1,0 +1,127 @@
+name: Site guardian (12h)
+
+# The scheduled "robot" for the site: every 12 hours it measures the published bundle
+# against a budget, checks `docs/` still matches a fresh build, checks the external
+# reading links are reachable, and re-runs the answer benchmark from the Notebooks lab.
+#
+# What it does NOT do, on purpose:
+#   • it never changes a budget, a lesson, a prompt or a model weight;
+#   • it never "improves" anything by itself — it produces a measured report and fails
+#     loudly when something it can measure got worse;
+#   • it does not train. Training needs a human-reviewed dataset and the evaluation
+#     gates; this workflow only re-measures what is already published.
+#
+# Cost: a few minutes of Actions time per cycle (60 cycles/month) and ~6 requests to the
+# site's own gateway. No new secret: it uses the repository's GITHUB_TOKEN.
+#
+# GitHub's scheduler is best-effort: a run may start minutes late under load, so treat
+# this as "about twice a day", not as a precision timer.
+
+on:
+  schedule:
+    - cron: '0 */12 * * *'
+  workflow_dispatch:
+    inputs:
+      skip_benchmark:
+        description: Skip the live answer benchmark
+        type: boolean
+        required: false
+        default: false
+      skip_online:
+        description: Skip the external link reachability check
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: site-guardian
+  cancel-in-progress: false
+
+jobs:
+  cycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SITE_BASE: ${{ vars.SITE_BASE || format('/{0}/', github.event.repository.name) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The cycle commits its report back; a shallow clone would make the push
+          # race a moving `main`.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Rebuild the site from source
+        # Measuring a stale `docs/` would report the previous release as if it were
+        # today's — and hide exactly the drift this bot exists to catch.
+        run: npm run build
+
+      - name: Run one guardian cycle
+        id: cycle
+        continue-on-error: true
+        run: |
+          flags=""
+          if [ "${{ inputs.skip_benchmark }}" = "true" ]; then flags="$flags --skip-benchmark"; fi
+          if [ "${{ inputs.skip_online }}" = "true" ]; then flags="$flags --skip-online"; fi
+          node --import tsx scripts/guardian.mjs --cycle $flags
+
+      - name: Publish the cycle summary
+        if: always()
+        run: |
+          if [ -f guardian/summary.md ]; then cat guardian/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f drift/summary.md ]; then echo "---" >> "$GITHUB_STEP_SUMMARY"; cat drift/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Keep the cycle as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: guardian-${{ github.run_number }}
+          path: |
+            guardian/latest.json
+            guardian/summary.md
+            drift/latest.json
+            drift/summary.md
+          retention-days: 90
+          if-no-files-found: warn
+
+      - name: Commit the measured report
+        # Reports are evidence: they are committed even when the cycle failed, so the
+        # next cycle compares against what the site really was.
+        if: always() && github.event_name != 'pull_request'
+        run: |
+          git config user.name "INSCO guardian bot"
+          git config user.email "guardian@users.noreply.github.com"
+          # A fresh build can change chunk hashes; the build output is not the bot's to
+          # publish. Keep the cycle to the reports it owns.
+          git add -f guardian/latest.json guardian/summary.md || true
+          git add -f drift/latest.json drift/summary.md || true
+          if git diff --cached --quiet; then echo "no report change"; exit 0; fi
+          git commit -m "chore(guardian): cycle $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          # `main` moves; rebase onto it once rather than failing the whole cycle.
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME:-main}" && git push
+
+      - name: Escalate a breach or a stale release to an issue
+        if: steps.cycle.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="guardian: a cycle needs a human ($(date -u +%Y-%m-%d))"
+          body="$(cat guardian/summary.md 2>/dev/null || echo 'See the workflow run.')"$'\n\n'"Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          existing=$(gh issue list --state open --search "in:title guardian: a cycle needs a human" --json number --jq '.[0].number' || true)
+          if [ -n "$existing" ]; then gh issue comment "$existing" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+
+      - name: Fail the cycle when a human is needed
+        if: steps.cycle.outcome == 'failure'
+        run: |
+          echo "::error title=guardian::Budget breach, stale docs/, or an unreachable source. See guardian/summary.md."
+          exit 1

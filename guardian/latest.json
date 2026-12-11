@@ -1,0 +1,395 @@
+{
+  "format": "insco-guardian/1",
+  "generatedAt": "2026-12-11T03:59:32.343Z",
+  "cycles": [
+    {
+      "at": "2026-12-11T03:57:12.439Z",
+      "snapshot": {
+        "at": "2026-12-11T03:57:12.439Z",
+        "entryBundleKb": 1828,
+        "largestChunkKb": 5659,
+        "totalJsKb": 12152,
+        "totalDocsKb": 30631,
+        "docsFiles": 234,
+        "largestChunk": "assets/AcademyContent-8e1VEfp9.js",
+        "entryBundle": "assets/index-rf4ZkoBz.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1828,
+          "previous": null,
+          "deltaPercent": null,
+          "limit": 1850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5659,
+          "previous": null,
+          "deltaPercent": null,
+          "limit": 5900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12152,
+          "previous": null,
+          "deltaPercent": null,
+          "limit": 8600,
+          "severity": "breach",
+          "reason": {
+            "ar": "تجاوز الحد الأقصى 9000",
+            "en": "Over the hard limit 9000"
+          }
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30631,
+          "previous": null,
+          "deltaPercent": null,
+          "limit": 31000,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 234,
+          "previous": null,
+          "deltaPercent": null,
+          "limit": 300,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "breach",
+      "needsReview": true
+    },
+    {
+      "at": "2026-12-11T03:57:18.659Z",
+      "snapshot": {
+        "at": "2026-12-11T03:57:18.659Z",
+        "entryBundleKb": 1828,
+        "largestChunkKb": 5659,
+        "totalJsKb": 12152,
+        "totalDocsKb": 30631,
+        "docsFiles": 234,
+        "largestChunk": "assets/AcademyContent-8e1VEfp9.js",
+        "entryBundle": "assets/index-rf4ZkoBz.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1828,
+          "previous": 1828,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5659,
+          "previous": 5659,
+          "deltaPercent": 0,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12152,
+          "previous": 12152,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30631,
+          "previous": 30631,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 234,
+          "previous": 234,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false
+    },
+    {
+      "at": "2026-12-11T03:58:12.598Z",
+      "snapshot": {
+        "at": "2026-12-11T03:58:12.598Z",
+        "entryBundleKb": 1828,
+        "largestChunkKb": 5659,
+        "totalJsKb": 12152,
+        "totalDocsKb": 30631,
+        "docsFiles": 234,
+        "largestChunk": "assets/AcademyContent-8e1VEfp9.js",
+        "entryBundle": "assets/index-rf4ZkoBz.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1828,
+          "previous": 1828,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5659,
+          "previous": 5659,
+          "deltaPercent": 0,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12152,
+          "previous": 12152,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30631,
+          "previous": 30631,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 234,
+          "previous": 234,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false
+    },
+    {
+      "at": "2026-12-11T03:59:24.376Z",
+      "snapshot": {
+        "at": "2026-12-11T03:59:24.376Z",
+        "entryBundleKb": 1828,
+        "largestChunkKb": 5666,
+        "totalJsKb": 12159,
+        "totalDocsKb": 30639,
+        "docsFiles": 234,
+        "largestChunk": "assets/AcademyContent-BuqrDk-x.js",
+        "entryBundle": "assets/index-CJAfHAZ1.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1828,
+          "previous": 1828,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5666,
+          "previous": 5659,
+          "deltaPercent": 0.1,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12159,
+          "previous": 12152,
+          "deltaPercent": 0.1,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30639,
+          "previous": 30631,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 234,
+          "previous": 234,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false
+    },
+    {
+      "at": "2026-12-11T03:59:31.002Z",
+      "snapshot": {
+        "at": "2026-12-11T03:59:31.002Z",
+        "entryBundleKb": 1828,
+        "largestChunkKb": 5666,
+        "totalJsKb": 12159,
+        "totalDocsKb": 30639,
+        "docsFiles": 234,
+        "largestChunk": "assets/AcademyContent-BuqrDk-x.js",
+        "entryBundle": "assets/index-CJAfHAZ1.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1828,
+          "previous": 1828,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5666,
+          "previous": 5666,
+          "deltaPercent": 0,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12159,
+          "previous": 12159,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30639,
+          "previous": 30639,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 234,
+          "previous": 234,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false
+    }
+  ],
+  "note": "Measured from the files on disk. A scheduled bot may report a budget breach; it may not change content, weights or thresholds on its own."
+}

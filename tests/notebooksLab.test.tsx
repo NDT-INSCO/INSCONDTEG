@@ -174,3 +174,34 @@ test('a baseline from one gateway refuses to become a trend against another', as
   await waitFor(() => assert.match(ui.getByTestId('notebooks-drift').textContent || '', /incomparable/i));
   assert.match(ui.getByTestId('notebooks-drift').textContent || '', /gateway changed/i);
 });
+
+test('a guardian cycle report is validated and displayed with its measured numbers', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const raw = await readFile(new URL('../guardian/latest.json', import.meta.url), 'utf8');
+  const ui = render(<NotebooksLab language="en" />);
+  const input = ui.getByTestId('notebooks-guardian-input') as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [new File([raw], 'latest.json', { type: 'application/json' })] } });
+
+  await waitFor(() => assert.ok(ui.queryByTestId('notebooks-cycle')));
+  const panel = ui.getByTestId('notebooks-cycle');
+  assert.match(ui.container.textContent || '', /Guardian report accepted/);
+  assert.match(panel.textContent || '', /entry bundle/i);
+  assert.match(panel.textContent || '', /KB/);
+  assert.match(panel.textContent || '', /Published files: \d+/);
+  // The page must repeat that the bot does not change anything by itself.
+  assert.match(panel.textContent || '', /changes no budget, content or weight/i);
+});
+
+test('a forged guardian report is refused and no cycle panel appears', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const raw = JSON.parse(await readFile(new URL('../guardian/latest.json', import.meta.url), 'utf8'));
+  // Claim "ok" while the metrics say the budget was breached.
+  raw.cycles[raw.cycles.length - 1].verdict = 'ok';
+  raw.cycles[raw.cycles.length - 1].metrics[0].severity = 'breach';
+  const ui = render(<NotebooksLab language="en" />);
+  const input = ui.getByTestId('notebooks-guardian-input') as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [new File([JSON.stringify(raw)], 'forged.json', { type: 'application/json' })] } });
+
+  await waitFor(() => assert.match(ui.container.textContent || '', /Invalid guardian report/));
+  assert.equal(ui.queryByTestId('notebooks-cycle'), null);
+});

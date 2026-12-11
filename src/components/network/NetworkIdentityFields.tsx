@@ -14,6 +14,7 @@ import type { NetworkProfileDraft } from '../../network/networkProfileForm';
 import { renderBannerBlob } from '../../network/bannerCanvas';
 import { useTheme } from '../../utils/themeStore';
 import { networkSurface } from './networkTheme';
+import { MediaUploadError } from '../../client/mediaUploadError';
 
 interface NetworkIdentityFieldsProps {
   language: Language;
@@ -21,6 +22,7 @@ interface NetworkIdentityFieldsProps {
   user: User | null;
   uploadEnabled: boolean;
   errors: Map<string, string>;
+  onBusyChange?: (busy: boolean) => void;
   onChange: <K extends keyof NetworkProfileDraft>(key: K, value: NetworkProfileDraft[K]) => void;
 }
 
@@ -37,6 +39,7 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
   uploadEnabled,
   errors,
   onChange,
+  onBusyChange,
 }) => {
   const isAr = language === 'ar';
   const { isLight } = useTheme();
@@ -89,25 +92,27 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
         return;
       }
       setBusy(kind);
+      onBusyChange?.(true);
       setStatus({ tone: 'busy', text: isAr ? 'جارٍ الرفع…' : 'Uploading…' });
       try {
         const api = await import('../../client/profileMediaService');
         const url = await api.uploadProfileImage(user, kind, file);
         onChange(kind === 'photo' ? 'photoURL' : 'bannerURL', url);
+        if (kind === 'banner') setLocalPreview(null);
         setStatus({
           tone: 'ok',
           text: isAr ? 'تم الرفع — احفظ البطاقة لتثبيت الصورة.' : 'Uploaded — save the card to keep it.',
         });
       } catch (error) {
-        const api = await import('../../client/profileMediaService');
         const message =
-          error instanceof api.MediaUploadError ? (isAr ? error.ar : error.en) : isAr ? 'تعذّر الرفع.' : 'Upload failed.';
+          error instanceof MediaUploadError ? (isAr ? error.ar : error.en) : isAr ? 'تعذّر الرفع.' : 'Upload failed.';
         setStatus({ tone: 'error', text: message });
       } finally {
         setBusy(null);
+        onBusyChange?.(false);
       }
     },
-    [isAr, onChange, user]
+    [isAr, onChange, onBusyChange, user]
   );
 
   const generate = useCallback(async () => {
@@ -116,6 +121,7 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
       return;
     }
     setBusy('generate');
+    onBusyChange?.(true);
     setStatus({ tone: 'busy', text: isAr ? 'جارٍ توليد البانر…' : 'Generating the banner…' });
     try {
       const blob = await renderBannerBlob(bannerSpecFor(draft, isAr ? 'ar' : 'en'));
@@ -159,7 +165,7 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
         // The drawing succeeded even though the upload did not: say both, and keep
         // the picture on screen instead of replacing it with a red sentence.
         const reason =
-          error instanceof api.MediaUploadError ? (isAr ? error.ar : error.en) : isAr ? 'تعذّر الرفع.' : 'The upload failed.';
+          error instanceof MediaUploadError ? (isAr ? error.ar : error.en) : isAr ? 'تعذّر الرفع.' : 'The upload failed.';
         setStatus({
           tone: 'warn',
           text: isAr
@@ -168,14 +174,14 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
         });
       }
     } catch (error) {
-      const api = await import('../../client/profileMediaService');
       const message =
-        error instanceof api.MediaUploadError ? (isAr ? error.ar : error.en) : isAr ? 'تعذّر التوليد.' : 'Generation failed.';
+        error instanceof MediaUploadError ? (isAr ? error.ar : error.en) : isAr ? 'تعذّر التوليد.' : 'Generation failed.';
       setStatus({ tone: 'error', text: message });
     } finally {
       setBusy(null);
+      onBusyChange?.(false);
     }
-  }, [draft, isAr, onChange, uploadEnabled, user]);
+  }, [draft, isAr, onChange, onBusyChange, user]);
 
   const remove = (kind: NetworkMediaKind) => {
     onChange(kind === 'photo' ? 'photoURL' : 'bannerURL', '');
@@ -426,7 +432,7 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
         </div>
       </fieldset>
 
-      {localPreview && !draft.bannerURL ? (
+      {localPreview ? (
         <p
           data-testid="network-banner-local-only"
           className="mt-1.5 flex items-start gap-1 rounded border border-amber-500/30 bg-amber-500/10 px-2 py-1 text-[9px] leading-relaxed text-amber-300"

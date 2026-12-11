@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   Award,
@@ -71,6 +71,8 @@ interface CommunityWorkspacesHubProps {
   directoryProfiles: CommunityWorkspaceProfile[];
   companies: CompanyRecord[];
   posts?: CommunityPost[];
+  postFeedState?: 'loading' | 'ready' | 'error' | 'unavailable';
+  onRetryPostFeed?: () => void;
   opportunities?: CommunityOpportunity[];
   connections?: CommunityConnection[];
   requests?: ClientRequest[];
@@ -111,6 +113,8 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
   directoryProfiles,
   companies,
   posts = [],
+  postFeedState = 'ready',
+  onRetryPostFeed,
   opportunities = [],
   connections = [],
   isAdmin = false,
@@ -169,9 +173,72 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
   const [postTagsInput, setPostTagsInput] = useState('');
   const [technicalSnippet, setTechnicalSnippet] = useState('');
   const [publishingPost, setPublishingPost] = useState(false);
+  const [postConfirmationSlow, setPostConfirmationSlow] = useState(false);
   const [composerError, setComposerError] = useState<string | null>(null);
   const [composerNotice, setComposerNotice] = useState<string | null>(null);
   const [aiDrafting, setAiDrafting] = useState(false);
+  const [draftStorageError, setDraftStorageError] = useState(false);
+  const draft = { postType, ndtMethod, postTitle, postBody, postMediaUrl, postTagsInput, technicalSnippet };
+  const pendingDraftKey = useRef<string | null>(null);
+  const pendingAttempt = useRef<symbol | null>(null);
+  const latestDraft = useRef(draft);
+  latestDraft.current = draft;
+  const draftKey = user?.uid ? `insco.community.pending-draft.${user.uid}` : null;
+  const currentDraftKey = useRef(draftKey);
+  const previousDraftKey = useRef(draftKey);
+  currentDraftKey.current = draftKey;
+
+  // A pending write can outlive the page. Preserve its text only in this tab's
+  // session storage, and never assume the original write failed on reload.
+  useEffect(() => {
+    if (previousDraftKey.current !== draftKey) {
+      previousDraftKey.current = draftKey;
+      pendingDraftKey.current = null;
+      pendingAttempt.current = null;
+      setPublishingPost(false);
+      setPostTitle(''); setPostBody(''); setPostMediaUrl('');
+      setPostTagsInput(''); setTechnicalSnippet('');
+      setPostType('technical_case'); setNdtMethod('RT');
+      setComposerNotice(null); setComposerError(null); setDraftStorageError(false);
+    }
+    if (!draftKey) return;
+    try {
+      const raw = sessionStorage.getItem(draftKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (typeof saved.postTitle !== 'string' || typeof saved.postBody !== 'string') return;
+      setPostTitle(saved.postTitle);
+      setPostBody(saved.postBody);
+      if (typeof saved.postMediaUrl === 'string') setPostMediaUrl(saved.postMediaUrl);
+      if (typeof saved.postTagsInput === 'string') setPostTagsInput(saved.postTagsInput);
+      if (typeof saved.technicalSnippet === 'string') setTechnicalSnippet(saved.technicalSnippet);
+      if (['technical_case', 'discussion', 'equipment_review', 'job_tender', 'announcement'].includes(saved.postType)) setPostType(saved.postType);
+      if (NDT_METHOD_OPTIONS.includes(saved.ndtMethod)) setNdtMethod(saved.ndtMethod);
+      setComposerNotice(isAr
+        ? 'استعدنا مسودة من هذه الجلسة. قد يكون النشر السابق اكتمل بعد تحديث الصفحة؛ تحقّق من الساحة قبل إعادة النشر لتجنّب التكرار.'
+        : 'Draft restored from this tab. The earlier post may have completed after refresh; check the feed before publishing again to avoid duplicates.');
+    } catch {
+      setDraftStorageError(true);
+    }
+  }, [draftKey]);
+
+  useEffect(() => {
+    if (!publishingPost || !draftKey || pendingDraftKey.current !== draftKey) return;
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify(draft));
+    } catch {
+      setDraftStorageError(true);
+    }
+  }, [publishingPost, draftKey, postType, ndtMethod, postTitle, postBody, postMediaUrl, postTagsInput, technicalSnippet]);
+
+  useEffect(() => {
+    if (!publishingPost) {
+      setPostConfirmationSlow(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setPostConfirmationSlow(true), 15000);
+    return () => window.clearTimeout(timer);
+  }, [publishingPost]);
 
   // Feed Filters
   const [feedTypeFilter, setFeedTypeFilter] = useState<'all' | CommunityPostType>('all');
@@ -351,6 +418,7 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
 
   const handlePublishPost = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (publishingPost) return;
     if (!user) {
       onRequireSignIn?.();
       return;
@@ -380,6 +448,14 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
       .filter(Boolean)
       .slice(0, 6);
 
+    const submittedDraft = JSON.stringify(draft);
+    pendingDraftKey.current = draftKey;
+    const attempt = Symbol();
+    pendingAttempt.current = attempt;
+    if (draftKey) {
+      try { sessionStorage.setItem(draftKey, submittedDraft); setDraftStorageError(false); }
+      catch { setDraftStorageError(true); }
+    }
     setPublishingPost(true);
     try {
       await createCommunityPost(user, {
@@ -397,19 +473,36 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
         visibility: 'public',
         isPinnedAnnouncement: isAdmin && postType === 'announcement',
       });
-      setPostTitle('');
-      setPostBody('');
-      setPostMediaUrl('');
-      setShowPostPreview(false);
-      setPostTagsInput('');
-      setTechnicalSnippet('');
-      setComposerNotice(
-        isAr ? 'تم نشر منشورك في مجتمع INSCO بنجاح.' : 'Post published to INSCO Community.'
-      );
+      if (currentDraftKey.current !== draftKey || pendingAttempt.current !== attempt) return;
+      // Clear active filters so the newly published public post is not hidden.
+      setFeedTypeFilter('all');
+      setFeedMethodFilter('ALL');
+      setFeedSearch('');
+      const unchanged = JSON.stringify(latestDraft.current) === submittedDraft;
+      if (unchanged) {
+        if (draftKey) {
+          try { sessionStorage.removeItem(draftKey); } catch { setDraftStorageError(true); }
+        }
+        setPostTitle('');
+        setPostBody('');
+        setPostMediaUrl('');
+        setShowPostPreview(false);
+        setPostTagsInput('');
+        setTechnicalSnippet('');
+      }
+      setComposerNotice(unchanged
+        ? isAr ? 'تم حفظ المنشور. ظهوره في الساحة يعتمد على تحديث قائمة المنشورات أدناه.' : 'Post saved. Its appearance depends on the feed updating below.'
+        : isAr ? 'تم حفظ النسخة المرسلة. احتفظنا بالتعديلات التي أجريتها أثناء الانتظار.' : 'The submitted version was saved. Your edits made while waiting were kept.');
     } catch (err) {
-      setComposerError(err instanceof Error ? err.message : String(err));
+      if (currentDraftKey.current === draftKey && pendingAttempt.current === attempt) {
+        setComposerError(err instanceof Error ? err.message : String(err));
+      }
     } finally {
-      setPublishingPost(false);
+      if (currentDraftKey.current === draftKey && pendingAttempt.current === attempt) {
+        pendingDraftKey.current = null;
+        pendingAttempt.current = null;
+        setPublishingPost(false);
+      }
     }
   };
 
@@ -952,6 +1045,23 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
                     {composerError}
                   </div>
                 )}
+                {draftStorageError && (
+                  <div role="alert" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                    {isAr ? 'تعذّر حفظ نسخة مؤقتة في هذا المتصفح. انسخ النص قبل تحديث الصفحة.' : 'Could not save a temporary draft in this browser. Copy your text before refreshing.'}
+                  </div>
+                )}
+                {publishingPost && (
+                  <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                    {!draftStorageError && <p>{isAr ? 'نسخة مؤقتة من المسودة محفوظة في علامة التبويب الحالية.' : 'A temporary draft is saved in this tab.'}</p>}
+                    {postConfirmationSlow
+                      ? isAr
+                        ? 'ما زلنا ننتظر تأكيد الحفظ من الخادم. تحقّق من الاتصال، وانسخ نص المنشور قبل تحديث الصفحة؛ قد يضيع إذا لم يُؤكَّد الحفظ. لا تعِد النشر الآن لتجنّب التكرار.'
+                        : 'Still waiting for the server to confirm saving. Check your connection and copy your text before refreshing; it may be lost if saving is not confirmed. Do not resubmit yet to avoid duplicates.'
+                      : isAr
+                        ? 'بانتظار تأكيد الحفظ من الخادم. لا تحدّث الصفحة حتى يكتمل النشر.'
+                        : 'Waiting for the server to confirm saving. Do not refresh until publishing completes.'}
+                  </div>
+                )}
                 {composerNotice && (
                   <div role="status" className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-200">
                     {composerNotice}
@@ -1045,8 +1155,17 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
                 </div>
               </div>
 
-              {/* Feed Stream */}
-              {filteredPosts.length === 0 ? (
+              {/* Feed Stream: a failed read does not mean the posts were deleted. */}
+              {postFeedState === 'loading' ? (
+                <div role="status" data-testid="community-posts-loading" className="rounded-xl border border-slate-800 p-4 text-xs text-slate-300">
+                  {isAr ? 'جارٍ تحميل المنشورات…' : 'Loading posts…'}
+                </div>
+              ) : postFeedState === 'error' || postFeedState === 'unavailable' ? (
+                <div role="alert" data-testid="community-posts-error" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200">
+                  <p>{isAr ? 'تعذّر تحميل المنشورات. هذا لا يعني أنها حُذفت؛ تحقّق من الاتصال وأعد المحاولة.' : 'Could not load posts. This does not mean they were deleted; check your connection and try again.'}</p>
+                  {onRetryPostFeed && <button type="button" onClick={onRetryPostFeed} className="mt-2 underline">{isAr ? 'إعادة المحاولة' : 'Retry'}</button>}
+                </div>
+              ) : filteredPosts.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-800 bg-slate-900/50 p-8 text-center space-y-3">
                   <Radio className="w-8 h-8 text-cyan-400 mx-auto" aria-hidden="true" />
                   <div className="text-sm font-black text-white">

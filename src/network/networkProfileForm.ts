@@ -512,8 +512,8 @@ export function describeProfileSaveFailure(error: unknown, isAr: boolean): {
     return {
       code: 'permission',
       message: isAr
-        ? 'قواعد الحماية رفضت الحفظ. تأكّد أنك مسجّل الدخول وأن بريدك مؤكَّد، ثم أعد المحاولة — لم يُحفظ أي تغيير.'
-        : 'The security rules refused the save. Make sure you are signed in with a confirmed email, then try again — nothing was written.',
+        ? 'قواعد الحماية رفضت الحفظ ولم تُحفظ التعديلات. تأكّد من تسجيل الدخول وتأكيد البريد. إذا استمرت المشكلة، قد تحتاج قواعد الموقع إلى مراجعة من الدعم (permission-denied).'
+        : 'The security rules refused the save; your changes were not saved. Check that you are signed in with a confirmed email. If it continues, site support may need to review the deployed rules (permission-denied).',
     };
   }
   if (has('unauthenticated') || has('auth/')) {

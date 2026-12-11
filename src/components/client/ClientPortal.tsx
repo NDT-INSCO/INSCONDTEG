@@ -113,6 +113,8 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
   );
   const [communityDirectory, setCommunityDirectory] = useState<CommunityWorkspaceProfile[]>([]);
   const [communityPosts, setCommunityPosts] = useState<CommunityPost[]>([]);
+  const [postFeedState, setPostFeedState] = useState<'loading' | 'ready' | 'error' | 'unavailable'>('loading');
+  const [postFeedAttempt, setPostFeedAttempt] = useState(0);
   const [communityOpportunities, setCommunityOpportunities] = useState<CommunityOpportunity[]>([]);
   const [myConnections, setMyConnections] = useState<CommunityConnection[]>([]);
   const [guestAuthOpen, setGuestAuthOpen] = useState(false);
@@ -131,7 +133,6 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
   useEffect(() => {
     if (!firebaseReady) {
       setCommunityDirectory([]);
-      setCommunityPosts([]);
       setCommunityOpportunities([]);
       return;
     }
@@ -140,14 +141,32 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
       setCommunityDirectory,
       () => {}
     );
-    const unsubPosts = subscribeCommunityPosts(isAdmin, setCommunityPosts, () => {});
     const unsubOpps = subscribeCommunityOpportunities(setCommunityOpportunities, () => {});
     return () => {
       unsubDirectory();
-      unsubPosts();
       unsubOpps();
     };
   }, [firebaseReady, isAdmin]);
+
+  // Keep an unsuccessful feed subscription distinct from a genuinely empty feed.
+  useEffect(() => {
+    if (!firebaseReady) {
+      setCommunityPosts([]);
+      setPostFeedState('unavailable');
+      return;
+    }
+    let active = true;
+    setCommunityPosts([]);
+    setPostFeedState('loading');
+    const stop = subscribeCommunityPosts(isAdmin, posts => {
+      if (!active) return;
+      setCommunityPosts(posts);
+      setPostFeedState('ready');
+    }, () => {
+      if (active) setPostFeedState('error');
+    });
+    return () => { active = false; stop(); };
+  }, [firebaseReady, isAdmin, postFeedAttempt]);
 
   useEffect(() => {
     if (!user || !isVerifiedUser || !firebaseReady) return;
@@ -404,6 +423,8 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
           directoryProfiles={communityDirectory}
           companies={[]}
           posts={communityPosts}
+          postFeedState={postFeedState}
+          onRetryPostFeed={() => setPostFeedAttempt(value => value + 1)}
           opportunities={communityOpportunities}
           connections={[]}
           isAdmin={false}
@@ -808,6 +829,8 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
                 directoryProfiles={communityDirectory}
                 companies={companies}
                 posts={communityPosts}
+                postFeedState={postFeedState}
+                onRetryPostFeed={() => setPostFeedAttempt(value => value + 1)}
                 opportunities={communityOpportunities}
                 connections={myConnections}
                 requests={requests}

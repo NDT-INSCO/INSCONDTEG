@@ -185,6 +185,8 @@ test('a save failure names the reason instead of the Firebase code', () => {
   const denied = form.describeProfileSaveFailure(new Error('Firestore update failed (permission-denied)'), true);
   assert.equal(denied.code, 'permission');
   assert.match(denied.message, /قواعد الحماية/);
+  assert.match(denied.message, /الدعم/);
+  assert.match(denied.message, /permission-denied/);
 
   const offline = form.describeProfileSaveFailure(new Error('Firestore update failed (unavailable)'), false);
   assert.equal(offline.code, 'offline');

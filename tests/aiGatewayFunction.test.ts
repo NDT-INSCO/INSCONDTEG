@@ -56,6 +56,12 @@ test('the status route reports the local engine as the one answering', async () 
   assert.equal(body.external, false, 'nothing outside this deployment is involved');
   assert.equal(body.brain?.model, 'insco-local-1');
   assert.ok((body.brain?.documents ?? 0) > 0, 'the brain can only answer if it has passages');
+
+  // Vercel may invoke the function using its configured suffix-to-query rewrite.
+  const rewritten = await fetch(`${base}/api/ai?${new URLSearchParams({ path: 'status' })}`);
+  assert.equal(rewritten.status, 200, 'the Vercel rewrite form must resolve to the same status route');
+  const rewrittenBody = (await rewritten.json()) as typeof body;
+  assert.equal(rewrittenBody.provider, 'local');
 });
 
 test('a tutor call without any key is answered locally, with citations', async () => {
@@ -94,6 +100,31 @@ test('every agent route the client calls is mounted', async () => {
     });
     assert.notEqual(response.status, 404, `${route} must be mounted`);
   }
+});
+
+test('the Vercel suffix-to-query rewrite reaches the local AI answer route', async () => {
+  const response = await fetch(`${base}/api/ai?${new URLSearchParams({ path: 'agent/user-copilot' })}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: 'ما هو فحص الاختراق السائل؟', language: 'ar' }),
+  });
+  assert.equal(response.status, 200, 'the rewritten route must not fall through to the function 404');
+  const body = (await response.json()) as { reply?: string; citations?: unknown[] };
+  assert.ok(body.reply, 'the local brain returns a reply without calling an external provider');
+  assert.ok(Array.isArray(body.citations));
+});
+
+test('the Vercel rewrite reaches the main streamed AI answer route', async () => {
+  const response = await fetch(`${base}/api/ai?${new URLSearchParams({ path: 'agent/chatgpt-stream' })}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: 'ما هو فحص الاختراق السائل؟', language: 'ar' }),
+  });
+  assert.equal(response.status, 200, 'the primary AI route must not fall through to the function 404');
+  assert.match(response.headers.get('content-type') || '', /text\/event-stream/);
+  const body = await response.text();
+  assert.match(body, /"type":"token"/, 'the local engine streams its answer');
+  assert.match(body, /"type":"done"/);
 });
 
 test('an unknown AI route says so instead of hanging', async () => {

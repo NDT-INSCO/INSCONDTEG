@@ -1,15 +1,15 @@
 ## guardian cycle — ok
 
-- run: `2026-12-11T04:34:56.390Z` (1s)
+- run: `2026-12-11T04:35:19.359Z` (1s)
 - entry bundle: **1485 KB** (`assets/index-8xmBw_pQ.js`)
 - largest chunk: **5692 KB** (`assets/AcademyContent-Dlu6plkd.js`)
 - total JS: **12197 KB** · published site: **30678 KB** in 249 files
-- previous cycle: `2026-12-11T04:34:41.307Z`
+- previous cycle: `2026-12-11T04:34:54.988Z`
 
 ### Steps
 
 - ✅ measure
-- ❌ docs:check
+- ✅ docs:check
 - ✅ corpus:review-queue
 
 ### Budgets
@@ -19,20 +19,6 @@
 | total JavaScript | 12197 KB | 12197 KB | 0% | ok |
 | total published site | 30678 KB | 30678 KB | 0% | ok |
 | published file count | 249 | 249 | 0% | ok |
-
-### Published folder
-
-- ❌ `docs/` does not match a fresh build — run `npm run build` and commit it.
-
-### Failures
-
-- docs:check: Command failed: node --import tsx scripts/compare-docs-build.ts
-docs/ is stale or unrelated to the current source.
-  · content differs: docs/assets/AcademyContent-4fkSqkqa.js (committed 297f6878082e) vs docs/assets/AcademyContent-Dlu6plkd.js (build 9d234843512b)
-
-1 problem(s) across 249 committed file(s).
-Run 'npm run build' and commit the result.
-
 
 ### Training corpus backlog
 

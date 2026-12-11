@@ -121,6 +121,72 @@ test('ChatGPT stream falls back to the legacy API only when Interactions is unav
   assert.equal(legacyCalls, 1);
 });
 
+test('explicit live-search opt-in permits Gemini search while the default provider remains local', async () => {
+  const previous = {
+    enabled: process.env.AI_EXTERNAL_ENABLED,
+    provider: process.env.AI_PROVIDER,
+    liveSearch: process.env.AI_LIVE_SEARCH_ENABLED,
+  };
+  process.env.AI_EXTERNAL_ENABLED = 'false';
+  process.env.AI_PROVIDER = 'local';
+  process.env.AI_LIVE_SEARCH_ENABLED = 'true';
+
+  let interactionParams: Record<string, unknown> | undefined;
+  const ai = {
+    interactions: {
+      async create(params: Record<string, unknown>) {
+        interactionParams = params;
+        return (async function* () {
+          yield { event_type: 'step.delta', delta: { type: 'text', text: 'Live answer.' } };
+          yield { event_type: 'interaction.completed' };
+        })();
+      },
+    },
+    models: { async generateContentStream() { throw new Error('not expected'); } },
+  };
+
+  try {
+    const response = await requestChatGpt(ai, { message: 'Search current guidance', language: 'en', mode: 'web_search' });
+    const body = await response.text();
+    assert.equal(response.status, 200);
+    assert.match(body, /Live answer/);
+    assert.ok((interactionParams?.tools as Array<Record<string, unknown>>).some(tool => tool.type === 'google_search'));
+  } finally {
+    if (previous.enabled === undefined) delete process.env.AI_EXTERNAL_ENABLED;
+    else process.env.AI_EXTERNAL_ENABLED = previous.enabled;
+    if (previous.provider === undefined) delete process.env.AI_PROVIDER;
+    else process.env.AI_PROVIDER = previous.provider;
+    if (previous.liveSearch === undefined) delete process.env.AI_LIVE_SEARCH_ENABLED;
+    else process.env.AI_LIVE_SEARCH_ENABLED = previous.liveSearch;
+  }
+});
+
+test('live-search opt-in without a configured client reports missing credentials honestly', async () => {
+  const previous = {
+    enabled: process.env.AI_EXTERNAL_ENABLED,
+    provider: process.env.AI_PROVIDER,
+    liveSearch: process.env.AI_LIVE_SEARCH_ENABLED,
+  };
+  process.env.AI_EXTERNAL_ENABLED = 'false';
+  process.env.AI_PROVIDER = 'local';
+  process.env.AI_LIVE_SEARCH_ENABLED = 'true';
+
+  try {
+    const response = await requestChatGpt(null, { message: 'Search current guidance', language: 'en', mode: 'web_search' });
+    const body = await response.json() as { error?: { code?: string; message?: string } };
+    assert.equal(response.status, 503);
+    assert.equal(body.error?.code, 'external_search_disabled');
+    assert.match(body.error?.message ?? '', /GEMINI_API_KEY|API_KEY/);
+  } finally {
+    if (previous.enabled === undefined) delete process.env.AI_EXTERNAL_ENABLED;
+    else process.env.AI_EXTERNAL_ENABLED = previous.enabled;
+    if (previous.provider === undefined) delete process.env.AI_PROVIDER;
+    else process.env.AI_PROVIDER = previous.provider;
+    if (previous.liveSearch === undefined) delete process.env.AI_LIVE_SEARCH_ENABLED;
+    else process.env.AI_LIVE_SEARCH_ENABLED = previous.liveSearch;
+  }
+});
+
 test('ChatGPT stream exposes actual Interactions failures instead of masking them with legacy retries', async () => {
   let legacyCalls = 0;
   const ai = {

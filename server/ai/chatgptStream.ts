@@ -234,10 +234,23 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
   const liveSearchRequest = input.webSearchEnabled || input.mode === 'web_search' || input.mode === 'deep_research';
   const localOnly = resolveAiProvider(process.env) === 'local';
   const liveSearchOptedIn = String(process.env.AI_LIVE_SEARCH_ENABLED ?? '').trim().toLowerCase() === 'true';
-  // Keep all ordinary requests on the local brain. Only explicit live-search requests
-  // may use Gemini under the narrow opt-in; the broader AI_EXTERNAL_ENABLED switch
-  // retains its existing behavior for operators who intentionally enable all external AI.
-  const useLocalBrain = !ai || (localOnly && !(liveSearchRequest && liveSearchOptedIn));
+  const chatExternalOptedIn = String(process.env.AI_CHAT_EXTERNAL_ENABLED ?? '').trim().toLowerCase() === 'true';
+  // General chat inference is an explicit, chat-only opt-in. It does not change the
+  // tutor, copilot, or other gateway routes, and live-search opt-in remains separate.
+  if (localOnly && chatExternalOptedIn && !ai) {
+    res.status(503).json({
+      error: {
+        code: 'chat_external_unavailable',
+        message: input.language === 'ar'
+          ? 'المحادثة التوليدية مفعّلة لكن خدمة Gemini غير جاهزة. تحقق من GEMINI_API_KEY أو أوقف AI_CHAT_EXTERNAL_ENABLED.'
+          : 'Generative chat is enabled, but Gemini is unavailable. Check GEMINI_API_KEY or disable AI_CHAT_EXTERNAL_ENABLED.',
+      },
+      external: false,
+      localOnly: true,
+    });
+    return;
+  }
+  const useLocalBrain = !ai || (localOnly && !(liveSearchRequest && liveSearchOptedIn) && !chatExternalOptedIn);
   if (useLocalBrain) {
     const isAr = input.language === 'ar';
     const localUnsupportedReason =

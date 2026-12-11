@@ -1,0 +1,70 @@
+{
+  "format": "insco-kaggle-benchmark/1",
+  "generatedAt": "2026-12-11T03:40:08.354Z",
+  "gateway": "https://inscondteg.vercel.app",
+  "endpoint": "/api/ai/tutor",
+  "totals": {
+    "cases": 4,
+    "answered": 4,
+    "confident": 4,
+    "withCitations": 4,
+    "avgLatencyMs": 11,
+    "avgChars": 18
+  },
+  "results": [
+    {
+      "id": "measurement:ar:0",
+      "language": "ar",
+      "ok": true,
+      "error": null,
+      "latencyMs": 34,
+      "chars": 18,
+      "retrieved": 1,
+      "confident": true,
+      "citations": 1,
+      "model": "test-model",
+      "provider": "local"
+    },
+    {
+      "id": "measurement:en:1",
+      "language": "en",
+      "ok": true,
+      "error": null,
+      "latencyMs": 3,
+      "chars": 18,
+      "retrieved": 1,
+      "confident": true,
+      "citations": 1,
+      "model": "test-model",
+      "provider": "local"
+    },
+    {
+      "id": "waves:ar:2",
+      "language": "ar",
+      "ok": true,
+      "error": null,
+      "latencyMs": 2,
+      "chars": 18,
+      "retrieved": 1,
+      "confident": true,
+      "citations": 1,
+      "model": "test-model",
+      "provider": "local"
+    },
+    {
+      "id": "waves:en:0",
+      "language": "en",
+      "ok": true,
+      "error": null,
+      "latencyMs": 4,
+      "chars": 18,
+      "retrieved": 1,
+      "confident": true,
+      "citations": 1,
+      "model": "test-model",
+      "provider": "local"
+    }
+  ],
+  "note": "Committed baseline for the scheduled benchmark. Replace by running `npm run drift:benchmark` against the deployed gateway; it is aggregate measurements only.",
+  "placeholder": true
+}

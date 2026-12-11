@@ -592,6 +592,11 @@ export interface BenchmarkReport {
   };
   results: BenchmarkRow[];
   note?: string;
+  /**
+   * True when the report was produced against a test double rather than a real
+   * deployment. The page must never present such numbers as production results.
+   */
+  placeholder?: boolean;
 }
 
 export interface BenchmarkParse {
@@ -683,6 +688,7 @@ export function parseBenchmarkReport(raw: string): BenchmarkParse {
       totals,
       results,
       note: typeof value.note === 'string' ? value.note.slice(0, 500) : undefined,
+      placeholder: value.placeholder === true ? true : undefined,
     },
   };
 }

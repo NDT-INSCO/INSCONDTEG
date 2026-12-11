@@ -16,3 +16,8 @@ release/
 
 # scratch research folder (untracked)
 google_drive/
+
+# Generated training exports and the Kaggle starter bundle (rebuild with
+# `npm run ai:notebooks:build`; the site also builds it in the browser).
+training/generated/
+training/bundle/

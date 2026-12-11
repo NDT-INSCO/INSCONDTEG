@@ -9,6 +9,7 @@ import {
   Copy,
   Edit3,
   FileCheck2,
+  FlaskConical,
   History,
   MessageSquare,
   PlusCircle,
@@ -627,6 +628,30 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
                   <span>{isAr ? 'وكيل إدارة الموقع' : 'Site Manager AI'}</span>
                 </button>
               </div>
+
+              {/* The free training/benchmark path is a separate lab, not a fourth agent:
+                  it opens the academy page so there is one implementation, not two. */}
+              <button
+                type="button"
+                data-testid="ai-open-notebooks-lab"
+                onClick={() => {
+                  setOpen(false);
+                  onOpenAcademy('notebooks_lab');
+                }}
+                className="w-full flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-2.5 py-2 text-[11px] font-bold text-emerald-200 hover:border-emerald-400 hover:text-white cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                  <FlaskConical className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">
+                    {isAr
+                      ? 'معمل النوتبوكس — تصدير وتدريب وتقييم على Kaggle مجانًا'
+                      : 'Notebooks lab — export, train and benchmark on Kaggle, free'}
+                  </span>
+                </span>
+                <span className="rounded-md bg-emerald-600/30 px-1.5 py-0.5 text-[10px] font-black shrink-0">
+                  {isAr ? 'بدون مفاتيح' : 'no keys'}
+                </span>
+              </button>
             </div>
 
             {/* AGENT 0: FULL CHATGPT-CLASS INSCO AI STUDIO */}

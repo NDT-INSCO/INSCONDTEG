@@ -29,6 +29,34 @@ Kaggle is not connected to Arena or this repository. Keep the account password a
 4. Load the JSONL with Hugging Face `datasets` and use a chat-tuning notebook compatible with the chosen open model (for example TRL/Unsloth). The uploaded files are only the examples; the notebook still needs a compatible base model, a training configuration, and evaluation.
 5. Keep the held-out validation file separate from training. Check privacy, source permissions, and technical review before uploading; do not treat a successful training run as proof of engineering accuracy.
 
+## The same export, as a one-click Kaggle bundle
+
+The site builds this bundle in the browser (`src/ai/notebookHub.ts`) and serves it
+from *Academy → Ask the mentor → Notebooks lab* (`#notebooks_lab`). From a
+checkout:
+
+```sh
+npm run ai:notebooks:build   # → training/bundle/ (ignored by Git)
+```
+
+It writes `insco_train.jsonl`, `insco_validation.jsonl`, `dataset-metadata.json`,
+`README.md`, `insco_train_lora.ipynb`, `insco_benchmark.ipynb` and a single
+`insco-kaggle-<date>.zip`. The notebooks are generated from the same contract the
+page uses, so they cannot drift from it; `npm run test:notebooks` checks the
+bundle by unzipping it and by validating a benchmark report.
+
+The two notebooks cover the two directions:
+
+* `insco_train_lora.ipynb` — LoRA on `Qwen/Qwen2.5-1.5B-Instruct` on a free Kaggle
+  GPU, loss masked to the assistant turn, validation leak refused, artifact in
+  `/kaggle/working` only.
+* `insco_benchmark.ipynb` — asks the **live** gateway (`/api/ai/tutor`) a fixed set
+  of lesson questions and writes `insco-benchmark.json`; the site validates that
+  file and shows the numbers. It measures retrieval, citations, confidence and
+  latency — it does not grade wording.
+
+See [`documentation/NOTEBOOKS_KAGGLE_AR.md`](../documentation/NOTEBOOKS_KAGGLE_AR.md).
+
 ## Required review before tuning
 
 The export is a **candidate dataset**, not a claim that all technical statements have been independently audited. A qualified INSCO reviewer must check every training and validation example, its source rights, technical correctness, translation, and intended use. Do not use it to teach code acceptance limits, qualification decisions, or site procedures. If sources conflict or are obsolete, correct/remove the source lesson and regenerate. Maintain a separate held-out set when iterating; never tune on validation examples.

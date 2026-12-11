@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   Edit3,
+  Eye,
   ExternalLink,
   FileText,
   Globe2,
@@ -56,6 +57,9 @@ import {
 } from '../../ai/telemetryStore';
 import { InscoCommunityFeedCard } from '../community/InscoCommunityFeedCard';
 import { InscoCommunityOpportunitiesBoard } from '../community/InscoCommunityOpportunitiesBoard';
+import { MarkdownCanvasRenderer } from '../ai/MarkdownCanvasRenderer';
+import { RichMediaEmbed } from '../content/RichMediaEmbed';
+import { resolveCommunityMediaSource } from '../../ai/richMedia';
 
 type CommunityHubTab = 'feed' | 'network' | 'opportunities' | 'profile';
 
@@ -160,6 +164,8 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
   const [ndtMethod, setNdtMethod] = useState<CommunityNdtMethod>('RT');
   const [postTitle, setPostTitle] = useState('');
   const [postBody, setPostBody] = useState('');
+  const [postMediaUrl, setPostMediaUrl] = useState('');
+  const [showPostPreview, setShowPostPreview] = useState(false);
   const [postTagsInput, setPostTagsInput] = useState('');
   const [technicalSnippet, setTechnicalSnippet] = useState('');
   const [publishingPost, setPublishingPost] = useState(false);
@@ -359,6 +365,14 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
       );
       return;
     }
+    if (postMediaUrl.trim() && !resolveCommunityMediaSource(postMediaUrl.trim())) {
+      setComposerError(
+        isAr
+          ? 'رابط الوسائط يجب أن يكون HTTPS لصورة أو فيديو مباشر أو YouTube/Vimeo.'
+          : 'Media links must be HTTPS and point to an image, a direct video, YouTube, or Vimeo.'
+      );
+      return;
+    }
 
     const tags = postTagsInput
       .split(/[,\s]+/)
@@ -379,11 +393,14 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
         body: postBody.trim(),
         tags,
         technicalSnippet: technicalSnippet.trim() || undefined,
+        mediaUrl: postMediaUrl.trim() || undefined,
         visibility: 'public',
         isPinnedAnnouncement: isAdmin && postType === 'announcement',
       });
       setPostTitle('');
       setPostBody('');
+      setPostMediaUrl('');
+      setShowPostPreview(false);
       setPostTagsInput('');
       setTechnicalSnippet('');
       setComposerNotice(
@@ -869,6 +886,47 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
                   }
                   className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
                 />
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[10px] leading-relaxed text-slate-400">
+                    {isAr
+                      ? 'يدعم المعادلات $$...$$، وجداول Markdown، والصور ![وصف](رابط).'
+                      : 'Supports $$...$$ equations, Markdown tables, and images via ![alt](URL).'}
+                  </p>
+                  <button
+                    type="button"
+                    aria-expanded={showPostPreview}
+                    onClick={() => setShowPostPreview(value => !value)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[10px] font-bold text-cyan-300 hover:border-cyan-500 cursor-pointer"
+                  >
+                    <Eye className="h-3 w-3" aria-hidden="true" />
+                    {showPostPreview ? (isAr ? 'إخفاء المعاينة' : 'Hide preview') : (isAr ? 'معاينة التنسيق' : 'Preview formatting')}
+                  </button>
+                </div>
+
+                {showPostPreview && (
+                  <div className="rounded-lg border border-cyan-500/25 bg-slate-950/70 p-3" data-testid="community-post-preview">
+                    {postBody.trim() ? <MarkdownCanvasRenderer content={postBody} isAr={isAr} /> : null}
+                    {postMediaUrl.trim() ? <RichMediaEmbed url={postMediaUrl.trim()} alt={postTitle} isAr={isAr} /> : null}
+                    {!postBody.trim() && !postMediaUrl.trim() ? (
+                      <p className="text-[10px] text-slate-500">{isAr ? 'أدخل نصاً أو رابط وسائط لمعاينته.' : 'Add text or a media link to preview it.'}</p>
+                    ) : null}
+                  </div>
+                )}
+
+                <label className="block text-xs">
+                  <span className="mb-1 block text-[10px] font-bold text-slate-300">
+                    {isAr ? 'رابط صورة أو فيديو (HTTPS)' : 'Image or video URL (HTTPS)'}
+                  </span>
+                  <input
+                    type="url"
+                    value={postMediaUrl}
+                    onChange={event => setPostMediaUrl(event.target.value)}
+                    placeholder="https://… · YouTube / Vimeo / MP4 / image"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                    aria-label={isAr ? 'رابط صورة أو فيديو' : 'Image or video URL'}
+                  />
+                </label>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                   <input
@@ -1473,9 +1531,9 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
 
             {managerReport && (
               <div className="rounded-lg border border-slate-800 bg-slate-950/85 p-3 space-y-2 text-xs">
-                <p className="text-slate-200 leading-relaxed whitespace-pre-line">
-                  {managerReport.summary}
-                </p>
+                <div className="text-slate-200 leading-relaxed">
+                  <MarkdownCanvasRenderer content={managerReport.summary} isAr={isAr} />
+                </div>
                 {managerReport.priorityActions.slice(0, 3).map((act, idx) => (
                   <div key={idx} className="border-t border-slate-800 pt-1.5 text-[11px]">
                     <div className="font-bold text-amber-300">{act.title}</div>

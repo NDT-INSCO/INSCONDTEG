@@ -389,14 +389,18 @@ export function buildResponseLogicContract(
         `- ${styleLine}`,
         '- ابدأ مباشرة بجوهر الإجابة بدون مقدمات مجاملة أو إعادة صياغة السؤال.',
         '- استخدم تنسيق Markdown غنياً (عناوين فرعية واضحة، جداول مقارنة، وكتل كود محددة اللغة).',
-        '- تحلَّ بالانضباط المعرفي (Epistemic Honesty): إذا كان البند الدقيق يتطلب نسخة كود محددة أو إجراء عميل مكتوباً لم يُرفق، صرّح بذلك بوضوح أو استعن ببحث الويب عند تفعيله بدلاً من التخمين.',
+        '- تحلَّ بالانضباط المعرفي (Epistemic Honesty): لا تخمّن بند كود أو حد قبول أو رقم أو رابطاً أو نتيجة فحص؛ استشهد فقط بمصدر متاح، وميّز ما هو موثق عن الاستنتاج وما لم يُتحقق منه.',
+        '- إذا كان الحكم يعتمد على بيانات ناقصة مثل المادة أو السماكة أو النسخة الحاكمة أو الإجراء، اذكر ما ينقص وقدّم ما يمكن إثباته فقط ثم اسأل سؤالاً توضيحياً واحداً محدداً بدلاً من افتراض الإجابة.',
+        '- عند عرض معادلة، عرّف المتغيرات والوحدات وافحص الأبعاد؛ لا تعرض ناتجاً حسابياً كقرار قبول أو مطابقة للكود.',
       ].join('\n')
     : [
         'RESPONSE LOGIC & STRUCTURAL CONTRACT:',
         `- ${styleLine}`,
         '- Lead with the core answer immediately (BLUF); omit filler pleasantries or restating the prompt.',
         '- Use clean rich Markdown (clear headings, Markdown tables for comparisons/parameters, fenced code blocks with language tags).',
-        '- Epistemic Discipline: never guess exact clause numbers or acceptance values without grounding; state assumptions and scope boundaries explicitly.',
+        '- Epistemic Discipline: never guess a code clause, acceptance limit, number, URL, or inspection result. Cite only available evidence and separate verified facts, inference, and unknowns.',
+        '- When a conclusion depends on missing material, thickness, governing edition, or procedure, state the gap, give only what the evidence supports, and ask one targeted clarification instead of assuming.',
+        '- For equations, define variables and units and check dimensions; never present arithmetic alone as code acceptance or compliance.',
       ].join('\n');
 }
 

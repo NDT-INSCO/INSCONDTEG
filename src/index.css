@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "katex/dist/katex.min.css";
 /* Build inputs are the application, not generated Pages files or UX evidence. */
 @source not "../docs";
 @source not "../documentation";

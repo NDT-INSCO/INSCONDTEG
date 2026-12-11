@@ -30,6 +30,7 @@ import { useOptionalSiteAccount } from '../../account/SiteAccountContext';
 import { useTheme } from '../../utils/themeStore';
 import { networkSurface } from './networkTheme';
 import { AiGeneratedBadge } from './NetworkBadges';
+import { MarkdownCanvasRenderer } from '../ai/MarkdownCanvasRenderer';
 import { runCommunityAssist } from '../../ai/agentsClient';
 import {
   EMPTY_GROUP_DRAFT,
@@ -806,7 +807,9 @@ export const NetworkGroupPage: React.FC<NetworkGroupPageProps> = ({
                   {isAr ? 'إغلاق' : 'Dismiss'}
                 </button>
               </div>
-              <p className={`whitespace-pre-wrap text-[11px] leading-relaxed ${s.subtext}`}>{aiSummary}</p>
+              <div className={`text-[11px] leading-relaxed ${s.subtext}`}>
+                <MarkdownCanvasRenderer content={aiSummary} isAr={isAr} />
+              </div>
             </div>
           ) : null}
 
@@ -902,7 +905,9 @@ export const NetworkGroupPage: React.FC<NetworkGroupPageProps> = ({
                           ) : null}
                         </div>
                         {entry.title ? <h4 className={`mt-0.5 text-[11px] font-bold ${s.heading}`}>{entry.title}</h4> : null}
-                        <p className={`mt-0.5 whitespace-pre-wrap text-[10px] leading-relaxed ${s.subtext}`}>{entry.body}</p>
+                        <div className={`mt-0.5 text-[10px] leading-relaxed ${s.subtext}`}>
+                          <MarkdownCanvasRenderer content={entry.body} isAr={isAr} />
+                        </div>
                       </li>
                     ))}
                   </ul>

@@ -14,6 +14,7 @@ import { readFile } from 'node:fs/promises';
 import {
   appendCycle,
   buildCycle,
+  corpusBacklog,
   evaluateSnapshot,
   GUARDIAN_BUDGETS,
   GUARDIAN_FORMAT,
@@ -214,4 +215,10 @@ test('the committed guardian report in the repo is valid and says what it measur
   assert.ok(latest.snapshot.docsFiles > 100, 'the published site has hundreds of files');
   assert.match(latest.snapshot.entryBundle, /^assets\/index-.*\.js$/);
   assert.deepEqual(previousSnapshot(parsed.report!), latest.snapshot);
+  // The cycle counts the training-corpus backlog as well as the bundle weight.
+  const backlog = corpusBacklog(parsed.report!);
+  assert.ok(backlog, 'the latest committed cycle carries the corpus backlog');
+  assert.equal(backlog!.blockedSamples, 288);
+  assert.equal(backlog!.decisions, 144);
+  assert.equal(backlog!.trainableSamples + backlog!.blockedSamples, backlog!.totalSamples);
 });

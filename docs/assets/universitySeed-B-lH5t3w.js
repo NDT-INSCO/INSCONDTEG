@@ -1,1 +1,0 @@
-export{a as REVIEWED_SEED,o as SEED_KNOWLEDGE}from"./AcademyContent-4fkSqkqa.js";

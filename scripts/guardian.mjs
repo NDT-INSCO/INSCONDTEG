@@ -4,6 +4,7 @@
  *
  *   node --import tsx scripts/guardian.mjs --cycle
  *   node --import tsx scripts/guardian.mjs --cycle --skip-online --skip-benchmark
+ *   node --import tsx scripts/guardian.mjs --cycle --skip-corpus
  *
  * Exit codes:
  *   0  everything measured and inside budget
@@ -21,11 +22,18 @@ import path from 'node:path';
 import {
   appendCycle,
   buildCycle,
+  corpusBacklog,
   guardianFindings,
   measureSite,
   parseGuardianReport,
   previousSnapshot,
 } from '../src/ai/siteGuardian.ts';
+import { buildCorpus } from '../src/ai/trainingCorpus.ts';
+import { buildReviewSheet } from '../src/ai/corpusReview.ts';
+import { corpusReviewQueue, corpusReviewSentence } from '../src/ai/guardianCorpus.ts';
+import { NDT_TEXTBOOKS } from '../src/data/ndeTextbooksData.ts';
+import { NDE_ED_COURSES } from '../src/data/ndeEd/index.ts';
+import { SEED_KNOWLEDGE } from '../src/data/universitySeed.ts';
 
 const args = process.argv.slice(2);
 const has = name => args.includes(name);
@@ -52,6 +60,8 @@ function collect(dir, prefix, out) {
 function section(title, lines) {
   return [`### ${title}`, '', ...(lines.length ? lines : ['- —']), ''].join('\n');
 }
+
+const SOURCES = ['academy-lesson', 'university-record', 'textbook-page', 'nde-ed-lesson'];
 
 const started = Date.now();
 const steps = [];
@@ -119,6 +129,23 @@ if (!has('--skip-benchmark')) {
   benchmarkNote = output === null ? 'benchmark did not complete (see drift summary)' : 'benchmark completed';
 }
 
+// ── 5 · the corpus backlog: count it, never clear it ──────────────────────
+// Cheap (the export is a few milliseconds) and the only place the blocked samples are
+// visible on a schedule. It reads the committed data and writes nothing.
+let corpusQueue = null;
+if (!has('--skip-corpus')) {
+  corpusQueue = step('corpus:review-queue', () => {
+    const built = buildCorpus({ books: NDT_TEXTBOOKS, courses: NDE_ED_COURSES, records: SEED_KNOWLEDGE });
+    const sheet = buildReviewSheet(built.samples, built.trainable, built.manifest.generatedAt);
+    return corpusReviewQueue({
+      generatedAt: built.manifest.generatedAt,
+      samples: built.samples,
+      trainable: built.trainable,
+      rows: sheet.rows,
+    });
+  });
+}
+
 // ── the report ─────────────────────────────────────────────────────────────
 let previous = null;
 if (existsSync(reportPath)) {
@@ -127,7 +154,7 @@ if (existsSync(reportPath)) {
   else console.warn(`Previous guardian report ignored: ${parsed.errors.slice(0, 2).join('; ')}`);
 }
 
-const cycle = buildCycle(snapshot, previousSnapshot(previous));
+const cycle = buildCycle(snapshot, previousSnapshot(previous), corpusQueue ?? undefined);
 const report = appendCycle(previous, cycle, new Date().toISOString());
 const findings = guardianFindings(report);
 
@@ -152,6 +179,16 @@ const summary = [
   ...(linksOk === false ? [section('Reading links', ['- ❌ at least one external source is unreachable.'])] : []),
   ...(failures.length ? [section('Failures', failures.map(item => `- ${item}`))] : []),
   ...(benchmarkNote ? [section('Answer benchmark', [`- ${benchmarkNote}`])] : []),
+  ...(corpusQueue ? [
+    section('Training corpus backlog', [
+      `- ${corpusReviewSentence(corpusQueue).en}`,
+      `- ${corpusReviewSentence(corpusQueue).ar}`,
+      ...SOURCES.map(source =>
+        `- \`${source}\`: ${corpusQueue.bySource[source].samples} blocked samples · ${corpusQueue.bySource[source].decisions} decisions`),
+      ...corpusQueue.next.map(item => `- next: \`${item.locator}\` (${item.source})`),
+      '- this count never clears a sample: a gate opens only in a reviewed code change',
+    ]),
+  ] : []),
   '',
   '_Measured from files on disk. This bot reports; it never changes content, weights or thresholds._',
 ].join('\n');

@@ -66,6 +66,13 @@ jobs:
         # today's — and hide exactly the drift this bot exists to catch.
         run: npm run build
 
+      - name: Write the corpus review sheet for this run
+        # The cycle counts the backlog; this is the sheet a reviewer works from, kept as
+        # an artifact next to the report. `training/corpus/` is git-ignored on purpose:
+        # the sheet is evidence for a change, not a published file.
+        continue-on-error: true
+        run: node --import tsx scripts/build-training-corpus.ts --sheet
+
       - name: Run one guardian cycle
         id: cycle
         continue-on-error: true
@@ -91,6 +98,8 @@ jobs:
             guardian/summary.md
             drift/latest.json
             drift/summary.md
+            training/corpus/review-sheet.md
+            training/corpus/review-sheet.csv
           retention-days: 90
           if-no-files-found: warn
 

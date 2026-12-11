@@ -222,6 +222,13 @@ test('the corpus panel loads the real sources, shows the gate, and the trainable
   assert.match(panel.textContent || '', /Trainable subset only/);
   assert.match(panel.textContent || '', /Widening a source gate is a reviewed code change/i);
 
+  // The review sheet is what a person fills in next; it must offer both formats and
+  // say plainly that it opens nothing.
+  assert.match(panel.textContent || '', /one line per decision/i);
+  assert.match(panel.textContent || '', /opens nothing/i);
+  assert.ok(ui.getByTestId('notebooks-download-sheet-md'));
+  assert.ok(ui.getByTestId('notebooks-download-sheet-csv'));
+
   // The gated download really contains the review bundle, not an empty file.
   const downloads: string[] = [];
   const originalClick = dom.window.HTMLAnchorElement.prototype.click;
@@ -230,6 +237,9 @@ test('the corpus panel loads the real sources, shows the gate, and the trainable
     fireEvent.click(ui.getByTestId('notebooks-download-trainable'));
     await waitFor(() => assert.equal(downloads.length, 1));
     assert.equal(downloads[0], 'insco-corpus-trainable.jsonl');
+    fireEvent.click(ui.getByTestId('notebooks-download-sheet-csv'));
+    await waitFor(() => assert.equal(downloads.length, 2));
+    assert.equal(downloads[1], 'insco-corpus-review-sheet.csv');
   } finally {
     dom.window.HTMLAnchorElement.prototype.click = originalClick;
   }

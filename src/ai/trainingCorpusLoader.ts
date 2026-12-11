@@ -13,14 +13,21 @@ import {
   type CorpusManifest,
   type CorpusSample,
 } from './trainingCorpus.js';
+import { buildReviewSheet, toReviewCsv, toReviewMarkdown, type ReviewSheet } from './corpusReview.js';
 
 export interface CorpusResult {
   samples: CorpusSample[];
   trainable: CorpusSample[];
   manifest: CorpusManifest;
+  /** The reviewer's work sheet: one row per decision, built only when asked for. */
+  reviewSheet: () => ReviewSheet;
   /** The review bundle as JSONL, built only when it is actually downloaded. */
   samplesJsonl: () => string;
   trainableJsonl: () => string;
+  reviewMarkdown: () => string;
+  reviewCsv: () => string;
+  /** True when every sample is blocked: the sheet would then be the whole corpus. */
+  nothingTrainable: boolean;
 }
 
 /**
@@ -52,8 +59,12 @@ export async function loadTrainingCorpus(include?: Parameters<typeof buildCorpus
         samples: built.samples,
         trainable: built.trainable,
         manifest: built.manifest,
+        reviewSheet: () => buildReviewSheet(built.samples, built.trainable, built.manifest.generatedAt),
         samplesJsonl: () => toCorpusJsonl(built.samples),
         trainableJsonl: () => toCorpusJsonl(built.trainable),
+        reviewMarkdown: () => toReviewMarkdown(buildReviewSheet(built.samples, built.trainable, built.manifest.generatedAt)),
+        reviewCsv: () => toReviewCsv(buildReviewSheet(built.samples, built.trainable, built.manifest.generatedAt)),
+        nothingTrainable: built.trainable.length === 0,
       },
     };
   } catch (error) {

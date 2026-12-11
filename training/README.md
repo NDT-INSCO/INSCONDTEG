@@ -70,6 +70,18 @@ they stay `needs-source` — a page carries no source of its own, and the NDE-Ed
 structure comes from nde-ed.org. Clearing one is a reviewed change in
 `src/ai/trainingCorpus.ts`, never something the exporter does by itself.
 
+### The work the block actually is: `--sheet`
+
+The 288 blocked samples are **144 decisions**, because a page and its translation
+are one decision. `--sheet` writes `review-sheet.md` and `review-sheet.csv`: one
+line per decision with the blocked reason, the claim the sample would teach, what
+reference is needed, and blank boxes for reference / edition / reviewer / date.
+Both are also downloadable from the Notebooks lab.
+
+The sheet is the evidence for a review, not the review. Its columns are exported
+empty on purpose, and nothing in it can open a gate — that stays a change to
+`corpusGates()` in a reviewed pull request.
+
 ## Required review before tuning
 
 The export is a **candidate dataset**, not a claim that all technical statements have been independently audited. A qualified INSCO reviewer must check every training and validation example, its source rights, technical correctness, translation, and intended use. Do not use it to teach code acceptance limits, qualification decisions, or site procedures. If sources conflict or are obsolete, correct/remove the source lesson and regenerate. Maintain a separate held-out set when iterating; never tune on validation examples.

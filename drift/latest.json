@@ -1,15 +1,15 @@
 {
   "format": "insco-kaggle-benchmark/1",
-  "generatedAt": "2026-12-11T03:40:08.354Z",
+  "generatedAt": "2026-12-12T05:03:09.157Z",
   "gateway": "https://inscondteg.vercel.app",
   "endpoint": "/api/ai/tutor",
   "totals": {
-    "cases": 4,
-    "answered": 4,
-    "confident": 4,
-    "withCitations": 4,
-    "avgLatencyMs": 11,
-    "avgChars": 18
+    "cases": 6,
+    "answered": 6,
+    "confident": 5,
+    "withCitations": 6,
+    "avgLatencyMs": 472,
+    "avgChars": 937
   },
   "results": [
     {
@@ -17,12 +17,12 @@
       "language": "ar",
       "ok": true,
       "error": null,
-      "latencyMs": 34,
-      "chars": 18,
-      "retrieved": 1,
+      "latencyMs": 1535,
+      "chars": 1087,
+      "retrieved": 5,
       "confident": true,
-      "citations": 1,
-      "model": "test-model",
+      "citations": 5,
+      "model": "insco-local-1",
       "provider": "local"
     },
     {
@@ -30,12 +30,12 @@
       "language": "en",
       "ok": true,
       "error": null,
-      "latencyMs": 3,
-      "chars": 18,
-      "retrieved": 1,
+      "latencyMs": 249,
+      "chars": 1350,
+      "retrieved": 5,
       "confident": true,
-      "citations": 1,
-      "model": "test-model",
+      "citations": 5,
+      "model": "insco-local-1",
       "provider": "local"
     },
     {
@@ -43,12 +43,12 @@
       "language": "ar",
       "ok": true,
       "error": null,
-      "latencyMs": 2,
-      "chars": 18,
-      "retrieved": 1,
-      "confident": true,
-      "citations": 1,
-      "model": "test-model",
+      "latencyMs": 249,
+      "chars": 95,
+      "retrieved": 5,
+      "confident": false,
+      "citations": 5,
+      "model": "insco-local-1",
       "provider": "local"
     },
     {
@@ -56,15 +56,40 @@
       "language": "en",
       "ok": true,
       "error": null,
-      "latencyMs": 4,
-      "chars": 18,
-      "retrieved": 1,
+      "latencyMs": 258,
+      "chars": 1118,
+      "retrieved": 5,
       "confident": true,
-      "citations": 1,
-      "model": "test-model",
+      "citations": 5,
+      "model": "insco-local-1",
+      "provider": "local"
+    },
+    {
+      "id": "vt:ar:1",
+      "language": "ar",
+      "ok": true,
+      "error": null,
+      "latencyMs": 262,
+      "chars": 959,
+      "retrieved": 5,
+      "confident": true,
+      "citations": 5,
+      "model": "insco-local-1",
+      "provider": "local"
+    },
+    {
+      "id": "vt:en:2",
+      "language": "en",
+      "ok": true,
+      "error": null,
+      "latencyMs": 280,
+      "chars": 1015,
+      "retrieved": 5,
+      "confident": true,
+      "citations": 5,
+      "model": "insco-local-1",
       "provider": "local"
     }
   ],
-  "note": "Committed baseline for the scheduled benchmark. Replace by running `npm run drift:benchmark` against the deployed gateway; it is aggregate measurements only.",
-  "placeholder": true
+  "note": "Measures the live INSCO tutor endpoint. Retrieval and confidence come from the gateway meta event; no model here is asked to judge its own answer."
 }

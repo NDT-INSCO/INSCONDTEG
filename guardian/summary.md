@@ -1,24 +1,50 @@
-## guardian cycle — ok
+## guardian cycle — breach
 
-- run: `2026-12-12T00:48:54.426Z` (1s)
-- entry bundle: **1485 KB** (`assets/index-C4eZnpzD.js`)
-- largest chunk: **5698 KB** (`assets/AcademyContent-BJhSjDhW.js`)
-- total JS: **12209 KB** · published site: **30690 KB** in 249 files
-- previous cycle: `2026-12-12T00:10:46.652Z`
+- run: `2026-12-12T05:03:09.179Z` (38s)
+- entry bundle: **1712 KB** (`assets/index-DtVOW9Oz.js`)
+- largest chunk: **5757 KB** (`assets/AcademyContent-D_ARwuLZ.js`)
+- total JS: **12498 KB** · published site: **30979 KB** in 249 files
+- previous cycle: `2026-12-12T00:48:53.167Z`
 
 ### Steps
 
 - ✅ measure
-- ✅ docs:check
+- ❌ docs:check
+- ✅ links:check:online
+- ✅ benchmark
 - ✅ corpus:review-queue
 
 ### Budgets
 
-| entry bundle | 1485 KB | 1485 KB | 0% | ok |
-| largest chunk | 5698 KB | 5693 KB | +0.1% | ok |
-| total JavaScript | 12209 KB | 12203 KB | 0% | ok |
-| total published site | 30690 KB | 30684 KB | 0% | ok |
+| entry bundle | 1712 KB | 1485 KB | +15.3% | breach |
+| largest chunk | 5757 KB | 5698 KB | +1% | ok |
+| total JavaScript | 12498 KB | 12209 KB | +2.4% | ok |
+| total published site | 30979 KB | 30690 KB | +0.9% | ok |
 | published file count | 249 | 249 | 0% | ok |
+
+### Needs a human
+
+- entry bundle: 1712 KB — Grew 15.3% in one cycle (growth limit 10%)
+
+### Published folder
+
+- ❌ `docs/` does not match a fresh build — run `npm run build` and commit it.
+
+### Failures
+
+- docs:check: Command failed: node --import tsx scripts/compare-docs-build.ts
+docs/ is stale or unrelated to the current source.
+  · content differs: docs/assets/AcademyContent-BJhSjDhW.js (committed d91895140fd0) vs docs/assets/AcademyContent-D_ARwuLZ.js (build b7f554154b6f)
+  · content differs: docs/assets/index-C4eZnpzD.js (committed 00feae52649b) vs docs/assets/index-DtVOW9Oz.js (build cb46b52e62fd)
+  · content differs: docs/assets/trainingSyllabusGenerator-0riv20b6.js (committed a164e4a85606) vs docs/assets/trainingSyllabusGenerator-vT7t0kJo.js (build 943a4a48eb1f)
+
+3 problem(s) across 249 committed file(s).
+Run 'npm run build' and commit the result.
+
+
+### Answer benchmark
+
+- benchmark completed
 
 ### Training corpus backlog
 

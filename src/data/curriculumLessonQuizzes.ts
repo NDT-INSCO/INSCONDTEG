@@ -3,6 +3,7 @@ import { MistakeSimSpec, NdeEdCourse, NdeEdLesson } from './ndeEd';
 import { KnowledgeLesson } from './academyKnowledge';
 import { ADVANCED_MODULE_QUIZZES_PART1 } from './curriculum/enrichment/advancedModuleQuizzesPart1';
 import { ADVANCED_MODULE_QUIZZES_PART2 } from './curriculum/enrichment/advancedModuleQuizzesPart2';
+import { SPECIALTY_MODULE_QUIZZES } from './curriculum/enrichment/specialtyModuleQuizzes';
 
 export type LessonQuizSourceKind = 'curriculum_module' | 'nde_ed_lesson' | 'knowledge_lesson';
 
@@ -1601,6 +1602,14 @@ const MODULE_QUESTIONS_BANK: Record<string, LessonQuizQuestion[]> = {
   ...ADVANCED_MODULE_QUIZZES_PART2,
 };
 
+// Append, rather than replace, specialist questions so existing module banks remain intact.
+for (const [moduleId, additionalQuestions] of Object.entries(SPECIALTY_MODULE_QUIZZES)) {
+  MODULE_QUESTIONS_BANK[moduleId] = [
+    ...(MODULE_QUESTIONS_BANK[moduleId] || []),
+    ...additionalQuestions,
+  ];
+}
+
 function calculateMaxPackXp(questionCount: number): number {
   // 25 XP per correct answer + 40 XP pass bonus + 35 XP 100% mastery bonus
   return questionCount * 25 + 40 + 35;
@@ -1629,7 +1638,12 @@ export function getModuleQuizPack(moduleId: string, disciplineId?: string): Less
     }
   }
 
-  const questions = MODULE_QUESTIONS_BANK[moduleId] || MODULE_QUESTIONS_BANK.mod_c_acad_1;
+  const questions = MODULE_QUESTIONS_BANK[moduleId];
+  if (!questions?.length) {
+    throw new Error(
+      `No curriculum-specific quiz bank found for module "${moduleId}". Add a dedicated bilingual question pack before publishing this module.`
+    );
+  }
 
   return {
     packId: `curriculum:${moduleId}`,

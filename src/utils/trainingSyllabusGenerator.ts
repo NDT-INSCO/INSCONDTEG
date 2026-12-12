@@ -65,13 +65,75 @@ export function buildTrainingSyllabusDocument(language: Language): GeneratedSyll
             const topics = ((isAr ? mod.topicsAr : mod.topicsEn) ?? [])
               .map((t) => `<li>${escapeHtml(t)}</li>`)
               .join('');
+            const outcomes = ((isAr ? mod.learningOutcomesAr : mod.learningOutcomesEn) ?? [])
+              .map((item) => `<li>${escapeHtml(item)}</li>`)
+              .join('');
+            const explanations = (mod.explanationSections ?? [])
+              .map((section) => {
+                const title = isAr ? section.titleAr : section.titleEn;
+                const body = isAr ? section.bodyAr : section.bodyEn;
+                const pitfall = isAr ? section.pitfallAr : section.pitfallEn;
+                return `
+                  <section class="teaching-section">
+                    <h5>${escapeHtml(title)}</h5>
+                    <p>${escapeHtml(body)}</p>
+                    ${pitfall ? `<p class="pitfall"><strong>${isAr ? 'تنبيه تطبيقي:' : 'Practice caution:'}</strong> ${escapeHtml(pitfall)}</p>` : ''}
+                  </section>
+                `;
+              })
+              .join('');
+            const examples = (mod.workedExamples ?? [])
+              .map((example) => {
+                const title = isAr ? example.titleAr : example.titleEn;
+                const scenario = isAr ? example.scenarioAr : example.scenarioEn;
+                const steps = isAr ? example.stepsAr : example.stepsEn;
+                const conclusion = isAr ? example.conclusionAr : example.conclusionEn;
+                return `
+                  <section class="example-box">
+                    <h5>${escapeHtml(title)}</h5>
+                    <p><strong>${isAr ? 'الحالة:' : 'Scenario:'}</strong> ${escapeHtml(scenario)}</p>
+                    ${example.formula ? `<p class="formula"><strong>${isAr ? 'العلاقة:' : 'Relation:'}</strong> ${escapeHtml(example.formula)}</p>` : ''}
+                    <ol>${steps.map((step) => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
+                    <p><strong>${isAr ? 'الخلاصة:' : 'Conclusion:'}</strong> ${escapeHtml(conclusion)}</p>
+                  </section>
+                `;
+              })
+              .join('');
+            const drills = (mod.codeTraining?.drills ?? [])
+              .map((drill) => {
+                const title = isAr ? drill.titleAr : drill.titleEn;
+                const scenario = isAr ? drill.scenarioAr : drill.scenarioEn;
+                const question = isAr ? drill.questionAr : drill.questionEn;
+                const options = isAr ? drill.optionsAr : drill.optionsEn;
+                const explanation = isAr ? drill.explanationAr : drill.explanationEn;
+                return `
+                  <section class="drill-box">
+                    <h5>${escapeHtml(title)}</h5>
+                    <p><strong>${isAr ? 'السيناريو:' : 'Scenario:'}</strong> ${escapeHtml(scenario)}</p>
+                    <p><strong>${isAr ? 'بيانات الحالة:' : 'Case data:'}</strong> ${escapeHtml(drill.dataReadout)}</p>
+                    <p><strong>${escapeHtml(question)}</strong></p>
+                    <ol type="A">${options.map((option) => `<li>${escapeHtml(option)}</li>`).join('')}</ol>
+                    <p><strong>${isAr ? 'الإجابة الصحيحة:' : 'Correct answer:'}</strong> ${escapeHtml(options[drill.correctIndex] ?? '')}</p>
+                    <p><strong>${isAr ? 'التفسير:' : 'Explanation:'}</strong> ${escapeHtml(explanation)}</p>
+                    <p class="code-ref"><strong>${isAr ? 'مرجع المراجعة:' : 'Review reference:'}</strong> ${escapeHtml(drill.governingClause)}</p>
+                  </section>
+                `;
+              })
+              .join('');
+            const codeName = mod.codeTraining?.primaryCode;
+            const summary = isAr ? mod.technicalSummaryAr : mod.technicalSummaryEn;
             return `
               <div class="module-box">
                 <div class="module-header">
                   <strong>${escapeHtml(modTitle)}</strong>
                   <span>${escapeHtml(mod.duration)}</span>
                 </div>
-                <ul>${topics}</ul>
+                ${topics ? `<h5>${isAr ? 'الموضوعات:' : 'Topics:'}</h5><ul>${topics}</ul>` : ''}
+                ${outcomes ? `<h5>${isAr ? 'نواتج التعلم:' : 'Learning outcomes:'}</h5><ul>${outcomes}</ul>` : ''}
+                ${summary ? `<p class="summary-text">${escapeHtml(summary)}</p>` : ''}
+                ${explanations ? `<div class="teaching-block"><h4>${isAr ? 'الشرح العلمي والتطبيق' : 'Scientific Explanation and Application'}</h4>${explanations}</div>` : ''}
+                ${examples ? `<div class="teaching-block"><h4>${isAr ? 'أمثلة محلولة' : 'Worked Examples'}</h4>${examples}</div>` : ''}
+                ${drills ? `<div class="teaching-block"><h4>${isAr ? 'التدريبات العملية واتخاذ القرار' : 'Practical Decision Drills'}</h4>${codeName ? `<p class="code-ref">${escapeHtml(codeName)}</p>` : ''}${drills}</div>` : ''}
               </div>
             `;
           })
@@ -126,6 +188,15 @@ export function buildTrainingSyllabusDocument(language: Language): GeneratedSyll
     .level-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13px; margin-bottom: 8px; color: #0f172a; }
     .module-box { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; margin-top: 8px; }
     .module-header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+    .module-box h4 { margin: 12px 0 6px; color: #0e7490; font-size: 13px; }
+    .module-box h5 { margin: 9px 0 4px; color: #334155; font-size: 12px; }
+    .module-box p { margin: 5px 0; font-size: 12px; color: #334155; }
+    .teaching-block { margin-top: 10px; padding-top: 7px; border-top: 1px solid #e2e8f0; }
+    .teaching-section, .example-box, .drill-box { margin: 7px 0; padding: 8px; background: #f8fafc; border-radius: 5px; page-break-inside: avoid; }
+    .teaching-section .pitfall { color: #92400e; }
+    .example-box .formula, .code-ref { font-family: ui-monospace, SFMono-Regular, monospace; }
+    .example-box ol, .drill-box ol { margin: 5px 0; padding-inline-start: 22px; font-size: 12px; color: #334155; }
+    .summary-text { font-weight: 600; }
     ul { margin: 6px 0 0; padding-inline-start: 20px; font-size: 12px; color: #334155; }
     footer { margin-top: 32px; border-top: 1px solid #cbd5e1; padding-top: 12px; font-size: 12px; color: #64748b; font-family: monospace; }
   </style>

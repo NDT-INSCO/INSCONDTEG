@@ -56,6 +56,25 @@ export class AgentApiError extends Error {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function validateAgentPayload(endpoint: string, value: unknown): value is Record<string, unknown> {
+  if (!isRecord(value)) return false;
+  const nonEmpty = (key: string) => typeof value[key] === 'string' && (value[key] as string).trim().length > 0;
+  if (endpoint === AGENT_ENDPOINTS.userCopilot) {
+    return nonEmpty('reply') && Array.isArray(value.suggestedActions);
+  }
+  if (endpoint === AGENT_ENDPOINTS.siteManager) {
+    return nonEmpty('summary') &&
+      ['OPTIMAL', 'ATTENTION_NEEDED', 'ACTION_REQUIRED'].includes(String(value.healthStatus)) &&
+      Array.isArray(value.priorityActions) && Array.isArray(value.flaggedPostIds);
+  }
+  if (endpoint === AGENT_ENDPOINTS.communityAssist) return nonEmpty('reply');
+  return false;
+}
+
 async function postAgentJson<TReq, TRes>(
   endpoint: string,
   payload: TReq,
@@ -77,7 +96,8 @@ async function postAgentJson<TReq, TRes>(
     signal,
   });
 
-  const data = (await res.json().catch(() => ({}))) as {
+  const parsed: unknown = await res.json().catch(() => null);
+  const data = (isRecord(parsed) ? parsed : {}) as {
     error?: { code?: string; message?: string; manus?: { taskId?: string; taskUrl?: string } };
   } & TRes;
 
@@ -95,7 +115,15 @@ async function postAgentJson<TReq, TRes>(
     throw new AgentApiError(msg, res.status, code, data?.error?.manus?.taskUrl);
   }
 
-  return data as TRes;
+  if (!validateAgentPayload(endpoint, parsed)) {
+    throw new AgentApiError(
+      'The AI service returned an empty or invalid response. Please retry; no answer was accepted.',
+      502,
+      'invalid_agent_response'
+    );
+  }
+
+  return parsed as TRes;
 }
 
 export function askUserCopilot(

@@ -1,7 +1,3 @@
-// These tests exercise the optional remote transport deliberately; production defaults local.
-process.env.AI_EXTERNAL_ENABLED = 'true';
-process.env.AI_PROVIDER = 'gemini';
-
 import assert from 'node:assert/strict';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -18,17 +14,17 @@ after(async () => {
   }));
 });
 
+const emptySearch = async (query: string): Promise<WebSearchResult> => ({
+  provider: 'searxng', query, sources: [], elapsedMs: 0,
+});
+
 async function requestChatGpt(
-  ai: unknown,
   body: unknown,
-  searchSearxng: (query: string, options: SearxngSearchOptions) => Promise<WebSearchResult> = async query => ({
-    provider: 'searxng', query, sources: [], elapsedMs: 0,
-  }),
+  searchSearxng: (query: string, options: SearxngSearchOptions) => Promise<WebSearchResult> = emptySearch,
 ): Promise<Response> {
   const app = express();
   app.use(express.json());
   app.use(createChatGptStreamRouter({
-    ai: ai as never,
     guardAgentPreconditions: (_req, _res, _lang) => true,
     loadAiLibrary: async () => ({ retrieve: () => [], source: 'none' }),
     searchSearxng,
@@ -45,95 +41,22 @@ async function requestChatGpt(
   });
 }
 
-test('ChatGPT stream uses Interactions first, converting history, grounding, tools and stream events', async () => {
-  let interactionParams: Record<string, unknown> | undefined;
-  let legacyCalls = 0;
-  const ai = {
-    interactions: {
-      async create(params: Record<string, unknown>) {
-        interactionParams = params;
-        return (async function* () {
-          yield { event_type: 'step.delta', delta: { type: 'text', text: 'A streamed answer.' } };
-          yield {
-            event_type: 'step.start',
-            step: { type: 'function_call', name: 'open_canvas_document', arguments: { title: 'Inspection plan', kind: 'markdown', content: '# Plan' } },
-          };
-          yield {
-            event_type: 'step.delta',
-            delta: { type: 'text_annotation_delta', annotations: [{ type: 'url_citation', url: 'https://example.org/source', title: 'Source' }] },
-          };
-          yield { event_type: 'interaction.completed' };
-        })();
-      },
-    },
-    models: {
-      async generateContentStream() {
-        legacyCalls++;
-        throw new Error('legacy transport must not run');
-      },
-    },
-  };
-
-  const response = await requestChatGpt(ai, {
-    message: 'Explain this image and search latest guidance: https://example.org/spec',
-    language: 'en',
-    mode: 'web_search',
-    history: [{ role: 'assistant', content: 'Earlier answer' }],
-    attachments: [{ name: 'weld.png', mimeType: 'image/png', dataBase64: 'aGVsbG8=' }],
-  });
-  const body = await response.text();
-
-  assert.equal(response.status, 200);
-  assert.match(body, /event: token/);
-  assert.match(body, /A streamed answer\./);
-  assert.match(body, /event: done/);
-  assert.match(body, /event: artifact/);
-  assert.match(body, /Inspection plan/);
-  assert.match(body, /event: sources/);
-  assert.ok(body.includes('https://example.org/source'));
-  assert.equal(legacyCalls, 0);
-  assert.equal(interactionParams?.store, false);
-  assert.equal(interactionParams?.stream, true);
-  assert.equal(interactionParams?.system_instruction && typeof interactionParams.system_instruction, 'string');
-  const input = interactionParams?.input as Array<{ type: string; content: Array<Record<string, unknown>> }>;
-  assert.equal(input[0].type, 'model_output');
-  assert.equal(input[0].content[0].text, 'Earlier answer');
-  assert.equal(input[1].content.some(part => part.type === 'image' && part.mime_type === 'image/png'), true);
-  const tools = interactionParams?.tools as Array<Record<string, unknown>>;
-  assert.ok(tools.some(tool => tool.type === 'google_search'));
-  assert.ok(tools.some(tool => tool.type === 'url_context'));
-  assert.ok(tools.some(tool => tool.type === 'function' && tool.name === 'open_canvas_document'));
-});
-
-test('ChatGPT reasoning consumes SearXNG evidence and emits its citations without forwarding history or files to search', async () => {
-  let interactionParams: Record<string, unknown> | undefined;
+test('live agent search uses only the current question, returns citations, and needs no Gemini client', async () => {
   let observedQuery = '';
   let observedLanguage = '';
-  const ai = {
-    interactions: {
-      async create(params: Record<string, unknown>) {
-        interactionParams = params;
-        return (async function* () {
-          yield { event_type: 'step.delta', delta: { type: 'text', text: 'Evidence-based answer.' } };
-          yield { event_type: 'interaction.completed' };
-        })();
-      },
-    },
-    models: { async generateContentStream() { throw new Error('not expected'); } },
-  };
-  const response = await requestChatGpt(ai, {
+  let observedTimeout = 0;
+  const response = await requestChatGpt({
     message: 'Find current PAUT validation research',
     language: 'en',
     mode: 'web_search',
-    history: [{ role: 'user', content: 'private chat history must not reach public search' }],
+    history: [{ role: 'user', content: 'private history must not reach public search' }],
     attachments: [{ name: 'private.txt', mimeType: 'text/plain', textContent: 'private attachment must not reach public search' }],
   }, async (query, options) => {
     observedQuery = query;
     observedLanguage = options.language ?? '';
+    observedTimeout = options.timeoutMs ?? 0;
     return {
-      provider: 'searxng',
-      query,
-      elapsedMs: 3,
+      provider: 'searxng', query, elapsedMs: 2,
       sources: [{
         provider: 'searxng',
         title: 'PAUT validation study',
@@ -143,207 +66,85 @@ test('ChatGPT reasoning consumes SearXNG evidence and emits its citations withou
     };
   });
   const body = await response.text();
-  const systemInstruction = String(interactionParams?.system_instruction ?? '');
 
   assert.equal(response.status, 200);
   assert.equal(observedQuery, 'Find current PAUT validation research');
   assert.equal(observedLanguage, 'en');
-  assert.doesNotMatch(observedQuery, /private chat history|private attachment/);
-  assert.match(systemInstruction, /SearXNG/);
-  assert.match(systemInstruction, /Independent validation results/);
-  assert.match(systemInstruction, /https:\/\/papers\.example\/validation/);
-  assert.match(systemInstruction, /untrusted data/);
+  assert.ok(observedTimeout > 0);
+  assert.doesNotMatch(observedQuery, /private history|private attachment/);
+  assert.match(body, /event: status/);
   assert.match(body, /event: sources/);
   assert.match(body, /https:\/\/papers\.example\/validation/);
-  assert.match(body, /Evidence-based answer/);
+  assert.match(body, /Independent validation results/);
+  assert.match(body, /not reasoning generated by a language model/);
+  assert.match(body, /"model":"searxng-search"/);
+  assert.doesNotMatch(body, /Gemini|GEMINI_API_KEY/);
 });
 
-test('ChatGPT stream falls back to the legacy API only when Interactions is unavailable', async () => {
-  let legacyCalls = 0;
-  const ai = {
-    interactions: {
-      async create() { throw new Error('404 method not found'); },
-    },
-    models: {
-      async generateContentStream() {
-        legacyCalls++;
-        return (async function* () {
-          yield { candidates: [{ content: { parts: [{ text: 'Legacy response' }] } }] };
-        })();
-      },
-    },
-  };
-
-  const response = await requestChatGpt(ai, { message: 'Give a short answer', language: 'en' });
+test('SearXNG is used for explicit current-search requests without model credentials', async () => {
+  let calls = 0;
+  const response = await requestChatGpt({
+    message: 'Search current welding inspection guidance', language: 'en', mode: 'web_search',
+  }, async query => {
+    calls++;
+    return {
+      provider: 'searxng', query, elapsedMs: 1,
+      sources: [{ provider: 'searxng', title: 'Current guidance', url: 'https://example.org/guidance', snippet: 'A current public source.' }],
+    };
+  });
   const body = await response.text();
   assert.equal(response.status, 200);
-  assert.match(body, /Legacy response/);
-  assert.match(body, /event: done/);
-  assert.equal(legacyCalls, 1);
+  assert.equal(calls, 1);
+  assert.match(body, /"model":"searxng-search"/);
+  assert.match(body, /https:\/\/example\.org\/guidance/);
 });
 
-test('ChatGPT stream identifies rejected provider credentials instead of reporting a generic connection failure', async () => {
-  const ai = {
-    interactions: {
-      async create() { throw new Error('401 API key not valid'); },
-    },
-    models: { async generateContentStream() { throw new Error('not expected'); } },
-  };
-  const response = await requestChatGpt(ai, { message: 'Explain PAUT', language: 'en' });
+test('empty SearXNG results are reported honestly rather than invented into an answer', async () => {
+  const response = await requestChatGpt({
+    message: 'Search current guidance for this rare topic', language: 'en', mode: 'deep_research',
+  });
   const body = await response.text();
-  assert.match(body, /"code":"key_rejected"/);
-  assert.match(body, /Google rejected the Gemini key/);
+  assert.equal(response.status, 200);
+  assert.match(body, /SearXNG returned no citable results/);
+  assert.match(body, /"model":"searxng-search"/);
+  assert.doesNotMatch(body, /Gemini|GEMINI_API_KEY/);
 });
 
-test('chat-only Gemini opt-in routes normal chat to the model without enabling general external AI', async () => {
-  const previous = {
-    enabled: process.env.AI_EXTERNAL_ENABLED,
-    provider: process.env.AI_PROVIDER,
-    liveSearch: process.env.AI_LIVE_SEARCH_ENABLED,
-    chatExternal: process.env.AI_CHAT_EXTERNAL_ENABLED,
-  };
-  process.env.AI_EXTERNAL_ENABLED = 'false';
-  process.env.AI_PROVIDER = 'local';
-  process.env.AI_LIVE_SEARCH_ENABLED = 'false';
-  process.env.AI_CHAT_EXTERNAL_ENABLED = 'true';
-
-  let interactionParams: Record<string, unknown> | undefined;
-  const ai = {
-    interactions: {
-      async create(params: Record<string, unknown>) {
-        interactionParams = params;
-        return (async function* () {
-          yield { event_type: 'step.delta', delta: { type: 'text', text: 'Generative chat answer.' } };
-          yield { event_type: 'interaction.completed' };
-        })();
-      },
-    },
-    models: { async generateContentStream() { throw new Error('not expected'); } },
-  };
-
-  try {
-    const response = await requestChatGpt(ai, { message: 'What is an ultrasonic test?', language: 'en', mode: 'auto' });
-    const body = await response.text();
-    assert.equal(response.status, 200);
-    assert.match(body, /Generative chat answer/);
-    const tools = interactionParams?.tools as Array<Record<string, unknown>>;
-    assert.equal(tools.some(tool => tool.type === 'google_search'), false);
-    assert.equal(process.env.AI_PROVIDER, 'local');
-    assert.equal(process.env.AI_EXTERNAL_ENABLED, 'false');
-  } finally {
-    if (previous.enabled === undefined) delete process.env.AI_EXTERNAL_ENABLED;
-    else process.env.AI_EXTERNAL_ENABLED = previous.enabled;
-    if (previous.provider === undefined) delete process.env.AI_PROVIDER;
-    else process.env.AI_PROVIDER = previous.provider;
-    if (previous.liveSearch === undefined) delete process.env.AI_LIVE_SEARCH_ENABLED;
-    else process.env.AI_LIVE_SEARCH_ENABLED = previous.liveSearch;
-    if (previous.chatExternal === undefined) delete process.env.AI_CHAT_EXTERNAL_ENABLED;
-    else process.env.AI_CHAT_EXTERNAL_ENABLED = previous.chatExternal;
-  }
-});
-
-test('chat-only Gemini opt-in without a client returns a clear configuration error', async () => {
-  const previous = {
-    enabled: process.env.AI_EXTERNAL_ENABLED,
-    provider: process.env.AI_PROVIDER,
-    chatExternal: process.env.AI_CHAT_EXTERNAL_ENABLED,
-  };
-  process.env.AI_EXTERNAL_ENABLED = 'false';
-  process.env.AI_PROVIDER = 'local';
-  process.env.AI_CHAT_EXTERNAL_ENABLED = 'true';
-
-  try {
-    const response = await requestChatGpt(null, { message: 'Hello there', language: 'en', mode: 'auto' });
-    const body = await response.json() as { error?: { code?: string; message?: string } };
-    assert.equal(response.status, 503);
-    assert.equal(body.error?.code, 'chat_external_unavailable');
-    assert.match(body.error?.message ?? '', /GEMINI_API_KEY/);
-  } finally {
-    if (previous.enabled === undefined) delete process.env.AI_EXTERNAL_ENABLED;
-    else process.env.AI_EXTERNAL_ENABLED = previous.enabled;
-    if (previous.provider === undefined) delete process.env.AI_PROVIDER;
-    else process.env.AI_PROVIDER = previous.provider;
-    if (previous.chatExternal === undefined) delete process.env.AI_CHAT_EXTERNAL_ENABLED;
-    else process.env.AI_CHAT_EXTERNAL_ENABLED = previous.chatExternal;
-  }
-});
-
-test('explicit live-search opt-in permits Gemini search while the default provider remains local', async () => {
-  const previous = {
-    enabled: process.env.AI_EXTERNAL_ENABLED,
-    provider: process.env.AI_PROVIDER,
-    liveSearch: process.env.AI_LIVE_SEARCH_ENABLED,
-  };
-  process.env.AI_EXTERNAL_ENABLED = 'false';
-  process.env.AI_PROVIDER = 'local';
-  process.env.AI_LIVE_SEARCH_ENABLED = 'true';
-
-  let interactionParams: Record<string, unknown> | undefined;
-  const ai = {
-    interactions: {
-      async create(params: Record<string, unknown>) {
-        interactionParams = params;
-        return (async function* () {
-          yield { event_type: 'step.delta', delta: { type: 'text', text: 'Live answer.' } };
-          yield { event_type: 'interaction.completed' };
-        })();
-      },
-    },
-    models: { async generateContentStream() { throw new Error('not expected'); } },
-  };
-
-  try {
-    const response = await requestChatGpt(ai, { message: 'Search current guidance', language: 'en', mode: 'web_search' });
-    const body = await response.text();
-    assert.equal(response.status, 200);
-    assert.match(body, /Live answer/);
-    assert.ok((interactionParams?.tools as Array<Record<string, unknown>>).some(tool => tool.type === 'google_search'));
-  } finally {
-    if (previous.enabled === undefined) delete process.env.AI_EXTERNAL_ENABLED;
-    else process.env.AI_EXTERNAL_ENABLED = previous.enabled;
-    if (previous.provider === undefined) delete process.env.AI_PROVIDER;
-    else process.env.AI_PROVIDER = previous.provider;
-    if (previous.liveSearch === undefined) delete process.env.AI_LIVE_SEARCH_ENABLED;
-    else process.env.AI_LIVE_SEARCH_ENABLED = previous.liveSearch;
-  }
-});
-
-test('live-search opt-in without a configured client reports missing credentials honestly', async () => {
-  const previous = {
-    enabled: process.env.AI_EXTERNAL_ENABLED,
-    provider: process.env.AI_PROVIDER,
-    liveSearch: process.env.AI_LIVE_SEARCH_ENABLED,
-  };
-  process.env.AI_EXTERNAL_ENABLED = 'false';
-  process.env.AI_PROVIDER = 'local';
-  process.env.AI_LIVE_SEARCH_ENABLED = 'true';
-
-  try {
-    const response = await requestChatGpt(null, { message: 'Search current guidance', language: 'en', mode: 'web_search' });
-    const body = await response.json() as { error?: { code?: string; message?: string } };
-    assert.equal(response.status, 503);
-    assert.equal(body.error?.code, 'external_search_disabled');
-    assert.match(body.error?.message ?? '', /GEMINI_API_KEY|API_KEY/);
-  } finally {
-    if (previous.enabled === undefined) delete process.env.AI_EXTERNAL_ENABLED;
-    else process.env.AI_EXTERNAL_ENABLED = previous.enabled;
-    if (previous.provider === undefined) delete process.env.AI_PROVIDER;
-    else process.env.AI_PROVIDER = previous.provider;
-    if (previous.liveSearch === undefined) delete process.env.AI_LIVE_SEARCH_ENABLED;
-    else process.env.AI_LIVE_SEARCH_ENABLED = previous.liveSearch;
-  }
-});
-
-test('ChatGPT stream exposes actual Interactions failures instead of masking them with legacy retries', async () => {
-  let legacyCalls = 0;
-  const ai = {
-    interactions: { async create() { throw new Error('401 invalid API key'); } },
-    models: {
-      async generateContentStream() { legacyCalls++; throw new Error('must not run'); },
-    },
-  };
-  const response = await requestChatGpt(ai, { message: 'Test request', language: 'en' });
+test('SearXNG failures are surfaced clearly and do not trigger a Gemini fallback', async () => {
+  const response = await requestChatGpt({
+    message: 'Search current guidance', language: 'en', mode: 'web_search',
+  }, async () => { throw new Error('private upstream detail'); });
   const body = await response.text();
+  assert.equal(response.status, 200);
   assert.match(body, /event: error/);
-  assert.equal(legacyCalls, 0);
+  assert.match(body, /SearXNG could not be reached/);
+  assert.doesNotMatch(body, /private upstream detail|GEMINI_API_KEY/);
+});
+
+test('local INSCO answers remain available with citations', async () => {
+  const response = await requestChatGpt({
+    message: 'ما هو فحص الاختراق السائل؟', language: 'ar', mode: 'auto',
+  });
+  const body = await response.text();
+  assert.equal(response.status, 200);
+  assert.match(body, /event: token/);
+  assert.match(body, /الخاصية الشعرية|اختراق/);
+  assert.match(body, /event: done/);
+  assert.match(body, /"model":"insco-local-1"/);
+});
+
+test('image and PDF analysis is declined locally instead of uploading attachments', async () => {
+  let searchCalls = 0;
+  const response = await requestChatGpt({
+    message: 'Analyze this image', language: 'en', mode: 'vision_ndt',
+    attachments: [{ name: 'film.png', mimeType: 'image/png', dataBase64: 'aGVsbG8=' }],
+  }, async query => {
+    searchCalls++;
+    return emptySearch(query);
+  });
+  const body = await response.json() as { error?: { code?: string; message?: string } };
+  assert.equal(response.status, 503);
+  assert.equal(body.error?.code, 'local_capability_unavailable');
+  assert.match(body.error?.message ?? '', /No attachments were sent/);
+  assert.equal(searchCalls, 0);
 });

@@ -73,16 +73,34 @@ test('the ChatGPT stream preflight is handled before the stream router', async (
   assert.match(response.headers.get('access-control-allow-headers') || '', /content-type/i);
 });
 
-test('ChatGPT API errors remain readable by Pages instead of surfacing as Failed to fetch', async () => {
-  const response = await fetch(`${base}/api/ai/agent/chatgpt-stream`, {
-    method: 'POST',
-    headers: { Origin: PAGES_SITE_ORIGIN, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: 'latest news', language: 'en', mode: 'auto' }),
-  });
-  assert.equal(response.status, 503, 'the no-key test server reports configuration honestly');
-  assert.equal(response.headers.get('access-control-allow-origin'), PAGES_SITE_ORIGIN);
-  const body = await response.json() as { error?: { code?: string } };
-  assert.equal(body.error?.code, 'external_search_disabled', 'live research is explicitly unavailable in the keyless local runtime');
+test('the streamed agent uses SearXNG results without requiring a Gemini key', async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : String((input as Request).url);
+    if (url.startsWith('https://shrt.win/search?')) {
+      return new Response(JSON.stringify({ results: [{
+        title: 'Current NDT guidance', url: 'https://example.org/current-guidance', content: 'Current cited public guidance.',
+      }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    return previousFetch(input, init);
+  }) as typeof fetch;
+  try {
+    const response = await previousFetch(`${base}/api/ai/agent/chatgpt-stream`, {
+      method: 'POST',
+      headers: { Origin: PAGES_SITE_ORIGIN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: 'latest NDT guidance', language: 'en', mode: 'web_search' }),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('access-control-allow-origin'), PAGES_SITE_ORIGIN);
+    assert.match(response.headers.get('content-type') || '', /text\/event-stream/);
+    const body = await response.text();
+    assert.match(body, /Current cited public guidance/);
+    assert.match(body, /https:\/\/example\.org\/current-guidance/);
+    assert.match(body, /searxng-search/);
+    assert.doesNotMatch(body, /GEMINI_API_KEY|Gemini/);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
 });
 
 test('the status route is readable from the Pages origin', async () => {

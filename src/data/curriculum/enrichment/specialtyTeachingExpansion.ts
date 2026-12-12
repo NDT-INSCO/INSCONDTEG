@@ -1230,6 +1230,8 @@ const coreExpansions: SpecialtyExpansion[] = [
 
 const allExpansions = [...expansions, ...coreExpansions];
 
+export const SPECIALTY_TEACHING_EXPANSION_IDS = allExpansions.map((item) => item.id);
+
 
 function buildExplanationSections(seed: SpecialtyExpansion): ModuleExplanationSection[] {
   return [

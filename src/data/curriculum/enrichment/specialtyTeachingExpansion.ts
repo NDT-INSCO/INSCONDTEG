@@ -1342,7 +1342,16 @@ export function applySpecialtyTeachingExpansion(modules: CurriculumModule[]): Cu
             codeRoleEn: 'Connects practical training to method scope, project procedure and governing construction-code requirements.',
             editionNoteAr: 'تحقق من الإصدار والبند المتعاقد عليه قبل استخدام أي معيار في قرار ميداني.',
             editionNoteEn: 'Verify the contractually specified edition and clause before using any criterion in a field disposition.',
-            clauseGuide: [],
+            clauseGuide: [{
+              clause: 'Confirm the current contract clause before field disposition',
+              codeName: 'Applicable project procedure and construction code',
+              titleAr: 'المرجع الحاكم وإصدار العقد',
+              titleEn: 'Governing Reference and Contract Edition',
+              ruleAr: 'يجب تحديد المتطلب والإصدار والبند الفعلي من وثائق المشروع قبل تطبيق أي حد قبول أو قرار هندسي.',
+              ruleEn: 'Identify the actual requirement, edition and clause in project documents before applying any acceptance limit or engineering disposition.',
+              applicationTipAr: 'لا تستخدم رقم بند افتراضياً؛ دوّن المرجع الذي تم التحقق منه في المشروع.',
+              applicationTipEn: 'Do not use an assumed clause number; record the reference verified for the project.',
+            }],
             drills: [extraDrill, buildEvidenceDrill(seed, primaryCode)],
           },
     };

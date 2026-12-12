@@ -7,7 +7,7 @@ import { after, test } from 'node:test';
 const keys = [
   'AI_EXTERNAL_ENABLED', 'AI_PROVIDER', 'AI_LIVE_SEARCH_ENABLED', 'GEMINI_API_KEY', 'API_KEY',
   'BRAVE_SEARCH_API_KEY', 'MICROSOFT_FOUNDRY_API_KEY', 'MICROSOFT_FOUNDRY_MODEL',
-  'MICROSOFT_FOUNDRY_PROJECT_ENDPOINT',
+  'MICROSOFT_FOUNDRY_PROJECT_ENDPOINT', 'SEARXNG_URL',
 ] as const;
 const previous = Object.fromEntries(keys.map(key => [key, process.env[key]])) as Record<typeof keys[number], string | undefined>;
 const realFetch = globalThis.fetch;
@@ -43,6 +43,11 @@ test('federated research fans out to configured Brave/Microsoft and scholarly so
       return new Response(JSON.stringify({ web: { results: [
         { title: 'Brave result', url: 'https://brave.example/ndt', description: 'Public search snippet' },
       ] } }), { status: 200 });
+    }
+    if (url.hostname === 'shrt.win') {
+      return new Response(JSON.stringify({ results: [
+        { title: 'SearXNG result', url: 'https://searx.example/research', content: 'Public SearXNG result' },
+      ] }), { status: 200 });
     }
     if (url.hostname === 'insco.services.ai.azure.com') {
       requestedMicrosoftBody.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
@@ -94,8 +99,10 @@ test('federated research fans out to configured Brave/Microsoft and scholarly so
     externalInference: boolean;
     localOnly: boolean;
   };
-  assert.deepEqual(new Set(body.providers), new Set(['brave', 'microsoft', 'crossref', 'openalex']));
+  assert.deepEqual(new Set(body.providers), new Set(['brave', 'searxng', 'microsoft', 'crossref', 'openalex']));
   assert.ok(body.availableProviders.includes('microsoft'));
+  assert.ok(body.availableProviders.includes('searxng'));
+  assert.equal(body.providerAvailability.searxng, true);
   assert.equal(body.providerAvailability.google, false);
   assert.equal(body.providerAvailability.microsoft, true);
   assert.equal(body.externalInference, true, 'Microsoft returns a provider-side grounded synthesis');

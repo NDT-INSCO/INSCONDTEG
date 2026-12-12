@@ -8,11 +8,11 @@ export interface WebSearchSource {
   url: string;
   snippet: string;
   published?: string;
-  provider?: 'brave' | 'crossref' | 'openalex' | 'google' | 'microsoft';
+  provider?: 'brave' | 'searxng' | 'crossref' | 'openalex' | 'google' | 'microsoft';
 }
 
 export interface WebSearchResult {
-  provider: 'brave';
+  provider: 'brave' | 'searxng';
   query: string;
   sources: WebSearchSource[];
   elapsedMs: number;
@@ -41,6 +41,18 @@ export interface WebSearchOptions {
   fetchImpl?: typeof fetch;
   now?: () => number;
 }
+
+export interface SearxngSearchOptions {
+  baseUrl?: string;
+  maxResults?: number;
+  timeoutMs?: number;
+  language?: string;
+  fetchImpl?: typeof fetch;
+  now?: () => number;
+}
+
+/** The instance URL was supplied by the operator; override it for another SearXNG deployment. */
+export const DEFAULT_SEARXNG_URL = 'https://shrt.win';
 
 function cleanText(value: unknown, maxLength: number): string {
   if (typeof value !== 'string') return '';
@@ -162,6 +174,93 @@ export async function searchPublicWeb(
   }
 }
 
+function searxngSearchEndpoint(rawBaseUrl: string): URL | null {
+  try {
+    const base = new URL(rawBaseUrl);
+    const host = base.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (base.protocol !== 'https:' || base.username || base.password ||
+        (base.port && base.port !== '443') || !host.includes('.') || isIP(host) !== 0 ||
+        host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal') ||
+        base.search || base.hash) return null;
+    const path = base.pathname.replace(/\/+$/, '');
+    base.pathname = /\/search$/i.test(path) ? path : `${path}/search`;
+    return base;
+  } catch {
+    return null;
+  }
+}
+
+export function isSearxngConfigured(env: Record<string, string | undefined> = process.env): boolean {
+  return Boolean(searxngSearchEndpoint((env.SEARXNG_URL ?? DEFAULT_SEARXNG_URL).trim()));
+}
+
+/**
+ * Queries a configured SearXNG instance's JSON search API. Only the bounded public
+ * search string and language are sent; chat history, attachments and private passages
+ * are intentionally not accepted by this adapter. Results remain untrusted citations.
+ */
+export async function searchSearxngWeb(
+  rawQuery: string,
+  options: SearxngSearchOptions = {},
+): Promise<WebSearchResult> {
+  const query = cleanText(rawQuery, 500);
+  if (query.length < 3) throw new WebSearchError('invalid_query', 'Search query must contain at least 3 characters.');
+  const baseUrl = (options.baseUrl ?? process.env.SEARXNG_URL ?? DEFAULT_SEARXNG_URL).trim();
+  const endpoint = searxngSearchEndpoint(baseUrl);
+  if (!endpoint) throw new WebSearchError('not_configured', 'SearXNG URL must be a public HTTPS instance URL.');
+
+  const maxResults = Math.max(1, Math.min(8, Math.trunc(options.maxResults ?? 5)));
+  const timeoutMs = Math.max(1000, Math.min(15000, Math.trunc(options.timeoutMs ?? 8000)));
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const now = options.now ?? Date.now;
+  const started = now();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  endpoint.searchParams.set('q', query);
+  endpoint.searchParams.set('format', 'json');
+  endpoint.searchParams.set('language', options.language === 'ar' ? 'ar' : options.language === 'en' ? 'en' : 'all');
+  endpoint.searchParams.set('categories', 'general');
+
+  try {
+    const response = await fetchImpl(endpoint, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      redirect: 'error',
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new WebSearchError('provider_error', `SearXNG returned HTTP ${response.status}.`);
+    }
+    const payload = await response.json() as {
+      results?: Array<{ title?: unknown; url?: unknown; content?: unknown; publishedDate?: unknown }>;
+    };
+    const rows = Array.isArray(payload.results) ? payload.results : [];
+    const seen = new Set<string>();
+    const sources: WebSearchSource[] = [];
+    for (const row of rows) {
+      const url = normalisePublicHttpsUrl(row.url);
+      const title = cleanText(row.title, 240);
+      if (!url || !title || seen.has(url)) continue;
+      seen.add(url);
+      const snippet = cleanText(row.content, 900);
+      const published = cleanText(row.publishedDate, 80);
+      sources.push({
+        provider: 'searxng', title, url, snippet,
+        ...(published ? { published } : {}),
+      });
+      if (sources.length >= maxResults) break;
+    }
+    return { provider: 'searxng', query, sources, elapsedMs: Math.max(0, now() - started) };
+  } catch (error) {
+    if (error instanceof WebSearchError) throw error;
+    if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError')) {
+      throw new WebSearchError('provider_timeout', 'SearXNG search timed out.');
+    }
+    throw new WebSearchError('provider_error', 'SearXNG search request failed.');
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 export interface PublicPageSection {
   heading: string;

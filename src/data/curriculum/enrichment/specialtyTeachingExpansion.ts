@@ -1043,6 +1043,7 @@ const expansions: SpecialtyExpansion[] = [
       explanationEn: 'Changed site conditions require risk reassessment; work cannot continue under a plan that no longer describes the hazards.',
     },
   },
+];
 
 const coreExpansions: SpecialtyExpansion[] = [
   {

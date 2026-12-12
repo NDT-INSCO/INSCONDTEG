@@ -44,3 +44,9 @@ jobs:
         run: npm run test:ai
       - name: Robotic University retrieval tests
         run: npm run test:university
+      - name: Retrieval scoreboard against the committed baseline
+        # Offline, free and deterministic: no key, no GPU, no network. A regression in
+        # rank-1/top-3 recall, or a rise in confident-but-wrong, fails the build.
+        run: |
+          npm run ai:eval:retrieval -- --write
+          npm run ai:eval:retrieval -- --compare eval/retrieval-latest.json

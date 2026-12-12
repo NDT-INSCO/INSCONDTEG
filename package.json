@@ -63,7 +63,9 @@
     "drift:benchmark": "tsx scripts/benchmark-drift.mjs",
     "guardian:cycle": "tsx scripts/guardian.mjs --cycle",
     "test:guardian": "node --import tsx --test --test-timeout=60000 --test-force-exit tests/siteGuardian.test.ts",
-    "ai:corpus:build": "tsx scripts/build-training-corpus.ts"
+    "ai:corpus:build": "tsx scripts/build-training-corpus.ts",
+    "ai:eval:retrieval": "tsx scripts/eval-retrieval.ts",
+    "test:eval": "node --import tsx --test --test-timeout=120000 --test-force-exit tests/retrievalEval.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",

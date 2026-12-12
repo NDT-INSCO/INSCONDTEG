@@ -1,0 +1,608 @@
+{
+  "format": "insco-retrieval-eval/1",
+  "generatedAt": "2026-12-12T00:48:52.835Z",
+  "corpus": {
+    "documents": 151,
+    "books": 13,
+    "pages": 106,
+    "courses": 7,
+    "lessons": 38
+  },
+  "totals": {
+    "cases": 29,
+    "recallAt1": 20,
+    "recallAt3": 25,
+    "confidentCorrect": 27,
+    "confidentWrong": 2,
+    "answered": 26,
+    "meanRank": 1.48
+  },
+  "results": [
+    {
+      "id": "ut-near-field",
+      "language": "en",
+      "question": "Where does the near field end and why does beam spread matter after it",
+      "rank": 1,
+      "top": [
+        "nde-ut#ut-beam",
+        "book-ut#p5",
+        "book-paut-tofd#p2",
+        "nde-ut#ut-angle-beam-location",
+        "nde-ut#ut-welds"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-ut#p5",
+        "nde-ut#ut-beam"
+      ]
+    },
+    {
+      "id": "ut-dac",
+      "language": "en",
+      "question": "How do I make echo amplitude comparable across depths",
+      "rank": 1,
+      "top": [
+        "nde-ut#ut-calibration",
+        "book-paut-tofd#p4",
+        "book-ut#p6",
+        "nde-physics#phy-impedance",
+        "book-ut#p2"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-ut#p6",
+        "nde-ut#ut-calibration"
+      ]
+    },
+    {
+      "id": "ut-angle-location",
+      "language": "en",
+      "question": "How do I turn a sound path reading into a location on the weld",
+      "rank": 2,
+      "top": [
+        "nde-vt#vt-weld-geometry",
+        "nde-ut#ut-angle-beam-location",
+        "nde-ut#ut-welds",
+        "book-ut#p4",
+        "nde-ut#ut-principles"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "nde-ut#ut-angle-beam-location",
+        "nde-ut#ut-welds",
+        "book-ut#p3"
+      ]
+    },
+    {
+      "id": "ut-ar-beam",
+      "language": "ar",
+      "question": "إزاي أختار زاوية الشعاع للكشف على لحام بسماكة 20 مم",
+      "rank": 1,
+      "top": [
+        "nde-ut#ut-welds",
+        "nde-vt#vt-weld-geometry",
+        "book-ut#p7",
+        "book-ut#p4",
+        "book-vt#p5"
+      ],
+      "confident": true,
+      "answered": false,
+      "recalled": true,
+      "expect": [
+        "nde-ut#ut-welds",
+        "nde-ut#ut-angle-beam-location",
+        "book-ut#p3"
+      ]
+    },
+    {
+      "id": "ut-ar-acceptance",
+      "language": "ar",
+      "question": "هل كل عيب في اللحام مرفوض حسب الكود",
+      "rank": null,
+      "top": [
+        "nde-rt#rt-interpretation",
+        "book-welding-codes#p2",
+        "book-mt#p6",
+        "book-welding-codes#p5",
+        "nde-vt#vt-weld-geometry"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": false,
+      "expect": [
+        "nde-ut#ut-welds",
+        "book-ut#p8",
+        "nde-pt#pt-interpretation"
+      ]
+    },
+    {
+      "id": "rt-unsharpness",
+      "language": "en",
+      "question": "What makes a radiograph unsharp and how is source distance involved",
+      "rank": 5,
+      "top": [
+        "nde-rt#rt-interpretation",
+        "book-rt#p4",
+        "nde-rt#overview",
+        "book-rt#p8",
+        "book-rt#p3"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-rt#p3",
+        "nde-rt#rt-technique"
+      ]
+    },
+    {
+      "id": "rt-density",
+      "language": "en",
+      "question": "How is film blackening measured and controlled",
+      "rank": 1,
+      "top": [
+        "book-rt#p4",
+        "nde-rt#rt-imaging",
+        "book-rt#p5",
+        "nde-rt#rt-interpretation",
+        "book-rt#p6"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-rt#p4",
+        "nde-rt#rt-imaging"
+      ]
+    },
+    {
+      "id": "rt-weld-signature",
+      "language": "en",
+      "question": "How do I tell porosity from slag on a weld radiograph",
+      "rank": 1,
+      "top": [
+        "nde-rt#rt-interpretation",
+        "book-rt#p5",
+        "book-rt#p6",
+        "book-welding-codes#p1",
+        "book-welding-codes#p2"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-rt#p5",
+        "nde-rt#rt-interpretation"
+      ]
+    },
+    {
+      "id": "rt-ar-safety",
+      "language": "ar",
+      "question": "إيه أساسيات الأمان الإشعاعي في موقع تصوير",
+      "rank": 1,
+      "top": [
+        "book-rt#p7",
+        "nde-rt#rt-safety",
+        "nde-physics#overview",
+        "book-rt#p8",
+        "nde-rt#overview"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "nde-rt#rt-safety",
+        "book-rt#p7"
+      ]
+    },
+    {
+      "id": "pt-capillary",
+      "language": "en",
+      "question": "Why does a penetrant get into a tight crack at all",
+      "rank": 1,
+      "top": [
+        "nde-physics#phy-capillary",
+        "nde-pt#overview",
+        "book-pt#p1",
+        "book-pt#p8",
+        "book-pt#p2"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-pt#p1",
+        "nde-physics#phy-capillary",
+        "nde-pt#pt-principles"
+      ]
+    },
+    {
+      "id": "pt-six-steps",
+      "language": "ar",
+      "question": "ما هي خطوات فحص السوائل المتغلغلة بالترتيب",
+      "rank": null,
+      "top": [
+        "nde-pt#overview",
+        "nde-physics#phy-capillary",
+        "book-pt#p8",
+        "book-pt#p3",
+        "nde-pt#pt-materials"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": false,
+      "expect": [
+        "book-pt#p4",
+        "nde-pt#pt-principles"
+      ]
+    },
+    {
+      "id": "pt-false-indication",
+      "language": "en",
+      "question": "A red indication showed up but nothing is wrong — how is that possible",
+      "rank": 1,
+      "top": [
+        "nde-pt#pt-interpretation",
+        "nde-mt#mt-media",
+        "book-pt#p6",
+        "nde-mt#mt-interpretation",
+        "nde-pt#pt-application"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-pt#p6",
+        "nde-pt#pt-interpretation"
+      ]
+    },
+    {
+      "id": "mt-flux-leakage",
+      "language": "en",
+      "question": "Why does a flaw only show when it crosses the flux lines",
+      "rank": 1,
+      "top": [
+        "nde-mt#mt-principles",
+        "book-mt#p1",
+        "book-mt#p2",
+        "nde-physics#phy-magnetism-basics",
+        "book-coating-qaqc#p4"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-mt#p1",
+        "nde-mt#mt-principles"
+      ]
+    },
+    {
+      "id": "mt-bilingual-ar",
+      "language": "ar",
+      "question": "إمتى أحتاج نزع المغناطيسية بعد الفحص",
+      "rank": 1,
+      "top": [
+        "book-mt#p5",
+        "nde-mt#overview",
+        "nde-physics#phy-magnetism",
+        "nde-physics#phy-magnetism-basics",
+        "nde-mt#mt-interpretation"
+      ],
+      "confident": true,
+      "answered": false,
+      "recalled": true,
+      "expect": [
+        "book-mt#p5",
+        "nde-mt#mt-interpretation"
+      ]
+    },
+    {
+      "id": "et-skin-depth",
+      "language": "en",
+      "question": "How deep do eddy currents actually reach and what sets that depth",
+      "rank": 2,
+      "top": [
+        "nde-et#overview",
+        "nde-et#et-principles",
+        "book-et#p1",
+        "book-et#p8",
+        "book-et#p3"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-et#p3",
+        "nde-et#et-principles"
+      ]
+    },
+    {
+      "id": "et-phase",
+      "language": "en",
+      "question": "What do the direction and size of a signal on the impedance plane tell me",
+      "rank": 1,
+      "top": [
+        "nde-et#et-impedance",
+        "book-et#p2",
+        "book-et#p4",
+        "nde-et#overview",
+        "nde-physics#phy-impedance"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-et#p4",
+        "nde-et#et-impedance"
+      ]
+    },
+    {
+      "id": "et-ar-liftoff",
+      "language": "ar",
+      "question": "إزاي أفصل تأثير الرفع عن العيب في ملف التيارات الدوامية",
+      "rank": 4,
+      "top": [
+        "book-et#p1",
+        "nde-et#overview",
+        "nde-et#et-principles",
+        "nde-et#et-probes",
+        "nde-et#et-advanced"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-et#p4",
+        "nde-et#et-probes",
+        "nde-et#et-impedance"
+      ]
+    },
+    {
+      "id": "vt-lighting",
+      "language": "en",
+      "question": "How much light do I need before a visual inspection counts",
+      "rank": 1,
+      "top": [
+        "nde-vt#vt-lighting-surface",
+        "book-vt#p1",
+        "nde-vt#vt-perception",
+        "book-vt#p2",
+        "book-vt#p5"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-vt#p1",
+        "nde-vt#vt-lighting-surface"
+      ]
+    },
+    {
+      "id": "vt-hilo",
+      "language": "en",
+      "question": "How is Hi-Lo measured and why does it matter for fatigue",
+      "rank": 1,
+      "top": [
+        "book-vt#p3",
+        "nde-vt#vt-weld-geometry",
+        "book-welding-codes#p4",
+        "nde-ut#ut-welds",
+        "book-welding-codes#p5"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-vt#p3",
+        "nde-vt#vt-weld-geometry"
+      ]
+    },
+    {
+      "id": "mat-phases",
+      "language": "en",
+      "question": "Why does steel change crystal structure with temperature",
+      "rank": 1,
+      "top": [
+        "book-materials#p1",
+        "nde-pt#overview",
+        "nde-pt#pt-control",
+        "book-materials#p8",
+        "nde-ut#ut-beam"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-materials#p1"
+      ]
+    },
+    {
+      "id": "mat-hic",
+      "language": "en",
+      "question": "What causes hydrogen induced cracking in a weld",
+      "rank": 1,
+      "top": [
+        "book-materials#p4",
+        "book-welding-codes#p1",
+        "book-materials#p8",
+        "book-vt#p5",
+        "nde-vt#vt-weld-geometry"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-materials#p4"
+      ]
+    },
+    {
+      "id": "mat-ar-pwht",
+      "language": "ar",
+      "question": "إيه المتغيرات اللي تتحكم في المعالجة الحرارية بعد اللحام",
+      "rank": 1,
+      "top": [
+        "book-materials#p6",
+        "book-materials#p2",
+        "book-welding-codes#p6",
+        "book-vt#p5",
+        "nde-vt#vt-weld-geometry"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-materials#p6"
+      ]
+    },
+    {
+      "id": "code-ranking",
+      "language": "en",
+      "question": "How do ASME, API, AWS and ISO differ in what they govern",
+      "rank": 1,
+      "top": [
+        "book-intro#p5",
+        "book-vt#p6",
+        "book-mt#p6",
+        "book-rt#p6",
+        "book-ut#p8"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-intro#p5",
+        "book-welding-codes#p1",
+        "book-welding-codes#p2"
+      ]
+    },
+    {
+      "id": "code-certification",
+      "language": "ar",
+      "question": "إيه الفرق بين شهادة الشركة وشهادة ISO 9712",
+      "rank": 1,
+      "top": [
+        "book-intro#p3",
+        "book-intro#p8",
+        "book-coating-qaqc#p8",
+        "book-coating-qaqc#p2",
+        "book-intro#p5"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-intro#p3"
+      ]
+    },
+    {
+      "id": "method-selection",
+      "language": "en",
+      "question": "Which method finds a surface-breaking crack in aluminium and why not MT",
+      "rank": 3,
+      "top": [
+        "nde-mt#mt-principles",
+        "nde-mt#mt-interpretation",
+        "book-pt#p1",
+        "nde-et#et-applications",
+        "nde-physics#phy-magnetism-basics"
+      ],
+      "confident": true,
+      "answered": false,
+      "recalled": true,
+      "expect": [
+        "book-intro#p2",
+        "book-pt#p1"
+      ]
+    },
+    {
+      "id": "paut-focal-law",
+      "language": "en",
+      "question": "How does a phased array steer and focus the beam electronically",
+      "rank": 2,
+      "top": [
+        "book-paut-tofd#p1",
+        "book-paut-tofd#p2",
+        "book-paut-tofd#p3",
+        "nde-ut#ut-advanced",
+        "book-intro#p2"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-paut-tofd#p2"
+      ]
+    },
+    {
+      "id": "tofd-tip",
+      "language": "en",
+      "question": "Why does a crack tip produce a diffraction signal in TOFD",
+      "rank": 1,
+      "top": [
+        "book-paut-tofd#p4",
+        "nde-ut#ut-advanced",
+        "book-paut-tofd#p8",
+        "book-paut-tofd#p5",
+        "nde-et#et-applications"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-paut-tofd#p4"
+      ]
+    },
+    {
+      "id": "measurement",
+      "language": "en",
+      "question": "What is the difference between a reading and the value I report",
+      "rank": 2,
+      "top": [
+        "book-ae-lt#p4",
+        "nde-physics#phy-measurement-uncertainty",
+        "nde-physics#phy-radiation",
+        "nde-rt#rt-imaging",
+        "nde-ut#ut-presentation"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "nde-physics#phy-measurement-uncertainty",
+        "book-coating-qaqc#p7"
+      ]
+    },
+    {
+      "id": "ar-academy-lesson",
+      "language": "ar",
+      "question": "إيه الفرق بين NDT وNDE",
+      "rank": 1,
+      "top": [
+        "book-intro#p1",
+        "book-intro#p2",
+        "nde-physics#overview",
+        "book-intro#p8",
+        "book-ae-lt#p5"
+      ],
+      "confident": true,
+      "answered": true,
+      "recalled": true,
+      "expect": [
+        "book-intro#p1"
+      ]
+    }
+  ],
+  "rates": {
+    "recallAt1": 69,
+    "recallAt3": 86.2,
+    "calibration": 93.1,
+    "answered": 89.7
+  },
+  "note": "Retrieval and calibration only: wording quality, helpfulness and any comparison with another platform are not measured here, because a script cannot judge them honestly."
+}

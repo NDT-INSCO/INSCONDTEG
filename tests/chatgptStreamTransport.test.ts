@@ -99,6 +99,41 @@ test('SearXNG is used for explicit current-search requests without model credent
   assert.match(body, /https:\/\/example\.org\/guidance/);
 });
 
+test('stale Gemini credentials and opt-in flags do not change the SearXNG agent route', async () => {
+  const previous = {
+    key: process.env.GEMINI_API_KEY,
+    apiKey: process.env.API_KEY,
+    chatExternal: process.env.AI_CHAT_EXTERNAL_ENABLED,
+    liveSearch: process.env.AI_LIVE_SEARCH_ENABLED,
+  };
+  process.env.GEMINI_API_KEY = 'must-not-be-used';
+  process.env.API_KEY = 'must-not-be-used';
+  process.env.AI_CHAT_EXTERNAL_ENABLED = 'true';
+  process.env.AI_LIVE_SEARCH_ENABLED = 'true';
+  try {
+    const response = await requestChatGpt({
+      message: 'Search current welding standards', language: 'en', mode: 'web_search',
+    }, async query => ({
+      provider: 'searxng', query, elapsedMs: 1,
+      sources: [{ provider: 'searxng', title: 'SearX result', url: 'https://example.org/result', snippet: 'SearXNG response.' }],
+    }));
+    const body = await response.text();
+    assert.equal(response.status, 200);
+    assert.match(body, /SearXNG response/);
+    assert.match(body, /searxng-search/);
+    assert.doesNotMatch(body, /must-not-be-used/);
+  } finally {
+    if (previous.key === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = previous.key;
+    if (previous.apiKey === undefined) delete process.env.API_KEY;
+    else process.env.API_KEY = previous.apiKey;
+    if (previous.chatExternal === undefined) delete process.env.AI_CHAT_EXTERNAL_ENABLED;
+    else process.env.AI_CHAT_EXTERNAL_ENABLED = previous.chatExternal;
+    if (previous.liveSearch === undefined) delete process.env.AI_LIVE_SEARCH_ENABLED;
+    else process.env.AI_LIVE_SEARCH_ENABLED = previous.liveSearch;
+  }
+});
+
 test('empty SearXNG results are reported honestly rather than invented into an answer', async () => {
   const response = await requestChatGpt({
     message: 'Search current guidance for this rare topic', language: 'en', mode: 'deep_research',

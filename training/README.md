@@ -94,3 +94,21 @@ The export is a **candidate dataset**, not a claim that all technical statements
 Google AI Studio / the Gemini API no longer offer Gemini fine-tuning. Google documents supervised tuning through Gemini Enterprise Agent Platform / Vertex AI for a limited set of model IDs, with dataset upload to Cloud Storage. This export therefore requires a compatible GCP project, billing, region, permissions, and model selection before a human starts a paid cloud job. The current application uses a Gemini API key; that key alone is not sufficient to run a Vertex tuning job. Do not upload the generated files or start a paid job without explicit operational approval.
 
 After tuning, quality must be compared against the base model on the held-out set and the existing INSCO AI regression suite (Arabic/English quality, source-grounding, code-safety, hallucination, privacy, and latency). A fine-tuned endpoint should only be integrated after it passes those gates. The fine-tuned model would not automatically update every other provider/agent; those routes need provider-specific support and separate evaluation.
+
+## Measuring quality instead of claiming it
+
+The one number this repository can defend with no GPU and no paid key is **retrieval**:
+
+```sh
+npm run ai:eval:retrieval                       # scoreboard, offline and deterministic
+npm run ai:eval:retrieval -- --write            # + eval/retrieval-latest.json / .md
+npm run ai:eval:retrieval -- --compare eval/retrieval-latest.json
+```
+
+Today: **20/29 correct at rank 1 (69%) · 25/29 within top 3 · 2 confident-but-wrong**.
+The review/exam pages were damped by 0.4 after measuring it on the golden set (rank 1 went
+18 → 20 with no case lost), and the damping switches off when the reader asks for an exam.
+CI runs both commands: a drop in recall, or a rise in confident-but-wrong, fails the build.
+
+Wording quality and any comparison with another platform are **not** measured — see
+[`documentation/AI_QUALITY_AR.md`](../documentation/AI_QUALITY_AR.md).

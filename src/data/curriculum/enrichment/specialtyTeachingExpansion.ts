@@ -1321,7 +1321,8 @@ export function applySpecialtyTeachingExpansion(modules: CurriculumModule[]): Cu
 
     const extraSections = buildExplanationSections(seed);
     const extraExample = buildWorkedExample(seed);
-    const extraDrill = buildAdditionalDrill(seed, module.codeTraining?.primaryCode || 'Governing project procedure');
+    const primaryCode = module.codeTraining?.primaryCode || 'Applicable approved NDT procedure and governing project standard';
+    const extraDrill = buildAdditionalDrill(seed, primaryCode);
 
     return {
       ...module,
@@ -1334,7 +1335,7 @@ export function applySpecialtyTeachingExpansion(modules: CurriculumModule[]): Cu
       explanationSections: [...(module.explanationSections || []), ...extraSections],
       workedExamples: [...(module.workedExamples || []), extraExample, buildEvidenceExample(seed)],
       codeTraining: module.codeTraining
-        ? { ...module.codeTraining, drills: [...module.codeTraining.drills, extraDrill, buildEvidenceDrill(seed, extraDrill.governingClause)] }
+        ? { ...module.codeTraining, drills: [...module.codeTraining.drills, extraDrill, buildEvidenceDrill(seed, primaryCode)] }
         : {
             primaryCode: 'Applicable approved NDT procedure and governing project standard',
             codeRoleAr: 'يربط التدريب العملي بنطاق الطريقة وإجراء المشروع ومتطلبات كود الإنشاء الحاكم.',
@@ -1342,7 +1343,7 @@ export function applySpecialtyTeachingExpansion(modules: CurriculumModule[]): Cu
             editionNoteAr: 'تحقق من الإصدار والبند المتعاقد عليه قبل استخدام أي معيار في قرار ميداني.',
             editionNoteEn: 'Verify the contractually specified edition and clause before using any criterion in a field disposition.',
             clauseGuide: [],
-            drills: [extraDrill, buildEvidenceDrill(seed, extraDrill.governingClause)],
+            drills: [extraDrill, buildEvidenceDrill(seed, primaryCode)],
           },
     };
   });

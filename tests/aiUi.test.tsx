@@ -981,6 +981,7 @@ test('local tutor feedback sends only the public citation IDs and vote, never le
   const originalFetch = globalThis.fetch;
   const feedbackPayloads: Array<Record<string, unknown>> = [];
   const aggregatePayloads: Array<Record<string, unknown>> = [];
+  const tutorRequests: Array<Record<string, unknown>> = [];
   const citation = {
     id: 'book-ut#p3',
     kind: 'textbook',
@@ -1006,6 +1007,7 @@ test('local tutor feedback sends only the public citation IDs and vote, never le
       }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
     if (url.includes('/api/ai/tutor')) {
+      tutorRequests.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>);
       const events = [
         { type: 'meta', meta: {
           model: 'insco-local-1',
@@ -1054,10 +1056,11 @@ test('local tutor feedback sends only the public citation IDs and vote, never le
     await waitFor(() => assert.match(ui.container.textContent || '', /Your rating was applied in this server session/));
 
     assert.equal(feedbackPayloads.length, 1);
+    assert.equal(tutorRequests[0].learningSurface, 'virtual_engineer');
     assert.deepEqual(Object.keys(feedbackPayloads[0]).sort(), ['citationIds', 'feedbackId', 'rating']);
     assert.equal(feedbackPayloads[0].rating, 'helpful');
     assert.deepEqual(feedbackPayloads[0].citationIds, ['book-ut#p3']);
-    assert.deepEqual(aggregatePayloads, [{ agent: 'tutor', rating: 'helpful', category: 'other', consent: true }]);
+    assert.deepEqual(aggregatePayloads, [{ agent: 'virtual_engineer', rating: 'helpful', category: 'other', consent: true }]);
     assert.doesNotMatch(JSON.stringify([feedbackPayloads, aggregatePayloads]), /Explain UT principles|Local explanation from INSCO/);
   } finally {
     cleanup();

@@ -8,7 +8,7 @@ export interface WebSearchSource {
   url: string;
   snippet: string;
   published?: string;
-  provider?: 'brave' | 'crossref' | 'openalex';
+  provider?: 'brave' | 'crossref' | 'openalex' | 'google' | 'microsoft';
 }
 
 export interface WebSearchResult {

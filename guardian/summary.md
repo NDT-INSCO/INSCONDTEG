@@ -1,10 +1,10 @@
 ## guardian cycle — ok
 
-- run: `2026-12-12T00:10:48.007Z` (1s)
-- entry bundle: **1485 KB** (`assets/index-X9_SgHhu.js`)
-- largest chunk: **5693 KB** (`assets/AcademyContent-Br7fCt6j.js`)
-- total JS: **12203 KB** · published site: **30684 KB** in 249 files
-- previous cycle: `2026-12-11T04:35:18.017Z`
+- run: `2026-12-12T00:48:54.426Z` (1s)
+- entry bundle: **1485 KB** (`assets/index-C4eZnpzD.js`)
+- largest chunk: **5698 KB** (`assets/AcademyContent-BJhSjDhW.js`)
+- total JS: **12209 KB** · published site: **30690 KB** in 249 files
+- previous cycle: `2026-12-12T00:10:46.652Z`
 
 ### Steps
 
@@ -15,9 +15,9 @@
 ### Budgets
 
 | entry bundle | 1485 KB | 1485 KB | 0% | ok |
-| largest chunk | 5693 KB | 5692 KB | 0% | ok |
-| total JavaScript | 12203 KB | 12197 KB | 0% | ok |
-| total published site | 30684 KB | 30678 KB | 0% | ok |
+| largest chunk | 5698 KB | 5693 KB | +0.1% | ok |
+| total JavaScript | 12209 KB | 12203 KB | 0% | ok |
+| total published site | 30690 KB | 30684 KB | 0% | ok |
 | published file count | 249 | 249 | 0% | ok |
 
 ### Training corpus backlog

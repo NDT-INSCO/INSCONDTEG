@@ -30,6 +30,7 @@ import { answerCopilot } from '../../src/ai/agentBrain.js';
 import { BRAIN_MODEL, resolveAiProvider } from '../../src/ai/brain/index.js';
 import { createAiSelfAwareness, selfAwarenessInstruction } from '../../src/ai/selfAwareness.js';
 import { isManusAutoFallback, isManusConfigured } from '../../src/ai/manusContract.js';
+import { isMicrosoftFoundrySearchConfigured } from './microsoftFoundrySearch.js';
 
 export interface ChatGptLibrary {
   retrieve(query: string): SearchHit[];
@@ -230,13 +231,37 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
   }
   const input = parsed.value;
   if (!guardAgentPreconditions(req, res, input.language)) return;
-  if (!ai) {
+  const liveSearchRequest = input.webSearchEnabled || input.mode === 'web_search' || input.mode === 'deep_research';
+  const localOnly = resolveAiProvider(process.env) === 'local';
+  const liveSearchOptedIn = String(process.env.AI_LIVE_SEARCH_ENABLED ?? '').trim().toLowerCase() === 'true';
+  const chatExternalOptedIn = String(process.env.AI_CHAT_EXTERNAL_ENABLED ?? '').trim().toLowerCase() === 'true';
+  // General chat inference is an explicit, chat-only opt-in. It does not change the
+  // tutor, copilot, or other gateway routes, and live-search opt-in remains separate.
+  if (localOnly && chatExternalOptedIn && !ai) {
+    res.status(503).json({
+      error: {
+        code: 'chat_external_unavailable',
+        message: input.language === 'ar'
+          ? 'المحادثة التوليدية مفعّلة لكن خدمة Gemini غير جاهزة. تحقق من GEMINI_API_KEY أو أوقف AI_CHAT_EXTERNAL_ENABLED.'
+          : 'Generative chat is enabled, but Gemini is unavailable. Check GEMINI_API_KEY or disable AI_CHAT_EXTERNAL_ENABLED.',
+      },
+      external: false,
+      localOnly: true,
+    });
+    return;
+  }
+  const useLocalBrain = !ai || (localOnly && !(liveSearchRequest && liveSearchOptedIn) && !chatExternalOptedIn);
+  if (useLocalBrain) {
     const isAr = input.language === 'ar';
     const localUnsupportedReason =
-      input.webSearchEnabled || input.mode === 'web_search' || input.mode === 'deep_research'
-        ? (isAr
-          ? 'البحث الحي غير متاح في وضع INSCO المحلي. أستطيع البحث داخل مكتبة الموقع فقط، ولن أقدّم مقتطفات قديمة على أنها نتائج حديثة.'
-          : 'Live web research is disabled in INSCO local mode. I can search the bundled site library only and will not present old snippets as current results.')
+      liveSearchRequest
+        ? (liveSearchOptedIn
+          ? (isAr
+            ? 'البحث الحي مفعّل لكن عميل Gemini غير جاهز؛ تحقق من ضبط GEMINI_API_KEY أو API_KEY بصلاحية صحيحة. لن أقدّم مقتطفات قديمة على أنها نتائج حديثة.'
+            : 'Live search is opted in, but the Gemini client is unavailable. Configure a valid GEMINI_API_KEY or API_KEY; I will not present old snippets as current results.')
+          : (isAr
+            ? 'البحث الحي غير مفعّل في وضع INSCO المحلي. فعّل AI_LIVE_SEARCH_ENABLED=true مع مفتاح Gemini صالح، أو استخدم البحث في مكتبة INSCO فقط.'
+            : 'Live web research is not enabled in INSCO local mode. Set AI_LIVE_SEARCH_ENABLED=true with a valid Gemini key, or use the INSCO library search only.'))
         : input.mode === 'vision_ndt' || input.attachments.some(att => att.kind !== 'text')
           ? (isAr
             ? 'المحرك المحلي الحالي لا يحتوي بعد على نموذج رؤية لتحليل الصور وأفلام RT وملفات PDF. لم يتم رفع هذه الملفات إلى أي مزود خارجي.'
@@ -254,7 +279,7 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
     if (localUnsupportedReason) {
       res.status(503).json({
         error: {
-          code: input.webSearchEnabled || input.mode === 'web_search' || input.mode === 'deep_research'
+          code: liveSearchRequest
             ? 'external_search_disabled'
             : 'local_capability_unavailable',
           message: localUnsupportedReason,
@@ -390,9 +415,10 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
     localDocuments: libraryDocuments,
     source: librarySource,
     geminiConfigured: Boolean(ai),
-    googleSearchGroundingConfigured: Boolean(ai && input.webSearchEnabled),
+    googleSearchGroundingConfigured: Boolean(ai && liveSearchRequest),
     manusFallbackConfigured: isManusConfigured(process.env) && isManusAutoFallback(process.env),
-    braveSearchConfigured: Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
+    braveSearchConfigured: (resolveAiProvider(process.env) !== 'local' || String(process.env.AI_LIVE_SEARCH_ENABLED ?? '').trim().toLowerCase() === 'true') && Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim()),
+    microsoftSearchConfigured: (resolveAiProvider(process.env) !== 'local' || String(process.env.AI_LIVE_SEARCH_ENABLED ?? '').trim().toLowerCase() === 'true') && isMicrosoftFoundrySearchConfigured(process.env),
     universityArchiveAvailable: await isUniversityArchiveAvailable(),
   });
 
@@ -538,7 +564,7 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
   const tools: Array<Record<string, unknown>> = [
     { functionDeclarations: CHATGPT_TOOL_DECLARATIONS },
   ];
-  if (input.webSearchEnabled) {
+  if (liveSearchRequest) {
     tools.unshift({ googleSearch: {} });
   }
   if (hasUrlInPrompt) {
@@ -556,10 +582,10 @@ router.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) =
 
   sendChatGptSse(res, {
     type: 'status',
-    phase: input.webSearchEnabled ? 'searching' : 'reasoning',
+    phase: liveSearchRequest ? 'searching' : 'reasoning',
     label: isAr
-      ? `تفعيل هيكل [${archTag}] · ${libraryHits.length} مراجع INSCO${input.webSearchEnabled ? ' · بحث الويب' : ''}...`
-      : `Applying [${archTag}] · ${libraryHits.length} INSCO refs${input.webSearchEnabled ? ' · Web Grounding' : ''}...`,
+      ? `تفعيل هيكل [${archTag}] · ${libraryHits.length} مراجع INSCO${liveSearchRequest ? ' · بحث الويب' : ''}...`
+      : `Applying [${archTag}] · ${libraryHits.length} INSCO refs${liveSearchRequest ? ' · Web Grounding' : ''}...`,
   });
 
   try {

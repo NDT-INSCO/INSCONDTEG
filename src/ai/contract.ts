@@ -97,6 +97,8 @@ export interface TutorRequest {
   focusBookIds?: string[];
   /** Explicit learner request to search public information sources for this turn. */
   externalResearch?: boolean;
+  /** Distinguishes the Virtual Engineer from the general tutor for isolated feedback guidance. */
+  learningSurface?: 'tutor' | 'virtual_engineer';
 }
 
 export type TutorRequestInput = {
@@ -110,6 +112,7 @@ export type TutorRequestInput = {
   focusBookIds?: unknown;
   pageContext?: unknown;
   externalResearch?: unknown;
+  learningSurface?: unknown;
 };
 
 export interface TutorRequestResult {
@@ -210,6 +213,7 @@ export function normaliseTutorRequest(input: unknown): TutorRequestResult {
     value: {
       messages, language, mode, focusBookIds, pageContext,
       ...(body.externalResearch === true ? { externalResearch: true } : {}),
+      ...(body.learningSurface === 'virtual_engineer' ? { learningSurface: 'virtual_engineer' as const } : {}),
     },
   };
 }
@@ -244,7 +248,7 @@ export interface TutorCitation {
   /** Distinguishes licensed private Drive sources from the public site library. */
   sourceType?: 'private-drive' | 'site-library' | 'university-seed' | 'university-live' | 'web-search';
   /** Identifies which external research provider supplied this web citation. */
-  researchProvider?: 'google' | 'brave' | 'crossref' | 'openalex' | 'direct';
+  researchProvider?: 'google' | 'brave' | 'crossref' | 'openalex' | 'microsoft' | 'direct';
   url?: string;
 }
 

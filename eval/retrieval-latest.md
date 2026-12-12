@@ -1,6 +1,6 @@
 # Retrieval scoreboard
 
-Generated: 2026-12-12T00:10:37.567Z
+Generated: 2026-12-12T00:48:52.835Z
 Corpus: 151 documents · 13 books / 106 pages · 7 courses / 38 lessons
 
 | Metric | Value |

@@ -5239,3 +5239,141 @@ test('D3 isotope decay curve in ge-isotope-decay-d3-chart smoothly transitions i
     window.matchMedia = origMatchMedia;
   }
 });
+
+test('D3 isotope decay curve smoothly transitions path, stroke color, and gradient when switching between isotopes', async () => {
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  const sourceSelect = ui.getByTestId('ge-select-source-type') as HTMLSelectElement;
+  const decayPath = ui.getByTestId('isotope-decay-path');
+
+  assert.equal(decayPath.getAttribute('data-isotope-id'), 'ir192');
+  assert.equal(decayPath.getAttribute('stroke'), '#f59e0b');
+  const irD = decayPath.getAttribute('d') || '';
+
+  // Switch Ir-192 -> Se-75: starts smooth D3 transition immediately
+  fireEvent.change(sourceSelect, { target: { value: 'se75' } });
+  assert.equal(decayPath.getAttribute('data-isotope-id'), 'se75');
+  assert.equal(decayPath.getAttribute('data-transitioning'), 'true');
+  assert.notEqual(decayPath.getAttribute('d'), irD);
+
+  await waitFor(
+    () => {
+      assert.equal(decayPath.getAttribute('data-transitioning'), 'false');
+      assert.equal(decayPath.getAttribute('stroke'), '#06b6d4');
+    },
+    { timeout: 2500 }
+  );
+
+  // Switch Se-75 -> Co-60: transitions stroke color to #8b5cf6
+  fireEvent.change(sourceSelect, { target: { value: 'co60' } });
+  assert.equal(decayPath.getAttribute('data-isotope-id'), 'co60');
+  assert.equal(decayPath.getAttribute('data-transitioning'), 'true');
+
+  await waitFor(
+    () => {
+      assert.equal(decayPath.getAttribute('data-transitioning'), 'false');
+      assert.equal(decayPath.getAttribute('stroke'), '#8b5cf6');
+    },
+    { timeout: 2500 }
+  );
+
+  const coD = decayPath.getAttribute('d') || '';
+
+  // Switch Co-60 -> X-Ray (Gamma -> flat non-decaying output): morphs geometry cleanly
+  fireEvent.change(sourceSelect, { target: { value: 'xray_dir' } });
+  assert.equal(decayPath.getAttribute('data-transitioning'), 'true');
+  assert.notEqual(decayPath.getAttribute('d'), coD);
+
+  await waitFor(
+    () => {
+      assert.equal(decayPath.getAttribute('data-transitioning'), 'false');
+      assert.equal(decayPath.getAttribute('stroke'), '#06b6d4');
+    },
+    { timeout: 2500 }
+  );
+  cleanup();
+
+  // Reduced-motion preference snaps isotope switches synchronously without async transition
+  const origMatchMedia = window.matchMedia;
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes('prefers-reduced-motion'),
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false
+  })) as typeof window.matchMedia;
+
+  try {
+    const uiReduced = render(<GeRadiographicExposureTimeApp language="en" />);
+    const reducedSelect = uiReduced.getByTestId('ge-select-source-type') as HTMLSelectElement;
+    const reducedPath = uiReduced.getByTestId('isotope-decay-path');
+
+    fireEvent.change(reducedSelect, { target: { value: 'yb169' } });
+    assert.equal(reducedPath.getAttribute('data-isotope-id'), 'yb169');
+    assert.equal(reducedPath.getAttribute('data-transitioning'), 'false');
+    assert.equal(reducedPath.getAttribute('stroke'), '#10b981');
+    cleanup();
+  } finally {
+    window.matchMedia = origMatchMedia;
+  }
+});
+
+test('IsotopeDecayCurveChart displays interactive hover tooltip with multi-isotope comparison values and edge-aware positioning', () => {
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  const interactionLayer = ui.getByTestId('isotope-decay-interaction-layer');
+
+  assert.equal(ui.queryByTestId('isotope-decay-tooltip'), null);
+
+  // Hover on left half of the curve -> tooltip opens to the right of the crosshair
+  fireEvent.mouseMove(interactionLayer, { clientX: 200, clientY: 120 });
+  const leftTooltip = ui.getByTestId('isotope-decay-tooltip');
+  assert.ok(leftTooltip);
+  assert.ok(ui.getByTestId('isotope-decay-hover-line'));
+  assert.ok(ui.getByTestId('isotope-decay-hover-hline'));
+  assert.ok(ui.getByTestId('isotope-decay-hover-dot'));
+  assert.ok((leftTooltip.textContent || '').includes('IR192'));
+  assert.ok((leftTooltip.textContent || '').includes('Ci'));
+  assert.ok((leftTooltip.textContent || '').includes('×T½'));
+  assert.ok(leftTooltip.style.transform.includes('14px'));
+  assert.equal(leftTooltip.style.transform.includes('calc(-100% - 14px)'), false);
+
+  // Hover on right half of the curve -> tooltip flips to the left so it stays inside the chart
+  fireEvent.mouseMove(interactionLayer, { clientX: 620, clientY: 150 });
+  const rightTooltip = ui.getByTestId('isotope-decay-tooltip');
+  assert.ok(rightTooltip.style.transform.includes('calc(-100% - 14px)'));
+
+  // Enable isotope comparison curves -> tooltip & crosshair show Se-75 / Co-60 / Yb-169 at hovered day
+  fireEvent.click(ui.getByTestId('isotope-decay-compare-btn'));
+  const comparisonsBlock = ui.getByTestId('isotope-decay-tooltip-comparisons');
+  assert.ok((comparisonsBlock.textContent || '').includes('SE75'));
+  assert.ok((comparisonsBlock.textContent || '').includes('CO60'));
+  assert.ok((comparisonsBlock.textContent || '').includes('YB169'));
+  assert.ok(ui.getByTestId('isotope-decay-hover-compare-dot-se75'));
+  assert.ok(ui.getByTestId('isotope-decay-hover-compare-dot-co60'));
+  assert.ok(ui.getByTestId('isotope-decay-hover-compare-dot-yb169'));
+
+  // Leaving the plot hides the tooltip and all crosshair indicators
+  fireEvent.mouseLeave(interactionLayer);
+  assert.equal(ui.queryByTestId('isotope-decay-tooltip'), null);
+  assert.equal(ui.queryByTestId('isotope-decay-hover-line'), null);
+  assert.equal(ui.queryByTestId('isotope-decay-hover-hline'), null);
+  assert.equal(ui.queryByTestId('isotope-decay-hover-dot'), null);
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -107,6 +107,10 @@ const LOCAL_ONLY = AI_PROVIDER === 'local';
 const API_KEY = EXTERNAL_AI_ENABLED
   ? (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim()
   : '';
+const LIVE_SEARCH_OPT_IN = String(process.env.AI_LIVE_SEARCH_ENABLED ?? '').trim().toLowerCase() === 'true';
+const CHATGPT_API_KEY = API_KEY || (LIVE_SEARCH_OPT_IN
+  ? (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim()
+  : '');
 const localLearning = new LocalLearningStore();
 const localFeedbackDocumentIds = new Set(getCorpus().map(document => document.id));
 const MODEL_CHAIN: string[] = [
@@ -136,6 +140,20 @@ const ai: GoogleGenAI | null = API_KEY
       } catch (error) {
         clientInitError = 'client_init_failed';
         console.error('[ai] Tutor client initialization failed.');
+        return null;
+      }
+    })()
+  : null;
+// Dedicated ChatGPT client for the narrow live-search opt-in. The tutor and other
+// gateways continue to use `ai` and remain local unless AI_EXTERNAL_ENABLED is true.
+const chatAi: GoogleGenAI | null = CHATGPT_API_KEY
+  ? ai ?? (() => {
+      try {
+        return new GoogleGenAI({
+          apiKey: CHATGPT_API_KEY,
+          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+        });
+      } catch {
         return null;
       }
     })()
@@ -721,6 +739,23 @@ function guardAgentPreconditions(req: Request, res: Response, lang: 'ar' | 'en')
   return true;
 }
 
+function guardChatGptRateLimit(req: Request, res: Response, lang: 'ar' | 'en'): boolean {
+  const body = req.body && typeof req.body === 'object' ? req.body as Record<string, unknown> : {};
+  const mode = typeof body.mode === 'string' ? body.mode : '';
+  const liveSearchRequest = body.webSearchEnabled === true || mode === 'web_search' || mode === 'deep_research';
+  const externalCall = !LOCAL_ONLY || (LIVE_SEARCH_OPT_IN && liveSearchRequest);
+  const limit = takeToken(req.ip || req.socket.remoteAddress || 'unknown', externalCall);
+  if (limit.allowed) return true;
+  const failure = limit.failure;
+  if (failure.code === 'rate_limited' && failure.retryAfterSeconds) {
+    res.setHeader('Retry-After', String(failure.retryAfterSeconds));
+  }
+  res.status(STATUS_CODE[failure.code]).json({
+    error: { ...failure, message: failureMessage(failure.code, lang) },
+  });
+  return false;
+}
+
 function bearerToken(req: Request): string | undefined {
   const authorization = req.header('authorization') || '';
   const match = /^Bearer\s+([A-Za-z0-9._-]{20,})$/i.exec(authorization);
@@ -862,6 +897,14 @@ function sendChatGptSse(res: Response, event: ChatGptStreamEvent): void {
   if (res.writableEnded) return;
   res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
 }
+
+// Share the same local fallback and opt-in live-search behavior as the Vercel gateway.
+app.use(createChatGptStreamRouter({
+  ai: chatAi,
+  guardAgentPreconditions: guardChatGptRateLimit,
+  loadAiLibrary: async () => loadAiLibrary(),
+  requestTimeoutMs: REQUEST_TIMEOUT_MS,
+}));
 
 app.post(AGENT_ENDPOINTS.chatgptStream, async (req: Request, res: Response) => {
   const parsed = normaliseChatGptStreamRequest(req.body);

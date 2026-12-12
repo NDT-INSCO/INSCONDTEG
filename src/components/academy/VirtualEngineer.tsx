@@ -194,6 +194,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
         messages,
         language: tutorLanguage,
         mode: 'explain',
+        learningSurface: 'virtual_engineer',
         pageContext: liveContext,
         ...(forceExternalResearch ? { externalResearch: true } : {}),
       },
@@ -272,7 +273,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
       : `ve-feedback-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const [result, aggregateAccepted] = await Promise.all([
       submitLocalTutorFeedback({ rating, citationIds, feedbackId }),
-      submitAiFeedback('tutor', rating, rating === 'helpful' ? 'other' : 'clarity'),
+      submitAiFeedback('virtual_engineer', rating, rating === 'helpful' ? 'other' : 'clarity'),
     ]);
     if (result.accepted) {
       setFeedbackVote(rating);
@@ -320,8 +321,8 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
   const researchProviderLabel = (provider: TutorCitation['researchProvider']) => {
     if (!provider) return '';
     const labels = {
-      ar: { brave: 'بحث Brave', crossref: 'فهرس Crossref', openalex: 'فهرس OpenAlex', google: 'بحث Google', direct: 'صفحة مفتوحة مباشرة' },
-      en: { brave: 'Brave Search', crossref: 'Crossref index', openalex: 'OpenAlex index', google: 'Google Search', direct: 'Directly opened page' },
+      ar: { brave: 'بحث Brave', crossref: 'فهرس Crossref', openalex: 'فهرس OpenAlex', google: 'بحث Google', microsoft: 'بحث Microsoft Foundry', direct: 'صفحة مفتوحة مباشرة' },
+      en: { brave: 'Brave Search', crossref: 'Crossref index', openalex: 'OpenAlex index', google: 'Google Search', microsoft: 'Microsoft Foundry Search', direct: 'Directly opened page' },
     };
     return labels[isAr ? 'ar' : 'en'][provider];
   };

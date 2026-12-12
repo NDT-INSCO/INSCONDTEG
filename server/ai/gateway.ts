@@ -2841,10 +2841,8 @@ router.post(AGENT_ENDPOINTS.communityAssist, async (req: Request, res: Response)
 });
 
 router.use(createChatGptStreamRouter({
-  ai,
   guardAgentPreconditions,
   loadAiLibrary,
-  learningGuidance: language => aiLearningLoop.guidance('chatgpt_stream', language),
   requestTimeoutMs: REQUEST_TIMEOUT_MS,
 }));
 

@@ -13,12 +13,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import express, { type Request, type Response } from 'express';
-import { GoogleGenAI } from '@google/genai';
 import { createAiGateway } from '../server/ai/gateway.js';
 import { createAiCorsMiddleware } from '../server/ai/cors.js';
 import { createChatGptStreamRouter } from '../server/ai/chatgptStream.js';
 import { buildTutorLibrary } from '../server/tutor/library.js';
-import { resolveAiProvider } from '../src/ai/brain/index.js';
 
 // The corpus is read from `edb/` at request time. `includeFiles` bundles `public/edb`,
 // and `dist` stays first for a local run of the built app. Nothing here guesses: when
@@ -44,23 +42,9 @@ app.use((_req, res, next) => {
 // The standalone server and Vercel expose the exact same ChatGPT stream handler. The
 // browser previously hit the gateway's generic 404 on this route, despite its UI and
 // server.ts implementation being present.
-// Chat-only inference and explicit live search may initialize Gemini for the
-// streamed workspace without turning on external inference for the tutor or
-// other gateway routes.
-const chatExternalEnabled = resolveAiProvider(process.env) !== 'local'
-  || String(process.env.AI_CHAT_EXTERNAL_ENABLED ?? '').trim().toLowerCase() === 'true'
-  || String(process.env.AI_LIVE_SEARCH_ENABLED ?? '').trim().toLowerCase() === 'true';
-const chatKey = chatExternalEnabled
-  ? (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim()
-  : '';
-let chatAi: GoogleGenAI | null = null;
-if (chatKey) {
-  try {
-    chatAi = new GoogleGenAI({ apiKey: chatKey, httpOptions: { headers: { 'User-Agent': 'aistudio-build' } } });
-  } catch {
-    chatAi = null;
-  }
-}
+// The streamed agent is search-and-retrieval only: its public web evidence comes
+// from SearXNG and its technical answers from the local INSCO corpus. It does not
+// initialize or call Gemini, regardless of AI_CHAT_EXTERNAL_ENABLED.
 let chatLibrary: ReturnType<typeof buildTutorLibrary> | null = null;
 const loadChatLibrary = async () => {
   chatLibrary ??= buildTutorLibrary(
@@ -110,7 +94,6 @@ app.use((req, _res, next) => {
 });
 
 app.use(createChatGptStreamRouter({
-  ai: chatAi,
   guardAgentPreconditions: chatGuard,
   loadAiLibrary: loadChatLibrary,
   requestTimeoutMs: 53_000,

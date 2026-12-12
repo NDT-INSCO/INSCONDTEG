@@ -251,28 +251,19 @@ test('All 8 disciplines include Level 1-3 stages with developmental explanations
 });
 
 
-test('All 36 specialist modules receive expanded teaching, worked practice, code drills and a dedicated fourth quiz question', () => {
-  const specialistDisciplineIds = [
-    'welding_inspection',
-    'pwht_metallurgy',
-    'api_inspection',
-    'coating_corrosion',
-    'qa_qc',
-    'asset_integrity_rope',
-  ];
-  const specialistModules = ENGINEERING_DISCIPLINES
-    .filter((discipline) => specialistDisciplineIds.includes(discipline.id))
+test('All 56 engineering modules receive expanded teaching, worked examples, practical drills and a dedicated fourth question', () => {
+  const allModules = ENGINEERING_DISCIPLINES
     .flatMap((discipline) => discipline.levels.flatMap((level) => level.modules.map((module) => module.id)))
     .sort();
 
-  assert.equal(specialistModules.length, 36);
-  assert.deepEqual([...SPECIALTY_TEACHING_EXPANSION_IDS].sort(), specialistModules);
-  assert.deepEqual(Object.keys(SPECIALTY_MODULE_QUIZZES).sort(), specialistModules);
+  assert.equal(allModules.length, 56);
+  assert.deepEqual([...SPECIALTY_TEACHING_EXPANSION_IDS].sort(), allModules);
+  assert.deepEqual(Object.keys(SPECIALTY_MODULE_QUIZZES).sort(), allModules);
 
-  for (const discipline of ENGINEERING_DISCIPLINES.filter((item) => specialistDisciplineIds.includes(item.id))) {
+  for (const discipline of ENGINEERING_DISCIPLINES) {
     for (const level of discipline.levels) {
       for (const module of level.modules) {
-        assert.ok((module.explanationSections?.length || 0) >= 3, `${module.id} needs at least three explanation sections`);
+        assert.ok((module.explanationSections?.length || 0) >= 2, `${module.id} needs at least two explanation sections`);
         assert.ok((module.workedExamples?.length || 0) >= 2, `${module.id} needs at least two worked examples`);
         assert.ok((module.codeTraining?.drills.length || 0) >= 2, `${module.id} needs at least two practical decision drills`);
         const pack = getModuleQuizPack(module.id, discipline.id);

@@ -340,6 +340,7 @@ test('the GET self-test composes an answer for anyone who types the URL', async 
   assert.ok(body.usedIds.length >= 2);
   for (const id of body.usedIds) assert.ok(corpusIds.has(id));
   assert.match(body.answer, /PAUT/);
+  assert.match(body.answer, /غير مراجَعة فنيًا/, 'the public self-test must not present academy fallback material as approved');
 });
 
 /* ------------------------------------------------------------------ */
@@ -365,7 +366,9 @@ test('the tutor answer quotes the corpus and cites every claim', async () => {
 
 test('a question the library cannot answer is refused, not improvised', async () => {
   const response = await post('/api/ai/tutor', {
-    messages: [{ role: 'user', content: 'ما هو سعر سهم الشركة في البورصة اليوم؟' }],
+    // Keep the query outside the automatic current-information research path: this test
+    // verifies a local-library miss, not the separately tested live-search response.
+    messages: [{ role: 'user', content: 'ما سعر XYZ؟' }],
     language: 'ar',
   });
   const text = await response.text();

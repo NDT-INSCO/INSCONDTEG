@@ -74,6 +74,7 @@ test('a tutor call without any key is answered locally, with citations', async (
   const text = await response.text();
   assert.match(text, /"type":"delta"/, 'the answer is streamed like any other');
   assert.match(text, /\[[a-z0-9-]+#/, 'every claim carries a passage id the reader can open');
+  assert.match(text, /غير مراجَعة فنيًا/, 'unreviewed academy answers carry a visible caution');
   assert.match(text, /"model":"insco-local-1"/, 'the meta names the engine honestly');
 });
 

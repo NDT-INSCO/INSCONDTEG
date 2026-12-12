@@ -803,7 +803,7 @@ router.get('/api/ai/selftest', async (req: Request, res: Response) => {
     question,
     language,
     mode,
-    answer: composed?.text ?? tutorRefusal(language, library.source),
+    answer: markAcademyFallback(composed?.text ?? tutorRefusal(language, library.source), library.source === 'academy' && Boolean(composed), language),
     usedIds: composed?.usedIds ?? [],
     retrieved: hits.length,
     confident: Boolean(composed),
@@ -1165,6 +1165,8 @@ router.get(MANUS_ENDPOINTS.status, async (req: Request, res: Response) => {
 
 interface TutorPayload {
   question: string;
+  learningSurface: 'tutor' | 'virtual_engineer';
+  academyFallback: boolean;
   language: 'ar' | 'en';
   mode: string;
   learningPlan: TutorLearningPlan;
@@ -1596,6 +1598,8 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
 
   return {
     question,
+    learningSurface: request.learningSurface ?? 'tutor',
+    academyFallback: library.source === 'academy',
     language: request.language,
     mode: request.mode,
     learningPlan,
@@ -1669,6 +1673,15 @@ function tutorRefusal(language: 'ar' | 'en', source: TutorPayload['source']): st
     : 'No passage in the academy material matches this question. Rephrase it with a more specific term.';
 }
 
+/** Keep the academy fallback's review status visible on deterministic answers too. */
+function markAcademyFallback(text: string, academyFallback: boolean, language: 'ar' | 'en'): string {
+  if (!academyFallback || !text.trim()) return text;
+  const notice = language === 'ar'
+    ? 'تنبيه: مادة الأكاديمية المسترجعة غير مراجَعة فنيًا؛ هذه إجابة تعليمية للاستذكار وليست مرجعًا معتمدًا أو قرار قبول. تحقّق من الكود والإجراء المعتمد مع مختص مؤهل قبل التطبيق.'
+    : 'Notice: the retrieved academy material has not had technical review; this is study guidance, not an approved reference or acceptance decision. Verify the governing code and approved procedure with a qualified specialist before application.';
+  return `${text}\n\n${notice}`;
+}
+
 async function handleTutor(req: Request, res: Response, streaming: boolean): Promise<void> {
   // Validate first: a malformed body must be a 400 and must not spend quota.
   const payload = await prepare(req.body, res, bearerToken(req));
@@ -1735,7 +1748,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
       ? '\n\n' + buildLocalResearchNotice([], '', [], payload.webResearchStatus, payload.language)
       : '';
     if (local) {
-      sendLocalTutorAnswer(res, streaming, local.text + researchNotice, {
+      sendLocalTutorAnswer(res, streaming, markAcademyFallback(local.text + researchNotice, payload.academyFallback, payload.language), {
         model: 'insco-library', citations: payload.citations, retrieved: payload.citations.length,
         confident: true, elapsedMs: 0, source: payload.source, kind: 'library', steps: local.steps, selfAwareness, ...researchMeta,
       });
@@ -1771,7 +1784,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
       : null;
     const notice = buildLocalResearchNotice([], '', [], payload.webResearchStatus, payload.language);
     const text = local ? local.text + '\n\n' + notice : notice;
-    sendLocalTutorAnswer(res, streaming, text, {
+    sendLocalTutorAnswer(res, streaming, markAcademyFallback(text, payload.academyFallback, payload.language), {
       model: BRAIN_MODEL,
       citations: payload.citations,
       retrieved: payload.citations.length,
@@ -1809,7 +1822,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
       'complete',
       payload.language
     );
-    sendLocalTutorAnswer(res, streaming, [local?.text, research].filter(Boolean).join('\n\n'), {
+    sendLocalTutorAnswer(res, streaming, markAcademyFallback([local?.text, research].filter(Boolean).join('\n\n'), payload.academyFallback, payload.language), {
       model: BRAIN_MODEL,
       citations: payload.citations,
       retrieved: payload.citations.length,
@@ -1848,7 +1861,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
           })
         : null;
     if (composed) {
-      sendLocalTutorAnswer(res, streaming, composed.text, {
+      sendLocalTutorAnswer(res, streaming, markAcademyFallback(composed.text, payload.academyFallback, payload.language), {
         model: BRAIN_MODEL,
         citations: payload.citations,
         retrieved: payload.citations.length,
@@ -1925,7 +1938,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
   };
   const selfModelInstructions = [
     selfAwarenessInstruction(selfAwareness, payload.language),
-    aiLearningLoop.guidance('tutor', payload.language),
+    aiLearningLoop.guidance(payload.learningSurface, payload.language),
   ].filter(Boolean).join('\n\n');
   const effectiveSystem = `${payload.system}\n\n${selfModelInstructions}`;
   const fallbackPrompt = `${effectiveSystem}\n\n${payload.prompt}`;

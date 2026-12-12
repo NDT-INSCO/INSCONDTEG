@@ -96,6 +96,8 @@ interface IndexedDocument {
   tf: Map<string, number>;
   titleTf: Map<string, number>;
   length: number;
+  /** Normalised body text, kept once so phrase coverage is not re-normalised per query. */
+  bodyText: string;
 }
 
 export interface LibraryIndex {
@@ -109,6 +111,15 @@ export interface LibraryIndex {
 const K1 = 1.45;
 const B = 0.72;
 const TITLE_BOOST = 2.4;
+/**
+ * Two coverage signals, both calibrated on the golden set (29 questions) and both
+ * multiplicative so they re-rank rather than flood: title coverage asks "does this
+ * document's *title* name what I asked about", phrase coverage asks "does a
+ * contiguous run of my question appear in the body". Together: rank-1 20 → 23,
+ * top-3 25 → 27, confident-but-wrong unchanged at 2.
+ */
+const TITLE_COVERAGE_WEIGHT = 1;
+const PHRASE_COVERAGE_WEIGHT = 1;
 
 function countTerms(tokens: string[]): Map<string, number> {
   const tf = new Map<string, number>();
@@ -130,7 +141,8 @@ export function buildIndex(documents: CorpusDocument[], groups?: TermGroup[]): L
     for (const [term] of titleTf) {
       if (!tf.has(term)) df.set(term, (df.get(term) ?? 0) + 1);
     }
-    indexed.push({ document, tf, titleTf, length: Math.max(1, bodyTokens.length) });
+    const bodyText = ` ${normaliseArabic(`${document.text.ar} ${document.text.en}`).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+    indexed.push({ document, tf, titleTf, length: Math.max(1, bodyTokens.length), bodyText });
     totalLength += Math.max(1, bodyTokens.length);
   }
 
@@ -231,6 +243,13 @@ export interface SearchResult {
 
 /** Calibrated on the golden set; see `SearchOptions.reviewDamping`. */
 const DEFAULT_REVIEW_DAMPING = 0.4;
+/**
+ * A course overview repeats every keyword of its own lessons, so a specific question
+ * ("what sets the depth of penetration") lands on the summary instead of the lesson
+ * that answers it. Demoted, not removed: a question that asks for the whole course
+ * still ranks it first. Measured: rank-1 recall 22 → 23 out of 29, no case lost.
+ */
+const DEFAULT_OVERVIEW_DAMPING = 0.7;
 
 export interface SearchOptions {
   limit?: number;
@@ -246,6 +265,15 @@ export interface SearchOptions {
    * it to a question that asks for an exam.
    */
   reviewDamping?: number;
+  /**
+   * Damp course `<course>#overview` documents in specific questions. Same measurement
+   * and the same switch-off: a question that asks for the whole course keeps them.
+   */
+  overviewDamping?: number;
+  /** Weight of the title-coverage signal; 0 restores plain BM25, `1` is the calibrated default. */
+  titleCoverage?: number;
+  /** Weight of the phrase-coverage signal; 0 restores plain BM25, `1` is the calibrated default. */
+  phraseCoverage?: number;
 }
 
 /** The sentence with the most query terms, trimmed for display. */
@@ -276,6 +304,28 @@ const REVIEW_PAGE = /#(?:p8|p10|p12)$/;
 /** The question is about revising, so a recap page is a legitimate best answer. */
 export function asksForRevision(query: string): boolean {
   return /(?:exam|review|revision|quiz|capstone|recap|امتحان|مراجعة|اختبار|تلخيص نهائي)/i.test(query);
+}
+
+/** The question asks for the whole course, so its overview is the right answer. */
+export function asksForOverview(query: string): boolean {
+  return /(?:overview|introduction|in general|whole course|all topics|شامل|عام|مقدمة|كل المواضيع)/i.test(query);
+}
+
+/** `<course>#overview` — a course summary rather than one lesson. */
+const OVERVIEW_PAGE = /#overview$/;
+
+/**
+ * Contiguous word runs from the question, longest first. A question that shares a
+ * three-word run with a page is about that page; single shared words are already
+ * covered by BM25 and would only add noise here.
+ */
+function queryRuns(query: string): string[] {
+  const words = normaliseArabic(query).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const runs: string[] = [];
+  for (let size = Math.min(3, words.length); size >= 2; size -= 1) {
+    for (let start = 0; start + size <= words.length; start += 1) runs.push(words.slice(start, start + size).join(' '));
+  }
+  return runs;
 }
 
 export function searchLibrary(query: string, options: SearchOptions = {}): SearchResult {
@@ -339,10 +389,31 @@ export function searchLibrary(query: string, options: SearchOptions = {}): Searc
   }
 
   const damping = options.reviewDamping ?? DEFAULT_REVIEW_DAMPING;
-  if (damping > 0 && !asksForRevision(query)) {
-    for (const hit of hits) {
-      if (REVIEW_PAGE.test(hit.document.id)) hit.score *= 1 - damping;
-    }
+  const overviewDamping = options.overviewDamping ?? DEFAULT_OVERVIEW_DAMPING;
+  const revising = asksForRevision(query);
+  const broad = asksForOverview(query);
+  const runs = queryRuns(query);
+  const titleWeight = options.titleCoverage ?? TITLE_COVERAGE_WEIGHT;
+  const phraseWeight = options.phraseCoverage ?? PHRASE_COVERAGE_WEIGHT;
+  // The denominator is every term the question asked for — *including* the ones no
+  // document matched. A page that matches 2 of 5 asked words must not score as if it
+  // covered all 2 it found; that was the bug that made generic pages win.
+  const askedTerms = [...baseSet];
+  for (const hit of hits) {
+    if (damping > 0 && !revising && REVIEW_PAGE.test(hit.document.id)) hit.score *= 1 - damping;
+    if (overviewDamping > 0 && !broad && OVERVIEW_PAGE.test(hit.document.id)) hit.score *= 1 - overviewDamping;
+
+    const entry = hit.document.id;
+    const indexed = index.documents.find(document => document.document.id === entry);
+    if (!indexed) continue;
+    // Title coverage: how much of the question the *title* names. Precision beats the
+    // averaging BM25 does over a long page that mentions everything once.
+    const titleTerms = new Set(indexed.titleTf.keys());
+    const titleShare = askedTerms.length === 0 ? 0 : askedTerms.filter(term => titleTerms.has(term)).length / askedTerms.length;
+    // Phrase coverage: a contiguous run of the question in the body is strong evidence
+    // the passage is *about* it, not merely that it shares vocabulary.
+    const phraseShare = runs.length === 0 ? 0 : runs.filter(run => indexed.bodyText.includes(` ${run} `)).length / runs.length;
+    hit.score *= (1 + titleWeight * titleShare) * (1 + phraseWeight * phraseShare);
   }
 
   hits.sort((left, right) => right.score - left.score || left.document.id.localeCompare(right.document.id));

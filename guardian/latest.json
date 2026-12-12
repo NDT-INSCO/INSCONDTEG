@@ -1,6 +1,6 @@
 {
   "format": "insco-guardian/1",
-  "generatedAt": "2026-12-12T00:48:54.426Z",
+  "generatedAt": "2026-12-12T01:12:04.279Z",
   "cycles": [
     {
       "at": "2026-12-11T03:57:12.439Z",
@@ -1499,6 +1499,150 @@
       "needsReview": false,
       "corpus": {
         "generatedAt": "2026-12-12T00:48:54.416Z",
+        "totalSamples": 384,
+        "trainableSamples": 96,
+        "blockedSamples": 288,
+        "decisions": 144,
+        "bySource": {
+          "academy-lesson": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "university-record": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "textbook-page": {
+            "samples": 212,
+            "decisions": 106
+          },
+          "nde-ed-lesson": {
+            "samples": 76,
+            "decisions": 38
+          }
+        },
+        "next": [
+          {
+            "locator": "book-ae-lt#p1",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p2",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p3",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p4",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p5",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-12T01:12:02.800Z",
+      "snapshot": {
+        "at": "2026-12-12T01:12:02.800Z",
+        "entryBundleKb": 1485,
+        "largestChunkKb": 5700,
+        "totalJsKb": 12210,
+        "totalDocsKb": 30691,
+        "docsFiles": 249,
+        "largestChunk": "assets/AcademyContent-CPat-79a.js",
+        "entryBundle": "assets/index-BMvu6MRf.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1485,
+          "previous": 1485,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5700,
+          "previous": 5698,
+          "deltaPercent": 0,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12210,
+          "previous": 12209,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30691,
+          "previous": 30690,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 249,
+          "previous": 249,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false,
+      "corpus": {
+        "generatedAt": "2026-12-12T01:12:04.268Z",
         "totalSamples": 384,
         "trainableSamples": 96,
         "blockedSamples": 288,

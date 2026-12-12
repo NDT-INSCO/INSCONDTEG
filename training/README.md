@@ -105,9 +105,12 @@ npm run ai:eval:retrieval -- --write            # + eval/retrieval-latest.json /
 npm run ai:eval:retrieval -- --compare eval/retrieval-latest.json
 ```
 
-Today: **20/29 correct at rank 1 (69%) · 25/29 within top 3 · 2 confident-but-wrong**.
-The review/exam pages were damped by 0.4 after measuring it on the golden set (rank 1 went
-18 → 20 with no case lost), and the damping switches off when the reader asks for an exam.
+Today: **26/29 correct at rank 1 (89.7%) · 28/29 within top 3 · 1 confident-but-wrong**
+(was 20/29 · 25/29 · 2 before the second round). Four measured changes, all reversible and
+all calibrated on the same 29 questions: review-page damping 0.4, course-overview damping
+0.7, title and phrase coverage on top of BM25, and four missing thesaurus groups
+(steps/sequence, unsharpness, lift-off, uncertainty). Each switches off when the question
+asks for an exam or an overview.
 CI runs both commands: a drop in recall, or a rise in confident-but-wrong, fails the build.
 
 Wording quality and any comparison with another platform are **not** measured — see

@@ -1,6 +1,6 @@
 {
   "format": "insco-retrieval-eval/1",
-  "generatedAt": "2026-12-12T00:48:52.835Z",
+  "generatedAt": "2026-12-12T01:10:35.975Z",
   "corpus": {
     "documents": 151,
     "books": 13,
@@ -10,12 +10,12 @@
   },
   "totals": {
     "cases": 29,
-    "recallAt1": 20,
-    "recallAt3": 25,
-    "confidentCorrect": 27,
-    "confidentWrong": 2,
+    "recallAt1": 26,
+    "recallAt3": 28,
+    "confidentCorrect": 28,
+    "confidentWrong": 1,
     "answered": 26,
-    "meanRank": 1.48
+    "meanRank": 1.11
   },
   "results": [
     {
@@ -45,8 +45,8 @@
       "rank": 1,
       "top": [
         "nde-ut#ut-calibration",
-        "book-paut-tofd#p4",
         "book-ut#p6",
+        "book-paut-tofd#p4",
         "nde-physics#phy-impedance",
         "book-ut#p2"
       ],
@@ -62,13 +62,13 @@
       "id": "ut-angle-location",
       "language": "en",
       "question": "How do I turn a sound path reading into a location on the weld",
-      "rank": 2,
+      "rank": 3,
       "top": [
+        "nde-physics#phy-measurement-uncertainty",
         "nde-vt#vt-weld-geometry",
         "nde-ut#ut-angle-beam-location",
         "nde-ut#ut-welds",
-        "book-ut#p4",
-        "nde-ut#ut-principles"
+        "book-coating-qaqc#p7"
       ],
       "confident": true,
       "answered": true,
@@ -86,8 +86,8 @@
       "rank": 1,
       "top": [
         "nde-ut#ut-welds",
-        "nde-vt#vt-weld-geometry",
         "book-ut#p7",
+        "nde-vt#vt-weld-geometry",
         "book-ut#p4",
         "book-vt#p5"
       ],
@@ -109,8 +109,8 @@
         "nde-rt#rt-interpretation",
         "book-welding-codes#p2",
         "book-mt#p6",
-        "book-welding-codes#p5",
-        "nde-vt#vt-weld-geometry"
+        "book-materials#p4",
+        "book-welding-codes#p8"
       ],
       "confident": true,
       "answered": true,
@@ -125,13 +125,13 @@
       "id": "rt-unsharpness",
       "language": "en",
       "question": "What makes a radiograph unsharp and how is source distance involved",
-      "rank": 5,
+      "rank": 1,
       "top": [
+        "book-rt#p3",
         "nde-rt#rt-interpretation",
+        "nde-rt#rt-technique",
         "book-rt#p4",
-        "nde-rt#overview",
-        "book-rt#p8",
-        "book-rt#p3"
+        "book-rt#p8"
       ],
       "confident": true,
       "answered": true,
@@ -187,11 +187,11 @@
       "question": "إيه أساسيات الأمان الإشعاعي في موقع تصوير",
       "rank": 1,
       "top": [
-        "book-rt#p7",
         "nde-rt#rt-safety",
-        "nde-physics#overview",
+        "book-rt#p7",
         "book-rt#p8",
-        "nde-rt#overview"
+        "book-intro#p7",
+        "nde-rt#rt-technique"
       ],
       "confident": true,
       "answered": true,
@@ -208,10 +208,10 @@
       "rank": 1,
       "top": [
         "nde-physics#phy-capillary",
-        "nde-pt#overview",
-        "book-pt#p1",
         "book-pt#p8",
-        "book-pt#p2"
+        "book-pt#p2",
+        "book-pt#p1",
+        "nde-pt#pt-materials"
       ],
       "confident": true,
       "answered": true,
@@ -226,17 +226,17 @@
       "id": "pt-six-steps",
       "language": "ar",
       "question": "ما هي خطوات فحص السوائل المتغلغلة بالترتيب",
-      "rank": null,
+      "rank": 1,
       "top": [
-        "nde-pt#overview",
+        "nde-pt#pt-principles",
         "nde-physics#phy-capillary",
+        "book-pt#p4",
         "book-pt#p8",
-        "book-pt#p3",
-        "nde-pt#pt-materials"
+        "book-pt#p3"
       ],
       "confident": true,
       "answered": true,
-      "recalled": false,
+      "recalled": true,
       "expect": [
         "book-pt#p4",
         "nde-pt#pt-principles"
@@ -249,10 +249,10 @@
       "rank": 1,
       "top": [
         "nde-pt#pt-interpretation",
-        "nde-mt#mt-media",
         "book-pt#p6",
         "nde-mt#mt-interpretation",
-        "nde-pt#pt-application"
+        "nde-vt#vt-records",
+        "nde-mt#mt-media"
       ],
       "confident": true,
       "answered": true,
@@ -289,10 +289,10 @@
       "rank": 1,
       "top": [
         "book-mt#p5",
-        "nde-mt#overview",
         "nde-physics#phy-magnetism",
         "nde-physics#phy-magnetism-basics",
-        "nde-mt#mt-interpretation"
+        "nde-mt#mt-interpretation",
+        "book-mt#p8"
       ],
       "confident": true,
       "answered": false,
@@ -306,13 +306,13 @@
       "id": "et-skin-depth",
       "language": "en",
       "question": "How deep do eddy currents actually reach and what sets that depth",
-      "rank": 2,
+      "rank": 1,
       "top": [
-        "nde-et#overview",
         "nde-et#et-principles",
         "book-et#p1",
         "book-et#p8",
-        "book-et#p3"
+        "book-et#p3",
+        "book-et#p2"
       ],
       "confident": true,
       "answered": true,
@@ -331,8 +331,8 @@
         "nde-et#et-impedance",
         "book-et#p2",
         "book-et#p4",
-        "nde-et#overview",
-        "nde-physics#phy-impedance"
+        "nde-physics#phy-impedance",
+        "book-ut#p2"
       ],
       "confident": true,
       "answered": true,
@@ -346,13 +346,13 @@
       "id": "et-ar-liftoff",
       "language": "ar",
       "question": "إزاي أفصل تأثير الرفع عن العيب في ملف التيارات الدوامية",
-      "rank": 4,
+      "rank": 2,
       "top": [
         "book-et#p1",
-        "nde-et#overview",
-        "nde-et#et-principles",
         "nde-et#et-probes",
-        "nde-et#et-advanced"
+        "nde-et#et-principles",
+        "book-et#p4",
+        "book-et#p8"
       ],
       "confident": true,
       "answered": true,
@@ -371,8 +371,8 @@
       "top": [
         "nde-vt#vt-lighting-surface",
         "book-vt#p1",
-        "nde-vt#vt-perception",
         "book-vt#p2",
+        "nde-vt#vt-perception",
         "book-vt#p5"
       ],
       "confident": true,
@@ -410,10 +410,10 @@
       "rank": 1,
       "top": [
         "book-materials#p1",
-        "nde-pt#overview",
         "nde-pt#pt-control",
         "book-materials#p8",
-        "nde-ut#ut-beam"
+        "nde-ut#ut-beam",
+        "book-materials#p2"
       ],
       "confident": true,
       "answered": true,
@@ -431,8 +431,8 @@
         "book-materials#p4",
         "book-welding-codes#p1",
         "book-materials#p8",
-        "book-vt#p5",
-        "nde-vt#vt-weld-geometry"
+        "nde-vt#vt-weld-geometry",
+        "book-vt#p5"
       ],
       "confident": true,
       "answered": true,
@@ -469,8 +469,8 @@
         "book-intro#p5",
         "book-vt#p6",
         "book-mt#p6",
-        "book-rt#p6",
-        "book-ut#p8"
+        "book-ut#p8",
+        "book-rt#p6"
       ],
       "confident": true,
       "answered": true,
@@ -488,8 +488,8 @@
       "rank": 1,
       "top": [
         "book-intro#p3",
-        "book-intro#p8",
         "book-coating-qaqc#p8",
+        "book-intro#p8",
         "book-coating-qaqc#p2",
         "book-intro#p5"
       ],
@@ -504,13 +504,13 @@
       "id": "method-selection",
       "language": "en",
       "question": "Which method finds a surface-breaking crack in aluminium and why not MT",
-      "rank": 3,
+      "rank": 1,
       "top": [
-        "nde-mt#mt-principles",
-        "nde-mt#mt-interpretation",
         "book-pt#p1",
         "nde-et#et-applications",
-        "nde-physics#phy-magnetism-basics"
+        "nde-mt#mt-principles",
+        "nde-mt#mt-interpretation",
+        "book-intro#p2"
       ],
       "confident": true,
       "answered": false,
@@ -524,13 +524,13 @@
       "id": "paut-focal-law",
       "language": "en",
       "question": "How does a phased array steer and focus the beam electronically",
-      "rank": 2,
+      "rank": 1,
       "top": [
-        "book-paut-tofd#p1",
         "book-paut-tofd#p2",
+        "book-paut-tofd#p1",
         "book-paut-tofd#p3",
         "nde-ut#ut-advanced",
-        "book-intro#p2"
+        "nde-ut#ut-beam"
       ],
       "confident": true,
       "answered": true,
@@ -546,8 +546,8 @@
       "rank": 1,
       "top": [
         "book-paut-tofd#p4",
-        "nde-ut#ut-advanced",
         "book-paut-tofd#p8",
+        "nde-ut#ut-advanced",
         "book-paut-tofd#p5",
         "nde-et#et-applications"
       ],
@@ -562,13 +562,13 @@
       "id": "measurement",
       "language": "en",
       "question": "What is the difference between a reading and the value I report",
-      "rank": 2,
+      "rank": 1,
       "top": [
-        "book-ae-lt#p4",
         "nde-physics#phy-measurement-uncertainty",
+        "book-coating-qaqc#p7",
         "nde-physics#phy-radiation",
-        "nde-rt#rt-imaging",
-        "nde-ut#ut-presentation"
+        "book-ae-lt#p4",
+        "nde-rt#rt-imaging"
       ],
       "confident": true,
       "answered": true,
@@ -586,9 +586,9 @@
       "top": [
         "book-intro#p1",
         "book-intro#p2",
-        "nde-physics#overview",
         "book-intro#p8",
-        "book-ae-lt#p5"
+        "book-ae-lt#p5",
+        "nde-physics#phy-capillary"
       ],
       "confident": true,
       "answered": true,
@@ -599,9 +599,9 @@
     }
   ],
   "rates": {
-    "recallAt1": 69,
-    "recallAt3": 86.2,
-    "calibration": 93.1,
+    "recallAt1": 89.7,
+    "recallAt3": 96.6,
+    "calibration": 96.6,
     "answered": 89.7
   },
   "note": "Retrieval and calibration only: wording quality, helpfulness and any comparison with another platform are not measured here, because a script cannot judge them honestly."

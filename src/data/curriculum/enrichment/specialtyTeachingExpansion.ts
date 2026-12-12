@@ -1255,10 +1255,61 @@ function buildWorkedExample(seed: SpecialtyExpansion): ModuleWorkedExample {
   return { id: `example_expanded_${seed.id}`, ...seed.example };
 }
 
+function buildEvidenceExample(seed: SpecialtyExpansion): ModuleWorkedExample {
+  return {
+    id: `example_evidence_${seed.id}`,
+    titleAr: 'مثال إضافي: توثيق حدود النتيجة والتحقق منها',
+    titleEn: 'Additional Example: Document and Verify Result Limitations',
+    scenarioAr: seed.limitationAr,
+    scenarioEn: seed.limitationEn,
+    stepsAr: [
+      'حدد بالضبط ما الذي تثبته البيانات وما الذي لا تغطيه الطريقة أو العينة.',
+      'اربط النتيجة بالمتطلب والإجراء والمادة وظروف الفحص، واطلب تحققاً مكملاً عند وجود فجوة.',
+      'سجل القيود وعدم اليقين وأساس القرار في التقرير حتى لا تُفهم النتيجة خارج نطاقها.',
+    ],
+    stepsEn: [
+      'State exactly what the evidence establishes and what the method or sample does not cover.',
+      'Relate the result to the requirement, procedure, material and examination conditions, requesting complementary verification where a gap remains.',
+      'Record limitations, uncertainty and the decision basis so the result is not interpreted beyond its scope.',
+    ],
+    conclusionAr: 'النتيجة الفنية الموثوقة تشرح حدود الدليل ولا تتجاوز ما تم التحقق منه.',
+    conclusionEn: 'A reliable technical result states the evidence limits and does not exceed what has been verified.',
+  };
+}
+
 function buildAdditionalDrill(seed: SpecialtyExpansion, primaryCode: string): CodeHandlingDrill {
   return {
     ...seed.drill,
     governingClause: `${primaryCode} — verify the contractually applicable edition and clause before field disposition`,
+  };
+}
+
+function buildEvidenceDrill(seed: SpecialtyExpansion, primaryCode: string): CodeHandlingDrill {
+  return {
+    id: `drill_evidence_${seed.id}`,
+    titleAr: 'تمرين التحقق من حدود الدليل',
+    titleEn: 'Evidence-Limit Verification Drill',
+    scenarioAr: seed.limitationAr,
+    scenarioEn: seed.limitationEn,
+    dataReadout: 'Available evidence must be checked against the method scope, material, procedure and governing requirement.',
+    questionAr: 'ما الإجراء المهني قبل إصدار قرار قبول أو رفض؟',
+    questionEn: 'What is the professional action before issuing an acceptance or rejection?',
+    optionsAr: [
+      'إصدار القرار من نتيجة منفردة دون مراجعة',
+      'تحديد حدود الطريقة والتحقق من كفاية الدليل وطلب فحص مكمل عند الحاجة',
+      'تجاهل عدم اليقين والقيود',
+      'استخدام معيار من مشروع آخر دون تحقق',
+    ],
+    optionsEn: [
+      'Issue a disposition from one result without review',
+      'Define method limitations, verify evidence sufficiency and request complementary examination where needed',
+      'Ignore uncertainty and limitations',
+      'Use a criterion from another project without verification',
+    ],
+    correctIndex: 1,
+    governingClause: `${primaryCode} — confirm the contractually applicable scope, edition and procedure`,
+    explanationAr: 'قرار الفحص يجب أن يبقى داخل نطاق الدليل والطريقة والإجراء والمرجع الحاكم.',
+    explanationEn: 'An examination disposition must remain within the scope of evidence, method, procedure and governing reference.',
   };
 }
 
@@ -1281,10 +1332,18 @@ export function applySpecialtyTeachingExpansion(modules: CurriculumModule[]): Cu
         ? `${module.technicalSummaryEn} The expanded lesson adds workflow, interpretation limits and further worked practice.`
         : seed.processEn,
       explanationSections: [...(module.explanationSections || []), ...extraSections],
-      workedExamples: [...(module.workedExamples || []), extraExample],
+      workedExamples: [...(module.workedExamples || []), extraExample, buildEvidenceExample(seed)],
       codeTraining: module.codeTraining
-        ? { ...module.codeTraining, drills: [...module.codeTraining.drills, extraDrill] }
-        : undefined,
+        ? { ...module.codeTraining, drills: [...module.codeTraining.drills, extraDrill, buildEvidenceDrill(seed, extraDrill.governingClause)] }
+        : {
+            primaryCode: 'Applicable approved NDT procedure and governing project standard',
+            codeRoleAr: 'يربط التدريب العملي بنطاق الطريقة وإجراء المشروع ومتطلبات كود الإنشاء الحاكم.',
+            codeRoleEn: 'Connects practical training to method scope, project procedure and governing construction-code requirements.',
+            editionNoteAr: 'تحقق من الإصدار والبند المتعاقد عليه قبل استخدام أي معيار في قرار ميداني.',
+            editionNoteEn: 'Verify the contractually specified edition and clause before using any criterion in a field disposition.',
+            clauseGuide: [],
+            drills: [extraDrill, buildEvidenceDrill(seed, extraDrill.governingClause)],
+          },
     };
   });
 }

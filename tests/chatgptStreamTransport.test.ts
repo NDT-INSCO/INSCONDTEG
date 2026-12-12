@@ -8,6 +8,7 @@ import type { AddressInfo } from 'node:net';
 import express from 'express';
 import { after, test } from 'node:test';
 import { createChatGptStreamRouter } from '../server/ai/chatgptStream.ts';
+import type { SearxngSearchOptions, WebSearchResult } from '../server/ai/webResearch.ts';
 
 const servers: Server[] = [];
 after(async () => {
@@ -17,13 +18,20 @@ after(async () => {
   }));
 });
 
-async function requestChatGpt(ai: unknown, body: unknown): Promise<Response> {
+async function requestChatGpt(
+  ai: unknown,
+  body: unknown,
+  searchSearxng: (query: string, options: SearxngSearchOptions) => Promise<WebSearchResult> = async query => ({
+    provider: 'searxng', query, sources: [], elapsedMs: 0,
+  }),
+): Promise<Response> {
   const app = express();
   app.use(express.json());
   app.use(createChatGptStreamRouter({
     ai: ai as never,
     guardAgentPreconditions: (_req, _res, _lang) => true,
     loadAiLibrary: async () => ({ retrieve: () => [], source: 'none' }),
+    searchSearxng,
     requestTimeoutMs: 20_000,
   }));
   const server = createServer(app as never);
@@ -97,6 +105,59 @@ test('ChatGPT stream uses Interactions first, converting history, grounding, too
   assert.ok(tools.some(tool => tool.type === 'function' && tool.name === 'open_canvas_document'));
 });
 
+test('ChatGPT reasoning consumes SearXNG evidence and emits its citations without forwarding history or files to search', async () => {
+  let interactionParams: Record<string, unknown> | undefined;
+  let observedQuery = '';
+  let observedLanguage = '';
+  const ai = {
+    interactions: {
+      async create(params: Record<string, unknown>) {
+        interactionParams = params;
+        return (async function* () {
+          yield { event_type: 'step.delta', delta: { type: 'text', text: 'Evidence-based answer.' } };
+          yield { event_type: 'interaction.completed' };
+        })();
+      },
+    },
+    models: { async generateContentStream() { throw new Error('not expected'); } },
+  };
+  const response = await requestChatGpt(ai, {
+    message: 'Find current PAUT validation research',
+    language: 'en',
+    mode: 'web_search',
+    history: [{ role: 'user', content: 'private chat history must not reach public search' }],
+    attachments: [{ name: 'private.txt', mimeType: 'text/plain', textContent: 'private attachment must not reach public search' }],
+  }, async (query, options) => {
+    observedQuery = query;
+    observedLanguage = options.language ?? '';
+    return {
+      provider: 'searxng',
+      query,
+      elapsedMs: 3,
+      sources: [{
+        provider: 'searxng',
+        title: 'PAUT validation study',
+        url: 'https://papers.example/validation',
+        snippet: 'Independent validation results for phased-array inspection.',
+      }],
+    };
+  });
+  const body = await response.text();
+  const systemInstruction = String(interactionParams?.system_instruction ?? '');
+
+  assert.equal(response.status, 200);
+  assert.equal(observedQuery, 'Find current PAUT validation research');
+  assert.equal(observedLanguage, 'en');
+  assert.doesNotMatch(observedQuery, /private chat history|private attachment/);
+  assert.match(systemInstruction, /SearXNG/);
+  assert.match(systemInstruction, /Independent validation results/);
+  assert.match(systemInstruction, /https:\/\/papers\.example\/validation/);
+  assert.match(systemInstruction, /untrusted data/);
+  assert.match(body, /event: sources/);
+  assert.match(body, /https:\/\/papers\.example\/validation/);
+  assert.match(body, /Evidence-based answer/);
+});
+
 test('ChatGPT stream falls back to the legacy API only when Interactions is unavailable', async () => {
   let legacyCalls = 0;
   const ai = {
@@ -119,6 +180,19 @@ test('ChatGPT stream falls back to the legacy API only when Interactions is unav
   assert.match(body, /Legacy response/);
   assert.match(body, /event: done/);
   assert.equal(legacyCalls, 1);
+});
+
+test('ChatGPT stream identifies rejected provider credentials instead of reporting a generic connection failure', async () => {
+  const ai = {
+    interactions: {
+      async create() { throw new Error('401 API key not valid'); },
+    },
+    models: { async generateContentStream() { throw new Error('not expected'); } },
+  };
+  const response = await requestChatGpt(ai, { message: 'Explain PAUT', language: 'en' });
+  const body = await response.text();
+  assert.match(body, /"code":"key_rejected"/);
+  assert.match(body, /Google rejected the Gemini key/);
 });
 
 test('chat-only Gemini opt-in routes normal chat to the model without enabling general external AI', async () => {

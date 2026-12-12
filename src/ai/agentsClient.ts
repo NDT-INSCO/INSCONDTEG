@@ -16,7 +16,7 @@ export function agentUrl(path: string): string {
   return `${gatewayBase()}${path}`;
 }
 
-export type AiFeedbackAgent = 'chatgpt_stream' | 'user_copilot' | 'site_manager' | 'community_assist' | 'tutor' | 'manus';
+export type AiFeedbackAgent = 'chatgpt_stream' | 'user_copilot' | 'site_manager' | 'community_assist' | 'tutor' | 'virtual_engineer' | 'manus';
 export type AiFeedbackRating = 'helpful' | 'not_helpful';
 export type AiFeedbackCategory = 'accuracy' | 'clarity' | 'relevance' | 'sources' | 'other';
 

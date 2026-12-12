@@ -1165,6 +1165,7 @@ router.get(MANUS_ENDPOINTS.status, async (req: Request, res: Response) => {
 
 interface TutorPayload {
   question: string;
+  learningSurface: 'tutor' | 'virtual_engineer';
   language: 'ar' | 'en';
   mode: string;
   learningPlan: TutorLearningPlan;
@@ -1596,6 +1597,7 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
 
   return {
     question,
+    learningSurface: request.learningSurface ?? 'tutor',
     language: request.language,
     mode: request.mode,
     learningPlan,
@@ -1925,7 +1927,7 @@ async function handleTutor(req: Request, res: Response, streaming: boolean): Pro
   };
   const selfModelInstructions = [
     selfAwarenessInstruction(selfAwareness, payload.language),
-    aiLearningLoop.guidance('tutor', payload.language),
+    aiLearningLoop.guidance(payload.learningSurface, payload.language),
   ].filter(Boolean).join('\n\n');
   const effectiveSystem = `${payload.system}\n\n${selfModelInstructions}`;
   const fallbackPrompt = `${effectiveSystem}\n\n${payload.prompt}`;

@@ -194,6 +194,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
         messages,
         language: tutorLanguage,
         mode: 'explain',
+        learningSurface: 'virtual_engineer',
         pageContext: liveContext,
         ...(forceExternalResearch ? { externalResearch: true } : {}),
       },
@@ -272,7 +273,7 @@ export const VirtualEngineer: React.FC<Props> = ({ language, route, onOpenHash }
       : `ve-feedback-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const [result, aggregateAccepted] = await Promise.all([
       submitLocalTutorFeedback({ rating, citationIds, feedbackId }),
-      submitAiFeedback('tutor', rating, rating === 'helpful' ? 'other' : 'clarity'),
+      submitAiFeedback('virtual_engineer', rating, rating === 'helpful' ? 'other' : 'clarity'),
     ]);
     if (result.accepted) {
       setFeedbackVote(rating);

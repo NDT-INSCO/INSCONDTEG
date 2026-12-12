@@ -3,6 +3,8 @@ import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { ENGINEERING_DISCIPLINES } from '../src/data/academyCurriculum';
+import { SPECIALTY_TEACHING_EXPANSION_IDS } from '../src/data/curriculum/enrichment/specialtyTeachingExpansion';
+import { SPECIALTY_MODULE_QUIZZES } from '../src/data/curriculum/enrichment/specialtyModuleQuizzes';
 import { NDE_ED_COURSES } from '../src/data/ndeEd';
 import {
   getAllCurriculumQuizPacks,
@@ -15,6 +17,7 @@ import {
 } from '../src/utils/lessonQuizStore';
 import { getKnowledgeLeaderboard } from '../src/utils/knowledgeLeaderboardService';
 import { isModuleCompleted } from '../src/utils/curriculumProgress';
+import { buildTrainingSyllabusDocument } from '../src/utils/trainingSyllabusGenerator';
 import { DisciplineCurriculumView } from '../src/components/academy/DisciplineCurriculumView';
 import { CurriculumQuizEngine } from '../src/components/academy/CurriculumQuizEngine';
 import { NdeEdCourseCatalog } from '../src/components/academy/NdeEdCourseCatalog';
@@ -75,7 +78,7 @@ test('submitLessonQuizAttempt awards XP, prevents duplicate retake farming, awar
   const pack = getModuleQuizPack('mod_weld_1', 'welding_inspection');
   assert.equal(isModuleCompleted('mod_weld_1'), false);
 
-  // 1st attempt: 1 out of 3 correct (33% -> fail)
+  // 1st attempt: 1 out of 4 correct (25% -> fail)
   const partialAnswers: Record<string, number> = {};
   pack.questions.forEach((q, idx) => {
     partialAnswers[q.id] = idx === 0 ? q.correctIndex : (q.correctIndex + 1) % q.options.length;
@@ -92,7 +95,7 @@ test('submitLessonQuizAttempt awards XP, prevents duplicate retake farming, awar
   assert.equal(repeatSame.xpEarnedNow, 0);
   assert.equal(getTotalEarnedQuizXp(), 25);
 
-  // 3rd attempt: 3 out of 3 correct (100% -> pass + mastery bonus = 3*25 + 40 + 35 = 150 XP -> delta +125 XP)
+  // 3rd attempt: 4 out of 4 correct (100% -> pass + mastery bonus = 4*25 + 40 + 35 = 175 XP -> delta +150 XP)
   const perfectAnswers: Record<string, number> = {};
   pack.questions.forEach((q) => {
     perfectAnswers[q.id] = q.correctIndex;
@@ -101,8 +104,8 @@ test('submitLessonQuizAttempt awards XP, prevents duplicate retake farming, awar
   const improvedAttempt = submitLessonQuizAttempt(pack, perfectAnswers);
   assert.equal(improvedAttempt.scorePct, 100);
   assert.equal(improvedAttempt.passed, true);
-  assert.equal(improvedAttempt.xpEarnedNow, 125);
-  assert.equal(getTotalEarnedQuizXp(), 150);
+  assert.equal(improvedAttempt.xpEarnedNow, 150);
+  assert.equal(getTotalEarnedQuizXp(), 175);
   assert.equal(isModuleCompleted('mod_weld_1'), true);
   assert.ok(improvedAttempt.newTotalXp > initialXp);
 
@@ -166,7 +169,7 @@ test('DisciplineCurriculumView (Arabic RTL) lets trainee complete post-lesson qu
 
   // Instant final results & XP banner displayed
   assert.ok(ui.getByText(/اجتزت اختبار الدرس بنجاح/));
-  assert.ok(ui.getAllByText(/\+150 XP/).length > 0);
+  assert.ok(ui.getAllByText(/\+175 XP/).length > 0);
 
   // Navigate to Leaderboard CTA
   const lbButtons = ui.getAllByText(/عرض لوحة المتصدرين \(XP\)/);
@@ -245,6 +248,48 @@ test('All 8 disciplines include Level 1-3 stages with developmental explanations
   }
 
   assert.equal(totalModules, 56);
+});
+
+
+test('All 56 engineering modules receive expanded teaching, worked examples, practical drills and a dedicated fourth question', () => {
+  const allModules = ENGINEERING_DISCIPLINES
+    .flatMap((discipline) => discipline.levels.flatMap((level) => level.modules.map((module) => module.id)))
+    .sort();
+
+  assert.equal(allModules.length, 56);
+  assert.deepEqual([...SPECIALTY_TEACHING_EXPANSION_IDS].sort(), allModules);
+  assert.deepEqual(Object.keys(SPECIALTY_MODULE_QUIZZES).sort(), allModules);
+
+  for (const discipline of ENGINEERING_DISCIPLINES) {
+    for (const level of discipline.levels) {
+      for (const module of level.modules) {
+        assert.ok((module.explanationSections?.length || 0) >= 2, `${module.id} needs at least two explanation sections`);
+        assert.ok((module.workedExamples?.length || 0) >= 2, `${module.id} needs at least two worked examples`);
+        assert.ok((module.codeTraining?.drills.length || 0) >= 2, `${module.id} needs at least two practical decision drills`);
+        const pack = getModuleQuizPack(module.id, discipline.id);
+        assert.equal(pack.questions.length, 4, `${module.id} should have four topic-specific questions`);
+      }
+    }
+  }
+});
+
+test('A newly added curriculum module cannot silently inherit a generic foundation quiz', () => {
+  assert.throws(
+    () => getModuleQuizPack('unmapped_new_module_for_test'),
+    /No curriculum-specific quiz bank found/
+  );
+});
+
+
+test('The downloadable syllabus includes expanded explanations, worked examples and practical drills', () => {
+  const document = buildTrainingSyllabusDocument('ar');
+  assert.equal(document.stats.disciplineCount, 8);
+  assert.equal(document.stats.moduleCount, 56);
+  assert.ok(document.content.includes('التسلسل التطبيقي: من المتطلب إلى الدليل والقرار'));
+  assert.ok(document.content.includes('أمثلة محلولة'));
+  assert.ok(document.content.includes('التدريبات العملية واتخاذ القرار'));
+  assert.ok(document.content.includes('مثال تطبيقي: تدقيق سلسلة WPS/PQR/WPQ قبل بدء وصلة إنتاج'));
+  assert.ok(document.content.includes('تمرين مراجعة خطة إنقاذ قبل بدء العمل'));
 });
 
 test('DisciplineCurriculumView renders Level 2/3 dossier, worked examples, and interactive Code Study drills with instant feedback', () => {

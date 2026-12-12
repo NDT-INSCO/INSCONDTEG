@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test:academy": "node --import tsx --test --test-timeout=60000 --test-force-exit tests/academy.test.tsx tests/academyBooksAppendices.test.tsx tests/platformAuditUpgrades.test.tsx",
+    "test:academy": "node --import tsx --test --test-timeout=60000 --test-force-exit tests/academy.test.tsx tests/academyBooksAppendices.test.tsx tests/curriculumQuizSystem.test.tsx tests/platformAuditUpgrades.test.tsx",
     "test:book": "node --import tsx --test --test-timeout=60000 --test-force-exit tests/bookViewer.test.tsx tests/bookPagination.test.ts && tsx --test tests/ndeTextbookLibrary.test.ts",
     "test:drive": "node --experimental-test-module-mocks --import tsx --test --test-timeout=60000 --test-force-exit tests/driveOrganizer.test.tsx tests/driveReferences.test.tsx",
     "test:leaderboard": "node --import tsx --test --test-timeout=60000 --test-force-exit tests/knowledgeLeaderboard.test.tsx",

@@ -58,7 +58,7 @@ import { learnedMemory } from './learnedMemory.js';
 import { aiLearningLoop, isAiFeedbackCategory, isAiLearningAgent } from './learningLoop.js';
 import { universityKnowledgeHits, formatUniversityHits, isUniversityArchiveAvailable, type UniversityKnowledgeHit } from '../university/agentsKnowledge.js';
 import { searchPrivateKnowledge } from './privateKnowledge.js';
-import { searchPublicWeb, WebSearchError, fetchPublicPage, PublicPageFetchError, type PublicPageContent, type WebSearchSource } from './webResearch.js';
+import { searchPublicWeb, searchSearxngWeb, isSearxngConfigured, WebSearchError, fetchPublicPage, PublicPageFetchError, type PublicPageContent, type WebSearchSource } from './webResearch.js';
 import { searchScholarlyResearch } from './scholarlyResearch.js';
 import { isMicrosoftFoundrySearchConfigured, MicrosoftFoundrySearchError, searchMicrosoftFoundryWeb } from './microsoftFoundrySearch.js';
 import { buildTutorLearningPlan, buildTutorBehaviorInstruction, type TutorLearningPlan } from '../../src/ai/brain/tutorOrchestrator.js';
@@ -822,7 +822,8 @@ router.post(AGENT_ENDPOINTS.webSearch, async (req: Request, res: Response) => {
   const braveConfigured = EXTERNAL_RESEARCH_ENABLED && Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim());
   const googleConfigured = EXTERNAL_RESEARCH_ENABLED && Boolean(researchAi);
   const microsoftConfigured = EXTERNAL_RESEARCH_ENABLED && isMicrosoftFoundrySearchConfigured(process.env);
-  const paidSearchConfigured = !LOCAL_ONLY || braveConfigured || googleConfigured || microsoftConfigured;
+  const searxngConfigured = EXTERNAL_RESEARCH_ENABLED && isSearxngConfigured(process.env);
+  const paidSearchConfigured = !LOCAL_ONLY || braveConfigured || googleConfigured || microsoftConfigured || searxngConfigured;
   const limit = takeToken(req.ip || req.socket.remoteAddress || 'unknown', paidSearchConfigured);
   if (!limit.allowed) {
     if (limit.failure.retryAfterSeconds) res.setHeader('Retry-After', String(limit.failure.retryAfterSeconds));
@@ -863,18 +864,22 @@ router.post(AGENT_ENDPOINTS.webSearch, async (req: Request, res: Response) => {
   const bravePromise = braveConfigured
     ? searchPublicWeb(query, { maxResults, timeoutMs: 6500 }).then(result => result.sources).catch(() => [] as WebSearchSource[])
     : Promise.resolve([] as WebSearchSource[]);
+  const searxngPromise = searxngConfigured
+    ? searchSearxngWeb(query, { maxResults, timeoutMs: 8000, language }).then(result => result.sources).catch(() => [] as WebSearchSource[])
+    : Promise.resolve([] as WebSearchSource[]);
   // Crossref/OpenAlex provide public scholarly metadata and can run without paid model/search credentials.
   const scholarlyPromise = searchScholarlyResearch(query, { maxResults: Math.min(4, maxResults), timeoutMs: 4500 })
     .catch(() => ({ sources: [], providers: [], elapsedMs: 0 }));
 
   try {
-    const [google, microsoft, brave, scholarly] = await Promise.all([
-      googlePromise, microsoftPromise, bravePromise, scholarlyPromise,
+    const [google, microsoft, brave, searxng, scholarly] = await Promise.all([
+      googlePromise, microsoftPromise, bravePromise, searxngPromise, scholarlyPromise,
     ]);
     const allSources = [
       ...google.sources,
       ...(microsoft?.sources ?? []),
       ...brave,
+      ...searxng,
       ...scholarly.sources,
     ];
     const seen = new Set<string>();
@@ -892,6 +897,7 @@ router.post(AGENT_ENDPOINTS.webSearch, async (req: Request, res: Response) => {
     const availableProviders = [
       ...(googleConfigured ? ['google'] : []),
       ...(braveConfigured ? ['brave'] : []),
+      ...(searxngConfigured ? ['searxng'] : []),
       ...(microsoftConfigured ? ['microsoft'] : []),
       'crossref', 'openalex',
     ];
@@ -902,6 +908,7 @@ router.post(AGENT_ENDPOINTS.webSearch, async (req: Request, res: Response) => {
       providerAvailability: {
         google: googleConfigured,
         brave: braveConfigured,
+        searxng: searxngConfigured,
         microsoft: microsoftConfigured,
         crossref: true,
         openalex: true,
@@ -1414,6 +1421,7 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
       const braveConfigured = EXTERNAL_RESEARCH_ENABLED && Boolean(process.env.BRAVE_SEARCH_API_KEY?.trim());
       const googleConfigured = EXTERNAL_RESEARCH_ENABLED && Boolean(researchAi);
       const microsoftConfigured = EXTERNAL_RESEARCH_ENABLED && isMicrosoftFoundrySearchConfigured(process.env);
+      const searxngConfigured = EXTERNAL_RESEARCH_ENABLED && isSearxngConfigured(process.env);
       if (googleConfigured) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 7000);
@@ -1452,9 +1460,14 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
       // Search Suggestion chip. Only invoke them if Google did not return a
       // complete grounded result.
       if (googleGroundingCitations.length === 0) {
-        const [brave, microsoft, scholarly] = await Promise.all([
+        const [brave, searxng, microsoft, scholarly] = await Promise.all([
           braveConfigured
             ? searchPublicWeb(learningPlan.researchQuery, { maxResults: 3, timeoutMs: 6500 })
+                .then(result => result.sources)
+                .catch(() => [] as WebSearchSource[])
+            : Promise.resolve([] as WebSearchSource[]),
+          searxngConfigured
+            ? searchSearxngWeb(learningPlan.researchQuery, { maxResults: 3, timeoutMs: 8000, language: request.language })
                 .then(result => result.sources)
                 .catch(() => [] as WebSearchSource[])
             : Promise.resolve([] as WebSearchSource[]),
@@ -1468,7 +1481,7 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
             .catch(() => [] as WebSearchSource[]),
         ]);
         const seenResearchUrls = new Set<string>();
-        webSources = [...brave, ...microsoft, ...scholarly].filter(source => {
+        webSources = [...brave, ...searxng, ...microsoft, ...scholarly].filter(source => {
           const key = source.url.toLowerCase();
           if (seenResearchUrls.has(key)) return false;
           seenResearchUrls.add(key);
@@ -1478,7 +1491,7 @@ async function prepare(body: unknown, res: Response, idToken?: string): Promise<
       const hasResearchEvidence = webSources.length > 0 || googleGroundingCitations.length > 0;
       webResearchStatus = hasResearchEvidence || Boolean(externalPage)
         ? 'complete'
-        : (!braveConfigured && !googleConfigured && !microsoftConfigured ? 'not_configured' : 'failed');
+        : (!braveConfigured && !googleConfigured && !microsoftConfigured && !searxngConfigured ? 'not_configured' : 'failed');
     }
   }
 

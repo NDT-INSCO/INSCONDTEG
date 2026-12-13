@@ -1,10 +1,10 @@
-## guardian cycle — breach
+## guardian cycle — ok
 
-- run: `2026-12-12T05:03:09.179Z` (38s)
+- run: `2026-12-13T03:54:24.795Z` (39s)
 - entry bundle: **1712 KB** (`assets/index-DtVOW9Oz.js`)
 - largest chunk: **5757 KB** (`assets/AcademyContent-D_ARwuLZ.js`)
 - total JS: **12498 KB** · published site: **30979 KB** in 249 files
-- previous cycle: `2026-12-12T00:48:53.167Z`
+- previous cycle: `2026-12-12T05:02:31.048Z`
 
 ### Steps
 
@@ -16,15 +16,11 @@
 
 ### Budgets
 
-| entry bundle | 1712 KB | 1485 KB | +15.3% | breach |
-| largest chunk | 5757 KB | 5698 KB | +1% | ok |
-| total JavaScript | 12498 KB | 12209 KB | +2.4% | ok |
-| total published site | 30979 KB | 30690 KB | +0.9% | ok |
+| entry bundle | 1712 KB | 1712 KB | 0% | ok |
+| largest chunk | 5757 KB | 5757 KB | 0% | ok |
+| total JavaScript | 12498 KB | 12498 KB | 0% | ok |
+| total published site | 30979 KB | 30979 KB | 0% | ok |
 | published file count | 249 | 249 | 0% | ok |
-
-### Needs a human
-
-- entry bundle: 1712 KB — Grew 15.3% in one cycle (growth limit 10%)
 
 ### Published folder
 

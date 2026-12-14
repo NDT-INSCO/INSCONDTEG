@@ -566,6 +566,7 @@ const ProbesAndLiftOffLab: React.FC<{ isAr: boolean; topicFocus?: string }> = ({
                   strokeWidth={1.4}
                   strokeDasharray="4 2"
                   opacity={Math.max(0.2, 1 - liftOffMm / 2.4)}
+                  className="sim-dash-flow"
                 />
               </>
             )}
@@ -586,7 +587,7 @@ const ProbesAndLiftOffLab: React.FC<{ isAr: boolean; topicFocus?: string }> = ({
           >
             <line x1={16} y1={78} x2={284} y2={78} stroke="#1e293b" strokeDasharray="3 3" />
             <line x1={16} y1={24} x2={16} y2={132} stroke="#334155" />
-            <path d={metrics.waveformPath} fill="none" stroke="#22d3ee" strokeWidth={2.3} />
+            <path d={metrics.waveformPath} fill="none" stroke="#22d3ee" strokeWidth={2.3} className="sim-dash-flow" />
             <text x={24} y={20} fill="#94a3b8" fontSize="9" fontFamily="monospace">
               V_out ({probeType})
             </text>
@@ -1547,7 +1548,7 @@ const AdvancedMultiFreqPecRftLab: React.FC<{ isAr: boolean; topicFocus?: string 
             >
               <line x1={14} y1={84} x2={274} y2={84} stroke="#1e293b" />
               <path d={mixSim.ch1Path} fill="none" stroke="#64748b" strokeWidth={1.8} strokeDasharray="4 3" />
-              <path d={mixSim.mixPath} fill="none" stroke="#34d399" strokeWidth={2.5} />
+              <path d={mixSim.mixPath} fill="none" stroke="#34d399" strokeWidth={2.5} className="sim-dash-flow" />
               <text x={18} y={18} fill="#94a3b8" fontSize="9" fontFamily="monospace">
                 Dashed: Ch1 (Baffle + 35% Fretting) | Green: Mix Output
               </text>
@@ -1607,7 +1608,7 @@ const AdvancedMultiFreqPecRftLab: React.FC<{ isAr: boolean; topicFocus?: string 
               <line x1={20} y1={18} x2={20} y2={124} stroke="#334155" />
               <line x1={20} y1={124} x2={274} y2={124} stroke="#334155" />
               <path d={pecSim.nomPath} fill="none" stroke="#64748b" strokeWidth={2} strokeDasharray="4 3" />
-              <path d={pecSim.curPath} fill="none" stroke="#fbbf24" strokeWidth={2.5} />
+              <path d={pecSim.curPath} fill="none" stroke="#fbbf24" strokeWidth={2.5} className="sim-dash-flow" />
               <text x={28} y={20} fill="#94a3b8" fontSize="9" fontFamily="monospace">
                 PEC Decay (Log V vs t) · Dashed: 12mm Nominal · Gold: {pecWallMm.toFixed(1)}mm Wall
               </text>
@@ -1656,6 +1657,7 @@ const AdvancedMultiFreqPecRftLab: React.FC<{ isAr: boolean; topicFocus?: string 
                 stroke="#34d399"
                 strokeWidth={2.2}
                 strokeDasharray="5 3"
+                className="sim-dash-flow-fast"
               />
               <text x={150} y={118} textAnchor="middle" fill="#cbd5e1" fontSize="9.5" fontFamily="monospace">
                 {rftSim.isRemoteFieldZone
@@ -1734,6 +1736,33 @@ const AdvancedMultiFreqPecRftLab: React.FC<{ isAr: boolean; topicFocus?: string 
               </p>
             </div>
           </div>
+
+          <div className="bg-[#050714] border border-[#1b224d] rounded-2xl p-3" dir="ltr">
+            <svg
+              data-testid="et-adv-eddyfi-svg"
+              viewBox="0 0 600 96"
+              className="w-full h-24"
+              role="img"
+              aria-label={isAr ? 'مقطع مصفوفة Eddyfi ECA و TECA' : 'Eddyfi ECA / Sharck TECA array cross-section'}
+            >
+              <rect x="40" y="60" width="520" height="24" rx="3" fill="#1e293b" stroke="#475569" />
+              {eddyfiTechMode === 'sharck_teca' && coatingThicknessMm > 0 && (
+                <rect x="40" y={60 - Math.min(18, coatingThicknessMm * 3)} width="520" height={Math.min(18, coatingThicknessMm * 3)} fill="#0284c7" fillOpacity="0.45" />
+              )}
+              <line x1="300" y1="60" x2="300" y2="78" stroke="#f43f5e" strokeWidth="3.5" className="sim-pulse-glow" />
+              {[0, 1, 2, 3, 4, 5, 6].map((idx) => (
+                <rect key={idx} x={220 + idx * 24} y={eddyfiTechMode === 'sharck_teca' ? Math.max(18, 40 - coatingThicknessMm * 2.8) : 34} width="18" height="16" rx="2" fill={idx % 2 === 0 ? '#22d3ee' : '#f59e0b'} />
+              ))}
+              <ellipse cx="300" cy="64" rx="85" ry="10" fill="none" stroke="#34d399" strokeWidth="1.6" className="sim-dash-flow" />
+              <text x="48" y="20" fill="#94a3b8" fontSize="9.5" fontFamily="monospace">
+                {eddyfiTechMode === 'sharck_teca'
+                  ? `TECA Tangential Coils · Paint Lift-Off ${coatingThicknessMm.toFixed(1)}mm`
+                  : eddyfiTechMode === 'iflex_eca'
+                  ? 'I-Flex 32-Ch Multiplexed Array C-Scan'
+                  : 'DefHi 64-Ch Tube Array (Single Pull)'}
+              </text>
+            </svg>
+          </div>
         </div>
       )}
 
@@ -1784,6 +1813,45 @@ const AdvancedMultiFreqPecRftLab: React.FC<{ isAr: boolean; topicFocus?: string 
                   ? 'نظام IRIS بالموجات فوق الصوتية الدوارة: يستخدم توربين ماء يدور بمعدل 3000 RPM لقياس السماكة المتبقية وعمق كل نقرة OD/ID بدقة مطلقة ±0.1 ملم لتأكيد قرار السد أو عدمه.'
                   : 'IRIS Rotary UT spins a 45° acoustic mirror in clean water to deliver true ±0.1 mm quantitative OD/ID wall profiles—the definitive verification step before plugging marginal tubes.'}
             </p>
+          </div>
+
+          <div className="bg-[#050714] border border-[#1b224d] rounded-2xl p-3" dir="ltr">
+            <svg
+              data-testid="et-adv-steel-svg"
+              viewBox="0 0 600 98"
+              className="w-full h-24"
+              role="img"
+              aria-label={isAr ? 'مقطع فحص أنابيب الصلب NFT و MFL و IRIS' : 'Ferromagnetic tube inspection diagram (NFT, MFL Array, IRIS UT)'}
+            >
+              <rect x="40" y="24" width="520" height="12" fill="#334155" />
+              <rect x="40" y="64" width="520" height="12" fill="#334155" />
+              {tubeSteelTech === 'nft_finfan' && (
+                <>
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <rect key={i} x={100 + i * 75} y="10" width="8" height="14" fill="#64748b" />
+                  ))}
+                  <rect x="260" y="38" width="80" height="24" rx="4" fill="#0f172a" stroke="#38bdf8" />
+                  <ellipse cx="300" cy="36" rx="46" ry="6" fill="none" stroke="#34d399" strokeWidth="1.8" className="sim-dash-flow" />
+                  <text x="300" y="90" fill="#cbd5e1" fontSize="9.5" textAnchor="middle" fontFamily="monospace">NFT: ID Flux Only — Aluminum Fins Ignored</text>
+                </>
+              )}
+              {tubeSteelTech === 'mfl_array' && (
+                <>
+                  <path d="M 300 24 L 314 24 L 307 33 Z" fill="#f43f5e" />
+                  <rect x="250" y="38" width="100" height="24" rx="4" fill="#0f172a" stroke="#f59e0b" />
+                  <path d="M 260 36 Q 300 10 340 36" fill="none" stroke="#fbbf24" strokeWidth="2" className="sim-dash-flow-fast" />
+                  <text x="300" y="90" fill="#cbd5e1" fontSize="9.5" textAnchor="middle" fontFamily="monospace">MFL Array: Magnetic Saturation Pit Flux Leakage</text>
+                </>
+              )}
+              {tubeSteelTech === 'iris_ut' && (
+                <>
+                  <rect x="260" y="39" width="80" height="22" rx="4" fill="#0f172a" stroke="#22d3ee" />
+                  <line x1="300" y1="50" x2="300" y2="24" stroke="#22d3ee" strokeWidth="2.2" className="sim-dash-flow-fast" />
+                  <line x1="300" y1="50" x2="300" y2="76" stroke="#22d3ee" strokeWidth="2.2" className="sim-dash-flow-fast" />
+                  <text x="300" y="90" fill="#cbd5e1" fontSize="9.5" textAnchor="middle" fontFamily="monospace">IRIS Rotary UT: 3000 RPM Mirror (±0.1mm Wall Profile)</text>
+                </>
+              )}
+            </svg>
           </div>
         </div>
       )}

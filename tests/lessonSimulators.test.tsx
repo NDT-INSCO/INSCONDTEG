@@ -242,3 +242,47 @@ test('topicFocus renders only the page topic micro-simulation and companion bars
   fireEvent.click(companionUi.getByTestId('companion-open-textbook-btn'));
   assert.deepEqual(navigated, { bookId: 'book-et', pageNumber: 2 });
 });
+
+test('remaining and core lesson simulators render animated SVG visualizers and responsive 4D scrub controls', () => {
+  const sliderIds = [
+    'exp-measurement-uncertainty',
+    'exp-vt-weld-geometry',
+    'exp-acoustic-impedance',
+    'exp-welding-heat-wps',
+    'exp-corrosion-remaining-life',
+    'exp-coating-dewpoint-lab',
+  ] as const;
+
+  for (const expId of sliderIds) {
+    const ui = render(<InteractiveBookExperiment experimentId={expId} language="ar" scope="lesson" />);
+    assert.ok(ui.getByTestId(`sim-4d-play-${expId}`), `Missing 4D play toggle for ${expId}`);
+    const slider = ui.getByTestId(`sim-4d-slider-${expId}`) as HTMLInputElement;
+    fireEvent.change(slider, { target: { value: '75' } });
+    assert.equal(slider.value, '75');
+    assert.ok(ui.container.querySelector('svg'), `Missing SVG visualizer in ${expId}`);
+    assert.equal(ui.queryByTestId(`book-spatial-ar-4d-7d-${expId}`), null);
+    cleanup();
+  }
+
+  const svgLessonIds = [
+    'exp-rbi-ffs-lab',
+    'exp-qaqc-itp-lab',
+    'exp-safety-qualification-lab',
+    'exp-vt-optics-lab',
+    'exp-materials-phase-lab',
+    'exp-tofd-diffraction-lab',
+    'exp-welding-flaw-evaluator',
+    'exp-ae-kaiser-felicity',
+    'exp-lt-vacuum-leak',
+    'exp-irt-blackbody-emissivity',
+    'exp-irt-electrical-hotspot',
+  ] as const;
+
+  for (const expId of svgLessonIds) {
+    const ui = render(<InteractiveBookExperiment experimentId={expId} language="en" scope="lesson" />);
+    assert.ok(ui.container.querySelector('svg'), `Missing animated SVG diagram for ${expId}`);
+    assert.equal(ui.queryByTestId(`book-spatial-ar-4d-7d-${expId}`), null);
+    cleanup();
+  }
+});
+

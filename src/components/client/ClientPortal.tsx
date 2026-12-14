@@ -121,13 +121,29 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
   const [updatingLocation, setUpdatingLocation] = useState(false);
   const [reportsLoading, setReportsLoading] = useState(false);
 
-  const [loadingData, setLoadingData] = useState(false);
+  const [loadingRequests, setLoadingRequests] = useState(false);
+  const [loadingCompanies, setLoadingCompanies] = useState(false);
+  const [optimisticCompanies, setOptimisticCompanies] = useState<Record<string, CompanyRecord>>({});
+  const [workspaceLoadAttempt, setWorkspaceLoadAttempt] = useState(0);
   const [workspaceLoadError, setWorkspaceLoadError] = useState(false);
   const handleWorkspaceLoadError = useCallback(() => {
-    setLoadingData(false);
+    setLoadingRequests(false);
+    setLoadingCompanies(false);
     setWorkspaceLoadError(true);
   }, []);
   const isAdmin = isVerifiedUser && isVerifiedAdminUser(user);
+
+  const registerOptimisticCompany = useCallback((created?: CompanyRecord) => {
+    if (!created) return;
+    setOptimisticCompanies(prev => ({ ...prev, [created.id]: created }));
+  }, []);
+
+  const mergedCompanies = useMemo(() => {
+    const knownIds = new Set(companies.map(c => c.id));
+    const pending = Object.values(optimisticCompanies).filter(c => !knownIds.has(c.id));
+    if (pending.length === 0) return companies;
+    return [...companies, ...pending].sort((a, b) => a.companyCode.localeCompare(b.companyCode));
+  }, [companies, optimisticCompanies]);
 
   // Public + Authenticated INSCO Community streams
   useEffect(() => {
@@ -169,17 +185,33 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
   }, [firebaseReady, isAdmin, postFeedAttempt]);
 
   useEffect(() => {
-    if (!user || !isVerifiedUser || !firebaseReady) return;
+    if (!user || !isVerifiedUser || !firebaseReady) {
+      setLoadedAccount(undefined);
+      setAccountError(null);
+      return;
+    }
     setAccountError(null);
     return subscribeMyClientAccount(user.uid, setLoadedAccount, setAccountError);
   }, [user, isVerifiedUser, firebaseReady, accountReadAttempt]);
 
   useEffect(() => {
-    if (!user || !isVerifiedUser || !firebaseReady) return;
+    if (!user || !isVerifiedUser || !firebaseReady) {
+      setRequests([]);
+      setCompanies([]);
+      setOptimisticCompanies({});
+      setMyCommunityProfile(null);
+      setMyConnections([]);
+      setWorkspaceLoadError(false);
+      setLoadingRequests(false);
+      setLoadingCompanies(false);
+      return;
+    }
 
     // Non-profile reads must not prevent customers from using their account
     // or saving their details (a missing index, for example, affects one list).
-    setLoadingData(true);
+    setWorkspaceLoadError(false);
+    setLoadingRequests(true);
+    setLoadingCompanies(true);
     const unsubMyCommunity = subscribeMyCommunityWorkspace(
       user.uid,
       setMyCommunityProfile,
@@ -191,18 +223,24 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
       isAdmin,
       data => {
         setRequests(data);
-        setLoadingData(false);
+        setLoadingRequests(false);
       },
-      handleWorkspaceLoadError
+      () => {
+        setLoadingRequests(false);
+        setWorkspaceLoadError(true);
+      }
     );
     const unsubCompanies = subscribeCompanies(
       user.uid,
       isAdmin,
       data => {
         setCompanies(data);
-        setLoadingData(false);
+        setLoadingCompanies(false);
       },
-      handleWorkspaceLoadError
+      () => {
+        setLoadingCompanies(false);
+        setWorkspaceLoadError(true);
+      }
     );
     return () => {
       unsubMyCommunity();
@@ -210,7 +248,7 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
       unsubRequests();
       unsubCompanies();
     };
-  }, [user, isVerifiedUser, isAdmin, firebaseReady, handleWorkspaceLoadError]);
+  }, [user, isVerifiedUser, isAdmin, firebaseReady, workspaceLoadAttempt, handleWorkspaceLoadError]);
 
   // The global AI dock can run on any route. Never pass private account,
   // attendance or request data to its ambient telemetry.
@@ -246,7 +284,8 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
     if (result === 'created' && pendingDraft.autoCreateCompanyWorkspace && !sanitizeUpperCode(input.requestedCompanyCode ?? '')) {
       setDraftSave({ status: 'creating-company' });
       try {
-        await createInitialCompanyFromRegistration(user, input);
+        const createdCompany = await createInitialCompanyFromRegistration(user, input);
+        registerOptimisticCompany(createdCompany);
       } catch {
         // The profile, including company contact/details, is already saved.
         // A separate dossier failure must not cause a retry of the profile.
@@ -255,7 +294,7 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
       }
     }
     setDraftSave({ status: 'saved' });
-  }, [user, pendingDraft, onDraftSaved]);
+  }, [user, pendingDraft, onDraftSaved, registerOptimisticCompany]);
 
   const savePendingProfile = useCallback(async () => {
     if (!user || !isVerifiedUser || !pendingDraft || !accountReady || accountError || savingDraft.current) return;
@@ -276,24 +315,25 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
   }, [draftSave.status, savePendingProfile]);
 
   const activeCompany = useMemo(
-    () => (companyId ? companies.find(c => c.id === companyId) ?? null : null),
-    [companies, companyId]
+    () => (companyId ? mergedCompanies.find(c => c.id === companyId) ?? null : null),
+    [mergedCompanies, companyId]
   );
+  const activeCompanyId = activeCompany?.id ?? '';
 
   const trackedCompanyId = useMemo(
-    () => activeCompany?.id || selectedWorkforceCompanyId || companies[0]?.id || '',
-    [activeCompany?.id, selectedWorkforceCompanyId, companies]
+    () => activeCompanyId || selectedWorkforceCompanyId || mergedCompanies[0]?.id || '',
+    [activeCompanyId, selectedWorkforceCompanyId, mergedCompanies]
   );
 
   useEffect(() => {
-    if (!isVerifiedUser || !user || !activeCompany) {
+    if (!isVerifiedUser || !user || !activeCompanyId) {
       setActiveCompanyReports([]);
       setReportsLoading(false);
       return;
     }
     setReportsLoading(true);
     return subscribeCompanyReports(
-      activeCompany.id,
+      activeCompanyId,
       user.uid,
       isAdmin,
       data => {
@@ -305,7 +345,7 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
         handleWorkspaceLoadError();
       }
     );
-  }, [isVerifiedUser, user, activeCompany, isAdmin, handleWorkspaceLoadError]);
+  }, [isVerifiedUser, user, activeCompanyId, isAdmin, handleWorkspaceLoadError]);
 
   useEffect(() => {
     if (!isVerifiedUser || !user || !trackedCompanyId) {
@@ -341,7 +381,9 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
         void updateEmployeeLiveLocation(emp.companyId, emp.id, {
           lat: pos.coords.latitude,
           lng: pos.coords.longitude,
-        }).finally(() => setUpdatingLocation(false));
+        })
+          .catch(() => {})
+          .finally(() => setUpdatingLocation(false));
       },
       () => {
         setUpdatingLocation(false);
@@ -377,7 +419,7 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
       labelAr: 'أرشيف الشركات والملفات',
       labelEn: 'Companies & Dossiers',
       Icon: Building2,
-      count: companies.length,
+      count: mergedCompanies.length,
     },
     {
       id: 'timeclock',
@@ -396,16 +438,16 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
   ];
 
   const activeTestingCount = useMemo(
-    () => companies.filter(c => c.hasActiveTestingDossier).length,
-    [companies]
+    () => mergedCompanies.filter(c => c.hasActiveTestingDossier).length,
+    [mergedCompanies]
   );
   const legacyCount = useMemo(
-    () => companies.filter(c => c.archiveCategory === 'legacy_archive').length,
-    [companies]
+    () => mergedCompanies.filter(c => c.archiveCategory === 'legacy_archive').length,
+    [mergedCompanies]
   );
   const totalReportsCount = useMemo(
-    () => companies.reduce((sum, c) => sum + (c.reportsCount || 0), 0),
-    [companies]
+    () => mergedCompanies.reduce((sum, c) => sum + (c.reportsCount || 0), 0),
+    [mergedCompanies]
   );
 
   return (
@@ -537,9 +579,18 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
               <p role="alert" className="rounded-lg border border-rose-500/40 p-3 text-xs text-rose-200">{verificationError}</p>
             )}
             {workspaceLoadError && (
-              <p role="status" className="rounded-lg border border-amber-500/40 p-3 text-xs text-amber-200">
-                {isAr ? 'تعذّر تحميل بعض قوائم البوابة. يمكنك متابعة استخدام ملفك الشخصي.' : 'Some portal lists could not be loaded. You can still use your profile.'}
-              </p>
+              <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200">
+                <span>
+                  {isAr ? 'تعذّر تحميل بعض قوائم البوابة. يمكنك متابعة استخدام ملفك الشخصي.' : 'Some portal lists could not be loaded. You can still use your profile.'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setWorkspaceLoadAttempt(n => n + 1)}
+                  className="font-bold text-cyan-300 underline cursor-pointer shrink-0"
+                >
+                  {isAr ? 'إعادة التحميل' : 'Retry'}
+                </button>
+              </div>
             )}
             {(section === 'register' || pendingDraft) && !accountReady && (
               <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 text-sm text-slate-200">
@@ -700,7 +751,7 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
                     </button>
                   </div>
 
-                  {companies.length === 0 ? (
+                  {mergedCompanies.length === 0 ? (
                     <div className="text-xs text-slate-400 py-4">
                       {isAr
                         ? 'لا توجد ملفات شركات مرتبطة حالياً. انتقل إلى قسم "أرشيف الشركات والملفات" لبدء الإضافة.'
@@ -708,7 +759,7 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      {companies.slice(0, 4).map(co => (
+                      {mergedCompanies.slice(0, 4).map(co => (
                         <button
                           key={co.id}
                           type="button"
@@ -742,12 +793,13 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
                 user={user}
                 account={myAccount}
                 requests={requests}
-                companies={companies}
+                companies={mergedCompanies}
                 isAdmin={isAdmin}
-                loading={loadingData}
-                onCompanyCreatedFromRequest={newCompanyId =>
-                  onNavigateSection('companies', newCompanyId)
-                }
+                loading={loadingRequests}
+                onCompanyCreatedFromRequest={(newCompanyId, createdCompany) => {
+                  registerOptimisticCompany(createdCompany);
+                  onNavigateSection('companies', newCompanyId);
+                }}
               />
             )}
 
@@ -770,12 +822,12 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
                     onNavigateSection('timeclock');
                   }}
                 />
-              ) : companyId && loadingData ? (
+              ) : companyId && loadingCompanies ? (
                 <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 space-y-3" aria-busy="true">
                   <div className="h-5 w-52 rounded bg-slate-800 animate-pulse" />
                   <div className="h-24 rounded-lg bg-slate-950/60 animate-pulse" />
                 </div>
-              ) : companyId && !loadingData ? (
+              ) : companyId && !loadingCompanies ? (
                 <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 space-y-3">
                   <div className="text-sm font-black text-white">
                     {isAr
@@ -798,11 +850,14 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
               ) : (
                 <ClientCompaniesSection
                   language={language}
-                  companies={companies}
-                  loading={loadingData}
+                  companies={mergedCompanies}
+                  loading={loadingCompanies}
                   isAdmin={isAdmin}
                   currentUid={user.uid}
-                  onOpenCompanyDossier={id => onNavigateSection('companies', id)}
+                  onOpenCompanyDossier={(id, createdCompany) => {
+                    registerOptimisticCompany(createdCompany);
+                    onNavigateSection('companies', id);
+                  }}
                 />
               )
             )}
@@ -811,7 +866,7 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
               <EmployeeTimeClockPortal
                 language={language}
                 currentUid={user.uid}
-                companies={companies}
+                companies={mergedCompanies}
                 selectedCompanyId={trackedCompanyId}
                 onSelectCompany={id => setSelectedWorkforceCompanyId(id)}
                 employees={activeCompanyEmployees}
@@ -827,7 +882,7 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
                 account={myAccount}
                 myProfile={myCommunityProfile}
                 directoryProfiles={communityDirectory}
-                companies={companies}
+                companies={mergedCompanies}
                 posts={communityPosts}
                 postFeedState={postFeedState}
                 onRetryPostFeed={() => setPostFeedAttempt(value => value + 1)}
@@ -842,7 +897,7 @@ const ClientPortalContent: React.FC<ClientPortalProps> = ({
               />
             )}
 
-            {section === 'register' && <PrivateAccountReview language={language} user={user} companies={companies} canLinkCompany={isAdmin} />}
+            {section === 'register' && <PrivateAccountReview language={language} user={user} companies={mergedCompanies} canLinkCompany={isAdmin} />}
             {section === 'register' && accountReady && !draftSaving && !awaitingSavedAccount && (
               <ClientRegistrationSection
                 language={language}

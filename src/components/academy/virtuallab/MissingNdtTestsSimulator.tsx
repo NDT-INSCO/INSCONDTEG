@@ -115,12 +115,14 @@ const MissingNdtVisualizer: React.FC<{
           fill="none"
           stroke={wallLossPct >= 40 ? '#fb7185' : isOd ? '#fbbf24' : '#22d3ee'}
           strokeWidth="2.6"
+          className="sim-dash-flow"
         />
         <circle
           cx={cx + dx}
           cy={cy + dy}
           r="4"
           fill={wallLossPct >= 40 ? '#fb7185' : '#22d3ee'}
+          className="sim-pulse-glow"
         />
         <text x="26" y="32" fill="#94a3b8" fontSize="10" fontFamily="monospace">
           XY IMPEDANCE PLANE · θ={phaseDeg}° · Vpp={ampV.toFixed(1)}V
@@ -210,6 +212,7 @@ const MissingNdtVisualizer: React.FC<{
           stroke={drop > 0.3 || ratio < 130 ? '#fb7185' : '#22d3ee'}
           strokeWidth="3"
           points={`36,184 92,110 135,${chartPeakY} 280,${chartEndY} 316,184`}
+          className="sim-dash-flow"
         />
         <text x="36" y="205" fill="#cbd5e1" fontSize="9.5" fontFamily="monospace">
           Ramp → Hold Decay: {drop.toFixed(1)}%/hr → Depressurize
@@ -317,12 +320,14 @@ const MissingNdtVisualizer: React.FC<{
           stroke="#fbbf24"
           strokeWidth="1.5"
           points={`77,${y0} 154,${tip1Y} 231,${y0}`}
+          className="sim-dash-flow"
         />
         <polyline
           fill="none"
           stroke="#a78bfa"
           strokeWidth="1.5"
           points={`77,${y0} 154,${tip2Y} 231,${y0}`}
+          className="sim-dash-flow"
         />
         {/* Crack segment */}
         <line
@@ -333,6 +338,7 @@ const MissingNdtVisualizer: React.FC<{
           stroke="#fb7185"
           strokeWidth="4"
           strokeLinecap="round"
+          className="sim-pulse-glow"
         />
         <text x="44" y="210" fill="#94a3b8" fontSize="9.5" fontFamily="monospace">
           d₁={d1.toFixed(1)}mm · d₂={d2.toFixed(1)}mm · DeadZone={deadZone}mm
@@ -452,8 +458,9 @@ const MissingNdtVisualizer: React.FC<{
           y2={tMinY}
           stroke={tActual < tMin ? '#fb7185' : '#22d3ee'}
           strokeWidth="2.8"
+          className="sim-dash-flow"
         />
-        <circle cx="316" cy={tActY} r="4.5" fill="#22d3ee" />
+        <circle cx="316" cy={tActY} r="4.5" fill="#22d3ee" className="sim-pulse-glow" />
         <text x="314" y="200" fill="#cbd5e1" fontSize="9.5" fontFamily="monospace">
           t_act={tActual.toFixed(1)}mm · RL={rl} yr
         </text>
@@ -498,6 +505,7 @@ const MissingNdtVisualizer: React.FC<{
         />
         {/* Brass Holiday Wand */}
         <line x1="152" y1="54" x2="178" y2={140 - coatH} stroke="#fbbf24" strokeWidth="4" />
+        <circle cx="178" cy={140 - coatH} r="5" fill="#fde047" className="sim-pulse-glow" />
         <text x="32" y="206" fill="#cbd5e1" fontSize="9.5" fontFamily="monospace">
           DFT={dft}µm · Spark={volt}V DC · Sa 2½
         </text>
@@ -592,6 +600,7 @@ const MissingNdtVisualizer: React.FC<{
         stroke={hv > 248 ? '#fb7185' : '#34d399'}
         strokeWidth="2.8"
         points={`318,${bmY} 368,${hazY} 418,${(hazY + bmY) / 2} 468,${hazY} 518,${bmY}`}
+        className="sim-dash-flow"
       />
       <circle cx="368" cy={hazY} r="4.5" fill={hv > 248 ? '#fb7185' : '#22d3ee'} />
       <circle cx="468" cy={hazY} r="4.5" fill={hv > 248 ? '#fb7185' : '#22d3ee'} />

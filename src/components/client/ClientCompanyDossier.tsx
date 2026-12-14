@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   MapPin,
   Archive,
@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import type { Language } from '../../types';
 import {
+  BLUEPRINT_LIMITS,
   generateNextBadgeCode,
   generateNextReportNumber,
   sanitizeReportNumber,
@@ -47,6 +48,7 @@ import {
   createCompanyEmployee,
   createCompanyReport,
   deleteCompanyReport,
+  formatClientProfileError,
   updateCompanyRecord,
   updateCompanyReportStatus,
 } from '../../client/firestoreClientService';
@@ -110,19 +112,48 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
 
   const [activeTab, setActiveTab] = useState<DossierTab>('archive');
   const [previewReport, setPreviewReport] = useState<CompanyInspectionReport | null>(null);
+  const [pendingDeleteReport, setPendingDeleteReport] = useState<CompanyInspectionReport | null>(null);
+  const [mutatingReportId, setMutatingReportId] = useState<string | null>(null);
   const [actionBanner, setActionBanner] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [showQrModal, setShowQrModal] = useState(false);
   const [copiedQrUrl, setCopiedQrUrl] = useState(false);
   const [downloadingQrPng, setDownloadingQrPng] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   const [recentDownloads, setRecentDownloads] = useState<RecentDownloadedReportEntry[]>(() =>
     loadRecentDownloadedReports(company.id)
   );
 
+  const switchTab = (next: DossierTab) => {
+    setFormError(null);
+    setPendingDeleteReport(null);
+    setActiveTab(next);
+  };
+
   useEffect(() => {
     setRecentDownloads(loadRecentDownloadedReports(company.id));
+    setPendingDeleteReport(null);
+    setFormError(null);
+    setActionBanner(null);
   }, [company.id]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!previewReport) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPreviewReport(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [previewReport]);
 
   const trackDownloadedReport = (report: CompanyInspectionReport) => {
     setRecentDownloads(recordRecentDownloadedReport(company.id, report));
@@ -194,6 +225,44 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
   );
   const [empPhone, setEmpPhone] = useState('');
   const [addingEmployee, setAddingEmployee] = useState(false);
+
+  useEffect(() => {
+    setEditCategory(company.archiveCategory);
+    setEditActiveTesting(company.hasActiveTestingDossier);
+    setEditScope(company.activeScope || '');
+    setEditContactPerson(company.contactPerson || '');
+    setEditContactPhone(company.contactPhone || '');
+    setEditSiteLat(String(siteDefaults.lat));
+    setEditSiteLng(String(siteDefaults.lng));
+    setEditGeofenceRadius(String(siteDefaults.geofenceRadiusMeters));
+  }, [
+    company.id,
+    company.archiveCategory,
+    company.hasActiveTestingDossier,
+    company.activeScope,
+    company.contactPerson,
+    company.contactPhone,
+    siteDefaults.lat,
+    siteDefaults.lng,
+    siteDefaults.geofenceRadiusMeters,
+  ]);
+
+  useEffect(() => {
+    setProjectName(company.nameEn);
+    setReportNumber(
+      generateNextReportNumber(
+        company.companyCode,
+        method,
+        reports.map(r => r.reportNumber)
+      )
+    );
+  }, [company.id, company.companyCode, company.nameEn]);
+
+  useEffect(() => {
+    if (!empName.trim()) {
+      setEmpBadge(generateNextBadgeCode(employees.map(e => e.badgeCode)));
+    }
+  }, [employees, empName]);
 
   const handleSelectTemplate = (templateKey: string) => {
     const tpl = getReportTemplate(templateKey);
@@ -310,9 +379,9 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
           cleanReportNo,
         ])
       );
-      setActiveTab('archive');
+      switchTab('archive');
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : String(err));
+      setFormError(formatClientProfileError(err, language));
     } finally {
       setSaving(false);
     }
@@ -320,11 +389,37 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
     setFormError(null);
-    const parsedLat = Number.parseFloat(editSiteLat);
-    const parsedLng = Number.parseFloat(editSiteLng);
-    const parsedRadius = Number.parseInt(editGeofenceRadius, 10);
+    const latRaw = editSiteLat.trim();
+    const lngRaw = editSiteLng.trim();
+    const radiusRaw = editGeofenceRadius.trim();
+    const parsedLat = latRaw ? Number.parseFloat(latRaw) : undefined;
+    const parsedLng = lngRaw ? Number.parseFloat(lngRaw) : undefined;
+    const parsedRadius = radiusRaw ? Number.parseInt(radiusRaw, 10) : undefined;
+
+    if (parsedLat !== undefined && (!Number.isFinite(parsedLat) || parsedLat < -90 || parsedLat > 90)) {
+      setFormError(isAr ? 'خط العرض يجب أن يكون بين -90 و 90.' : 'Latitude must be between -90 and 90.');
+      return;
+    }
+    if (parsedLng !== undefined && (!Number.isFinite(parsedLng) || parsedLng < -180 || parsedLng > 180)) {
+      setFormError(isAr ? 'خط الطول يجب أن يكون بين -180 و 180.' : 'Longitude must be between -180 and 180.');
+      return;
+    }
+    if (
+      parsedRadius !== undefined &&
+      (!Number.isFinite(parsedRadius) ||
+        parsedRadius < BLUEPRINT_LIMITS.MIN_GEOFENCE_RADIUS_M ||
+        parsedRadius > BLUEPRINT_LIMITS.MAX_GEOFENCE_RADIUS_M)
+    ) {
+      setFormError(
+        isAr
+          ? `نطاق السياج الجغرافي يجب أن يكون بين ${BLUEPRINT_LIMITS.MIN_GEOFENCE_RADIUS_M} و ${BLUEPRINT_LIMITS.MAX_GEOFENCE_RADIUS_M} متر.`
+          : `Geofence radius must be between ${BLUEPRINT_LIMITS.MIN_GEOFENCE_RADIUS_M} and ${BLUEPRINT_LIMITS.MAX_GEOFENCE_RADIUS_M} meters.`
+      );
+      return;
+    }
+
+    setSaving(true);
     try {
       await updateCompanyRecord(company.id, {
         archiveCategory: editCategory,
@@ -332,15 +427,15 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
         activeScope: editScope,
         contactPerson: editContactPerson,
         contactPhone: editContactPhone,
-        ...(Number.isFinite(parsedLat) && { siteLat: parsedLat }),
-        ...(Number.isFinite(parsedLng) && { siteLng: parsedLng }),
-        ...(Number.isFinite(parsedRadius) && { geofenceRadiusMeters: parsedRadius }),
+        ...(parsedLat !== undefined && { siteLat: parsedLat }),
+        ...(parsedLng !== undefined && { siteLng: parsedLng }),
+        ...(parsedRadius !== undefined && { geofenceRadiusMeters: parsedRadius }),
       });
       setActionBanner(
         isAr ? 'تم تحديث إعدادات ملف الشركة والسياج الجغرافي بنجاح.' : 'Company dossier & geofence settings updated.'
       );
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : String(err));
+      setFormError(formatClientProfileError(err, language));
     } finally {
       setSaving(false);
     }
@@ -369,9 +464,47 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
           : `Added technician ${created.fullName} (${created.badgeCode}) to company roster.`
       );
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : String(err));
+      setFormError(formatClientProfileError(err, language));
     } finally {
       setAddingEmployee(false);
+    }
+  };
+
+  const handleArchiveReport = async (rep: CompanyInspectionReport) => {
+    if (mutatingReportId) return;
+    setMutatingReportId(rep.id);
+    setFormError(null);
+    try {
+      await updateCompanyReportStatus(company.id, rep.id, {
+        status: 'archived',
+        verdict: rep.verdict,
+        notes: rep.notes,
+      });
+      setActionBanner(
+        isAr ? `تمت أرشفة التقرير ${rep.reportNumber} بنجاح.` : `Report ${rep.reportNumber} archived.`
+      );
+    } catch (err) {
+      setFormError(formatClientProfileError(err, language));
+    } finally {
+      setMutatingReportId(null);
+    }
+  };
+
+  const handleConfirmDeleteReport = async () => {
+    if (!pendingDeleteReport || mutatingReportId) return;
+    const target = pendingDeleteReport;
+    setMutatingReportId(target.id);
+    setFormError(null);
+    try {
+      await deleteCompanyReport(company.id, target.id);
+      setPendingDeleteReport(null);
+      setActionBanner(
+        isAr ? `تم حذف التقرير ${target.reportNumber}.` : `Report ${target.reportNumber} deleted.`
+      );
+    } catch (err) {
+      setFormError(formatClientProfileError(err, language));
+    } finally {
+      setMutatingReportId(null);
     }
   };
 
@@ -401,7 +534,7 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
           {canManageCompany && (
             <button
               type="button"
-              onClick={() => setActiveTab('builder')}
+              onClick={() => switchTab('builder')}
               className="inline-flex items-center gap-2 rounded-lg bg-amber-500 hover:bg-amber-400 px-3.5 py-1.5 text-xs font-black text-slate-950 transition cursor-pointer whitespace-nowrap shrink-0"
             >
               <FilePlus2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -502,7 +635,7 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
             type="button"
             role="tab"
             aria-selected={activeTab === 'archive'}
-            onClick={() => setActiveTab('archive')}
+            onClick={() => switchTab('archive')}
             className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition cursor-pointer whitespace-nowrap ${
               activeTab === 'archive'
                 ? 'bg-cyan-600 text-white'
@@ -518,7 +651,7 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
             type="button"
             role="tab"
             aria-selected={activeTab === 'workforce'}
-            onClick={() => setActiveTab('workforce')}
+            onClick={() => switchTab('workforce')}
             className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition cursor-pointer whitespace-nowrap ${
               activeTab === 'workforce'
                 ? 'bg-cyan-600 text-white'
@@ -535,7 +668,7 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
               type="button"
               role="tab"
               aria-selected={activeTab === 'builder'}
-              onClick={() => setActiveTab('builder')}
+              onClick={() => switchTab('builder')}
               className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition cursor-pointer whitespace-nowrap ${
                 activeTab === 'builder'
                   ? 'bg-cyan-600 text-white'
@@ -555,7 +688,7 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
             type="button"
             role="tab"
             aria-selected={activeTab === 'profile'}
-            onClick={() => setActiveTab('profile')}
+            onClick={() => switchTab('profile')}
             className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition cursor-pointer whitespace-nowrap ${
               activeTab === 'profile'
                 ? 'bg-cyan-600 text-white'
@@ -588,6 +721,57 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
         </div>
       )}
 
+      {formError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300"
+        >
+          <span>{formError}</span>
+          <button
+            type="button"
+            onClick={() => setFormError(null)}
+            className="text-rose-200 hover:text-white cursor-pointer"
+            aria-label={isAr ? 'إغلاق التنبيه' : 'Dismiss error'}
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {pendingDeleteReport && (
+        <div
+          role="alertdialog"
+          aria-labelledby="confirm-delete-report-title"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-rose-500/50 bg-rose-950/35 px-4 py-3 text-xs text-rose-100"
+        >
+          <span id="confirm-delete-report-title">
+            {isAr
+              ? `تأكيد حذف التقرير ${pendingDeleteReport.reportNumber} نهائياً؟`
+              : `Permanently delete report ${pendingDeleteReport.reportNumber}?`}
+          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={mutatingReportId === pendingDeleteReport.id}
+              onClick={() => setPendingDeleteReport(null)}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-semibold text-slate-200 hover:bg-slate-800 cursor-pointer"
+            >
+              {isAr ? 'إلغاء' : 'Cancel'}
+            </button>
+            <button
+              type="button"
+              disabled={mutatingReportId === pendingDeleteReport.id}
+              onClick={() => void handleConfirmDeleteReport()}
+              className="rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-50 px-3 py-1.5 font-bold text-white cursor-pointer"
+            >
+              {mutatingReportId === pendingDeleteReport.id
+                ? isAr ? 'جاري الحذف...' : 'Deleting...'
+                : isAr ? 'تأكيد الحذف' : 'Confirm Delete'}
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* TAB 1: REPORTS ARCHIVE & DATE-CATEGORIZED DOSSIER + RECENT REPORTS + LIVE MAP TRACKER */}
       {activeTab === 'archive' && (
         <div className="space-y-5">
@@ -602,15 +786,9 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
                 onPreviewReport={setPreviewReport}
                 onReportDownloaded={trackDownloadedReport}
                 onExportPdf={onExportPdf}
-                onArchiveReport={rep =>
-                  void updateCompanyReportStatus(company.id, rep.id, {
-                    status: 'archived',
-                    verdict: rep.verdict,
-                    notes: rep.notes,
-                  })
-                }
-                onDeleteReport={rep => void deleteCompanyReport(company.id, rep.id)}
-                onOpenBuilder={() => setActiveTab('builder')}
+                onArchiveReport={rep => void handleArchiveReport(rep)}
+                onDeleteReport={rep => setPendingDeleteReport(rep)}
+                onOpenBuilder={() => switchTab('builder')}
               />
             </div>
 
@@ -1051,12 +1229,6 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
             />
           </label>
 
-          {formError && (
-            <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
-              {formError}
-            </div>
-          )}
-
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <button
               type="button"
@@ -1245,7 +1417,10 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
                     const url = buildCompanyDossierUrl(company.id);
                     void navigator.clipboard?.writeText(url).then(() => {
                       setCopiedQrUrl(true);
-                      window.setTimeout(() => setCopiedQrUrl(false), 1800);
+                      if (copyTimerRef.current !== null) {
+                        window.clearTimeout(copyTimerRef.current);
+                      }
+                      copyTimerRef.current = window.setTimeout(() => setCopiedQrUrl(false), 1800);
                     }).catch(() => {});
                   }}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 hover:bg-slate-800 px-3 py-1.5 text-[11px] font-semibold text-cyan-300 transition cursor-pointer whitespace-nowrap"
@@ -1300,7 +1475,12 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
 
       {/* Report Preview Modal */}
       {previewReport && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm">
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm"
+          onClick={event => {
+            if (event.target === event.currentTarget) setPreviewReport(null);
+          }}
+        >
           <div
             role="dialog"
             aria-modal="true"

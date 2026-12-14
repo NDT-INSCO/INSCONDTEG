@@ -52,7 +52,8 @@ import {
   ChevronDown,
   ChevronUp,
   ArrowUpDown,
-  Palette
+  Palette,
+  BookOpen
 } from 'lucide-react';
 import {
   DEFAULT_UNIT_SYSTEM_CHANGE_EVENT,
@@ -3339,12 +3340,448 @@ const formatCompactChartSeconds = (seconds: number): string => {
   return `${hrs.toFixed(1)}h`;
 };
 
+export interface AsmeWeldThicknessMilestone {
+  id: string;
+  thicknessMm: number;
+  thicknessInches: number;
+  shortTagEn: string;
+  shortTagAr: string;
+  titleEn: string;
+  titleAr: string;
+  codeRef: string;
+  ruleSummaryEn: string;
+  ruleSummaryAr: string;
+  accentHex: string;
+}
+
+export const ASME_WELD_THICKNESS_MILESTONES: AsmeWeldThicknessMilestone[] = [
+  {
+    id: 'asme-6-35mm',
+    thicknessMm: 6.35,
+    thicknessInches: 0.25,
+    shortTagEn: 'ASME ¼" · #6',
+    shortTagAr: 'ASME ¼" · #6',
+    titleEn: '¼" Weld · Set A Wire #6',
+    titleAr: 'لحام ¼ بوصة · سلك Set A #6',
+    codeRef: 'ASME Sec V T-276',
+    ruleSummaryEn: 'Essential wire IQI shifts from Wire #5 (0.16 mm) to #6 (0.20 mm)',
+    ruleSummaryAr: 'ينتقل مؤشر الجودة الأساسي من السلك #5 (0.16 مم) إلى #6 (0.20 مم)',
+    accentHex: '#06b6d4'
+  },
+  {
+    id: 'asme-12-7mm',
+    thicknessMm: 12.7,
+    thicknessInches: 0.5,
+    shortTagEn: 'ASME ½" · Set B',
+    shortTagAr: 'ASME ½" · Set B',
+    titleEn: '½" Weld · IQI Set A → Set B',
+    titleAr: 'لحام ½ بوصة · انتقال إلى Set B',
+    codeRef: 'ASME Sec V T-276',
+    ruleSummaryEn: 'Wire IQI transitions from Set A to Set B (#7 → #8, 0.33 mm)',
+    ruleSummaryAr: 'ينتقل مؤشر IQI من Set A إلى Set B (السلك #7 → #8، 0.33 مم)',
+    accentHex: '#10b981'
+  },
+  {
+    id: 'asme-25-4mm',
+    thicknessMm: 25.4,
+    thicknessInches: 1.0,
+    shortTagEn: 'ASME 1" · #10',
+    shortTagAr: 'ASME 1" · #10',
+    titleEn: '1.0" Weld · IQI Wire #10',
+    titleAr: 'لحام 1 بوصة · سلك IQI #10',
+    codeRef: 'ASME Sec V T-276',
+    ruleSummaryEn: '1.0" nominal weld threshold (Wire #9 → #10, 0.51 mm)',
+    ruleSummaryAr: 'حد السماكة القياسي 1 بوصة (السلك #9 → #10، 0.51 مم)',
+    accentHex: '#8b5cf6'
+  },
+  {
+    id: 'asme-50-8mm',
+    thicknessMm: 50.8,
+    thicknessInches: 2.0,
+    shortTagEn: 'ASME 2" · Ug 0.76',
+    shortTagAr: 'ASME 2" · Ug 0.76',
+    titleEn: '2.0" Weld · Ug ≤ 0.76 mm',
+    titleAr: 'لحام 2 بوصة · حد Ug 0.76 مم',
+    codeRef: 'ASME T-274.2 / T-276',
+    ruleSummaryEn: 'Max Ug steps up (0.51 → 0.76 mm) & Set B → Set C boundary',
+    ruleSummaryAr: 'ترقية حد عدم الوضوح Ug (0.51 ← 0.76 مم) وبداية Set C',
+    accentHex: '#ec4899'
+  },
+  {
+    id: 'asme-76-2mm',
+    thicknessMm: 76.2,
+    thicknessInches: 3.0,
+    shortTagEn: 'ASME 3" · Ug 1.02',
+    shortTagAr: 'ASME 3" · Ug 1.02',
+    titleEn: '3.0" Heavy Wall · Ug ≤ 1.02 mm',
+    titleAr: 'جدار سميك 3 بوصة · Ug 1.02 مم',
+    codeRef: 'ASME Sec V T-274.2',
+    ruleSummaryEn: 'Heavy-section Ug step (0.76 → 1.02 mm / 0.040")',
+    ruleSummaryAr: 'حد عدم الوضوح للقطاعات السميكة (0.76 ← 1.02 مم / 0.040")',
+    accentHex: '#f97316'
+  },
+  {
+    id: 'asme-101-6mm',
+    thicknessMm: 101.6,
+    thicknessInches: 4.0,
+    shortTagEn: 'ASME 4" · Ug 1.78',
+    shortTagAr: 'ASME 4" · Ug 1.78',
+    titleEn: '4.0" Extra-Heavy · Ug ≤ 1.78 mm',
+    titleAr: 'سمك فائق 4 بوصة · Ug 1.78 مم',
+    codeRef: 'ASME T-274.2 / T-276',
+    ruleSummaryEn: 'Max Ug step (1.02 → 1.78 mm / 0.070") & IQI Wire #14',
+    ruleSummaryAr: 'ترقية حد Ug (1.02 ← 1.78 مم / 0.070") وسلك IQI #14',
+    accentHex: '#ef4444'
+  }
+];
+
+export interface MappedAsmeWeldMilestone {
+  milestone: AsmeWeldThicknessMilestone;
+  xVal: number;
+  x: number;
+  y: number;
+  exposureSeconds: number;
+  formattedDuration: string;
+  effectiveSteelMm: number;
+  calculatedUgMm: number;
+  maxAllowedUgMm: number;
+  passesAsmeUg: boolean;
+  essentialWireIdentity: string;
+  essentialWireDiameterMm: number;
+  iqiSetDesignation: string;
+  labelTier: 0 | 1;
+  tagX: number;
+}
+
+export interface TrendMappedCoordinatePoint {
+  point: ThicknessExposureTrendPoint;
+  xVal: number;
+  x: number;
+  y: number;
+}
+
+export function buildThicknessExposureTrendExportJson(params: {
+  exposureInput: GeExposureInput;
+  unitSystem: GeUnitSystem;
+  scaleMode: 'linear' | 'log';
+  trend: ThicknessExposureTrendResult;
+  mappedPoints: TrendMappedCoordinatePoint[];
+  activeMapped: TrendMappedCoordinatePoint;
+  asmeMilestones?: MappedAsmeWeldMilestone[];
+  linePath: string;
+  areaPath: string;
+  xTicks: Array<{ value: number; pos: number }>;
+  yTicks: Array<{ value: number; pos: number }>;
+  xDomain: [number, number];
+  yDomain: [number, number];
+  svgWidth: number;
+  svgHeight: number;
+  margin: { top: number; right: number; bottom: number; left: number };
+  exportedAt?: string;
+}): string {
+  const {
+    exposureInput,
+    unitSystem,
+    scaleMode,
+    trend,
+    mappedPoints,
+    activeMapped,
+    asmeMilestones = [],
+    linePath,
+    areaPath,
+    xTicks,
+    yTicks,
+    xDomain,
+    yDomain,
+    svgWidth,
+    svgHeight,
+    margin,
+    exportedAt = new Date().toISOString()
+  } = params;
+
+  const isotope = GE_ISOTOPES[exposureInput.sourceType];
+  const techniqueSpec = GE_TECHNIQUES[exposureInput.technique];
+  const materialSpec = GE_MATERIALS[exposureInput.materialId];
+  const plotWidth = Math.max(1, svgWidth - margin.left - margin.right);
+  const plotHeight = Math.max(1, svgHeight - margin.top - margin.bottom);
+
+  const mapCoordinates = (coord: TrendMappedCoordinatePoint) => ({
+    xValue: Number(coord.xVal.toFixed(4)),
+    svgX: Number(coord.x.toFixed(2)),
+    svgY: Number(coord.y.toFixed(2)),
+    normX: Number(((coord.x - margin.left) / plotWidth).toFixed(4)),
+    normY: Number(((coord.y - margin.top) / plotHeight).toFixed(4))
+  });
+
+  const payload = {
+    schemaVersion: 'ge-thickness-trend-d3-export/1.0',
+    exportedAt,
+    configuration: {
+      unitSystem,
+      scaleMode,
+      source: {
+        id: isotope.id,
+        chemicalSymbol: isotope.chemicalSymbol,
+        nameEn: isotope.nameEn,
+        nameAr: isotope.nameAr,
+        category: isotope.category
+      },
+      technique: {
+        id: techniqueSpec.id,
+        nameEn: techniqueSpec.nameEn,
+        nameAr: techniqueSpec.nameAr,
+        wallsPenetrated: trend.wallsPenetrated
+      },
+      material: {
+        id: materialSpec.id,
+        nameEn: materialSpec.nameEn,
+        nameAr: materialSpec.nameAr
+      },
+      exposureSetup: {
+        materialThicknessMm: exposureInput.materialThicknessMm,
+        weldReinforcementMm: exposureInput.weldReinforcementMm,
+        sfdCm: exposureInput.sfdCm,
+        filmId: exposureInput.filmId,
+        targetOpticalDensity: exposureInput.targetOpticalDensity,
+        initialActivityCi: exposureInput.initialActivityCi,
+        tubeKv: exposureInput.tubeKv ?? null,
+        tubeMa: exposureInput.tubeMa ?? null
+      }
+    },
+    coordinateMapping: {
+      svgViewport: {
+        width: svgWidth,
+        height: svgHeight,
+        margin,
+        plotWidth,
+        plotHeight
+      },
+      xScale: {
+        type: 'linear',
+        unit: unitSystem === 'imperial' ? 'in' : 'mm',
+        domain: xDomain.map((v) => Number(v.toFixed(4))),
+        range: [margin.left, svgWidth - margin.right]
+      },
+      yScale: {
+        type: scaleMode,
+        unit: 'seconds',
+        domain: yDomain.map((v) => Number(v.toFixed(4))),
+        range: [svgHeight - margin.bottom, margin.top]
+      },
+      xTicks: xTicks.map((t) => ({
+        value: Number(t.value.toFixed(4)),
+        svgX: Number(t.pos.toFixed(2))
+      })),
+      yTicks: yTicks.map((t) => ({
+        value: Number(t.value.toFixed(4)),
+        svgY: Number(t.pos.toFixed(2))
+      })),
+      svgPaths: {
+        linePath,
+        areaPath
+      }
+    },
+    activeOperatingPoint: {
+      data: trend.activePoint,
+      coordinates: mapCoordinates(activeMapped)
+    },
+    asmeMilestones: asmeMilestones.map((m) => ({
+      id: m.milestone.id,
+      codeRef: m.milestone.codeRef,
+      titleEn: m.milestone.titleEn,
+      thicknessMm: m.milestone.thicknessMm,
+      thicknessInches: m.milestone.thicknessInches,
+      exposureSeconds: m.exposureSeconds,
+      formattedDuration: m.formattedDuration,
+      maxAllowedUgMm: m.maxAllowedUgMm,
+      essentialWireIdentity: m.essentialWireIdentity,
+      coordinates: {
+        xValue: Number(m.xVal.toFixed(4)),
+        svgX: Number(m.x.toFixed(2)),
+        svgY: Number(m.y.toFixed(2)),
+        normX: Number(((m.x - margin.left) / plotWidth).toFixed(4)),
+        normY: Number(((m.y - margin.top) / plotHeight).toFixed(4))
+      }
+    })),
+    dataset: {
+      pointCount: mappedPoints.length,
+      minThicknessMm: trend.minThicknessMm,
+      maxThicknessMm: trend.maxThicknessMm,
+      minSeconds: trend.minSeconds,
+      maxSeconds: trend.maxSeconds,
+      points: mappedPoints.map((item, index) => ({
+        index,
+        data: item.point,
+        coordinates: mapCoordinates(item)
+      }))
+    }
+  };
+
+  return JSON.stringify(payload, null, 2);
+}
+
 interface RealTimeThicknessExposureD3ChartProps {
   exposureInput: GeExposureInput;
   unitSystem: GeUnitSystem;
   isAr: boolean;
   onSelectThicknessMm: (thicknessMm: number) => void;
 }
+
+const GE_D3_MILESTONE_CHIME_STORAGE_KEY = 'ge_d3_milestone_chime_enabled';
+
+type AsmeGlossaryTermId = 'iqi' | 'ug' | 'density' | 'backscatter' | 'technique' | 'sfd';
+
+interface AsmeArticle2GlossaryEntry {
+  id: AsmeGlossaryTermId;
+  clause: string;
+  termEn: string;
+  termAr: string;
+  shortLabelEn: string;
+  shortLabelAr: string;
+  definitionEn: string;
+  definitionAr: string;
+  acceptanceEn: string;
+  acceptanceAr: string;
+  formula?: string;
+  fieldTipEn: string;
+  fieldTipAr: string;
+  relatedIds: AsmeGlossaryTermId[];
+}
+
+const ASME_ARTICLE2_GLOSSARY_TERMS: AsmeArticle2GlossaryEntry[] = [
+  {
+    id: 'iqi',
+    clause: 'T-276 / T-277',
+    termEn: 'Essential Wire IQI (Image Quality Indicator)',
+    termAr: 'مؤشر جودة الصورة السلكي الأساسي (IQI)',
+    shortLabelEn: 'Wire IQI',
+    shortLabelAr: 'مؤشر IQI',
+    definitionEn:
+      'Calibrated ASTM E747 wire sets (Sets A, B, C, D) radiographed alongside the weld to verify radiographic sensitivity, contrast, and definition across the examined material thickness.',
+    definitionAr:
+      'مجموعات أسلاك معايرة وفق ASTM E747 تُصوّر مع اللحام للتحقق من حساسية التصوير الإشعاعي والتباين والوضوح عبر سُمك المعدن المفحوص.',
+    acceptanceEn:
+      'The designated essential wire diameter per Table T-276 must appear continuously visible across the weld and adjacent base metal on the film.',
+    acceptanceAr:
+      'يجب أن يظهر السلك الأساسي المحدد حسب جدول T-276 بوضوح متصل عبر منطقة اللحام والمعدن الأساسي على الفيلم.',
+    formula: 'Weld Thickness + Reinforcement -> Table T-276 Set (A/B/C/D) & Wire #',
+    fieldTipEn:
+      'Place IQI source-side per T-277.1 whenever accessible; if placed film-side, attach a lead letter "F" adjacent to the IQI.',
+    fieldTipAr:
+      'يوضع مؤشر IQI جهة المصدر حسب T-277.1 متى أمكن؛ وعند تعذر الوصول يوضع جهة الفيلم مع تثبيت حرف رصاص "F" بجانبه.',
+    relatedIds: ['ug', 'technique', 'density']
+  },
+  {
+    id: 'ug',
+    clause: 'T-274.2 / Table T-274.2',
+    termEn: 'Geometric Unsharpness (Ug)',
+    termAr: 'عدم الوضوح الهندسي (Ug)',
+    shortLabelEn: 'Unsharpness Ug',
+    shortLabelAr: 'عدم الوضوح Ug',
+    definitionEn:
+      'Penumbra edge blur produced by the finite radiation focal spot size (F), object-to-film distance (d), and source-to-object distance (D). Excess Ug blurs fine planar weld defects.',
+    definitionAr:
+      'الضبابية الحدية الناتجة عن الحجم الفعلي للبؤرة الإشعاعية (F) ومسافة الجسم للفيلم (d) ومسافة المصدر للجسم (D)، وزيادتها تطمس العيوب الدقيقة.',
+    acceptanceEn:
+      'Table T-274.2 caps Ug at <= 0.51 mm (0.020") for t < 50.8 mm, <= 0.76 mm (0.030") for 50.8–76.2 mm, and <= 1.02 mm (0.040") for > 76.2–101.6 mm.',
+    acceptanceAr:
+      'يحد جدول T-274.2 قيمة Ug بـ <= 0.51 مم لسُمك أقل من 50.8 مم، و<= 0.76 مم لنطاق 50.8–76.2 مم، و<= 1.02 مم لنطاق > 76.2–101.6 مم.',
+    formula: 'Ug = (F × d) / D   where D = SFD - d',
+    fieldTipEn:
+      'Increase SFD or select a smaller focal spot isotope/X-ray tube when calculated Ug approaches the Table T-274.2 limit.',
+    fieldTipAr:
+      'قم بزيادة مسافة SFD أو اختيار بؤرة أصغر عندما تقترب قيمة Ug المحسوبة من الحد الأقصى في جدول T-274.2.',
+    relatedIds: ['sfd', 'iqi', 'technique']
+  },
+  {
+    id: 'density',
+    clause: 'T-282.1 / T-282.2',
+    termEn: 'Transmitted Optical Film Density (H&D)',
+    termAr: 'الكثافة الضوئية للفيلم (H&D)',
+    shortLabelEn: 'Film Density',
+    shortLabelAr: 'كثافة الفيلم',
+    definitionEn:
+      'Logarithmic measure of film blackening (D = log10(I0 / I)) controlling radiographic contrast gradient and crack detectability across the weld root, crown, and heat-affected zone.',
+    definitionAr:
+      'قياس لوغاريتمي لدرجة إسوداد الفيلم (D = log10(I0 / I)) يتحكم في تباين الصورة وقدرة كشف الشقوق عبر جذر اللحام والتاج والمنطقة المتأثرة بالحرارة.',
+    acceptanceEn:
+      'Single-film viewing requires 1.8–4.0 H&D for X-ray and 2.0–4.0 H&D for gamma (T-282.1); density variation across weld vs. IQI body must stay within -15% to +30% (T-282.2).',
+    acceptanceAr:
+      'تتطلب T-282.1 كثافة 1.8–4.0 H&D للأشعة السينية و2.0–4.0 H&D لجاما؛ مع تفاوت مسموح به -15% إلى +30% مقارنة بجسم IQI (T-282.2).',
+    formula: '0.85 × D_IQI <= D_weld <= 1.30 × D_IQI',
+    fieldTipEn:
+      'Verify densitometer calibration per T-262 against a calibrated step wedge before evaluating weld density variation.',
+    fieldTipAr:
+      'تحقق من معايرة مقياس الكثافة وفق T-262 باستخدام شريحة التدرج المعايرة قبل تقييم تفاوت الكثافة على الفيلم.',
+    relatedIds: ['iqi', 'backscatter', 'sfd']
+  },
+  {
+    id: 'backscatter',
+    clause: 'T-223',
+    termEn: 'Backscatter Check & Lead Letter "B"',
+    termAr: 'فحص التشتت الخلفي وحرف الرصاص "B"',
+    shortLabelEn: 'Backscatter "B"',
+    shortLabelAr: 'التشتت الخلفي "B"',
+    definitionEn:
+      'Secondary scattered radiation rebounding from walls, floors, or structural steel behind the film cassette, which washes out film contrast and masks subtle weld discontinuities.',
+    definitionAr:
+      'إشعاع ثانوي مرتد من الجدران أو الهياكل خلف كاسيت الفيلم يؤدي إلى بهتان التباين وإخفاء العيوب الدقيقة في منطقة اللحام.',
+    acceptanceEn:
+      'Attach a lead letter "B" (min. 13 mm high × 1.5 mm thick) to the back of each film holder. A light image of "B" on a darker background causes rejection.',
+    acceptanceAr:
+      'يثبّت حرف رصاص "B" (ارتفاع >= 13 مم وسُمك >= 1.5 مم) خلف حامل الفيلم؛ وظهور صورة فاتحة للحرف على خلفية داكنة يوجب الرفض.',
+    formula: 'Lead "B" >= 13 mm (1/2") H × 1.5 mm (1/16") thick',
+    fieldTipEn:
+      'Add a 1.5–3.0 mm lead backing sheet behind the cassette whenever a faint or bright "B" appears on processed films.',
+    fieldTipAr:
+      'أضف لوح حماية من الرصاص (1.5–3.0 مم) خلف الكاسيت عند ظهور أي أثر باهت أو ساطع لحرف "B" على الفيلم.',
+    relatedIds: ['density', 'technique']
+  },
+  {
+    id: 'technique',
+    clause: 'T-271',
+    termEn: 'Radiographic Exposure Geometry (SWSI / DWSI / DWDI)',
+    termAr: 'تقنية وهندسة التصوير الإشعاعي (SWSI / DWSI / DWDI)',
+    shortLabelEn: 'Technique T-271',
+    shortLabelAr: 'تقنية T-271',
+    definitionEn:
+      'Defines whether radiation penetrates one wall (SWSI) or two walls (DWSI or DWDI elliptical/superimposed) based on pipe diameter, wall thickness, and internal bore access.',
+    definitionAr:
+      'يحدد اختراق الحزمة الإشعاعية لجدار واحد (SWSI) أو جدارين (DWSI أو DWDI) بناءً على قطر الأنبوب وسُمكه وإمكانية الوصول للداخل.',
+    acceptanceEn:
+      'SWSI is preferred whenever accessible; DWDI is restricted to NPS 3.5" (OD <= 89 mm) or smaller unless qualified by procedure.',
+    acceptanceAr:
+      'يفضّل التصوير أحادي الجدار SWSI عند توفر الوصول؛ بينما يقتصر DWDI على أقطار <= 3.5 بوصة (<= 89 مم) ما لم يُعتمد بإجراء خاص.',
+    formula: 'Effective Steel = (Walls Penetrated × Wall Thickness) + Reinforcement',
+    fieldTipEn:
+      'Double-wall techniques multiply penetrated thickness by 2× for exposure time calculation while IQI selection follows single-wall weld thickness.',
+    fieldTipAr:
+      'تضاعف تقنيات الجدار المزدوج السُمك المخترق لحساب زمن التعريض، بينما يعتمد اختيار IQI على سُمك جدار اللحام المفرد.',
+    relatedIds: ['iqi', 'ug', 'sfd']
+  },
+  {
+    id: 'sfd',
+    clause: 'T-274 / Inverse-Square Law',
+    termEn: 'Source-to-Film Distance (SFD) & Beam Geometry',
+    termAr: 'مسافة المصدر إلى الفيلم (SFD) وقانون التربيع العكسي',
+    shortLabelEn: 'SFD Geometry',
+    shortLabelAr: 'مسافة SFD',
+    definitionEn:
+      'Total linear distance from the radiation focal spot to the radiographic film plane, governing both radiation intensity (inverse-square falloff) and geometric magnification/unsharpness.',
+    definitionAr:
+      'المسافة الخطية الكاملة من البؤرة الإشعاعية إلى مستوى الفيلم، وتتحكم في شدة الإشعاع (قانون التربيع العكسي) والتكبير وعدم الوضوح.',
+    acceptanceEn:
+      'Minimum SFD must keep Ug within Table T-274.2 limits and prevent distortion along film length edges (overlap/coverage markers per T-275).',
+    acceptanceAr:
+      'يجب أن تحافظ مسافة SFD على Ug ضمن حدود جدول T-274.2 وتمنع التشوه الهندسي عند أطراف الفيلم (تداخل T-275).',
+    formula: 't2 / t1 = (SFD2 / SFD1)^2',
+    fieldTipEn:
+      'Doubling SFD cuts Ug roughly in half for sharper weld root detail, but requires 4× the exposure duration.',
+    fieldTipAr:
+      'مضاعفة مسافة SFD تخفض Ug إلى النصف تقريباً لوضوح أعلى لجذر اللحام، لكنها تضاعف زمن التعريض أربع مرات.',
+    relatedIds: ['ug', 'technique', 'density']
+  }
+];
 
 const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3ChartProps> = ({
   exposureInput,
@@ -3353,22 +3790,179 @@ const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3Char
   onSelectThicknessMm
 }) => {
   const [scaleMode, setScaleMode] = useState<'linear' | 'log'>('linear');
+  const [scaleToggleEpoch, setScaleToggleEpoch] = useState<number>(0);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [hoveredMilestoneId, setHoveredMilestoneId] = useState<string | null>(null);
+  const [pinnedMilestoneId, setPinnedMilestoneId] = useState<string | null>(null);
+  const [isArticle2DetailsExpanded, setIsArticle2DetailsExpanded] = useState<boolean>(false);
+  const [activeGlossaryTermId, setActiveGlossaryTermId] = useState<AsmeGlossaryTermId | null>(null);
+  const [glossarySearchQuery, setGlossarySearchQuery] = useState<string>('');
+  const [isActivePointHighlighted, setIsActivePointHighlighted] = useState<boolean>(false);
   const [chartSavedConfirmed, setChartSavedConfirmed] = useState<boolean>(false);
+  const [jsonExportedConfirmed, setJsonExportedConfirmed] = useState<boolean>(false);
+  const [chimeEnabled, setChimeEnabled] = useState<boolean>(() => {
+    try {
+      const saved =
+        typeof localStorage !== 'undefined'
+          ? localStorage.getItem(GE_D3_MILESTONE_CHIME_STORAGE_KEY)
+          : null;
+      return saved === 'false' ? false : true;
+    } catch {
+      return true;
+    }
+  });
+  const [isChimePulsing, setIsChimePulsing] = useState<boolean>(false);
   const trendSvgRef = useRef<SVGSVGElement | null>(null);
+  const summaryCardRef = useRef<HTMLDivElement | null>(null);
   const saveChartTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveJsonTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chimeAudioCtxRef = useRef<AudioContext | null>(null);
+  const chimePulseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const openGlossaryTerm = (termId: AsmeGlossaryTermId) => {
+    setActiveGlossaryTermId(termId);
+    setGlossarySearchQuery('');
+    if (hoveredMilestoneId) {
+      setPinnedMilestoneId(hoveredMilestoneId);
+    }
+  };
+
+  const closeGlossaryModal = () => {
+    setActiveGlossaryTermId(null);
+    setGlossarySearchQuery('');
+  };
+
+  useEffect(() => {
+    if (!activeGlossaryTermId) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setActiveGlossaryTermId(null);
+        setGlossarySearchQuery('');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeGlossaryTermId]);
+
+  const isSummaryCardTarget = (relatedTarget: EventTarget | null) =>
+    typeof Node !== 'undefined' &&
+    relatedTarget instanceof Node &&
+    Boolean(summaryCardRef.current?.contains(relatedTarget));
+
+  const handleToggleScaleMode = () => {
+    setScaleMode((prev) => (prev === 'linear' ? 'log' : 'linear'));
+    setScaleToggleEpoch((prev) => prev + 1);
+  };
+
+  const playMilestoneChime = (milestoneIdx: number) => {
+    setIsChimePulsing(true);
+    if (chimePulseTimeoutRef.current) {
+      clearTimeout(chimePulseTimeoutRef.current);
+    }
+    chimePulseTimeoutRef.current = setTimeout(() => {
+      setIsChimePulsing(false);
+    }, 360);
+
+    try {
+      if (typeof window === 'undefined') return;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+
+      if (!chimeAudioCtxRef.current || chimeAudioCtxRef.current.state === 'closed') {
+        chimeAudioCtxRef.current = new AudioCtx();
+      }
+      const ctx = chimeAudioCtxRef.current;
+      if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+        void ctx.resume();
+      }
+
+      const pentatonicNotesHz = [523.25, 587.33, 659.25, 783.99, 880.0, 987.77];
+      const normalizedIdx = ((milestoneIdx % pentatonicNotesHz.length) + pentatonicNotesHz.length) % pentatonicNotesHz.length;
+      const baseFreq = pentatonicNotesHz[normalizedIdx];
+      const harmonicFreq = baseFreq * 1.5;
+      const now = ctx.currentTime;
+
+      const primaryOsc = ctx.createOscillator();
+      const primaryGain = ctx.createGain();
+      primaryOsc.type = 'sine';
+      primaryOsc.frequency.setValueAtTime(baseFreq, now);
+      primaryGain.gain.setValueAtTime(0.001, now);
+      primaryGain.gain.linearRampToValueAtTime(0.11, now + 0.015);
+      primaryGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.24);
+      primaryOsc.connect(primaryGain);
+      primaryGain.connect(ctx.destination);
+      primaryOsc.start(now);
+      primaryOsc.stop(now + 0.25);
+
+      const harmonicOsc = ctx.createOscillator();
+      const harmonicGain = ctx.createGain();
+      harmonicOsc.type = 'triangle';
+      harmonicOsc.frequency.setValueAtTime(harmonicFreq, now + 0.04);
+      harmonicGain.gain.setValueAtTime(0.001, now + 0.04);
+      harmonicGain.gain.linearRampToValueAtTime(0.06, now + 0.06);
+      harmonicGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.28);
+      harmonicOsc.connect(harmonicGain);
+      harmonicGain.connect(ctx.destination);
+      harmonicOsc.start(now + 0.04);
+      harmonicOsc.stop(now + 0.29);
+    } catch {
+      // Audio playback blocked or unavailable in headless/test runtimes
+    }
+  };
+
+  const handleToggleMilestoneChime = () => {
+    const next = !chimeEnabled;
+    setChimeEnabled(next);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(GE_D3_MILESTONE_CHIME_STORAGE_KEY, String(next));
+      }
+    } catch {
+      // Ignore storage write restriction
+    }
+    if (next) {
+      playMilestoneChime(2);
+    } else {
+      if (chimePulseTimeoutRef.current) {
+        clearTimeout(chimePulseTimeoutRef.current);
+      }
+      setIsChimePulsing(false);
+    }
+  };
+
+  const handleSelectAsmeMilestone = (milestoneIdx: number, thicknessMm: number) => {
+    onSelectThicknessMm(thicknessMm);
+    if (chimeEnabled) {
+      playMilestoneChime(milestoneIdx);
+    }
+  };
 
   useEffect(() => {
     return () => {
       if (saveChartTimeoutRef.current) {
         clearTimeout(saveChartTimeoutRef.current);
       }
+      if (saveJsonTimeoutRef.current) {
+        clearTimeout(saveJsonTimeoutRef.current);
+      }
+      if (chimePulseTimeoutRef.current) {
+        clearTimeout(chimePulseTimeoutRef.current);
+      }
+      try {
+        if (chimeAudioCtxRef.current && chimeAudioCtxRef.current.state !== 'closed') {
+          void chimeAudioCtxRef.current.close?.();
+        }
+      } catch {
+        // Ignore AudioContext close failures on cleanup
+      }
     };
   }, []);
 
   const svgWidth = 720;
   const svgHeight = 200;
-  const margin = { top: 20, right: 24, bottom: 36, left: 58 };
+  const margin = { top: 28, right: 24, bottom: 36, left: 58 };
 
   const trend = useMemo(
     () => computeThicknessExposureTrendSeries(exposureInput, { steps: 15 }),
@@ -3382,10 +3976,13 @@ const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3Char
   const {
     mappedPoints,
     activeMapped,
+    mappedMilestones,
     linePath,
     areaPath,
     xTicks,
-    yTicks
+    yTicks,
+    xDomain,
+    yDomain
   } = useMemo(() => {
     const getXVal = (pt: ThicknessExposureTrendPoint) =>
       unitSystem === 'imperial' ? pt.thicknessInches : pt.thicknessMm;
@@ -3431,6 +4028,42 @@ const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3Char
       y: yScale(Math.max(0.5, trend.activePoint.exposureSeconds))
     };
 
+    let lastTier0TagX = -Infinity;
+    const milestones: MappedAsmeWeldMilestone[] = ASME_WELD_THICKNESS_MILESTONES.filter(
+      (m) => m.thicknessMm >= trend.minThicknessMm && m.thicknessMm <= trend.maxThicknessMm
+    ).map((milestone) => {
+      const mRes = calculateGeRadiographicExposure({
+        ...exposureInput,
+        materialThicknessMm: milestone.thicknessMm
+      });
+      const xVal = unitSystem === 'imperial' ? milestone.thicknessInches : milestone.thicknessMm;
+      const x = xScale(xVal);
+      const y = yScale(Math.max(0.5, mRes.calculatedTotalSeconds));
+      const clampedTagX = Math.min(svgWidth - margin.right - 42, Math.max(margin.left + 44, x));
+      const labelTier: 0 | 1 =
+        clampedTagX - lastTier0TagX < 88 && clampedTagX > margin.left + 95 ? 1 : 0;
+      if (labelTier === 0) {
+        lastTier0TagX = clampedTagX;
+      }
+      return {
+        milestone,
+        xVal,
+        x,
+        y,
+        exposureSeconds: mRes.calculatedTotalSeconds,
+        formattedDuration: mRes.formattedDuration,
+        effectiveSteelMm: mRes.effectiveSteelThicknessMm,
+        calculatedUgMm: mRes.calculatedUgMm,
+        maxAllowedUgMm: mRes.maxAllowedUgMm,
+        passesAsmeUg: mRes.passesAsmeUg,
+        essentialWireIdentity: mRes.essentialWireIdentity,
+        essentialWireDiameterMm: mRes.essentialWireDiameterMm,
+        iqiSetDesignation: mRes.iqiSetDesignation,
+        labelTier,
+        tagX: clampedTagX
+      };
+    });
+
     const lineGenerator = d3
       .line<{ x: number; y: number }>()
       .x((d) => d.x)
@@ -3455,20 +4088,36 @@ const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3Char
       pos: yScale(val)
     }));
 
+    const resolvedYDomain = yScale.domain();
+
     return {
       mappedPoints: mapped,
       activeMapped: activeCoord,
+      mappedMilestones: milestones,
       linePath: mapped.length > 1 ? lineGenerator(mapped) || '' : '',
       areaPath: mapped.length > 1 ? areaGenerator(mapped) || '' : '',
       xTicks: xTickValues,
-      yTicks: yTickValues
+      yTicks: yTickValues,
+      xDomain: [xDomainMin, xDomainMax] as [number, number],
+      yDomain: [resolvedYDomain[0] ?? 0, resolvedYDomain[1] ?? safeMaxSec] as [number, number]
     };
-  }, [trend, unitSystem, scaleMode]);
+  }, [trend, exposureInput, unitSystem, scaleMode]);
 
   const hoveredItem =
     hoveredIdx !== null && hoveredIdx >= 0 && hoveredIdx < mappedPoints.length
       ? mappedPoints[hoveredIdx]
       : null;
+
+  const hoveredMilestone =
+    hoveredMilestoneId !== null
+      ? mappedMilestones.find((m) => m.milestone.id === hoveredMilestoneId) ?? null
+      : null;
+
+  const activeSummaryMilestone =
+    hoveredMilestone ??
+    (pinnedMilestoneId !== null
+      ? mappedMilestones.find((m) => m.milestone.id === pinnedMilestoneId) ?? null
+      : null);
 
   const inspectPoint = hoveredItem ? hoveredItem.point : trend.activePoint;
   const accentStroke = unitSystem === 'imperial' ? '#f59e0b' : '#0ea5e9';
@@ -3507,8 +4156,62 @@ const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3Char
     }
   };
 
+  const handleExportTrendJson = () => {
+    const exportedAt = new Date().toISOString();
+    const exportedDate = exportedAt.slice(0, 10);
+    const jsonContent = buildThicknessExposureTrendExportJson({
+      exposureInput,
+      unitSystem,
+      scaleMode,
+      trend,
+      mappedPoints,
+      activeMapped,
+      asmeMilestones: mappedMilestones,
+      linePath,
+      areaPath,
+      xTicks,
+      yTicks,
+      xDomain,
+      yDomain,
+      svgWidth,
+      svgHeight,
+      margin,
+      exportedAt
+    });
+    const filename = `ge-thickness-trend-data-${isotope.id}-${techniqueSpec.id}-${exportedDate}.json`;
+
+    try {
+      const blob = new Blob([jsonContent], { type: 'application/json;charset=utf-8;' });
+      const url =
+        typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'
+          ? URL.createObjectURL(blob)
+          : `data:application/json;charset=utf-8,${encodeURIComponent(jsonContent)}`;
+
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', filename);
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function' && url.startsWith('blob:')) {
+        URL.revokeObjectURL(url);
+      }
+    } catch {
+      // ignore in restricted environments
+    }
+
+    setJsonExportedConfirmed(true);
+    if (saveJsonTimeoutRef.current) {
+      clearTimeout(saveJsonTimeoutRef.current);
+    }
+    saveJsonTimeoutRef.current = setTimeout(() => setJsonExportedConfirmed(false), 2000);
+  };
+
   return (
     <section
+      id="ge-quick-units-d3-trend-chart"
       data-testid="ge-quick-units-d3-trend-chart"
       aria-label={
         isAr
@@ -3567,7 +4270,7 @@ const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3Char
           <button
             type="button"
             data-testid="ge-quick-units-d3-scale-toggle"
-            onClick={() => setScaleMode((prev) => (prev === 'linear' ? 'log' : 'linear'))}
+            onClick={handleToggleScaleMode}
             className="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-sky-500/60 transition cursor-pointer"
           >
             {scaleMode === 'linear'
@@ -3606,24 +4309,151 @@ const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3Char
                 : (isAr ? 'حفظ المخطط' : 'Save Chart')}
             </span>
           </button>
+
+          <button
+            type="button"
+            data-testid="ge-quick-units-d3-export-json-btn"
+            onClick={handleExportTrendJson}
+            title={
+              isAr
+                ? 'تصدير بيانات منحنى السُمك وإحداثيات المخطط كملف JSON منظم'
+                : 'Export active trend curve dataset and computed SVG coordinate mapping as structured JSON'
+            }
+            aria-label={
+              isAr
+                ? 'تصدير بيانات منحنى السُمك والإحداثيات كملف JSON'
+                : 'Export active trend curve dataset and coordinate mapping as JSON'
+            }
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border transition cursor-pointer inline-flex items-center gap-1.5 ${
+              jsonExportedConfirmed
+                ? 'border-sky-500/60 bg-sky-500/15 text-sky-700 dark:text-sky-300'
+                : 'border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-sky-500/60 hover:text-sky-600 dark:hover:text-sky-400'
+            }`}
+          >
+            {jsonExportedConfirmed ? (
+              <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <FileJson className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              {jsonExportedConfirmed
+                ? (isAr ? 'تم تصدير JSON' : 'JSON Exported')
+                : (isAr ? 'تصدير JSON' : 'Export JSON')}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="ge-quick-units-d3-chime-toggle"
+            aria-pressed={chimeEnabled}
+            data-chime-enabled={chimeEnabled ? 'true' : 'false'}
+            onClick={handleToggleMilestoneChime}
+            title={
+              chimeEnabled
+                ? (isAr
+                    ? 'إيقاف التنبيه الصوتي عند اختيار شارات حدود ASME'
+                    : 'Mute audio chime feedback when selecting ASME milestone pills')
+                : (isAr
+                    ? 'تفعيل التنبيه الصوتي عند اختيار شارات حدود ASME'
+                    : 'Enable audio chime feedback when selecting ASME milestone pills')
+            }
+            aria-label={
+              chimeEnabled
+                ? (isAr
+                    ? 'التنبيه الصوتي لشارات حدود ASME مفعّل — اضغط للكتم'
+                    : 'ASME milestone chime feedback on — click to mute')
+                : (isAr
+                    ? 'التنبيه الصوتي لشارات حدود ASME مكتوم — اضغط للتفعيل'
+                    : 'ASME milestone chime feedback muted — click to enable')
+            }
+            className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border transition cursor-pointer inline-flex items-center gap-1.5 ${
+              chimeEnabled
+                ? 'border-amber-500/60 bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:border-amber-500'
+                : 'border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900 text-slate-500 dark:text-slate-400 hover:border-slate-400'
+            }`}
+          >
+            {chimeEnabled ? (
+              <Volume2
+                className="w-3.5 h-3.5 shrink-0 ge-d3-trend-chime-icon"
+                data-pulsing={isChimePulsing ? 'true' : 'false'}
+                aria-hidden="true"
+              />
+            ) : (
+              <VolumeX
+                className="w-3.5 h-3.5 shrink-0 ge-d3-trend-chime-icon"
+                data-pulsing="false"
+                aria-hidden="true"
+              />
+            )}
+            <span>
+              {chimeEnabled
+                ? (isAr ? 'تنبيه: مفعّل' : 'Chime On')
+                : (isAr ? 'تنبيه: صامت' : 'Chime Muted')}
+            </span>
+          </button>
         </div>
       </div>
 
       {/* D3 SVG Plot */}
       <div className="rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-2.5 overflow-x-auto">
-        <svg
-          ref={trendSvgRef}
-          data-testid="ge-quick-units-d3-trend-svg"
-          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-          className="w-full h-auto min-w-[460px] select-none"
-          role="img"
-          aria-label={
-            isAr
-              ? `مخطط خطي D3 للسُمك مقابل زمن التعريض للمصدر ${isotope.nameEn} وتقنية ${techniqueSpec.id}`
-              : `D3 thickness vs exposure time line chart for ${isotope.nameEn} with ${techniqueSpec.id}`
-          }
-          onMouseLeave={() => setHoveredIdx(null)}
-        >
+        <div className="relative min-w-[460px]">
+          <svg
+            ref={trendSvgRef}
+            data-testid="ge-quick-units-d3-trend-svg"
+            viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+            className="w-full h-auto block select-none"
+            role="img"
+            aria-label={
+              isAr
+                ? `مخطط خطي D3 للسُمك مقابل زمن التعريض للمصدر ${isotope.nameEn} وتقنية ${techniqueSpec.id}`
+                : `D3 thickness vs exposure time line chart for ${isotope.nameEn} with ${techniqueSpec.id}`
+            }
+            onMouseMove={(e) => {
+              if ((e.target as Element | null)?.closest?.('[data-milestone-trigger="true"]')) {
+                setHoveredIdx(null);
+                return;
+              }
+              if (mappedPoints.length === 0) return;
+              const svgEl = trendSvgRef.current;
+              if (!svgEl) return;
+              const rect = svgEl.getBoundingClientRect();
+              let svgX = margin.left;
+              let svgY = margin.top;
+              if (rect.width > 0 && rect.height > 0) {
+                svgX = ((e.clientX - rect.left) / rect.width) * svgWidth;
+                svgY = ((e.clientY - rect.top) / rect.height) * svgHeight;
+              } else if (typeof e.nativeEvent.offsetX === 'number' && e.nativeEvent.offsetX > 0) {
+                svgX = e.nativeEvent.offsetX;
+                svgY = e.nativeEvent.offsetY;
+              } else {
+                return;
+              }
+              if (
+                svgX < margin.left - 8 ||
+                svgX > svgWidth - margin.right + 8 ||
+                svgY < margin.top - 8 ||
+                svgY > svgHeight - margin.bottom + 8
+              ) {
+                return;
+              }
+              setHoveredMilestoneId(null);
+              let nearest = 0;
+              let bestDist = Infinity;
+              mappedPoints.forEach((pt, idx) => {
+                const d = Math.abs(pt.x - svgX);
+                if (d < bestDist) {
+                  bestDist = d;
+                  nearest = idx;
+                }
+              });
+              setHoveredIdx((prev) => (prev === nearest ? prev : nearest));
+            }}
+            onMouseLeave={() => {
+              setHoveredIdx(null);
+              setHoveredMilestoneId(null);
+              setIsActivePointHighlighted(false);
+            }}
+          >
           <defs>
             <linearGradient id="ge-d3-thickness-area-grad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={accentFill} stopOpacity={0.32} />
@@ -3704,7 +4534,7 @@ const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3Char
           {/* Axis Unit Labels */}
           <text
             x={margin.left + 6}
-            y={margin.top + 8}
+            y={margin.top + 10}
             fontSize={10}
             fontFamily="monospace"
             fontWeight="bold"
@@ -3747,6 +4577,160 @@ const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3Char
             />
           )}
 
+          {/* ASME Section V Weld Thickness Milestone Annotations */}
+          {mappedMilestones.length > 0 && (
+            <g data-testid="ge-quick-units-d3-milestones-layer">
+              {mappedMilestones.map((m, mIdx) => {
+                const isMilestoneHovered = hoveredMilestoneId === m.milestone.id;
+                const isCurrentThreshold = Math.abs(exposureInput.materialThicknessMm - m.milestone.thicknessMm) < 0.15;
+                const pillY = m.labelTier === 1 ? margin.top + 4 : 6;
+                const labelText = isAr ? m.milestone.shortTagAr : m.milestone.shortTagEn;
+                const pillWidth = Math.max(70, labelText.length * 5.8 + 14);
+                const pillX = Math.min(
+                  svgWidth - margin.right - pillWidth,
+                  Math.max(margin.left, m.tagX - pillWidth / 2)
+                );
+                const pillCenterX = pillX + pillWidth / 2;
+                const pillCenterY = pillY + 7.5;
+                const pillOrigin = { transformOrigin: `${pillCenterX}px ${pillCenterY}px` };
+                const connectorTopY = pillY + 15;
+                const markerOrigin = { transformOrigin: `${m.x}px ${m.y}px` };
+
+                return (
+                  <g
+                    key={m.milestone.id}
+                    data-testid={`ge-quick-units-d3-milestone-${m.milestone.id}`}
+                    data-milestone-trigger="true"
+                    data-hovered={isMilestoneHovered ? 'true' : 'false'}
+                    data-active-threshold={isCurrentThreshold ? 'true' : 'false'}
+                    className="ge-d3-trend-milestone-group cursor-pointer focus:outline-none"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={
+                      isAr
+                        ? `${m.milestone.titleAr} — ${m.formattedDuration}`
+                        : `${m.milestone.titleEn} — ${m.formattedDuration}`
+                    }
+                    onMouseEnter={() => {
+                      setHoveredIdx(null);
+                      setHoveredMilestoneId(m.milestone.id);
+                    }}
+                    onMouseLeave={(e) => {
+                      if (isSummaryCardTarget(e.relatedTarget)) {
+                        return;
+                      }
+                      setHoveredMilestoneId((prev) => (prev === m.milestone.id ? null : prev));
+                    }}
+                    onFocus={() => {
+                      setHoveredIdx(null);
+                      setHoveredMilestoneId(m.milestone.id);
+                    }}
+                    onBlur={(e) => {
+                      if (isSummaryCardTarget(e.relatedTarget)) {
+                        return;
+                      }
+                      setHoveredMilestoneId((prev) => (prev === m.milestone.id ? null : prev));
+                    }}
+                    onClick={() => handleSelectAsmeMilestone(mIdx, m.milestone.thicknessMm)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleSelectAsmeMilestone(mIdx, m.milestone.thicknessMm);
+                      }
+                    }}
+                  >
+                    <line
+                      x1={m.x}
+                      x2={m.x}
+                      y1={connectorTopY}
+                      y2={svgHeight - margin.bottom}
+                      stroke={m.milestone.accentHex}
+                      strokeWidth={isMilestoneHovered || isCurrentThreshold ? 1.5 : 1}
+                      strokeDasharray="2 3"
+                      strokeOpacity={isMilestoneHovered || isCurrentThreshold ? 0.88 : 0.48}
+                      pointerEvents="none"
+                    />
+                    <g
+                      key={
+                        scaleToggleEpoch > 0
+                          ? `pill-enter-${m.milestone.id}-${scaleToggleEpoch}`
+                          : `pill-enter-${m.milestone.id}`
+                      }
+                      style={{
+                        ...pillOrigin,
+                        animationDelay: `${mIdx * 70}ms`
+                      }}
+                      className="ge-d3-trend-milestone-pill-enter"
+                    >
+                      <g style={pillOrigin} className="ge-d3-trend-milestone-pill">
+                        <rect
+                          x={pillX - 2}
+                          y={pillY - 2}
+                          width={pillWidth + 4}
+                          height={19}
+                          rx={5.5}
+                          fill={m.milestone.accentHex}
+                          stroke={m.milestone.accentHex}
+                          strokeWidth={1}
+                          pointerEvents="none"
+                          data-active-glow={isCurrentThreshold ? 'true' : 'false'}
+                          style={{
+                            ...pillOrigin,
+                            color: m.milestone.accentHex
+                          }}
+                          className="ge-d3-trend-milestone-pill-glow"
+                        />
+                        <rect
+                          x={pillX}
+                          y={pillY}
+                          width={pillWidth}
+                          height={15}
+                          rx={4}
+                          fill="#0f172a"
+                          fillOpacity={isMilestoneHovered || isCurrentThreshold ? 0.96 : 0.85}
+                          stroke={m.milestone.accentHex}
+                          strokeWidth={isMilestoneHovered || isCurrentThreshold ? 1.5 : 1}
+                          style={{ color: m.milestone.accentHex }}
+                          className="ge-d3-trend-milestone-pill-rect"
+                        />
+                        <text
+                          x={pillCenterX}
+                          y={pillY + 10.5}
+                          textAnchor="middle"
+                          fontSize={8.5}
+                          fontFamily="monospace"
+                          fontWeight="bold"
+                          fill={isMilestoneHovered || isCurrentThreshold ? '#ffffff' : m.milestone.accentHex}
+                        >
+                          {labelText}
+                        </text>
+                      </g>
+                    </g>
+                    <circle
+                      cx={m.x}
+                      cy={m.y}
+                      r={10}
+                      fill="transparent"
+                      pointerEvents="all"
+                    />
+                    <path
+                      d={`M ${m.x} ${m.y - 5} L ${m.x + 5} ${m.y} L ${m.x} ${m.y + 5} L ${m.x - 5} ${m.y} Z`}
+                      fill={m.milestone.accentHex}
+                      stroke="#ffffff"
+                      strokeWidth={1.25}
+                      style={markerOrigin}
+                      className="ge-d3-trend-milestone-marker"
+                    >
+                      <title>
+                        {`${m.milestone.titleEn} (${m.milestone.codeRef}) → ${m.formattedDuration} · ${m.milestone.ruleSummaryEn}`}
+                      </title>
+                    </path>
+                  </g>
+                );
+              })}
+            </g>
+          )}
+
           {/* Active Operating Point Crosshairs */}
           <line
             x1={activeMapped.x}
@@ -3769,50 +4753,222 @@ const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3Char
             strokeOpacity={0.7}
           />
 
+          {/* Hovered Sample Point Crosshairs */}
+          {hoveredItem && (
+            <g data-testid="ge-quick-units-d3-hover-crosshair" pointerEvents="none">
+              <line
+                x1={hoveredItem.x}
+                x2={hoveredItem.x}
+                y1={margin.top}
+                y2={svgHeight - margin.bottom}
+                stroke={accentStroke}
+                strokeWidth={1}
+                strokeDasharray="3 3"
+                strokeOpacity={0.5}
+              />
+              <line
+                x1={margin.left}
+                x2={hoveredItem.x}
+                y1={hoveredItem.y}
+                y2={hoveredItem.y}
+                stroke={accentStroke}
+                strokeWidth={1}
+                strokeDasharray="3 3"
+                strokeOpacity={0.5}
+              />
+            </g>
+          )}
+
           {/* Interactive Sample Points */}
           {mappedPoints.map((item, idx) => {
             const isHovered = hoveredIdx === idx;
+            const isNeighbor = hoveredIdx !== null && Math.abs(hoveredIdx - idx) === 1;
+            const isDimmed = hoveredIdx !== null && !isHovered && !isNeighbor;
+            const ptOrigin = { transformOrigin: `${item.x}px ${item.y}px` };
+            const isScaleSpringActive = scaleToggleEpoch > 0;
+            const ptSpringStyle: React.CSSProperties = isScaleSpringActive
+              ? {
+                  transformOrigin: `${item.x}px ${item.y}px`,
+                  animationDelay: `${idx * 24}ms`
+                }
+              : ptOrigin;
             return (
-              <circle
+              <g
                 key={`${item.point.thicknessMm}-${idx}`}
-                data-testid={`ge-quick-units-d3-point-${idx}`}
-                cx={item.x}
-                cy={item.y}
-                r={isHovered ? 5.5 : 3.25}
-                fill={isHovered ? '#f59e0b' : accentStroke}
-                stroke="#0f172a"
-                strokeWidth={isHovered ? 1.5 : 1}
-                className="cursor-pointer transition-all"
-                role="button"
-                tabIndex={0}
-                aria-label={`${formatThicknessValue(item.point)} — ${item.point.formattedDuration}`}
+                data-hovered={isHovered ? 'true' : 'false'}
+                data-neighbor={isNeighbor ? 'true' : 'false'}
+                data-dimmed={isDimmed ? 'true' : 'false'}
+                className="ge-d3-trend-point-group cursor-pointer"
                 onMouseEnter={() => setHoveredIdx(idx)}
-                onFocus={() => setHoveredIdx(idx)}
-                onClick={() => onSelectThicknessMm(item.point.thicknessMm)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onSelectThicknessMm(item.point.thicknessMm);
-                  }
-                }}
+                onMouseLeave={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
               >
-                <title>
-                  {`${formatThicknessValue(item.point)} → ${item.point.formattedDuration} (${item.point.exposureSeconds.toFixed(1)}s)`}
-                </title>
-              </circle>
+                <circle
+                  cx={item.x}
+                  cy={item.y}
+                  r={11}
+                  fill="transparent"
+                  pointerEvents="all"
+                  onClick={() => onSelectThicknessMm(item.point.thicknessMm)}
+                />
+                <g
+                  key={isScaleSpringActive ? `spring-${scaleToggleEpoch}` : 'spring-0'}
+                  data-scale-entrance={isScaleSpringActive ? 'true' : 'false'}
+                  data-scale-epoch={scaleToggleEpoch}
+                  data-scale-mode={scaleMode}
+                  style={ptSpringStyle}
+                  className={isScaleSpringActive ? 'ge-d3-trend-point-spring-enter' : undefined}
+                >
+                  <circle
+                    cx={item.x}
+                    cy={item.y}
+                    r={5.5}
+                    fill="none"
+                    stroke="#f59e0b"
+                    strokeWidth={1.5}
+                    pointerEvents="none"
+                    style={ptOrigin}
+                    className="ge-d3-trend-point-pulse"
+                  />
+                  <circle
+                    cx={item.x}
+                    cy={item.y}
+                    r={6}
+                    fill="#f59e0b"
+                    pointerEvents="none"
+                    style={ptOrigin}
+                    className="ge-d3-trend-point-halo"
+                  />
+                  <circle
+                    cx={item.x}
+                    cy={item.y}
+                    r={7.5}
+                    fill="none"
+                    stroke="#38bdf8"
+                    strokeWidth={1.5}
+                    pointerEvents="none"
+                    style={ptOrigin}
+                    className="ge-d3-trend-point-focus-ring"
+                  />
+                  <circle
+                    data-testid={`ge-quick-units-d3-point-${idx}`}
+                    data-hovered={isHovered ? 'true' : 'false'}
+                    data-neighbor={isNeighbor ? 'true' : 'false'}
+                    cx={item.x}
+                    cy={item.y}
+                    r={3.5}
+                    fill={isHovered ? '#f59e0b' : accentStroke}
+                    stroke="#0f172a"
+                    strokeWidth={isHovered ? 1.5 : 1}
+                    style={ptOrigin}
+                    className="cursor-pointer ge-d3-trend-point focus:outline-none"
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${formatThicknessValue(item.point)} — ${item.point.formattedDuration}`}
+                    onMouseEnter={() => {
+                      setHoveredMilestoneId(null);
+                      setHoveredIdx(idx);
+                    }}
+                    onMouseLeave={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
+                    onFocus={() => {
+                      setHoveredMilestoneId(null);
+                      setHoveredIdx(idx);
+                    }}
+                    onBlur={() => setHoveredIdx((prev) => (prev === idx ? null : prev))}
+                    onClick={() => onSelectThicknessMm(item.point.thicknessMm)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onSelectThicknessMm(item.point.thicknessMm);
+                      }
+                    }}
+                  >
+                    <title>
+                      {`${formatThicknessValue(item.point)} → ${item.point.formattedDuration} (${item.point.exposureSeconds.toFixed(1)}s)`}
+                    </title>
+                  </circle>
+                </g>
+              </g>
             );
           })}
 
           {/* Highlighted Active Operating Point */}
-          <circle
-            data-testid="ge-quick-units-d3-active-point"
-            cx={activeMapped.x}
-            cy={activeMapped.y}
-            r={6}
-            fill="#f59e0b"
-            stroke="#ffffff"
-            strokeWidth={2}
-          />
+          <g
+            data-hovered={isActivePointHighlighted ? 'true' : 'false'}
+            className="ge-d3-trend-active-group"
+            onMouseEnter={() => setIsActivePointHighlighted(true)}
+            onMouseLeave={() => setIsActivePointHighlighted(false)}
+          >
+            <g
+              key={scaleToggleEpoch > 0 ? `active-spring-${scaleToggleEpoch}` : 'active-spring-0'}
+              data-scale-entrance={scaleToggleEpoch > 0 ? 'true' : 'false'}
+              data-scale-epoch={scaleToggleEpoch}
+              data-scale-mode={scaleMode}
+              style={
+                scaleToggleEpoch > 0
+                  ? {
+                      transformOrigin: `${activeMapped.x}px ${activeMapped.y}px`,
+                      animationDelay: `${Math.min(280, mappedPoints.length * 16)}ms`
+                    }
+                  : { transformOrigin: `${activeMapped.x}px ${activeMapped.y}px` }
+              }
+              className={scaleToggleEpoch > 0 ? 'ge-d3-trend-point-spring-enter' : undefined}
+            >
+              <circle
+                cx={activeMapped.x}
+                cy={activeMapped.y}
+                r={8}
+                fill="none"
+                stroke="#f59e0b"
+                strokeWidth={1.5}
+                pointerEvents="none"
+                style={{ transformOrigin: `${activeMapped.x}px ${activeMapped.y}px` }}
+                className="ge-d3-trend-active-pulse"
+              />
+              <circle
+                cx={activeMapped.x}
+                cy={activeMapped.y}
+                r={9.5}
+                fill="#f59e0b"
+                pointerEvents="none"
+                style={{ transformOrigin: `${activeMapped.x}px ${activeMapped.y}px` }}
+                className="ge-d3-trend-active-halo"
+              />
+              <circle
+                cx={activeMapped.x}
+                cy={activeMapped.y}
+                r={10.5}
+                fill="none"
+                stroke="#38bdf8"
+                strokeWidth={1.5}
+                pointerEvents="none"
+                style={{ transformOrigin: `${activeMapped.x}px ${activeMapped.y}px` }}
+                className="ge-d3-trend-active-focus-ring"
+              />
+              <circle
+                data-testid="ge-quick-units-d3-active-point"
+                data-hovered={isActivePointHighlighted ? 'true' : 'false'}
+                cx={activeMapped.x}
+                cy={activeMapped.y}
+                r={6}
+                fill="#f59e0b"
+                stroke="#ffffff"
+                strokeWidth={2}
+                tabIndex={0}
+                role="img"
+                aria-label={
+                  isAr
+                    ? `نقطة التشغيل الحالية: ${formatThicknessValue(trend.activePoint)} — ${trend.activePoint.formattedDuration}`
+                    : `Active operating point: ${formatThicknessValue(trend.activePoint)} — ${trend.activePoint.formattedDuration}`
+                }
+                style={{ transformOrigin: `${activeMapped.x}px ${activeMapped.y}px` }}
+                className="ge-d3-trend-active-point focus:outline-none"
+                onMouseEnter={() => setIsActivePointHighlighted(true)}
+                onMouseLeave={() => setIsActivePointHighlighted(false)}
+                onFocus={() => setIsActivePointHighlighted(true)}
+                onBlur={() => setIsActivePointHighlighted(false)}
+              />
+            </g>
+          </g>
           <text
             data-testid="ge-quick-units-d3-active-label"
             x={activeMapped.x > svgWidth - 180 ? activeMapped.x - 10 : activeMapped.x + 10}
@@ -3825,7 +4981,160 @@ const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3Char
           >
             {`${formatThicknessValue(trend.activePoint)} · ${trend.activePoint.formattedDuration}`}
           </text>
-        </svg>
+          </svg>
+
+          {/* Floating Interactive Hover/Focus Tooltip for Sample Point */}
+          {!hoveredMilestone && hoveredItem && (() => {
+            const flipLeft = hoveredItem.x > svgWidth * 0.58;
+            const flipTop = hoveredItem.y > svgHeight * 0.52;
+            const leftPct = (hoveredItem.x / svgWidth) * 100;
+            const topPct = (hoveredItem.y / svgHeight) * 100;
+            const deltaSec = hoveredItem.point.exposureSeconds - trend.activePoint.exposureSeconds;
+            const isAtActive = Math.abs(deltaSec) < 0.05;
+            const deltaLabel = isAtActive
+              ? (isAr ? 'النقطة الحالية' : 'Active Point')
+              : `${deltaSec > 0 ? '+' : ''}${deltaSec.toFixed(1)}s`;
+
+            return (
+              <div
+                data-testid="ge-quick-units-d3-tooltip"
+                data-flip-x={flipLeft ? 'left' : 'right'}
+                data-flip-y={flipTop ? 'top' : 'bottom'}
+                role="status"
+                aria-live="polite"
+                dir={isAr ? 'rtl' : 'ltr'}
+                style={{
+                  left: `${leftPct.toFixed(2)}%`,
+                  top: `${topPct.toFixed(2)}%`,
+                  transform: `translate(${flipLeft ? 'calc(-100% - 14px)' : '14px'}, ${
+                    flipTop ? 'calc(-100% - 12px)' : '12px'
+                  })`
+                }}
+                className="ge-d3-trend-tooltip pointer-events-none absolute z-20 w-52"
+              >
+                <div
+                  style={{
+                    transformOrigin: `${flipLeft ? 'right' : 'left'} ${flipTop ? 'bottom' : 'top'}`
+                  }}
+                  className="ge-d3-trend-tooltip-card rounded-xl border border-slate-700/90 bg-slate-950/95 px-3 py-2 text-[11px] font-mono text-slate-100 shadow-lg tabular-nums"
+                >
+                  <div className="flex items-center justify-between gap-2 pb-1 border-b border-slate-800">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-white">
+                      <span
+                        className="inline-block w-2 h-2 rounded-full shrink-0"
+                        style={{ backgroundColor: '#f59e0b' }}
+                      />
+                      <span>{formatThicknessValue(hoveredItem.point)}</span>
+                    </span>
+                    <span className="font-bold text-amber-400">
+                      {hoveredItem.point.formattedDuration}
+                    </span>
+                  </div>
+                  <div className="pt-1.5 space-y-0.5 text-[10px] text-slate-300">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-400">
+                        {isAr ? 'الزمن الدقيق:' : 'Exact Time:'}
+                      </span>
+                      <span className="font-semibold text-white">
+                        {hoveredItem.point.exposureSeconds.toFixed(1)}s
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-400">
+                        {isAr ? 'الصلب المكافئ:' : 'Eff. Steel:'}
+                      </span>
+                      <span>{hoveredItem.point.effectiveSteelMm.toFixed(1)} mm</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-400">
+                        {isAr ? 'الفرق عن النشط:' : 'vs Active:'}
+                      </span>
+                      <span className={isAtActive ? 'text-amber-300 font-semibold' : 'text-sky-300'}>
+                        {deltaLabel}
+                      </span>
+                    </div>
+                    <div className="pt-1 text-cyan-400/90">
+                      {isAr ? 'اضغط على النقطة لتطبيق السُمك' : 'Click point to apply thickness'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Floating Interactive Hover/Focus Tooltip for ASME Weld Milestone */}
+          {hoveredMilestone && (() => {
+            const flipLeft = hoveredMilestone.x > svgWidth * 0.56;
+            const flipTop = hoveredMilestone.y > svgHeight * 0.52;
+            const leftPct = (hoveredMilestone.x / svgWidth) * 100;
+            const topPct = (hoveredMilestone.y / svgHeight) * 100;
+
+            return (
+              <div
+                data-testid="ge-quick-units-d3-milestone-tooltip"
+                data-flip-x={flipLeft ? 'left' : 'right'}
+                data-flip-y={flipTop ? 'top' : 'bottom'}
+                role="status"
+                aria-live="polite"
+                dir={isAr ? 'rtl' : 'ltr'}
+                style={{
+                  left: `${leftPct.toFixed(2)}%`,
+                  top: `${topPct.toFixed(2)}%`,
+                  transform: `translate(${flipLeft ? 'calc(-100% - 14px)' : '14px'}, ${
+                    flipTop ? 'calc(-100% - 12px)' : '12px'
+                  })`
+                }}
+                className="ge-d3-trend-tooltip pointer-events-none absolute z-30 w-60"
+              >
+                <div
+                  style={{
+                    transformOrigin: `${flipLeft ? 'right' : 'left'} ${flipTop ? 'bottom' : 'top'}`
+                  }}
+                  className="ge-d3-trend-tooltip-card rounded-xl border border-slate-700/95 bg-slate-950/95 px-3 py-2 text-[11px] font-mono text-slate-100 shadow-lg tabular-nums"
+                >
+                  <div className="flex items-center justify-between gap-2 pb-1 border-b border-slate-800">
+                    <span className="inline-flex items-center gap-1.5 font-bold text-white">
+                      <span
+                        className="inline-block w-2 h-2 rotate-45 shrink-0"
+                        style={{ backgroundColor: hoveredMilestone.milestone.accentHex }}
+                      />
+                      <span>
+                        {isAr ? hoveredMilestone.milestone.titleAr : hoveredMilestone.milestone.titleEn}
+                      </span>
+                    </span>
+                    <span className="font-bold text-amber-400">
+                      {hoveredMilestone.formattedDuration}
+                    </span>
+                  </div>
+                  <div className="pt-1.5 space-y-0.5 text-[10px] text-slate-300">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-400">{hoveredMilestone.milestone.codeRef}</span>
+                      <span className="font-semibold text-white">
+                        {unitSystem === 'imperial'
+                          ? `${hoveredMilestone.milestone.thicknessInches.toFixed(2)} in (${hoveredMilestone.milestone.thicknessMm} mm)`
+                          : `${hoveredMilestone.milestone.thicknessMm} mm (${hoveredMilestone.milestone.thicknessInches.toFixed(2)}")`}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-400">
+                        {isAr ? 'IQI / حد Ug:' : 'IQI / Max Ug:'}
+                      </span>
+                      <span className="text-sky-300 font-semibold">
+                        {hoveredMilestone.essentialWireIdentity} · ≤{hoveredMilestone.maxAllowedUgMm} mm
+                      </span>
+                    </div>
+                    <div className="pt-0.5 text-slate-300 leading-snug">
+                      {isAr ? hoveredMilestone.milestone.ruleSummaryAr : hoveredMilestone.milestone.ruleSummaryEn}
+                    </div>
+                    <div className="pt-1 text-cyan-400/90">
+                      {isAr ? 'اضغط لتطبيق حد السُمك ASME' : 'Click milestone to apply ASME threshold'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
       </div>
 
       {/* Live Probe / Footer Readout */}
@@ -3864,6 +5173,693 @@ const RealTimeThicknessExposureD3Chart: React.FC<RealTimeThicknessExposureD3Char
             : 'Hover to inspect or click any point on the curve to apply wall thickness'}
         </span>
       </div>
+
+      {/* ASME Section V Weld Thickness Threshold Milestones Bar & Expandable Article 2 Summary Card */}
+      {mappedMilestones.length > 0 && (
+        <div className="space-y-2 pt-2 border-t border-slate-200/80 dark:border-slate-800/80">
+          <div
+            data-testid="ge-quick-units-d3-milestones-bar"
+            className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono"
+          >
+            <span className="font-bold text-slate-600 dark:text-slate-300 me-1">
+              {isAr ? 'حدود لحام ASME V:' : 'ASME Weld Milestones:'}
+            </span>
+            {mappedMilestones.map((m, mIdx) => {
+              const isCurrentThreshold =
+                Math.abs(exposureInput.materialThicknessMm - m.milestone.thicknessMm) < 0.15;
+              const isHovered = activeSummaryMilestone?.milestone.id === m.milestone.id;
+              return (
+                <button
+                  key={`chip-${m.milestone.id}`}
+                  type="button"
+                  data-testid={`ge-quick-units-d3-milestone-chip-${m.milestone.id}`}
+                  onMouseEnter={() => {
+                    setHoveredIdx(null);
+                    setHoveredMilestoneId(m.milestone.id);
+                  }}
+                  onMouseLeave={(e) => {
+                    if (isSummaryCardTarget(e.relatedTarget)) {
+                      return;
+                    }
+                    setHoveredMilestoneId((prev) => (prev === m.milestone.id ? null : prev));
+                  }}
+                  onFocus={() => {
+                    setHoveredIdx(null);
+                    setHoveredMilestoneId(m.milestone.id);
+                  }}
+                  onBlur={(e) => {
+                    if (isSummaryCardTarget(e.relatedTarget)) {
+                      return;
+                    }
+                    setHoveredMilestoneId((prev) => (prev === m.milestone.id ? null : prev));
+                  }}
+                  onClick={() => handleSelectAsmeMilestone(mIdx, m.milestone.thicknessMm)}
+                  title={`${isAr ? m.milestone.titleAr : m.milestone.titleEn} — ${m.formattedDuration}`}
+                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border transition cursor-pointer tabular-nums ${
+                    isCurrentThreshold || isHovered
+                      ? 'bg-slate-900 text-white border-amber-400/70 dark:bg-slate-800'
+                      : 'bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400'
+                  }`}
+                >
+                  <span
+                    className="inline-block w-1.5 h-1.5 rotate-45 shrink-0"
+                    style={{ backgroundColor: m.milestone.accentHex }}
+                  />
+                  <span className="font-bold">
+                    {isAr ? m.milestone.shortTagAr : m.milestone.shortTagEn}
+                  </span>
+                  <span className="text-slate-400">·</span>
+                  <span>{m.formattedDuration}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div
+            ref={summaryCardRef}
+            data-testid="ge-quick-units-d3-milestone-summary-shell"
+            data-expanded={activeSummaryMilestone ? 'true' : 'false'}
+            data-glow-active={activeSummaryMilestone ? 'true' : 'false'}
+            style={
+              activeSummaryMilestone
+                ? ({
+                    '--milestone-glow-color': activeSummaryMilestone.milestone.accentHex
+                  } as React.CSSProperties)
+                : undefined
+            }
+            className="ge-d3-trend-milestone-summary-shell"
+            onMouseEnter={() => {
+              if (activeSummaryMilestone) {
+                setHoveredMilestoneId(activeSummaryMilestone.milestone.id);
+              }
+            }}
+            onMouseLeave={() => {
+              setHoveredMilestoneId(null);
+            }}
+          >
+            <div className="ge-d3-trend-milestone-summary-inner">
+              {activeSummaryMilestone && (() => {
+                const isPinned = pinnedMilestoneId === activeSummaryMilestone.milestone.id;
+                const densityRange =
+                  isotope.category === 'xray'
+                    ? isAr
+                      ? '1.8 – 4.0 H&D (أشعة سينية)'
+                      : '1.8 – 4.0 H&D (X-Ray)'
+                    : isAr
+                      ? '2.0 – 4.0 H&D (جاما)'
+                      : '2.0 – 4.0 H&D (Gamma)';
+
+                return (
+                  <motion.div
+                    key={activeSummaryMilestone.milestone.id}
+                    data-testid="ge-quick-units-d3-milestone-summary-card"
+                    data-glow-active="true"
+                    data-details-expanded={isArticle2DetailsExpanded ? 'true' : 'false'}
+                    dir={isAr ? 'rtl' : 'ltr'}
+                    initial={{ opacity: 0, y: -10, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 24, mass: 0.85 }}
+                    style={
+                      {
+                        '--milestone-glow-color': activeSummaryMilestone.milestone.accentHex,
+                        borderColor: `${activeSummaryMilestone.milestone.accentHex}66`
+                      } as React.CSSProperties
+                    }
+                    className="ge-d3-trend-milestone-summary-card rounded-xl border bg-white/95 dark:bg-slate-950/90 p-3 text-[11px] font-mono shadow-sm space-y-2.5"
+                  >
+                    {/* Summary Card Header */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className="inline-block w-2.5 h-2.5 rotate-45 shrink-0"
+                          style={{ backgroundColor: activeSummaryMilestone.milestone.accentHex }}
+                        />
+                        <span className="font-bold text-slate-900 dark:text-white">
+                          {isAr
+                            ? activeSummaryMilestone.milestone.titleAr
+                            : activeSummaryMilestone.milestone.titleEn}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/35 text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                          {isAr
+                            ? 'ASME القسم الخامس · المادة 2'
+                            : 'ASME Section V · Article 2'}
+                        </span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
+                          {activeSummaryMilestone.milestone.thicknessMm} mm (
+                          {activeSummaryMilestone.milestone.thicknessInches.toFixed(2)}") →{' '}
+                          <strong className="text-amber-600 dark:text-amber-400">
+                            {activeSummaryMilestone.formattedDuration}
+                          </strong>
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          data-testid="ge-quick-units-d3-milestone-summary-ug-badge"
+                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+                            activeSummaryMilestone.passesAsmeUg
+                              ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-rose-500/10 border-rose-500/40 text-rose-700 dark:text-rose-300'
+                          }`}
+                        >
+                          {activeSummaryMilestone.passesAsmeUg ? (
+                            <ShieldCheck className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <ShieldAlert className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          )}
+                          <span>
+                            Ug {activeSummaryMilestone.calculatedUgMm.toFixed(3)} ≤{' '}
+                            {activeSummaryMilestone.maxAllowedUgMm.toFixed(2)} mm (
+                            {activeSummaryMilestone.passesAsmeUg
+                              ? isAr
+                                ? 'مطابق'
+                                : 'PASS'
+                              : isAr
+                                ? 'متجاوز'
+                                : 'EXCEEDS'}
+                            )
+                          </span>
+                        </span>
+
+                        <button
+                          type="button"
+                          data-testid="ge-quick-units-d3-milestone-glossary-btn"
+                          onClick={() => {
+                            setPinnedMilestoneId(activeSummaryMilestone.milestone.id);
+                            openGlossaryTerm('iqi');
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-sky-500/40 bg-sky-500/10 text-[10px] font-bold text-sky-700 dark:text-sky-300 hover:bg-sky-500/20 transition cursor-pointer whitespace-nowrap shrink-0"
+                        >
+                          <BookOpen className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          <span>{isAr ? 'قاموس المادة 2' : 'Code Glossary'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          data-testid="ge-quick-units-d3-milestone-summary-toggle"
+                          aria-expanded={isArticle2DetailsExpanded}
+                          onClick={() => {
+                            setIsArticle2DetailsExpanded((prev) => !prev);
+                            setPinnedMilestoneId(activeSummaryMilestone.milestone.id);
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-900 text-[10px] font-bold text-slate-700 dark:text-slate-200 hover:border-sky-500/60 transition cursor-pointer"
+                        >
+                          <span>
+                            {isArticle2DetailsExpanded
+                              ? isAr
+                                ? 'طي بنود المادة 2'
+                                : 'Collapse Clauses'
+                              : isAr
+                                ? 'توسيع بنود المادة 2'
+                                : 'Expand Article 2'}
+                          </span>
+                          {isArticle2DetailsExpanded ? (
+                            <ChevronUp className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          ) : (
+                            <ChevronDown className="w-3 h-3 shrink-0" aria-hidden="true" />
+                          )}
+                        </button>
+
+                        {isPinned && (
+                          <button
+                            type="button"
+                            data-testid="ge-quick-units-d3-milestone-summary-close"
+                            aria-label={isAr ? 'إغلاق ملخص ASME' : 'Close ASME summary'}
+                            onClick={() => {
+                              setPinnedMilestoneId(null);
+                              setHoveredMilestoneId(null);
+                              setIsArticle2DetailsExpanded(false);
+                            }}
+                            className="p-0.5 rounded border border-slate-300 dark:border-slate-700 text-slate-500 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+                          >
+                            <X className="w-3 h-3" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Core ASME Section V Article 2 Requirements Grid (Clickable for Glossary Definitions) */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[10px]">
+                      <button
+                        type="button"
+                        data-testid="ge-quick-units-d3-req-iqi"
+                        onClick={() => {
+                          setPinnedMilestoneId(activeSummaryMilestone.milestone.id);
+                          openGlossaryTerm('iqi');
+                        }}
+                        className="group text-start rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 p-2 hover:border-sky-500/60 hover:bg-sky-500/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 transition cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-1 font-bold text-slate-500 dark:text-slate-400 group-hover:text-sky-600 dark:group-hover:text-sky-300 transition-colors">
+                          <span>
+                            {isAr ? 'مؤشر الجودة IQI (T-276 / T-277)' : 'Essential Wire IQI (T-276 / T-277)'}
+                          </span>
+                          <BookOpen className="w-3 h-3 shrink-0 opacity-60 group-hover:opacity-100" aria-hidden="true" />
+                        </div>
+                        <div className="mt-0.5 font-bold text-slate-900 dark:text-white">
+                          {activeSummaryMilestone.essentialWireIdentity} (
+                          {activeSummaryMilestone.essentialWireDiameterMm.toFixed(2)} mm) ·{' '}
+                          {activeSummaryMilestone.iqiSetDesignation}
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        data-testid="ge-quick-units-d3-req-ug"
+                        onClick={() => {
+                          setPinnedMilestoneId(activeSummaryMilestone.milestone.id);
+                          openGlossaryTerm('ug');
+                        }}
+                        className="group text-start rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 p-2 hover:border-amber-500/60 hover:bg-amber-500/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 transition cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-1 font-bold text-slate-500 dark:text-slate-400 group-hover:text-amber-600 dark:group-hover:text-amber-300 transition-colors">
+                          <span>
+                            {isAr ? 'حد عدم الوضوح Ug (Table T-274.2)' : 'Max Unsharpness Ug (Table T-274.2)'}
+                          </span>
+                          <BookOpen className="w-3 h-3 shrink-0 opacity-60 group-hover:opacity-100" aria-hidden="true" />
+                        </div>
+                        <div className="mt-0.5 font-bold text-slate-900 dark:text-white">
+                          ≤ {activeSummaryMilestone.maxAllowedUgMm.toFixed(2)} mm (
+                          {(activeSummaryMilestone.maxAllowedUgMm / 25.4).toFixed(3)}")
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        data-testid="ge-quick-units-d3-req-density"
+                        onClick={() => {
+                          setPinnedMilestoneId(activeSummaryMilestone.milestone.id);
+                          openGlossaryTerm('density');
+                        }}
+                        className="group text-start rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 p-2 hover:border-emerald-500/60 hover:bg-emerald-500/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 transition cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-1 font-bold text-slate-500 dark:text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-300 transition-colors">
+                          <span>
+                            {isAr ? 'كثافة الفيلم المقبولة (T-282.1)' : 'Film Density Range (T-282.1)'}
+                          </span>
+                          <BookOpen className="w-3 h-3 shrink-0 opacity-60 group-hover:opacity-100" aria-hidden="true" />
+                        </div>
+                        <div className="mt-0.5 font-bold text-slate-900 dark:text-white">
+                          {densityRange} ·{' '}
+                          {isAr ? 'المستهدف:' : 'Target:'}{' '}
+                          {exposureInput.targetOpticalDensity.toFixed(1)} H&D
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        data-testid="ge-quick-units-d3-req-backscatter"
+                        onClick={() => {
+                          setPinnedMilestoneId(activeSummaryMilestone.milestone.id);
+                          openGlossaryTerm('backscatter');
+                        }}
+                        className="group text-start rounded-lg border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/70 p-2 hover:border-cyan-500/60 hover:bg-cyan-500/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 transition cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-1 font-bold text-slate-500 dark:text-slate-400 group-hover:text-cyan-600 dark:group-hover:text-cyan-300 transition-colors">
+                          <span>
+                            {isAr ? 'التشتت الخلفي والمرجع (T-223)' : 'Threshold & Scatter (T-223)'}
+                          </span>
+                          <BookOpen className="w-3 h-3 shrink-0 opacity-60 group-hover:opacity-100" aria-hidden="true" />
+                        </div>
+                        <div className="mt-0.5 font-semibold text-slate-800 dark:text-slate-200 leading-snug">
+                          {isAr
+                            ? activeSummaryMilestone.milestone.ruleSummaryAr
+                            : activeSummaryMilestone.milestone.ruleSummaryEn}
+                        </div>
+                      </button>
+                    </div>
+
+                    {/* Expandable Full ASME Section V Article 2 Clauses */}
+                    <div
+                      data-testid="ge-quick-units-d3-milestone-summary-details"
+                      data-details-expanded={isArticle2DetailsExpanded ? 'true' : 'false'}
+                      aria-hidden={!isArticle2DetailsExpanded}
+                      className="ge-d3-trend-milestone-details-shell"
+                    >
+                      <div className="ge-d3-trend-milestone-summary-inner">
+                        <motion.div
+                          initial={false}
+                          animate={{
+                            opacity: isArticle2DetailsExpanded ? 1 : 0,
+                            y: isArticle2DetailsExpanded ? 0 : -6,
+                            scale: isArticle2DetailsExpanded ? 1 : 0.975
+                          }}
+                          transition={{ type: 'spring', stiffness: 400, damping: 25, mass: 0.85 }}
+                          className={`pt-2 border-t border-slate-200/80 dark:border-slate-800 grid grid-cols-1 md:grid-cols-3 gap-2 text-[10px] text-slate-600 dark:text-slate-300 ${
+                            isArticle2DetailsExpanded ? '' : 'pointer-events-none select-none'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            tabIndex={isArticle2DetailsExpanded ? 0 : -1}
+                            data-testid="ge-quick-units-d3-clause-technique"
+                            onClick={() => {
+                              setPinnedMilestoneId(activeSummaryMilestone.milestone.id);
+                              openGlossaryTerm('technique');
+                            }}
+                            className="text-start rounded-lg bg-sky-500/5 border border-sky-500/20 hover:border-sky-500/50 p-2 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+                          >
+                            <div className="flex items-center justify-between gap-1 font-bold text-sky-700 dark:text-sky-300">
+                              <span>{isAr ? 'T-271 التقنية والاختراق' : 'T-271 Radiographic Technique'}</span>
+                              <BookOpen className="w-3 h-3 shrink-0 opacity-75" aria-hidden="true" />
+                            </div>
+                            <p className="mt-0.5 leading-relaxed">
+                              {isAr
+                                ? `التقنية: ${techniqueSpec.id.toUpperCase()} (${trend.wallsPenetrated} جدار) · الصلب المكافئ ${activeSummaryMilestone.effectiveSteelMm.toFixed(1)} مم عند مسافة SFD ${exposureInput.sfdCm} سم.`
+                                : `Technique ${techniqueSpec.id.toUpperCase()} (${trend.wallsPenetrated} wall${trend.wallsPenetrated === 2 ? 's' : ''}) · Effective steel ${activeSummaryMilestone.effectiveSteelMm.toFixed(1)} mm at ${exposureInput.sfdCm} cm SFD.`}
+                            </p>
+                          </button>
+                          <button
+                            type="button"
+                            tabIndex={isArticle2DetailsExpanded ? 0 : -1}
+                            data-testid="ge-quick-units-d3-clause-iqi"
+                            onClick={() => {
+                              setPinnedMilestoneId(activeSummaryMilestone.milestone.id);
+                              openGlossaryTerm('ug');
+                            }}
+                            className="text-start rounded-lg bg-amber-500/5 border border-amber-500/20 hover:border-amber-500/50 p-2 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                          >
+                            <div className="flex items-center justify-between gap-1 font-bold text-amber-700 dark:text-amber-300">
+                              <span>{isAr ? 'T-274.2 / T-277 وضع IQI والوضوح' : 'T-274.2 & T-277 IQI Placement'}</span>
+                              <BookOpen className="w-3 h-3 shrink-0 opacity-75" aria-hidden="true" />
+                            </div>
+                            <p className="mt-0.5 leading-relaxed">
+                              {isAr
+                                ? `Ug = F·d/D ببؤرة ${isotope.focalSpotMm} مم. يوضع السلك ${activeSummaryMilestone.essentialWireIdentity} جهة المصدر (أو جهة الفيلم مع حرف F عند التعذر).`
+                                : `Ug = F·d/D with ${isotope.focalSpotMm} mm focal spot. Place ${activeSummaryMilestone.essentialWireIdentity} source-side (or film-side with lead "F" if inaccessible).`}
+                            </p>
+                          </button>
+                          <button
+                            type="button"
+                            tabIndex={isArticle2DetailsExpanded ? 0 : -1}
+                            data-testid="ge-quick-units-d3-clause-backscatter"
+                            onClick={() => {
+                              setPinnedMilestoneId(activeSummaryMilestone.milestone.id);
+                              openGlossaryTerm('density');
+                            }}
+                            className="text-start rounded-lg bg-emerald-500/5 border border-emerald-500/20 hover:border-emerald-500/50 p-2 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                          >
+                            <div className="flex items-center justify-between gap-1 font-bold text-emerald-700 dark:text-emerald-300">
+                              <span>{isAr ? 'T-223 / T-282 التشتت وتفاوت الكثافة' : 'T-223 & T-282 Density & "B" Check'}</span>
+                              <BookOpen className="w-3 h-3 shrink-0 opacity-75" aria-hidden="true" />
+                            </div>
+                            <p className="mt-0.5 leading-relaxed">
+                              {isAr
+                                ? 'حرف رصاص "B" (13 × 1.5 مم) خلف الكاسيت؛ تفاوت الكثافة المسموح به -15% / +30% مقارنة بجسم IQI (T-282.2).'
+                                : 'Mount lead "B" (13 × 1.5 mm) behind cassette per T-223; weld density variation within -15% / +30% of IQI body (T-282.2).'}
+                            </p>
+                          </button>
+                        </motion.div>
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Interactive ASME Section V Article 2 Glossary Modal */}
+      {activeGlossaryTermId && (() => {
+        const normalizedQuery = glossarySearchQuery.trim().toLowerCase();
+        const filteredTerms = ASME_ARTICLE2_GLOSSARY_TERMS.filter((entry) => {
+          if (!normalizedQuery) return true;
+          const haystack = [
+            entry.clause,
+            entry.termEn,
+            entry.termAr,
+            entry.definitionEn,
+            entry.definitionAr,
+            entry.acceptanceEn,
+            entry.acceptanceAr,
+            entry.formula ?? ''
+          ]
+            .join(' ')
+            .toLowerCase();
+          return haystack.includes(normalizedQuery);
+        });
+
+        const selectedEntry =
+          ASME_ARTICLE2_GLOSSARY_TERMS.find((e) => e.id === activeGlossaryTermId) ??
+          filteredTerms[0] ??
+          ASME_ARTICLE2_GLOSSARY_TERMS[0];
+
+        const contextMilestone =
+          activeSummaryMilestone ??
+          mappedMilestones.find((m) => Math.abs(exposureInput.materialThicknessMm - m.milestone.thicknessMm) < 0.15) ??
+          mappedMilestones[0] ??
+          null;
+
+        const renderLiveContextText = (termId: AsmeGlossaryTermId): string => {
+          if (!contextMilestone) {
+            return isAr
+              ? `الإعداد الحالي: ${isotope.nameAr} · تقنية ${techniqueSpec.id.toUpperCase()} · SFD ${exposureInput.sfdCm} سم.`
+              : `Active Setup: ${isotope.nameEn} · ${techniqueSpec.id.toUpperCase()} · ${exposureInput.sfdCm} cm SFD.`;
+          }
+          switch (termId) {
+            case 'iqi':
+              return isAr
+                ? `الحد المختار (${contextMilestone.milestone.thicknessMm} مم): السلك الأساسي ${contextMilestone.essentialWireIdentity} (${contextMilestone.essentialWireDiameterMm.toFixed(2)} مم) · ${contextMilestone.iqiSetDesignation}.`
+                : `Selected Threshold (${contextMilestone.milestone.thicknessMm} mm): Essential wire ${contextMilestone.essentialWireIdentity} (${contextMilestone.essentialWireDiameterMm.toFixed(2)} mm) · ${contextMilestone.iqiSetDesignation}.`;
+            case 'ug':
+              return isAr
+                ? `عدم الوضوح المحسوب عند ${contextMilestone.milestone.thicknessMm} مم: Ug = ${contextMilestone.calculatedUgMm.toFixed(3)} مم مقابل الحد الأقصى ${contextMilestone.maxAllowedUgMm.toFixed(2)} مم (${contextMilestone.passesAsmeUg ? 'مطابق' : 'متجاوز'}).`
+                : `Calculated Ug at ${contextMilestone.milestone.thicknessMm} mm: ${contextMilestone.calculatedUgMm.toFixed(3)} mm vs. ${contextMilestone.maxAllowedUgMm.toFixed(2)} mm limit (${contextMilestone.passesAsmeUg ? 'PASS' : 'EXCEEDS'}).`;
+            case 'density':
+              return isAr
+                ? `النطاق المطلوب لمصدر ${isotope.chemicalSymbol}: ${isotope.category === 'xray' ? '1.8–4.0 H&D' : '2.0–4.0 H&D'} · المستهدف الحالي: ${exposureInput.targetOpticalDensity.toFixed(1)} H&D.`
+                : `Required for ${isotope.chemicalSymbol}: ${isotope.category === 'xray' ? '1.8–4.0 H&D' : '2.0–4.0 H&D'} · Active Target: ${exposureInput.targetOpticalDensity.toFixed(1)} H&D.`;
+            case 'backscatter':
+              return isAr
+                ? `مرجع الحد (${contextMilestone.milestone.codeRef}): ${contextMilestone.milestone.ruleSummaryAr}`
+                : `Threshold Context (${contextMilestone.milestone.codeRef}): ${contextMilestone.milestone.ruleSummaryEn}`;
+            case 'technique':
+              return isAr
+                ? `التقنية النشطة: ${techniqueSpec.nameAr} (${trend.wallsPenetrated} جدار) · الصلب المكافئ ${contextMilestone.effectiveSteelMm.toFixed(1)} مم.`
+                : `Active Technique: ${techniqueSpec.nameEn} (${trend.wallsPenetrated} wall${trend.wallsPenetrated === 2 ? 's' : ''}) · Eff. steel ${contextMilestone.effectiveSteelMm.toFixed(1)} mm.`;
+            case 'sfd':
+              return isAr
+                ? `المسافة النشطة SFD = ${exposureInput.sfdCm} سم · حجم البؤرة = ${isotope.focalSpotMm} مم · زمن التعريض للحد = ${contextMilestone.formattedDuration}.`
+                : `Active SFD = ${exposureInput.sfdCm} cm · Focal Spot = ${isotope.focalSpotMm} mm · Threshold Duration = ${contextMilestone.formattedDuration}.`;
+          }
+        };
+
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ge-d3-glossary-modal-title"
+            data-testid="ge-quick-units-d3-glossary-modal"
+            dir={isAr ? 'rtl' : 'ltr'}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          >
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden="true"
+              data-testid="ge-quick-units-d3-glossary-backdrop"
+              onClick={closeGlossaryModal}
+              className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm cursor-default"
+            />
+            <div className="ge-d3-glossary-modal-panel relative z-10 w-full max-w-3xl max-h-[88vh] overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl flex flex-col">
+              {/* Modal Header */}
+              <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/70">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-xs font-mono text-sky-600 dark:text-sky-400">
+                    <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span className="font-bold">
+                      {isAr ? 'ASME القسم الخامس · المادة 2' : 'ASME Section V · Article 2'}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="text-slate-500 dark:text-slate-400 tabular-nums">
+                      {selectedEntry.clause}
+                    </span>
+                  </div>
+                  <h3
+                    id="ge-d3-glossary-modal-title"
+                    className="text-base font-bold text-slate-900 dark:text-white"
+                  >
+                    {isAr
+                      ? 'القاموس التفاعلي لمتطلبات الفحص الإشعاعي'
+                      : 'Interactive ASME Section V Article 2 Glossary'}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  data-testid="ge-quick-units-d3-glossary-close"
+                  aria-label={isAr ? 'إغلاق القاموس' : 'Close ASME glossary'}
+                  onClick={closeGlossaryModal}
+                  className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:border-slate-400 transition cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              {/* Search & Body Split */}
+              <div className="flex-1 overflow-y-auto grid grid-cols-1 md:grid-cols-12">
+                {/* Left Navigation Column */}
+                <div className="md:col-span-5 border-b md:border-b-0 md:border-e border-slate-200 dark:border-slate-800 p-4 space-y-3 bg-slate-50/40 dark:bg-slate-950/30">
+                  <div className="relative">
+                    <Search
+                      className="w-3.5 h-3.5 text-slate-400 absolute top-1/2 -translate-y-1/2 start-3 pointer-events-none"
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="search"
+                      data-testid="ge-quick-units-d3-glossary-search"
+                      value={glossarySearchQuery}
+                      onChange={(e) => setGlossarySearchQuery(e.target.value)}
+                      placeholder={
+                        isAr
+                          ? 'ابحث عن بند أو مصطلح (مثال: T-274.2، IQI)...'
+                          : 'Filter terms or clauses (e.g. T-274.2, IQI)...'
+                      }
+                      className="w-full ps-8 pe-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    />
+                  </div>
+
+                  {filteredTerms.length > 0 ? (
+                    <div className="space-y-1.5" role="list">
+                      {filteredTerms.map((term) => {
+                        const isSelected = term.id === selectedEntry.id;
+                        return (
+                          <button
+                            key={term.id}
+                            type="button"
+                            data-testid={`ge-quick-units-d3-glossary-term-${term.id}`}
+                            aria-pressed={isSelected}
+                            onClick={() => setActiveGlossaryTermId(term.id)}
+                            className={`w-full text-start px-3 py-2 rounded-lg border transition cursor-pointer ${
+                              isSelected
+                                ? 'border-sky-500/60 bg-sky-500/10 text-slate-900 dark:text-white'
+                                : 'border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 text-slate-700 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-600'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                              <span>{term.clause}</span>
+                              {isSelected && (
+                                <span className="font-bold text-sky-600 dark:text-sky-400">
+                                  {isAr ? 'محدد' : 'Active'}
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-0.5 text-xs font-bold leading-snug">
+                              {isAr ? term.termAr : term.termEn}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 text-center space-y-2">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {isAr ? 'لا توجد مصطلحات مطابقة لبحثك.' : 'No matching Article 2 terms found.'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setGlossarySearchQuery('')}
+                        className="px-3 py-1 rounded-md border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-sky-500 transition cursor-pointer"
+                      >
+                        {isAr ? 'إعادة ضبط البحث' : 'Reset Filter'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Right Detail Panel */}
+                <div
+                  data-testid="ge-quick-units-d3-glossary-detail"
+                  className="md:col-span-7 p-5 space-y-4 text-xs"
+                >
+                  <div className="space-y-1 pb-3 border-b border-slate-200 dark:border-slate-800">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-amber-600 dark:text-amber-400 tabular-nums">
+                      <span className="font-bold">{selectedEntry.clause}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-slate-500 dark:text-slate-400">
+                        {isAr ? 'متطلب معتمد ASME V' : 'ASME V Requirement'}
+                      </span>
+                    </div>
+                    <h4 className="text-base font-bold text-slate-900 dark:text-white">
+                      {isAr ? selectedEntry.termAr : selectedEntry.termEn}
+                    </h4>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                      {isAr ? 'التعريف الهندسي' : 'Technical Definition'}
+                    </div>
+                    <p className="leading-relaxed text-slate-700 dark:text-slate-200">
+                      {isAr ? selectedEntry.definitionAr : selectedEntry.definitionEn}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                      {isAr ? 'معيار القبول وفق الكود' : 'Code Acceptance Criteria'}
+                    </div>
+                    <p className="leading-relaxed text-slate-700 dark:text-slate-200">
+                      {isAr ? selectedEntry.acceptanceAr : selectedEntry.acceptanceEn}
+                    </p>
+                  </div>
+
+                  {selectedEntry.formula && (
+                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 px-3 py-2.5 font-mono text-[11px] text-slate-800 dark:text-slate-200 tabular-nums">
+                      <div className="text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
+                        {isAr ? 'العلاقة / المرجع القياسي' : 'Governing Equation / Rule'}
+                      </div>
+                      <div className="font-bold">{selectedEntry.formula}</div>
+                    </div>
+                  )}
+
+                  <div
+                    data-testid="ge-quick-units-d3-glossary-live-context"
+                    className="rounded-xl border border-sky-500/30 bg-sky-500/5 px-3 py-2.5 space-y-1"
+                  >
+                    <div className="text-[10px] font-mono font-bold text-sky-700 dark:text-sky-300">
+                      {isAr ? 'الربط مع حساب المخطط الحالي' : 'Applied Chart Calculation Context'}
+                    </div>
+                    <p className="text-[11px] font-mono text-slate-800 dark:text-slate-200 tabular-nums leading-relaxed">
+                      {renderLiveContextText(selectedEntry.id)}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                      {isAr ? 'توصية ميدانية للمفتش' : 'Field Inspection Guidance'}
+                    </div>
+                    <p className="leading-relaxed text-slate-600 dark:text-slate-300">
+                      {isAr ? selectedEntry.fieldTipAr : selectedEntry.fieldTipEn}
+                    </p>
+                  </div>
+
+                  {selectedEntry.relatedIds.length > 0 && (
+                    <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                        {isAr ? 'مصطلحات ذات صلة:' : 'Related Terms:'}
+                      </span>
+                      {selectedEntry.relatedIds.map((relId) => {
+                        const relEntry = ASME_ARTICLE2_GLOSSARY_TERMS.find((t) => t.id === relId);
+                        if (!relEntry) return null;
+                        return (
+                          <button
+                            key={relId}
+                            type="button"
+                            data-testid={`ge-quick-units-d3-glossary-related-${relId}`}
+                            onClick={() => setActiveGlossaryTermId(relId)}
+                            className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-200 hover:border-sky-500/60 hover:text-sky-600 dark:hover:text-sky-300 transition cursor-pointer whitespace-nowrap shrink-0"
+                          >
+                            {isAr ? relEntry.shortLabelAr : relEntry.shortLabelEn} ({relEntry.clause})
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </section>
   );
 };
@@ -13167,6 +15163,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
         onTogglePlayback={() => setIsRealtime4dPlaying((prev) => !prev)}
         playbackSpeed={realtime4dSpeed}
         onChangePlaybackSpeed={setRealtime4dSpeed}
+        onSelectSourceType={selectAndTrackSource}
       />
 
       {/* -------------------------------------------------------------------

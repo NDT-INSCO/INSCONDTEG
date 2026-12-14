@@ -46,6 +46,7 @@ import {
   endorseMemberWorkspace,
   upsertCommunityWorkspace,
 } from '../../client/firestoreClientService';
+import { formatClientProfileError } from '../../client/errorFormatting';
 import { runCommunityAssist, runSiteManagerAgent } from '../../ai/agentsClient';
 import type { SiteManagerResponse } from '../../ai/agentsContract';
 import {
@@ -248,6 +249,7 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
   // Network Directory Filters & Actions
   const [networkSearch, setNetworkSearch] = useState('');
   const [connectingUid, setConnectingUid] = useState<string | null>(null);
+  const [networkErrorMsg, setNetworkErrorMsg] = useState<string | null>(null);
   const [endorsedUids, setEndorsedUids] = useState<Record<string, boolean>>({});
 
   // Site Manager AI Agent Pulse State
@@ -255,6 +257,11 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
   const [managerError, setManagerError] = useState<string | null>(null);
   const [managerReport, setManagerReport] = useState<SiteManagerResponse | null>(null);
   const [publishingAnnouncement, setPublishingAnnouncement] = useState(false);
+
+  const selectTab = (tab: CommunityHubTab) => {
+    setActiveTab(tab);
+    setNetworkErrorMsg(null);
+  };
 
   useEffect(() => {
     if (myProfile) {
@@ -281,7 +288,7 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
   // Listen for AI Copilot Draft Applications
   useEffect(() => {
     const applyDraft = (detail: PostDraftDetail) => {
-      setActiveTab('feed');
+      selectTab('feed');
       setPostType(detail.postType);
       const upperMethod = (detail.ndtMethod || 'GENERAL').toUpperCase();
       setNdtMethod(
@@ -370,7 +377,7 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
           : 'Your INSCO Community LinkedIn profile has been updated.'
       );
     } catch (err) {
-      setProfileErrorMsg(err instanceof Error ? err.message : String(err));
+      setProfileErrorMsg(formatClientProfileError(err, language));
     } finally {
       setSavingProfile(false);
     }
@@ -409,8 +416,12 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
           isAr ? 'تم إنشاء الصياغة الهندسية عبر Gemini AI.' : 'Draft refined by INSCO AI.'
         );
       }
-    } catch (err) {
-      setComposerError(err instanceof Error ? err.message : String(err));
+    } catch {
+      setComposerError(
+        isAr
+          ? 'تعذّر إتمام الصياغة عبر المساعد الذكي حالياً. حاول مرة أخرى.'
+          : 'Could not run the AI writing assistant right now. Please try again.'
+      );
     } finally {
       setAiDrafting(false);
     }
@@ -495,7 +506,13 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
         : isAr ? 'تم حفظ النسخة المرسلة. احتفظنا بالتعديلات التي أجريتها أثناء الانتظار.' : 'The submitted version was saved. Your edits made while waiting were kept.');
     } catch (err) {
       if (currentDraftKey.current === draftKey && pendingAttempt.current === attempt) {
-        setComposerError(err instanceof Error ? err.message : String(err));
+        const formatted = formatClientProfileError(err, language);
+        const rawMsg = err instanceof Error ? err.message : String(err);
+        setComposerError(
+          rawMsg === 'permission-denied' && !formatted.includes('permission-denied')
+            ? `${formatted} (permission-denied)`
+            : formatted
+        );
       }
     } finally {
       if (currentDraftKey.current === draftKey && pendingAttempt.current === attempt) {
@@ -512,12 +529,15 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
       return;
     }
     if (connectingUid || member.uid === user.uid) return;
+    setNetworkErrorMsg(null);
     setConnectingUid(member.uid);
     try {
       await connectWithCommunityMember(user, activeAuthorName, {
         uid: member.uid,
         displayName: member.displayName,
       });
+    } catch (err) {
+      setNetworkErrorMsg(formatClientProfileError(err, language));
     } finally {
       setConnectingUid(null);
     }
@@ -562,8 +582,12 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
         telemetry,
       });
       setManagerReport(res);
-    } catch (err) {
-      setManagerError(err instanceof Error ? err.message : String(err));
+    } catch {
+      setManagerError(
+        isAr
+          ? 'تعذّر إنشاء تقرير وكيل إدارة الموقع حالياً. حاول مرة أخرى.'
+          : 'Could not run the Site Manager AI brief right now. Please try again.'
+      );
     } finally {
       setManagerLoading(false);
     }
@@ -571,6 +595,7 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
 
   const handlePublishAiAnnouncement = async () => {
     if (!user || !isAdmin || !managerReport?.announcementDraft) return;
+    setManagerError(null);
     setPublishingAnnouncement(true);
     try {
       await createCommunityPost(user, {
@@ -589,7 +614,9 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
         visibility: 'public',
         isPinnedAnnouncement: true,
       });
-      setActiveTab('feed');
+      selectTab('feed');
+    } catch (err) {
+      setManagerError(formatClientProfileError(err, language));
     } finally {
       setPublishingAnnouncement(false);
     }
@@ -846,7 +873,7 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => selectTab(tab.id)}
                     className={`w-full flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-bold transition cursor-pointer ${
                       active
                         ? 'bg-emerald-600 text-white'
@@ -1229,6 +1256,23 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
                   className="w-full sm:w-64 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
                 />
               </div>
+
+              {networkErrorMsg && (
+                <div
+                  role="alert"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+                >
+                  <span>{networkErrorMsg}</span>
+                  <button
+                    type="button"
+                    onClick={() => setNetworkErrorMsg(null)}
+                    aria-label={isAr ? 'إغلاق التنبيه' : 'Dismiss error'}
+                    className="text-rose-200 hover:text-white font-bold px-1.5 cursor-pointer"
+                  >
+                    ×
+                  </button>
+                </div>
+              )}
 
               {filteredDirectory.length === 0 ? (
                 <div className="rounded-lg border border-dashed border-slate-800 bg-slate-950/60 p-8 text-center text-xs text-slate-400">
@@ -1682,12 +1726,28 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
               <span>{isAr ? 'خبراء ومهندسون مقترحون' : 'Suggested Peers'}</span>
               <button
                 type="button"
-                onClick={() => setActiveTab('network')}
+                onClick={() => selectTab('network')}
                 className="text-[11px] font-semibold text-cyan-400 hover:underline cursor-pointer"
               >
                 {isAr ? 'عرض الكل' : 'See all'}
               </button>
             </div>
+            {networkErrorMsg && activeTab !== 'network' && (
+              <div
+                role="alert"
+                className="flex items-center justify-between gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-[11px] text-rose-300"
+              >
+                <span>{networkErrorMsg}</span>
+                <button
+                  type="button"
+                  onClick={() => setNetworkErrorMsg(null)}
+                  aria-label={isAr ? 'إغلاق التنبيه' : 'Dismiss error'}
+                  className="text-rose-200 hover:text-white font-bold px-1 cursor-pointer"
+                >
+                  ×
+                </button>
+              </div>
+            )}
             {suggestedMembers.length === 0 ? (
               <p className="text-[11px] text-slate-400">
                 {isAr
@@ -1709,8 +1769,9 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
                     </div>
                     <button
                       type="button"
+                      disabled={connectingUid === m.uid}
                       onClick={() => void handleConnectMember(m)}
-                      className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 px-2 py-1 text-[10px] font-bold text-cyan-300 cursor-pointer shrink-0"
+                      className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 disabled:opacity-50 px-2 py-1 text-[10px] font-bold text-cyan-300 cursor-pointer shrink-0"
                     >
                       {isAr ? 'تواصل' : 'Connect'}
                     </button>
@@ -1726,7 +1787,7 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
               <span>{isAr ? 'فرص ومناقصات مفتوحة' : 'Open Opportunities'}</span>
               <button
                 type="button"
-                onClick={() => setActiveTab('opportunities')}
+                onClick={() => selectTab('opportunities')}
                 className="text-[11px] font-semibold text-amber-400 hover:underline cursor-pointer"
               >
                 {isAr ? 'البوابة الكاملة' : 'Board'}
@@ -1744,7 +1805,7 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
                   <button
                     key={o.id}
                     type="button"
-                    onClick={() => setActiveTab('opportunities')}
+                    onClick={() => selectTab('opportunities')}
                     className="w-full text-start rounded-lg border border-slate-800 bg-slate-950/70 hover:border-amber-400/50 p-2.5 space-y-0.5 cursor-pointer"
                   >
                     <div className="text-xs font-bold text-white line-clamp-1">{o.title}</div>

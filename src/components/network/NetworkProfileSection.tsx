@@ -54,6 +54,7 @@ import {
   parseSkills,
   toggleSkill,
 } from '../../network/networkSkills';
+import { saveBlockers } from '../../network/profileSaveBlockers';
 
 type SaveState =
   | { status: 'idle' }
@@ -162,6 +163,21 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
     return map;
   }, [errors, isAr]);
   const completeness = useMemo(() => networkProfileCompleteness(draft), [draft]);
+  /**
+   * A blocked save must never be a dead button. The reasons are computed on every
+   * keystroke, so the line under the button is always the truth of this moment — not
+   * a count that only appeared after the member had already typed something.
+   */
+  const blockers = useMemo(() => saveBlockers(errors, isAr), [errors, isAr]);
+
+  const jumpToField = useCallback((anchor: string) => {
+    if (anchor === '') return;
+    const target = typeof document === 'undefined' ? null : document.getElementById(anchor);
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const focusable = target as HTMLElement & { focus?: () => void };
+    if (typeof focusable.focus === 'function') focusable.focus({ preventScroll: true });
+  }, []);
 
   const update = useCallback(<K extends keyof NetworkProfileDraft>(key: K, value: NetworkProfileDraft[K]) => {
     touchedRef.current = true;
@@ -219,8 +235,19 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
       event.preventDefault();
       setTouched(true);
       const user = account?.user;
-      if (!user) return;
-      if (errors.length > 0) return;
+      if (!user) {
+        setSave({
+          status: 'error',
+          message: isAr ? 'سجّل الدخول أولاً، ثم أعد المحاولة — لم يُحفظ أي تغيير.' : 'Sign in first, then try again — nothing was saved.',
+        });
+        return;
+      }
+      if (errors.length > 0) {
+        // Explain, then take the member to the first field that stops the save.
+        setSave({ status: 'error', message: blockers.title });
+        jumpToField(blockers.items[0]?.anchor ?? '');
+        return;
+      }
       setSave({ status: 'saving' });
       try {
         const api = await import('../../client/firestoreClientService');
@@ -237,7 +264,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
         setSave({ status: 'error', message: describeProfileSaveFailure(error, isAr).message });
       }
     },
-    [account?.user, draft, errors.length, isAr, profile]
+    [account?.user, blockers, draft, errors.length, isAr, jumpToField, profile]
   );
 
   /* ----------------------------- not-ready states ---------------------------- */
@@ -904,7 +931,8 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <button
             type="submit"
-            disabled={save.status === 'saving' || errors.length > 0}
+            disabled={save.status === 'saving'}
+            aria-describedby={errors.length > 0 ? 'network-save-blockers' : undefined}
             className={s.buttonPrimary}
           >
             {save.status === 'saving' ? (
@@ -915,11 +943,34 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
             {profile ? (isAr ? 'حفظ التعديلات' : 'Save changes') : isAr ? 'إنشاء البطاقة' : 'Create the card'}
           </button>
 
-          {touched && errors.length > 0 ? (
-            <span role="alert" className="text-[10px] text-rose-400">
-              {isAr ? `أكمل ${errors.length} حقلاً قبل الحفظ.` : `Complete ${errors.length} field(s) before saving.`}
-            </span>
-          ) : null}
+          {errors.length === 0 ? null : (
+            <div
+              id="network-save-blockers"
+              data-testid="network-save-blockers"
+              role="alert"
+              className="min-w-0 basis-full rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-[10px] leading-relaxed text-amber-300"
+            >
+              <p className="font-bold">{blockers.title}</p>
+              <ul className="mt-1 space-y-0.5">
+                {blockers.items.map(item => (
+                  <li key={item.field} className="flex flex-wrap items-baseline gap-1">
+                    <button
+                      type="button"
+                      onClick={() => jumpToField(item.anchor)}
+                      className="min-w-0 font-bold text-amber-200 underline decoration-dotted underline-offset-2"
+                    >
+                      {item.label}
+                    </button>
+                    <span className="min-w-0">{`— ${item.message}`}</span>
+                  </li>
+                ))}
+                {blockers.count > blockers.items.length ? (
+                  <li>{isAr ? `و${blockers.count - blockers.items.length} غيرها.` : `and ${blockers.count - blockers.items.length} more.`}</li>
+                ) : null}
+              </ul>
+              <p className="mt-1 opacity-80">{blockers.hint}</p>
+            </div>
+          )}
           {save.status === 'saved' ? (
             <span role="status" className="text-[10px] font-bold text-emerald-400">
               {isAr ? 'تم الحفظ في حسابك.' : 'Saved to your account.'}

@@ -367,6 +367,7 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
         </summary>
         <div className="mt-1.5 grid min-w-0 gap-1.5">
           <input
+            id="np-photo-url"
             value={draft.photoURL}
             onChange={event => onChange('photoURL', event.target.value)}
             dir="ltr"
@@ -375,6 +376,7 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
             aria-label={isAr ? 'رابط الصورة الشخصية' : 'Photo URL'}
           />
           <input
+            id="np-banner-url"
             value={draft.bannerURL}
             onChange={event => onChange('bannerURL', event.target.value)}
             dir="ltr"
@@ -387,12 +389,22 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
               ? `روابط https فقط، وألا تتجاوز ${NETWORK_MEDIA_LIMITS.urlMax} حرفاً — القواعد ترفض غير ذلك.`
               : `HTTPS links only, at most ${NETWORK_MEDIA_LIMITS.urlMax} characters — the rules reject anything else.`}
           </p>
+          {errors.get('photoURL') ? (
+            <p role="alert" data-testid="network-photo-url-error" className="text-[10px] text-rose-400">
+              {errors.get('photoURL')}
+            </p>
+          ) : null}
         </div>
       </details>
 
       {/* ------------------------------- audience ------------------------------ */}
       <fieldset className="mt-2.5">
         <legend className={`text-[10px] font-bold ${s.subtext}`}>{isAr ? 'من يرى صفحتك العامة؟' : 'Who can open your page?'}</legend>
+        {errors.get('profileVisibility') ? (
+          <p role="alert" data-testid="network-visibility-error" className="mb-1 text-[10px] text-rose-400">
+            {errors.get('profileVisibility')}
+          </p>
+        ) : null}
         <div className="mt-1 grid min-w-0 gap-1 sm:grid-cols-2">
           {NETWORK_PROFILE_VISIBILITY.map(option => {
             const checked = draft.profileVisibility === option.id;
@@ -408,6 +420,7 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
                 }`}
               >
                 <input
+                  id={`np-visibility-${option.id}`}
                   type="radio"
                   name="np-visibility"
                   value={option.id}
@@ -445,8 +458,8 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
         >
           <CircleAlert className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
           {isAr
-            ? 'لا يحتاج هذا المشروع تخزيناً خارجياً: صورتك تُضغط في متصفحك وتُحفظ مع بطاقتك، فلا شيء يُرسل إلى خدمة مدفوعة. الحد الأقصى للصورة المصغّرة 40 ألف حرف وللبانر 72 ألف حرف، ويُختار أصغر مقاس تلقائياً.'
-            : 'This project needs no external storage: your picture is compressed in this browser and kept with your card, so nothing is sent to a paid service. The caps are 40 thousand characters for the photo and 72 thousand for the banner, and the smallest size that fits is chosen automatically.'}
+            ? 'صورتك تُضغط في متصفحك وتُحفظ مع بطاقتك — بلا خدمة مدفوعة وبلا رابط خارجي. اضغط «حفظ التعديلات» لتظهر للزوار.'
+            : 'Your picture is compressed in this browser and kept with your card — no paid service, no external link. Press “Save changes” to publish it.'}
         </p>
       ) : null}
 

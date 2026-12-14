@@ -106,6 +106,35 @@ for (const [name, committedPath] of committedNames) {
   compared += 1;
 }
 
+/**
+ * 3. every asset the committed HTML/JS points at must exist on disk.
+ *
+ * The comparison above normalises hashed names, precisely because two machines
+ * disagree about them — which also means a *broken* reference can still look
+ * identical after normalisation. Replacing one chunk by hand (or committing a
+ * half-copied build) leaves `index.html` pointing at a file nobody committed: the
+ * page then loads nothing at all. That is the failure this check exists to catch,
+ * so it is checked directly rather than inferred.
+ */
+const danglingReferences: string[] = [];
+const REFERENCE = /(?:\.\/|\/INSCONDTEG\/assets\/|\.\.\/assets\/)([A-Za-z0-9_.-]+\.(?:js|css|woff2?|png|jpg|svg|webp))/g;
+
+for (const file of onDisk) {
+  if (!/\.(html|js|css)$/.test(file)) continue;
+  const text = readFileSync(file, 'utf8');
+  for (const match of text.matchAll(REFERENCE)) {
+    const referenced = match[1];
+    if (/^(?:https?:)?\/\//.test(match[0])) continue;
+    const candidate = join('docs', 'assets', referenced);
+    if (existsSync(candidate)) continue;
+    danglingReferences.push(`${file} → ${referenced}`);
+  }
+}
+
+for (const dangling of [...new Set(danglingReferences)].slice(0, 10)) {
+  problems.push(`missing asset: ${dangling}`);
+}
+
 if (problems.length > 0) {
   console.error('docs/ is stale or unrelated to the current source.');
   for (const problem of problems.slice(0, 25)) console.error(`  · ${problem}`);

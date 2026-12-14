@@ -9,6 +9,7 @@ import {
   Copy,
   Edit3,
   FileCheck2,
+  FlaskConical,
   History,
   MessageSquare,
   PlusCircle,
@@ -16,6 +17,8 @@ import {
   ShieldAlert,
   Sparkles,
   Trash2,
+  ThumbsDown,
+  ThumbsUp,
   Users,
   X,
 } from 'lucide-react';
@@ -28,6 +31,7 @@ import type { AcademyTab } from '../../academyTabs';
 import {
   askUserCopilot,
   runSiteManagerAgent,
+  submitAiFeedback,
   AgentApiError,
 } from '../../ai/agentsClient';
 import type {
@@ -48,6 +52,7 @@ import {
   type OpenAiDockDetail,
 } from '../../ai/telemetryStore';
 import { InscoChatGptWorkspace } from './InscoChatGptWorkspace';
+import { MarkdownCanvasRenderer } from './MarkdownCanvasRenderer';
 import { MovableFloatingWidget } from '../MovableFloatingWidget';
 import {
   type CopilotChatTurn,
@@ -123,6 +128,7 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
   const [managerLoading, setManagerLoading] = useState(false);
   const [managerError, setManagerError] = useState<string | null>(null);
   const [managerResult, setManagerResult] = useState<SiteManagerResponse | null>(null);
+  const [managerFeedback, setManagerFeedback] = useState<'helpful' | 'not_helpful' | null>(null);
   const [copiedNotice, setCopiedNotice] = useState(false);
 
   const drawer = useRef<HTMLDivElement>(null);
@@ -262,6 +268,16 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
     );
   };
 
+  const rateCopilotTurn = (turnIndex: number, rating: 'helpful' | 'not_helpful') => {
+    const nextTurns = turns.map((turn, index) => index === turnIndex ? { ...turn, feedback: rating } : turn);
+    setTurns(nextTurns);
+    persistCopilotTurns(nextTurns, copilotMode, activeThreadId);
+    const turn = turns[turnIndex];
+    if (turn?.role === 'assistant' && turn.feedback !== rating) {
+      void submitAiFeedback('user_copilot', rating, rating === 'not_helpful' ? 'clarity' : 'other');
+    }
+  };
+
   const handleSaveCurrentCopilotThread = () => {
     if (turns.length === 0) return;
     setHistoryState((prev) =>
@@ -389,6 +405,7 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
     setTelemetry(latestTelemetry);
     setManagerMode(modeToRun);
     setManagerError(null);
+    setManagerFeedback(null);
     setManagerLoading(true);
     try {
       const defaultInstructions: Record<SiteManagerMode, { ar: string; en: string }> = {
@@ -611,6 +628,30 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
                   <span>{isAr ? 'وكيل إدارة الموقع' : 'Site Manager AI'}</span>
                 </button>
               </div>
+
+              {/* The free training/benchmark path is a separate lab, not a fourth agent:
+                  it opens the academy page so there is one implementation, not two. */}
+              <button
+                type="button"
+                data-testid="ai-open-notebooks-lab"
+                onClick={() => {
+                  setOpen(false);
+                  onOpenAcademy('notebooks_lab');
+                }}
+                className="w-full flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-2.5 py-2 text-[11px] font-bold text-emerald-200 hover:border-emerald-400 hover:text-white cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1.5 min-w-0">
+                  <FlaskConical className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">
+                    {isAr
+                      ? 'معمل النوتبوكس — تصدير وتدريب وتقييم على Kaggle مجانًا'
+                      : 'Notebooks lab — export, train and benchmark on Kaggle, free'}
+                  </span>
+                </span>
+                <span className="rounded-md bg-emerald-600/30 px-1.5 py-0.5 text-[10px] font-black shrink-0">
+                  {isAr ? 'بدون مفاتيح' : 'no keys'}
+                </span>
+              </button>
             </div>
 
             {/* AGENT 0: FULL CHATGPT-CLASS INSCO AI STUDIO */}
@@ -896,7 +937,11 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
                           : 'bg-slate-900/85 border border-slate-800 text-slate-200 me-4'
                       }`}
                     >
-                      <div className="whitespace-pre-line leading-relaxed">{turn.content}</div>
+                      {turn.role === 'assistant' ? (
+                        <MarkdownCanvasRenderer content={turn.content} isAr={isAr} />
+                      ) : (
+                        <div className="whitespace-pre-line leading-relaxed">{turn.content}</div>
+                      )}
 
                       {!!turn.citations?.length && (
                         <div className="space-y-1 border-t border-slate-700 pt-2" aria-label={isAr ? 'المصادر' : 'Sources'}>
@@ -904,7 +949,12 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
                             <div key={citation.id} className="text-[10px] text-cyan-300">
                               {citation.url ? (
                                 <a href={citation.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-                                  {citation.title}{citation.page ? ` · ${isAr ? 'ص' : 'p.'}${citation.page}` : ''}{citation.sourceType === 'private-drive' ? ` · ${isAr ? 'Drive خاص' : 'private Drive'}` : ''}{citation.sourceType === 'university-seed' ? ` · ${isAr ? 'جامعة INSCO' : 'INSCO University'}` : ''}{citation.sourceType === 'university-live' ? ` · ${isAr ? 'جامعة INSCO (قيد المراجعة)' : 'INSCO University (pending review)'}` : ''}
+                                  {citation.title}
+                                  {citation.page ? ` · ${isAr ? 'ص' : 'p.'}${citation.page}` : ''}
+                                  {citation.sourceType === 'private-drive' ? ` · ${isAr ? 'Drive خاص' : 'private Drive'}` : ''}
+                                  {citation.sourceType === 'academy-library' ? ` · ${isAr ? 'مادة تعليمية غير مُراجعة' : 'unreviewed study material'}` : ''}
+                                  {citation.sourceType === 'university-seed' ? ` · ${isAr ? 'جامعة INSCO' : 'INSCO University'}` : ''}
+                                  {citation.sourceType === 'university-live' ? ` · ${isAr ? 'جامعة INSCO (قيد المراجعة)' : 'INSCO University (pending review)'}` : ''}
                                 </a>
                               ) : (
                                 <>{citation.title}{citation.page ? ` · ${isAr ? 'ص' : 'p.'}${citation.page}` : ''}</>
@@ -960,6 +1010,13 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
                               {act.label}
                             </button>
                           ))}
+                        </div>
+                      )}
+                      {turn.role === 'assistant' && (
+                        <div className="flex items-center gap-2 border-t border-slate-800 pt-2 text-[10px] text-slate-500">
+                          <span>{isAr ? 'تقييم مجهول: يُحفظ التقييم فقط دون نص المحادثة.' : 'Anonymous rating: only the rating is stored, not conversation text.'}</span>
+                          <button type="button" aria-label={isAr ? 'مفيد' : 'Helpful'} onClick={() => rateCopilotTurn(idx, 'helpful')} className={`rounded p-1 hover:bg-slate-800 ${turn.feedback === 'helpful' ? 'text-emerald-400' : ''}`}><ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                          <button type="button" aria-label={isAr ? 'غير مفيد' : 'Not helpful'} onClick={() => rateCopilotTurn(idx, 'not_helpful')} className={`rounded p-1 hover:bg-slate-800 ${turn.feedback === 'not_helpful' ? 'text-rose-400' : ''}`}><ThumbsDown className="h-3.5 w-3.5" aria-hidden="true" /></button>
                         </div>
                       )}
                     </div>
@@ -1145,9 +1202,14 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
                           {managerResult.healthStatus} · {managerResult.model}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line">
-                        {managerResult.summary}
-                      </p>
+                      <div className="text-xs text-slate-200 leading-relaxed">
+                        <MarkdownCanvasRenderer content={managerResult.summary} isAr={isAr} />
+                      </div>
+                      <div className="flex items-center gap-2 border-t border-slate-800 pt-2 text-[10px] text-slate-500">
+                        <span>{isAr ? 'تقييم مجهول: يُحفظ التقييم فقط دون نص المحادثة.' : 'Anonymous rating: only the rating is stored, not conversation text.'}</span>
+                        <button type="button" aria-label={isAr ? 'مفيد' : 'Helpful'} onClick={() => { setManagerFeedback('helpful'); void submitAiFeedback('site_manager', 'helpful'); }} className={`rounded p-1 hover:bg-slate-800 ${managerFeedback === 'helpful' ? 'text-emerald-400' : ''}`}><ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                        <button type="button" aria-label={isAr ? 'غير مفيد' : 'Not helpful'} onClick={() => { setManagerFeedback('not_helpful'); void submitAiFeedback('site_manager', 'not_helpful', 'clarity'); }} className={`rounded p-1 hover:bg-slate-800 ${managerFeedback === 'not_helpful' ? 'text-rose-400' : ''}`}><ThumbsDown className="h-3.5 w-3.5" aria-hidden="true" /></button>
+                      </div>
                     </div>
 
                     {managerResult.priorityActions.length > 0 && (
@@ -1218,9 +1280,9 @@ export const InscoDualAiDock: React.FC<InscoDualAiDockProps> = ({
                             <span>{copiedNotice ? (isAr ? 'تم النسخ' : 'Copied') : isAr ? 'نسخ' : 'Copy'}</span>
                           </button>
                         </div>
-                        <p className="text-slate-300 whitespace-pre-line text-[11px]">
-                          {managerResult.announcementDraft.body}
-                        </p>
+                        <div className="text-slate-300 text-[11px]">
+                          <MarkdownCanvasRenderer content={managerResult.announcementDraft.body} isAr={isAr} />
+                        </div>
                         <button
                           type="button"
                           onClick={() => {

@@ -14,6 +14,8 @@ import { test } from 'node:test';
 
 import { getCorpus } from '../src/ai/corpus.js';
 import { buildAcademyLibrary, buildTutorLibrary } from '../server/tutor/library.js';
+import { detectMethods } from '../src/ai/brain/intent.js';
+import { composeTutorAnswer } from '../src/ai/brain/compose.js';
 
 const missingCorpus = () => {
   const root = mkdtempSync(path.join(tmpdir(), 'insco-library-'));
@@ -38,6 +40,27 @@ test('the academy library actually retrieves the site’s own material', () => {
     assert.ok(hit.document.id.length > 0);
     assert.ok((hit.document.text.ar || hit.document.text.en || '').trim().length > 0);
   }
+});
+
+test('Arabic liquid-penetrant wording routes only to PT material, never eddy-current penetration', () => {
+  const question = 'ما هو فحص الاختراق السائل؟';
+  assert.deepEqual(detectMethods(question).map(method => method.code), ['PT']);
+  const hits = buildAcademyLibrary().retrieve(question);
+  assert.ok(hits.length > 0, 'the PT corpus has a confident match');
+  assert.ok(hits.every(hit => ['book-pt', 'nde-pt'].includes(hit.document.bookId)));
+  assert.ok(hits.some(hit => /penetrant|النافذه|النافذة|الاختراق السائل/i.test(`${hit.document.title.ar} ${hit.document.title.en}`)));
+});
+
+test('local tutor composes a multi-point PT answer with method-correct citations', () => {
+  const question = 'ما هو فحص الاختراق السائل؟';
+  const hits = buildAcademyLibrary().retrieve(question);
+  const answer = composeTutorAnswer({ question, hits, language: 'ar', mode: 'explain' });
+  assert.ok(answer);
+  assert.ok(answer!.sentences >= 3);
+  assert.match(answer!.text, /الخاصية الشعرية/);
+  assert.match(answer!.text, /زمن المكوث/);
+  assert.doesNotMatch(answer!.text, /التيارات الدوامية|eddy current/i);
+  assert.ok(answer!.usedIds.every(id => /^book-pt#/.test(id)));
 });
 
 test('the fallback can be turned off, and then the tutor has nothing', () => {

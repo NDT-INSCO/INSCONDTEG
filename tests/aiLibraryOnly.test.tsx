@@ -55,7 +55,18 @@ const SSE_BODY = [
       steps: ['حلل السؤال', 'بحث في المكتبة', 'اختر المقطع الأقرب', 'صيغ الإجابة من النصوص'],
     },
   })}`,
-  `data: ${JSON.stringify({ type: 'delta', text: 'إجابة مبنية على مكتبة إنسكو نفسها' })}`,
+  `data: ${JSON.stringify({
+    type: 'delta',
+    text: [
+      'إجابة مبنية على مكتبة إنسكو نفسها',
+      '',
+      '$$N = \\frac{D^2 \\cdot f}{4 \\cdot v}$$',
+      '',
+      '| المعامل | القيمة |',
+      '| --- | --- |',
+      '| العمق | 4 mm |',
+    ].join('\n'),
+  })}`,
   `data: ${JSON.stringify({ type: 'done' })}`,
 ].join('\n\n') + '\n\n';
 
@@ -97,6 +108,8 @@ test('the tutor tab stays usable without a key and labels the answer honestly', 
   assert.match(text, /حلل السؤال/, 'the steps that produced the answer are visible');
   assert.match(text, /بحث في المكتبة/);
   assert.match(text, / بدون مفتاح نموذج/, 'the label says the model did not run');
+  assert.ok(ui.container.querySelector('.katex'), 'library tutor equations are typeset');
+  assert.ok(ui.container.querySelector('table'), 'library tutor Markdown tables render');
   cleanup();
 });
 

@@ -34,6 +34,21 @@ test('the current shape is accepted and normalised', () => {
   assert.equal(result.value?.mode, 'compare');
 });
 
+test('learning surface is a strict optional value and defaults safely to the general tutor', () => {
+  const virtualEngineer = normaliseTutorRequest({
+    messages: [{ role: 'user', content: 'Explain this A-scan.' }],
+    learningSurface: 'virtual_engineer',
+  });
+  assert.equal(virtualEngineer.value?.learningSurface, 'virtual_engineer');
+
+  const unknown = normaliseTutorRequest({
+    messages: [{ role: 'user', content: 'Explain this A-scan.' }],
+    learningSurface: 'site_manager',
+  });
+  assert.equal(unknown.ok, true);
+  assert.equal(unknown.value?.learningSurface, undefined);
+});
+
 test('external research is enabled only by an explicit true flag', () => {
   const enabled = normaliseTutorRequest({
     messages: [{ role: 'user', content: 'Explain WPS and PQR' }],

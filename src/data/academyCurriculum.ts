@@ -7,8 +7,9 @@ import { apiLevels } from './curriculum/levels/apiLevels';
 import { coatingLevels } from './curriculum/levels/coatingLevels';
 import { qaqcLevels } from './curriculum/levels/qaqcLevels';
 import { assetIntegrityLevels } from './curriculum/levels/assetIntegrityLevels';
+import { applySpecialtyTeachingExpansion } from './curriculum/enrichment/specialtyTeachingExpansion';
 
-export const ENGINEERING_DISCIPLINES: EngineeringDiscipline[] = [
+const BASE_ENGINEERING_DISCIPLINES: EngineeringDiscipline[] = [
   conventionalNdtDiscipline,
   {
     id: 'ndt_advanced',
@@ -102,6 +103,15 @@ export const ENGINEERING_DISCIPLINES: EngineeringDiscipline[] = [
     levels: assetIntegrityLevels,
   },
 ];
+
+// Apply the second teaching layer after the original course-specific patches are assembled.
+export const ENGINEERING_DISCIPLINES: EngineeringDiscipline[] = BASE_ENGINEERING_DISCIPLINES.map((discipline) => ({
+  ...discipline,
+  levels: discipline.levels.map((level) => ({
+    ...level,
+    modules: applySpecialtyTeachingExpansion(level.modules),
+  })),
+}));
 
 export interface WorkshopLab {
   id: string;

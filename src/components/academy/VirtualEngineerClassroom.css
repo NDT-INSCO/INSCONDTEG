@@ -52,3 +52,13 @@
 @keyframes ve-board-pulse{0%,100%{opacity:1}50%{opacity:.6}}
 @media(max-width:560px){.ve-board-stage{min-height:175px}.ve-board-stage-copy>p,.ve-board-live-note>p{font-size:10px}.ve-board-tabs{padding-bottom:7px}}
 @media(prefers-reduced-motion:reduce){.ve-board-stage,.ve-smart-board-head>span.is-updating{animation:none!important}.ve-board-progress>span{transition:none!important}}
+
+.ve-board-step-markdown{min-width:0;max-height:7rem;overflow:auto;overflow-wrap:anywhere}
+.ve-board-step-markdown>div{color:#2d5148!important;font-size:11px!important;line-height:1.65!important}
+.ve-board-step-markdown p{margin:0 0 3px;color:#2d5148!important}
+.ve-board-step-markdown strong{color:#164c42!important}
+.ve-board-step-markdown em{color:#38574e!important}
+.ve-board-step-markdown a,.ve-board-step-markdown .katex{color:#087e70!important}
+.ve-board-step-markdown [aria-label="Mathematical formula"] .katex{color:#f1f5f9!important}
+.ve-board-step-markdown th,.ve-board-step-markdown td{color:#2d5148!important}
+.ve-board-step-markdown>div>p code{color:#77541a!important;background:#f3e9cf!important}

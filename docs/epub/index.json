@@ -114,9 +114,9 @@
         "ar",
         "en"
       ],
-      "bytes": 33156,
-      "checksum": "22a1db2fb84cc88a3efb8bb0ab4acf70cfa922793d480d91e2e9e659f8f58fbd",
-      "untranslated": 27,
+      "bytes": 33036,
+      "checksum": "da3bf4c379792f612e071eb6f2ce26a55fda4eb2c8bf5b7e5b81be8b95218cbb",
+      "untranslated": 26,
       "modified": "2026-10-21T00:00:00Z"
     },
     {
@@ -137,9 +137,9 @@
         "ar",
         "en"
       ],
-      "bytes": 31369,
-      "checksum": "581b9e1d4da68f3243446a9b3ba2a2bbe0f75412904f35cc62485b71fc6bbc47",
-      "untranslated": 42,
+      "bytes": 31262,
+      "checksum": "46caae19e078bc557d11d4cbc70c2e35ff215f57cb5aeed5917dd035eeea7f95",
+      "untranslated": 33,
       "modified": "2026-10-21T00:00:00Z"
     },
     {
@@ -160,9 +160,9 @@
         "ar",
         "en"
       ],
-      "bytes": 33610,
-      "checksum": "5a1b2159b0235ee1065fcc5bf091b1eb655204c20fb9e209f16b42fe51344535",
-      "untranslated": 26,
+      "bytes": 31533,
+      "checksum": "ef3ba345fa5f8892a658f05ffeedc7c6e5cf3b16622e3a95b394239452758e93",
+      "untranslated": 9,
       "modified": "2026-10-21T00:00:00Z"
     },
     {
@@ -183,9 +183,9 @@
         "ar",
         "en"
       ],
-      "bytes": 34680,
-      "checksum": "edd68690b0e2f65c14f903a0d92cb9127b691593a6d67a5faddaf0db99238a5b",
-      "untranslated": 43,
+      "bytes": 34004,
+      "checksum": "68b81053b3cce23b40889a16e6c23c50048903c5c1daa80d9b5bb2537cd9652f",
+      "untranslated": 37,
       "modified": "2026-10-21T00:00:00Z"
     },
     {
@@ -229,8 +229,8 @@
         "ar",
         "en"
       ],
-      "bytes": 34828,
-      "checksum": "048cb233c4857e6b50beaf776d1bccfcb0a4c13a97ecc995c59c1ca850a40f58",
+      "bytes": 34243,
+      "checksum": "75002d4da8e06e9b25ef8c84222c114312b0805a84fc284beb249fa49db98aec",
       "untranslated": 2,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -275,8 +275,8 @@
         "ar",
         "en"
       ],
-      "bytes": 33823,
-      "checksum": "d7d15b469a4f3bb64132483ae4fce071bb237b4f926e54ec4c472c59e063ed79",
+      "bytes": 33325,
+      "checksum": "4aa7f28532208aa4392c5a3f50ab39a034c7a0a6cff6214a4093161f7e13f727",
       "untranslated": 0,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -316,13 +316,13 @@
         "en": "Waves, acoustic impedance, magnetism, radiation and capillarity"
       },
       "discipline": "conventional_ndt",
-      "pages": 8,
+      "pages": 10,
       "languages": [
         "ar",
         "en"
       ],
-      "bytes": 32122,
-      "checksum": "a1ad757a544221ef3cbc034a03a3a974a04f898154e58c6b3a9df5721032c85d",
+      "bytes": 39602,
+      "checksum": "1d287259e6d51cd6b7381e93f2650ad0fbeafe5c9afda142ae29d14da3194ff2",
       "untranslated": 0,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -408,13 +408,13 @@
         "en": "Principle, beam, display, calibration, welds and advanced techniques"
       },
       "discipline": "conventional_ndt",
-      "pages": 9,
+      "pages": 10,
       "languages": [
         "ar",
         "en"
       ],
-      "bytes": 36647,
-      "checksum": "91ab7f38287ab99947aa48bf599fc187b2fb6a5225c275ea5b1f39854bca108f",
+      "bytes": 40748,
+      "checksum": "ae13002f4b6eea14d373eb44cd49482b386c1d0da92925751d08de54e68c2759",
       "untranslated": 0,
       "modified": "2026-10-21T00:00:00Z"
     },

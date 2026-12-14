@@ -22,6 +22,7 @@ export interface CopilotChatTurn {
   kind?: AgentAnswerKind;
   citations?: AgentCitation[];
   reasoningSteps?: string[];
+  feedback?: 'helpful' | 'not_helpful';
 }
 
 export interface CopilotConversationThread {

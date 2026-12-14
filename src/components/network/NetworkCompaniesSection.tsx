@@ -42,6 +42,8 @@ import { useOptionalSiteAccount } from '../../account/SiteAccountContext';
 import { useTheme } from '../../utils/themeStore';
 import { networkSurface } from './networkTheme';
 import { AiGeneratedBadge } from './NetworkBadges';
+import { MarkdownCanvasRenderer } from '../ai/MarkdownCanvasRenderer';
+import { RichMediaEmbed } from '../content/RichMediaEmbed';
 import { runCommunityAssist } from '../../ai/agentsClient';
 import {
   ORG_HIERARCHY_LEVELS,
@@ -1476,7 +1478,7 @@ export const NetworkCompaniesSection: React.FC<NetworkCompaniesSectionProps> = (
                           value={postMediaUrl}
                           onChange={e => setPostMediaUrl(e.target.value)}
                           dir="ltr"
-                          placeholder={isAr ? 'رابط صورة (https://…)' : 'Image URL (https://…)'}
+                          placeholder={isAr ? 'رابط صورة أو فيديو (HTTPS)' : 'Image or video URL (HTTPS)'}
                           className={s.input}
                         />
                         <input
@@ -1558,15 +1560,10 @@ export const NetworkCompaniesSection: React.FC<NetworkCompaniesSectionProps> = (
                               </div>
                             </div>
                             <h5 className={`mt-2 text-xs font-bold ${s.heading}`}>{post.title}</h5>
-                            <p className={`mt-1 whitespace-pre-wrap text-[11px] leading-relaxed ${s.subtext}`}>{post.body}</p>
-                            {post.mediaUrl ? (
-                              <img
-                                src={post.mediaUrl}
-                                alt={post.title}
-                                loading="lazy"
-                                className="mt-2 max-h-64 w-full rounded-lg border border-violet-500/20 object-cover"
-                              />
-                            ) : null}
+                            <div className={`mt-1 text-[11px] leading-relaxed ${s.subtext}`}>
+                              <MarkdownCanvasRenderer content={post.body} isAr={isAr} />
+                            </div>
+                            {post.mediaUrl ? <RichMediaEmbed url={post.mediaUrl} alt={post.title} isAr={isAr} className="mt-2" /> : null}
                             {post.linkUrl ? (
                               <a
                                 href={post.linkUrl}

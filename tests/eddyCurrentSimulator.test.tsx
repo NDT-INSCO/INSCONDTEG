@@ -625,6 +625,3 @@ test('ET AR/3D/4D/7D Practical Exam evaluator and spatial exam workspace score c
   assert.ok(banner.textContent?.includes('XP'));
   assert.equal(ui.container.querySelectorAll('.whitespace-nowrap').length, 0);
 });
-
-
-

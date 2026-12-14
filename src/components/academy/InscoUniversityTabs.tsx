@@ -415,7 +415,7 @@ export const CollectTab: React.FC<{
 }> = ({ isAr, departmentId, onSelectDepartment, collectors, collectorId, onSelectCollector, focus, onFocusChange, collecting, result, error, origin, onRun }) => {
   const stages = [
     { ar: 'العميد يوجّه المهمة', en: 'Rector routes the mission' },
-    { ar: 'روبوت الجمع يتصفح الويب الموثق', en: 'Collector searches the documented web' },
+    { ar: 'روبوت الجمع يبحث في فهارس الأبحاث العامة', en: 'Collector queries public scholarly catalogs' },
     { ar: 'المُنظِّم يكلّف أكواد الأرشفة', en: 'Organiser assigns archive codes' },
     { ar: 'السجلات تدخل «قيد المراجعة»', en: 'Records land as «pending review»' },
   ];
@@ -486,7 +486,12 @@ export const CollectTab: React.FC<{
         {result && (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#29315b] bg-[#10132b] p-3">
-              {result.mode === 'live' ? (
+              {result.mode === 'scholarly' ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/40 bg-sky-400/10 px-3 py-1 text-[10px] font-bold text-sky-300">
+                  <Microscope className="h-3 w-3" aria-hidden="true" />
+                  {isAr ? 'فهارس علمية عامة · Crossref وOpenAlex' : 'Public scholarly catalogs · Crossref & OpenAlex'}
+                </span>
+              ) : result.mode === 'live' ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-3 py-1 text-[10px] font-bold text-emerald-300">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
                   {isAr ? 'نموذج حي عبر الإنترنت + بحث Google' : 'Live model + Google Search grounding'}
@@ -560,8 +565,8 @@ export const NeuralTab: React.FC<{
       </button>
       <p className="text-[9px] leading-4 text-slate-500">
         {isAr
-          ? 'المذاكرة دالة حتمية تعمل بلا إنترنت وبلا رصيد — البوابة الحية تثري الصياغة فقط عندما تكون مهيأة.'
-          : 'The digest is a deterministic function — no internet, no quota. A live gateway only enriches phrasing when configured.'}
+          ? 'المذاكرة خوارزمية محلية حتمية — لا تدريب لشبكة عصبية ولا إرسال لبيانات أو أسئلة المستخدم.'
+          : 'Digest is a deterministic local algorithm — no neural-network training and no user questions or data are sent out.'}
       </p>
     </div>
     <div className="space-y-3">
@@ -575,6 +580,7 @@ export const NeuralTab: React.FC<{
       {result && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-fuchsia-400/30 bg-fuchsia-400/5 p-4">
+            <span className="rounded-full border border-fuchsia-400/30 px-2 py-1 text-[9px] font-bold text-fuchsia-200">{isAr ? 'خوارزمية محلية · لا تدريب نموذج' : 'Local algorithm · no model training'}</span>
             <span className="font-mono-code text-3xl font-black text-fuchsia-300">{result.mergedCount}</span>
             <div>
               <p className="text-[10px] font-bold text-slate-300">{isAr ? 'مجموعات مكررة دُمجت' : 'duplicate groups merged'}</p>

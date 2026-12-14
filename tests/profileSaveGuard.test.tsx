@@ -71,7 +71,7 @@ mock.module('../src/client/firestoreClientService.ts', {
 });
 
 const { NetworkProfileSection } = await import('../src/components/network/NetworkProfileSection');
-const { render, cleanup, fireEvent } = await import('@testing-library/react');
+const { render, cleanup, fireEvent, waitFor } = await import('@testing-library/react');
 
 beforeEach(() => {
   writes.length = 0;
@@ -112,29 +112,28 @@ test('a blocker names its field, its reason, and where to find it', () => {
 });
 
 test('an invalid card explains itself before the member types, and the button still works', async () => {
-  const { getByTestId, getByText } = render(
-    <NetworkProfileSection language="ar" onOpenAccount={() => {}} />
-  );
+  const ui = render(<NetworkProfileSection language="ar" onOpenAccount={() => {}} />);
 
-  const blockers = getByTestId('network-save-blockers');
+  // The card has to load first: a wall of red over a screen that has no data yet
+  // would be a different bug.
+  const blockers = await ui.findByTestId('network-save-blockers');
   assert.ok(blockers.textContent && blockers.textContent.includes('لم يُحفظ شيء بعد'), 'the reason is on screen');
   // The old behaviour: a disabled button with no explanation anywhere near it.
-  const button = getByText('إنشاء البطاقة').closest('button');
+  const button = ui.getByText('إنشاء البطاقة').closest('button');
   assert.ok(button, 'the save button exists');
   assert.equal((button as HTMLButtonElement).disabled, false, 'a blocked save is clickable, then explained');
 });
 
 test('clicking save while invalid writes nothing and jumps to the first field', async () => {
-  const { getByTestId, getByText } = render(
-    <NetworkProfileSection language="ar" onOpenAccount={() => {}} />
-  );
+  const ui = render(<NetworkProfileSection language="ar" onOpenAccount={() => {}} />);
 
-  const button = getByText('إنشاء البطاقة').closest('button') as HTMLButtonElement;
+  await ui.findByTestId('network-save-blockers');
+  const button = ui.getByText('إنشاء البطاقة').closest('button') as HTMLButtonElement;
   fireEvent.click(button);
+  await waitFor(() => assert.ok(jumps.includes('np-name')), 'the member is taken to the first field');
 
   assert.equal(writes.length, 0, 'an invalid card must never reach the database');
-  assert.ok(jumps.includes('np-name'), 'the member is taken to the first field that stops the save');
-  const blockers = getByTestId('network-save-blockers');
+  const blockers = ui.getByTestId('network-save-blockers');
   assert.ok(blockers.textContent?.includes('لم يُحفظ شيء بعد'));
   // And the status line under the button says the same thing, so a member who only
   // looks at the button does not miss it.
@@ -154,7 +153,8 @@ test('a valid card saves exactly once', async () => {
   assert.deepEqual(form.validateNetworkProfileDraft(draft), [], 'the fixture is valid before it is used');
 
   const { getByText } = render(<NetworkProfileSection language="ar" onOpenAccount={() => {}} />);
-  // Fill the form the way a member would, from the empty card the screen starts on.
+  // The form unlocks once the (empty) card has loaded; filling it is what a member does.
+  await waitFor(() => assert.equal((document.querySelector('#np-name') as HTMLInputElement | null)?.disabled ?? true, false));
   const { container } = { container: document.body };
   const setValue = (id: string, value: string) => {
     const input = container.querySelector(`#${id}`) as HTMLInputElement | HTMLSelectElement | null;
@@ -166,6 +166,5 @@ test('a valid card saves exactly once', async () => {
   setValue('np-sector', draft.sector);
 
   fireEvent.click(getByText('إنشاء البطاقة').closest('button') as HTMLButtonElement);
-  await new Promise(resolve => setTimeout(resolve, 20));
-  assert.equal(writes.length, 1, 'a valid card reaches the service once');
+  await waitFor(() => assert.equal(writes.length, 1, 'a valid card reaches the service once'));
 });

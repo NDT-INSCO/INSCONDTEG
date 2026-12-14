@@ -8,6 +8,7 @@
  */
 import { getCorpus, type CorpusDocument } from './corpus.js';
 import { detectInscoCapabilities, getInscoKnowledgeSources } from './capabilityRegistry.js';
+import { bookIdsForExplicitMethod } from './brain/methodScope.js';
 import { buildIndex, searchLibrary, type SearchHit } from './search.js';
 import { universitySeedHits } from './universitySeedGrounding.js';
 import type {
@@ -62,12 +63,20 @@ function promotePrivate(hits: SearchHit[]): SearchHit[] {
 
 function confidentHits(query: string, privateDocuments: CorpusDocument[] = []): SearchHit[] {
   const knowledgeSources = getInscoKnowledgeSources(query);
+  const explicitMethodBooks = bookIdsForExplicitMethod(query);
   const searchSiteCorpus = privateDocuments.length > 0 || knowledgeSources.length === 0 || knowledgeSources.includes('site-corpus');
-  const searchUniversityArchive = knowledgeSources.length === 0 || knowledgeSources.includes('university-archive');
+  // Do not let a generic archive match rescue an explicitly method-specific question.
+  const searchUniversityArchive = !explicitMethodBooks && (knowledgeSources.length === 0 || knowledgeSources.includes('university-archive'));
   const searchIndex = privateDocuments.length ? buildIndex([...getCorpus(), ...privateDocuments]) : index();
   const result = searchSiteCorpus
-    ? searchLibrary(query, { index: searchIndex, limit: 5, minScore: 4.2 })
+    ? searchLibrary(query, { index: searchIndex, limit: explicitMethodBooks ? 40 : 5, minScore: 4.2 })
     : { confident: false, hits: [] as SearchHit[] };
+  const relevantSiteHits = explicitMethodBooks
+    ? result.hits.filter(hit => explicitMethodBooks.includes(hit.document.bookId) || hit.document.id.startsWith('drive:'))
+    : result.hits;
+  const scopedConfidence = explicitMethodBooks
+    ? relevantSiteHits.some(hit => hit.score >= 4.2 && (hit.baseMatched >= 2 || hit.rareMatch || hit.score >= 9.24))
+    : result.confident;
   // Materials and metallurgy route to the reviewed university archive; NDT,
   // welding, standards and QA/QC route to the site's searchable textbook corpus.
   // Unknown technical queries retain the previous dual-source fallback.
@@ -79,8 +88,8 @@ function confidentHits(query: string, privateDocuments: CorpusDocument[] = []): 
   );
   const hasEngineeringAnchor = engineeringCapability || /\b(?:NDT|RT|UT|PAUT|TOFD|MT|PT|VT|PWHT|ASME|AWS|ISO|API|ASTM|WPS|PQR|weld|welding|inspection|radiograph|ultrasonic|code|standard|defect)\b|(?:فحص|لحام|اشعه|أشعة|موجات|كود|معيار|عيب|عيوب|معالجة حرارية|تآكل|تأكسد|طلاء|كاثود|حماية)/i.test(query);
   if (!hasEngineeringAnchor) return [];
-  if (!result.confident && university.length === 0) return [];
-  return [...result.hits, ...university].sort((a, b) => b.score - a.score).slice(0, 5);
+  if (!scopedConfidence && university.length === 0) return [];
+  return [...relevantSiteHits, ...university].sort((a, b) => b.score - a.score).slice(0, 5);
 }
 
 function isSocialOrGreeting(message: string): boolean {

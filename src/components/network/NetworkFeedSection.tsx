@@ -37,6 +37,8 @@ import { useOptionalSiteAccount } from '../../account/SiteAccountContext';
 import { useTheme } from '../../utils/themeStore';
 import { networkSurface } from './networkTheme';
 import { AiGeneratedBadge } from './NetworkBadges';
+import { MarkdownCanvasRenderer } from '../ai/MarkdownCanvasRenderer';
+import { RichMediaEmbed } from '../content/RichMediaEmbed';
 import { runCommunityAssist } from '../../ai/agentsClient';
 import {
   ACADEMY_LINKABLE_COURSES,
@@ -51,7 +53,6 @@ import {
   NETWORK_POST_KINDS,
   NETWORK_POST_LIMITS,
   displayKindForStored,
-  postExcerpt,
   toPostInput,
   validateCommentDraft,
   validatePostDraft,
@@ -552,7 +553,7 @@ export const NetworkFeedSection: React.FC<NetworkFeedSectionProps> = ({
 
                   <label className="min-w-0">
                     <span className={`block text-[10px] font-bold ${s.subtext}`}>
-                      {isAr ? 'رابط صورة فحص أو مخطط (HTTPS)' : 'Inspection Media Image URL'}
+                      {isAr ? 'رابط صورة أو فيديو (HTTPS)' : 'Image or video URL (HTTPS)'}
                     </span>
                     <input
                       value={draft.mediaUrl ?? ''}
@@ -1105,15 +1106,11 @@ const PostCard: React.FC<{
       </div>
 
       <h3 className={`mt-1.5 text-sm font-bold leading-snug ${s.heading}`}>{post.title}</h3>
-      <p className={`mt-1 whitespace-pre-wrap text-[11px] leading-relaxed ${s.subtext}`}>
-        {postExcerpt(post.body, 600)}
-      </p>
+      <div className={`mt-1 text-[11px] leading-relaxed ${s.subtext}`}>
+        <MarkdownCanvasRenderer content={post.body} isAr={isAr} />
+      </div>
 
-      {post.mediaUrl ? (
-        <div className="mt-2 overflow-hidden rounded-lg border border-violet-500/20">
-          <img src={post.mediaUrl} alt={post.title} className="max-h-72 w-full object-cover" loading="lazy" />
-        </div>
-      ) : null}
+      {post.mediaUrl ? <RichMediaEmbed url={post.mediaUrl} alt={post.title} isAr={isAr} /> : null}
 
       {extUrl ? (
         <a
@@ -1461,7 +1458,9 @@ const QnAAnswersDrawer: React.FC<{
                 ) : null}
                 {ans.isAiAssisted ? <AiGeneratedBadge language={language} isLight={isLight} /> : null}
               </div>
-              <p className={`mt-1 whitespace-pre-wrap text-[11px] ${s.subtext}`}>{ans.body}</p>
+              <div className={`mt-1 text-[11px] ${s.subtext}`}>
+                <MarkdownCanvasRenderer content={ans.body} isAr={isAr} />
+              </div>
               {ans.references ? (
                 <p className={`mt-1 text-[9px] ${s.muted}`}>
                   {isAr ? `المرجع: ${ans.references}` : `Ref: ${ans.references}`}
@@ -1653,13 +1652,17 @@ const Comments: React.FC<{
                   </button>
                 ) : null}
               </div>
-              <p className={`mt-0.5 whitespace-pre-wrap text-[10px] leading-relaxed ${s.subtext}`}>{comment.body}</p>
+              <div className={`mt-0.5 text-[10px] leading-relaxed ${s.subtext}`}>
+                <MarkdownCanvasRenderer content={comment.body} isAr={isAr} />
+              </div>
               {repliesFor(comment.id).length > 0 ? (
                 <ul className={`mt-1.5 space-y-1 border-s-2 border-violet-500/30 ps-2`}>
                   {repliesFor(comment.id).map(reply => (
                     <li key={reply.id} className="text-[10px]">
                       <span className={`font-bold ${s.heading}`}>{reply.authorName}: </span>
-                      <span className={s.subtext}>{reply.body}</span>
+                      <div className={`mt-0.5 ${s.subtext}`}>
+                        <MarkdownCanvasRenderer content={reply.body} isAr={isAr} />
+                      </div>
                     </li>
                   ))}
                 </ul>

@@ -1,0 +1,1861 @@
+{
+  "format": "insco-guardian/1",
+  "generatedAt": "2026-12-13T03:54:24.795Z",
+  "cycles": [
+    {
+      "at": "2026-12-11T03:57:12.439Z",
+      "snapshot": {
+        "at": "2026-12-11T03:57:12.439Z",
+        "entryBundleKb": 1828,
+        "largestChunkKb": 5659,
+        "totalJsKb": 12152,
+        "totalDocsKb": 30631,
+        "docsFiles": 234,
+        "largestChunk": "assets/AcademyContent-8e1VEfp9.js",
+        "entryBundle": "assets/index-rf4ZkoBz.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1828,
+          "previous": null,
+          "deltaPercent": null,
+          "limit": 1850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5659,
+          "previous": null,
+          "deltaPercent": null,
+          "limit": 5900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12152,
+          "previous": null,
+          "deltaPercent": null,
+          "limit": 8600,
+          "severity": "breach",
+          "reason": {
+            "ar": "تجاوز الحد الأقصى 9000",
+            "en": "Over the hard limit 9000"
+          }
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30631,
+          "previous": null,
+          "deltaPercent": null,
+          "limit": 31000,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 234,
+          "previous": null,
+          "deltaPercent": null,
+          "limit": 300,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "breach",
+      "needsReview": true
+    },
+    {
+      "at": "2026-12-11T03:57:18.659Z",
+      "snapshot": {
+        "at": "2026-12-11T03:57:18.659Z",
+        "entryBundleKb": 1828,
+        "largestChunkKb": 5659,
+        "totalJsKb": 12152,
+        "totalDocsKb": 30631,
+        "docsFiles": 234,
+        "largestChunk": "assets/AcademyContent-8e1VEfp9.js",
+        "entryBundle": "assets/index-rf4ZkoBz.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1828,
+          "previous": 1828,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5659,
+          "previous": 5659,
+          "deltaPercent": 0,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12152,
+          "previous": 12152,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30631,
+          "previous": 30631,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 234,
+          "previous": 234,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false
+    },
+    {
+      "at": "2026-12-11T03:58:12.598Z",
+      "snapshot": {
+        "at": "2026-12-11T03:58:12.598Z",
+        "entryBundleKb": 1828,
+        "largestChunkKb": 5659,
+        "totalJsKb": 12152,
+        "totalDocsKb": 30631,
+        "docsFiles": 234,
+        "largestChunk": "assets/AcademyContent-8e1VEfp9.js",
+        "entryBundle": "assets/index-rf4ZkoBz.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1828,
+          "previous": 1828,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5659,
+          "previous": 5659,
+          "deltaPercent": 0,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12152,
+          "previous": 12152,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30631,
+          "previous": 30631,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 234,
+          "previous": 234,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false
+    },
+    {
+      "at": "2026-12-11T03:59:24.376Z",
+      "snapshot": {
+        "at": "2026-12-11T03:59:24.376Z",
+        "entryBundleKb": 1828,
+        "largestChunkKb": 5666,
+        "totalJsKb": 12159,
+        "totalDocsKb": 30639,
+        "docsFiles": 234,
+        "largestChunk": "assets/AcademyContent-BuqrDk-x.js",
+        "entryBundle": "assets/index-CJAfHAZ1.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1828,
+          "previous": 1828,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5666,
+          "previous": 5659,
+          "deltaPercent": 0.1,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12159,
+          "previous": 12152,
+          "deltaPercent": 0.1,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30639,
+          "previous": 30631,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 234,
+          "previous": 234,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false
+    },
+    {
+      "at": "2026-12-11T03:59:31.002Z",
+      "snapshot": {
+        "at": "2026-12-11T03:59:31.002Z",
+        "entryBundleKb": 1828,
+        "largestChunkKb": 5666,
+        "totalJsKb": 12159,
+        "totalDocsKb": 30639,
+        "docsFiles": 234,
+        "largestChunk": "assets/AcademyContent-BuqrDk-x.js",
+        "entryBundle": "assets/index-CJAfHAZ1.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1828,
+          "previous": 1828,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5666,
+          "previous": 5666,
+          "deltaPercent": 0,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12159,
+          "previous": 12159,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30639,
+          "previous": 30639,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 234,
+          "previous": 234,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false
+    },
+    {
+      "at": "2026-12-11T04:09:26.182Z",
+      "snapshot": {
+        "at": "2026-12-11T04:09:26.182Z",
+        "entryBundleKb": 1485,
+        "largestChunkKb": 5682,
+        "totalJsKb": 12187,
+        "totalDocsKb": 30668,
+        "docsFiles": 249,
+        "largestChunk": "assets/AcademyContent-BqpuyFIv.js",
+        "entryBundle": "assets/index-O3Q6RkM1.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1485,
+          "previous": 1828,
+          "deltaPercent": -18.8,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5682,
+          "previous": 5666,
+          "deltaPercent": 0.3,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12187,
+          "previous": 12159,
+          "deltaPercent": 0.2,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30668,
+          "previous": 30639,
+          "deltaPercent": 0.1,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 249,
+          "previous": 234,
+          "deltaPercent": 6.4,
+          "limit": 250,
+          "severity": "warn",
+          "reason": {
+            "ar": "نما 6.4% في دورة واحدة (حد التحذير 4%)",
+            "en": "Grew 6.4% in one cycle (warning limit 4%)"
+          }
+        }
+      ],
+      "verdict": "warn",
+      "needsReview": true
+    },
+    {
+      "at": "2026-12-11T04:09:35.041Z",
+      "snapshot": {
+        "at": "2026-12-11T04:09:35.041Z",
+        "entryBundleKb": 1485,
+        "largestChunkKb": 5682,
+        "totalJsKb": 12187,
+        "totalDocsKb": 30668,
+        "docsFiles": 249,
+        "largestChunk": "assets/AcademyContent-BqpuyFIv.js",
+        "entryBundle": "assets/index-O3Q6RkM1.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1485,
+          "previous": 1485,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5682,
+          "previous": 5682,
+          "deltaPercent": 0,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12187,
+          "previous": 12187,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30668,
+          "previous": 30668,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 249,
+          "previous": 249,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false
+    },
+    {
+      "at": "2026-12-11T04:20:01.647Z",
+      "snapshot": {
+        "at": "2026-12-11T04:20:01.647Z",
+        "entryBundleKb": 1485,
+        "largestChunkKb": 5690,
+        "totalJsKb": 12195,
+        "totalDocsKb": 30676,
+        "docsFiles": 249,
+        "largestChunk": "assets/AcademyContent-4fkSqkqa.js",
+        "entryBundle": "assets/index-B533CsvJ.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1485,
+          "previous": 1485,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5690,
+          "previous": 5682,
+          "deltaPercent": 0.1,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12195,
+          "previous": 12187,
+          "deltaPercent": 0.1,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30676,
+          "previous": 30668,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 249,
+          "previous": 249,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false
+    },
+    {
+      "at": "2026-12-11T04:20:46.011Z",
+      "snapshot": {
+        "at": "2026-12-11T04:20:46.011Z",
+        "entryBundleKb": 1485,
+        "largestChunkKb": 5690,
+        "totalJsKb": 12195,
+        "totalDocsKb": 30676,
+        "docsFiles": 249,
+        "largestChunk": "assets/AcademyContent-4fkSqkqa.js",
+        "entryBundle": "assets/index-B533CsvJ.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1485,
+          "previous": 1485,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5690,
+          "previous": 5690,
+          "deltaPercent": 0,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12195,
+          "previous": 12195,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30676,
+          "previous": 30676,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 249,
+          "previous": 249,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false
+    },
+    {
+      "at": "2026-12-11T04:26:24.267Z",
+      "snapshot": {
+        "at": "2026-12-11T04:26:24.267Z",
+        "entryBundleKb": 1485,
+        "largestChunkKb": 5690,
+        "totalJsKb": 12195,
+        "totalDocsKb": 30676,
+        "docsFiles": 249,
+        "largestChunk": "assets/AcademyContent-4fkSqkqa.js",
+        "entryBundle": "assets/index-B533CsvJ.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1485,
+          "previous": 1485,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5690,
+          "previous": 5690,
+          "deltaPercent": 0,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12195,
+          "previous": 12195,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30676,
+          "previous": 30676,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 249,
+          "previous": 249,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false,
+      "corpus": {
+        "generatedAt": "2026-12-11T04:26:25.637Z",
+        "totalSamples": 384,
+        "trainableSamples": 96,
+        "blockedSamples": 288,
+        "decisions": 144,
+        "bySource": {
+          "academy-lesson": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "university-record": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "textbook-page": {
+            "samples": 212,
+            "decisions": 106
+          },
+          "nde-ed-lesson": {
+            "samples": 76,
+            "decisions": 38
+          }
+        },
+        "next": [
+          {
+            "locator": "book-ae-lt#p1",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p2",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p3",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p4",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p5",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-11T04:34:41.307Z",
+      "snapshot": {
+        "at": "2026-12-11T04:34:41.307Z",
+        "entryBundleKb": 1485,
+        "largestChunkKb": 5692,
+        "totalJsKb": 12197,
+        "totalDocsKb": 30678,
+        "docsFiles": 249,
+        "largestChunk": "assets/AcademyContent-Dlu6plkd.js",
+        "entryBundle": "assets/index-8xmBw_pQ.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1485,
+          "previous": 1485,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5692,
+          "previous": 5690,
+          "deltaPercent": 0,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12197,
+          "previous": 12195,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30678,
+          "previous": 30676,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 249,
+          "previous": 249,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false,
+      "corpus": {
+        "generatedAt": "2026-12-11T04:34:42.686Z",
+        "totalSamples": 384,
+        "trainableSamples": 96,
+        "blockedSamples": 288,
+        "decisions": 144,
+        "bySource": {
+          "academy-lesson": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "university-record": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "textbook-page": {
+            "samples": 212,
+            "decisions": 106
+          },
+          "nde-ed-lesson": {
+            "samples": 76,
+            "decisions": 38
+          }
+        },
+        "next": [
+          {
+            "locator": "book-ae-lt#p1",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p2",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p3",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p4",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p5",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-11T04:34:54.988Z",
+      "snapshot": {
+        "at": "2026-12-11T04:34:54.988Z",
+        "entryBundleKb": 1485,
+        "largestChunkKb": 5692,
+        "totalJsKb": 12197,
+        "totalDocsKb": 30678,
+        "docsFiles": 249,
+        "largestChunk": "assets/AcademyContent-Dlu6plkd.js",
+        "entryBundle": "assets/index-8xmBw_pQ.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1485,
+          "previous": 1485,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5692,
+          "previous": 5692,
+          "deltaPercent": 0,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12197,
+          "previous": 12197,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30678,
+          "previous": 30678,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 249,
+          "previous": 249,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false,
+      "corpus": {
+        "generatedAt": "2026-12-11T04:34:56.379Z",
+        "totalSamples": 384,
+        "trainableSamples": 96,
+        "blockedSamples": 288,
+        "decisions": 144,
+        "bySource": {
+          "academy-lesson": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "university-record": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "textbook-page": {
+            "samples": 212,
+            "decisions": 106
+          },
+          "nde-ed-lesson": {
+            "samples": 76,
+            "decisions": 38
+          }
+        },
+        "next": [
+          {
+            "locator": "book-ae-lt#p1",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p2",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p3",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p4",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p5",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-11T04:35:18.017Z",
+      "snapshot": {
+        "at": "2026-12-11T04:35:18.017Z",
+        "entryBundleKb": 1485,
+        "largestChunkKb": 5692,
+        "totalJsKb": 12197,
+        "totalDocsKb": 30678,
+        "docsFiles": 249,
+        "largestChunk": "assets/AcademyContent-Dlu6plkd.js",
+        "entryBundle": "assets/index-8xmBw_pQ.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1485,
+          "previous": 1485,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5692,
+          "previous": 5692,
+          "deltaPercent": 0,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12197,
+          "previous": 12197,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30678,
+          "previous": 30678,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 249,
+          "previous": 249,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false,
+      "corpus": {
+        "generatedAt": "2026-12-11T04:35:19.349Z",
+        "totalSamples": 384,
+        "trainableSamples": 96,
+        "blockedSamples": 288,
+        "decisions": 144,
+        "bySource": {
+          "academy-lesson": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "university-record": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "textbook-page": {
+            "samples": 212,
+            "decisions": 106
+          },
+          "nde-ed-lesson": {
+            "samples": 76,
+            "decisions": 38
+          }
+        },
+        "next": [
+          {
+            "locator": "book-ae-lt#p1",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p2",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p3",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p4",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p5",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-12T00:10:46.652Z",
+      "snapshot": {
+        "at": "2026-12-12T00:10:46.652Z",
+        "entryBundleKb": 1485,
+        "largestChunkKb": 5693,
+        "totalJsKb": 12203,
+        "totalDocsKb": 30684,
+        "docsFiles": 249,
+        "largestChunk": "assets/AcademyContent-Br7fCt6j.js",
+        "entryBundle": "assets/index-X9_SgHhu.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1485,
+          "previous": 1485,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5693,
+          "previous": 5692,
+          "deltaPercent": 0,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12203,
+          "previous": 12197,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30684,
+          "previous": 30678,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 249,
+          "previous": 249,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false,
+      "corpus": {
+        "generatedAt": "2026-12-12T00:10:47.996Z",
+        "totalSamples": 384,
+        "trainableSamples": 96,
+        "blockedSamples": 288,
+        "decisions": 144,
+        "bySource": {
+          "academy-lesson": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "university-record": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "textbook-page": {
+            "samples": 212,
+            "decisions": 106
+          },
+          "nde-ed-lesson": {
+            "samples": 76,
+            "decisions": 38
+          }
+        },
+        "next": [
+          {
+            "locator": "book-ae-lt#p1",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p2",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p3",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p4",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p5",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-12T00:48:53.167Z",
+      "snapshot": {
+        "at": "2026-12-12T00:48:53.167Z",
+        "entryBundleKb": 1485,
+        "largestChunkKb": 5698,
+        "totalJsKb": 12209,
+        "totalDocsKb": 30690,
+        "docsFiles": 249,
+        "largestChunk": "assets/AcademyContent-BJhSjDhW.js",
+        "entryBundle": "assets/index-C4eZnpzD.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1485,
+          "previous": 1485,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5698,
+          "previous": 5693,
+          "deltaPercent": 0.1,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12209,
+          "previous": 12203,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30690,
+          "previous": 30684,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 249,
+          "previous": 249,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false,
+      "corpus": {
+        "generatedAt": "2026-12-12T00:48:54.416Z",
+        "totalSamples": 384,
+        "trainableSamples": 96,
+        "blockedSamples": 288,
+        "decisions": 144,
+        "bySource": {
+          "academy-lesson": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "university-record": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "textbook-page": {
+            "samples": 212,
+            "decisions": 106
+          },
+          "nde-ed-lesson": {
+            "samples": 76,
+            "decisions": 38
+          }
+        },
+        "next": [
+          {
+            "locator": "book-ae-lt#p1",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p2",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p3",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p4",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p5",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-12T05:02:31.048Z",
+      "snapshot": {
+        "at": "2026-12-12T05:02:31.048Z",
+        "entryBundleKb": 1712,
+        "largestChunkKb": 5757,
+        "totalJsKb": 12498,
+        "totalDocsKb": 30979,
+        "docsFiles": 249,
+        "largestChunk": "assets/AcademyContent-D_ARwuLZ.js",
+        "entryBundle": "assets/index-DtVOW9Oz.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1712,
+          "previous": 1485,
+          "deltaPercent": 15.3,
+          "limit": 1900,
+          "severity": "breach",
+          "reason": {
+            "ar": "نما 15.3% في دورة واحدة (حد النمو 10%)",
+            "en": "Grew 15.3% in one cycle (growth limit 10%)"
+          }
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5757,
+          "previous": 5698,
+          "deltaPercent": 1,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12498,
+          "previous": 12209,
+          "deltaPercent": 2.4,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30979,
+          "previous": 30690,
+          "deltaPercent": 0.9,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 249,
+          "previous": 249,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "breach",
+      "needsReview": true,
+      "corpus": {
+        "generatedAt": "2026-12-12T05:03:09.171Z",
+        "totalSamples": 384,
+        "trainableSamples": 96,
+        "blockedSamples": 288,
+        "decisions": 144,
+        "bySource": {
+          "academy-lesson": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "university-record": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "textbook-page": {
+            "samples": 212,
+            "decisions": 106
+          },
+          "nde-ed-lesson": {
+            "samples": 76,
+            "decisions": 38
+          }
+        },
+        "next": [
+          {
+            "locator": "book-ae-lt#p1",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p2",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p3",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p4",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p5",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-13T03:53:45.914Z",
+      "snapshot": {
+        "at": "2026-12-13T03:53:45.914Z",
+        "entryBundleKb": 1712,
+        "largestChunkKb": 5757,
+        "totalJsKb": 12498,
+        "totalDocsKb": 30979,
+        "docsFiles": 249,
+        "largestChunk": "assets/AcademyContent-D_ARwuLZ.js",
+        "entryBundle": "assets/index-DtVOW9Oz.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 1712,
+          "previous": 1712,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 5757,
+          "previous": 5757,
+          "deltaPercent": 0,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 12498,
+          "previous": 12498,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 30979,
+          "previous": 30979,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 249,
+          "previous": 249,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "ok",
+      "needsReview": false,
+      "corpus": {
+        "generatedAt": "2026-12-13T03:54:24.785Z",
+        "totalSamples": 384,
+        "trainableSamples": 96,
+        "blockedSamples": 288,
+        "decisions": 144,
+        "bySource": {
+          "academy-lesson": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "university-record": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "textbook-page": {
+            "samples": 212,
+            "decisions": 106
+          },
+          "nde-ed-lesson": {
+            "samples": 76,
+            "decisions": 38
+          }
+        },
+        "next": [
+          {
+            "locator": "book-ae-lt#p1",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p2",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p3",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p4",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p5",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "note": "Measured from the files on disk. A scheduled bot may report a budget breach; it may not change content, weights or thresholds on its own."
+}

@@ -362,11 +362,11 @@ export function draftCommunityAnswer(input: LocalCommunityInput): LocalCommunity
   if (actionName === 'suggest_reply') {
     const replyText = snippet
       ? language === AR
-        ? `رد مقترح من مادة المكتبة:\n${snippet}\n\nولو عندك صورة أو تقرير للحالة، ارفعه ليصبح الرد أدق.`
-        : `Suggested reply from the library material:\n${snippet}\n\nIf you have a photo or report for the case, attach it so the reply can be more specific.`
+        ? `رد مقترح (مقتطف تعليمي، وليس حكم قبول أو مطابقة):\n${snippet}\n\nللمناقشة بدقة من دون افتراضات، هل يمكنك إضافة درجة المادة والسماكة، والكود/إصداره ومعيار القبول، وطريقة الفحص وإعداداتها، وبيانات المعايرة والنتيجة المسجلة؟`
+        : `Suggested reply (study excerpt, not an acceptance or compliance decision):\n${snippet}\n\nTo discuss this without assumptions, could you add the material grade and thickness, governing code/edition and acceptance criteria, inspection method/settings, calibration details, and recorded result?`
       : language === AR
-        ? 'رد مقترح: اسأل عن المادة والسماكة وطريقة الفحص المستخدمة والنتيجة المسجلة، فهذه الأربعة تحدد إن كان الوصف كافياً لمناقشة فنية.'
-        : 'Suggested reply: ask for the material, thickness, the inspection method used and the recorded result — those four decide whether the description is enough for a technical discussion.';
+        ? 'رد مقترح: شكراً على طرح الحالة. لا تكفي المعلومات الحالية لاستنتاج نتيجة فنية؛ هل يمكنك ذكر درجة المادة والسماكة، والكود/إصداره ومعيار القبول، وطريقة الفحص وإعداداتها، وبيانات المعايرة والنتيجة المسجلة؟'
+        : 'Suggested reply: thanks for sharing the case. The supplied details are not enough for a technical conclusion; could you provide the material grade and thickness, governing code/edition and acceptance criteria, inspection method/settings, calibration details, and recorded result?';
     return { reply: replyText };
   }
 

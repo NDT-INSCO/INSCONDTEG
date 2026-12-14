@@ -19,6 +19,7 @@ export const AGENT_ENDPOINTS = {
   communityAssist: '/api/ai/community/assist',
   chatgptStream: '/api/ai/agent/chatgpt-stream',
   webSearch: '/api/ai/research/search',
+  learningFeedback: '/api/ai/learning/feedback',
 } as const;
 
 export type AgentLanguage = 'ar' | 'en';
@@ -78,7 +79,7 @@ export interface AgentCitation {
   title: string;
   section?: string;
   page?: number;
-  sourceType?: 'site-library' | 'private-drive' | 'web-search' | 'university-seed' | 'university-live';
+  sourceType?: 'site-library' | 'academy-library' | 'private-drive' | 'web-search' | 'university-seed' | 'university-live';
   url?: string;
 }
 

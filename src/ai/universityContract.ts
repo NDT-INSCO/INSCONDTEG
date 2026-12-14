@@ -4,9 +4,9 @@
  * (`src/ai/universityClient.ts`) and the tests. Keep it dependency-free.
  *
  * Honesty contract baked into the shapes:
- *   - every dynamic response says whether it came from the live AI gateway
- *     (`mode: 'live'`), from the offline reviewed seed (`mode: 'seed'`), or
- *     was refused/unavailable (`error`);
+ *   - dynamic responses distinguish public scholarly metadata (`scholarly`),
+ *     deterministic local processing (`local`), reviewed seed content (`seed`),
+ *     and unavailable services (`error`);
  *   - collected knowledge is always `pending-review`;
  *   - numbers are derived, never typed in.
  */
@@ -38,7 +38,7 @@ export type UniversityMode = 'live' | 'seed' | 'unreachable' | 'not_configured';
 export type UniversityStoreBackend = 'firestore' | 'file' | 'memory';
 
 export interface UniversityStatus {
-  /** True when an AI gateway (GEMINI_API_KEY) is configured on the server. */
+  /** True only when an AI generation gateway is configured; scholarly catalog search does not use one. */
   configured: boolean;
   mode: UniversityMode;
   model: string | null;
@@ -100,7 +100,7 @@ export interface UniversityCollectRequest {
   language: UniversityLanguage;
 }
 
-export type UniversityCollectMode = 'live' | 'seed';
+export type UniversityCollectMode = 'scholarly' | 'local' | 'live' | 'seed';
 
 export interface UniversityCollectedRecordPayload {
   id: string;

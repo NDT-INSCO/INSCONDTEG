@@ -1,11 +1,9 @@
 /**
  * The local brain — the requirement, stated as a test.
  *
- * "Zero dependence on other AI programs" is not a claim this repository can make by
- * removing an import: it has to be measurable. So the first test here replaces `fetch`
- * with a recorder that fails *outside* the test's own loopback, and then drives the real
- * Vercel handler through every AI surface. If any code path ever reintroduces a call to
- * Google, Manus or anyone else, that test fails by name.
+ * "No inference-model dependency" is not a claim this repository can make by
+ * removing an import: it has to be measurable. The fetch recorder permits only explicit
+ * SearXNG and bibliographic searches and fails for other outbound requests.
  *
  * The rest of the file checks the answer quality the engine promises: a citation on every
  * claim, a refusal when the library has nothing, no heading presented as a fact, and the
@@ -60,8 +58,15 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const local = url.startsWith('http://127.0.0.1') || url.startsWith('http://localhost');
   if (!local) {
     outbound.push({ url });
-    // Only explicit research requests may reach these fixed public bibliographic APIs.
+    // Only explicit SearXNG/bibliographic research requests may reach public services.
     // This test deliberately rejects every other destination, even with stale API keys set.
+    if (url.startsWith('https://shrt.win/search?')) {
+      return new Response(JSON.stringify({ results: [{
+        title: 'SearXNG current NDT guidance',
+        url: 'https://example.org/ndt-guidance',
+        content: 'Current public results for NDT standard updates.',
+      }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
     if (url.startsWith('https://api.crossref.org/works?')) {
       return new Response(JSON.stringify({
         message: { items: [{
@@ -189,6 +194,17 @@ test('local inference stays isolated while explicit public research retrieves sc
   assert.ok(learned.feedbackVotes >= 1);
   assert.ok(learned.documentsAdjusted >= 1);
 
+  const aggregateFeedback = await post('/api/ai/learning/feedback', {
+    agent: 'tutor', rating: 'not_helpful', category: 'clarity', consent: true,
+    prompt: 'PRIVATE QUESTION MUST NOT BE STORED', answer: 'PRIVATE ANSWER MUST NOT BE STORED',
+  });
+  assert.equal(aggregateFeedback.status, 202);
+  const aggregateStatus = await realFetch(`${base}/api/ai/learning/status`);
+  const aggregateReport = await aggregateStatus.json() as { feedbackVotes: number; documentsAdjusted: number; totalRatings: number; byAgent: { tutor: { notHelpful: number } } };
+  assert.ok(aggregateReport.totalRatings >= 1);
+  assert.ok(aggregateReport.byAgent.tutor.notHelpful >= 1);
+  assert.ok(aggregateReport.feedbackVotes >= 1, 'the existing public-citation feedback counters remain available');
+
   const rejectedFeedback = await post('/api/ai/feedback', {
     rating: 'helpful',
     citationIds: ['drive:private-file#p1'],
@@ -208,8 +224,11 @@ test('local inference stays isolated while explicit public research retrieves sc
     language: 'en',
     mode: 'web_search',
   });
-  assert.equal(liveWorkspaceSearch.status, 503);
-  assert.equal((await liveWorkspaceSearch.json() as { error?: { code?: string } }).error?.code, 'external_search_disabled');
+  assert.equal(liveWorkspaceSearch.status, 200);
+  const liveSearchText = await liveWorkspaceSearch.text();
+  assert.match(liveSearchText, /SearXNG current NDT guidance/);
+  assert.match(liveSearchText, /https:\/\/example\.org\/ndt-guidance/);
+  assert.match(liveSearchText, /searxng-search/);
 
   const visionWorkspace = await post('/api/ai/agent/chatgpt-stream', {
     message: 'Analyse this radiograph',
@@ -252,8 +271,9 @@ test('local inference stays isolated while explicit public research retrieves sc
   assert.ok(webResults.providers?.includes('openalex'));
   assert.ok(webResults.sources?.some(source => source.url.includes('10.1234/insco.ndt.2026.001')));
 
-  assert.equal(outbound.length, 4, 'only explicit research requests may reach Crossref/OpenAlex');
+  assert.equal(outbound.length, 5, 'only explicit SearXNG and bibliographic searches may leave the server');
   assert.ok(outbound.every(item =>
+    item.url.startsWith('https://shrt.win/search?') ||
     item.url.startsWith('https://api.crossref.org/works?') ||
     item.url.startsWith('https://api.openalex.org/works?')
   ));
@@ -329,6 +349,7 @@ test('the GET self-test composes an answer for anyone who types the URL', async 
   assert.ok(body.usedIds.length >= 2);
   for (const id of body.usedIds) assert.ok(corpusIds.has(id));
   assert.match(body.answer, /PAUT/);
+  assert.match(body.answer, /غير مراجَعة فنيًا/, 'the public self-test must not present academy fallback material as approved');
 });
 
 /* ------------------------------------------------------------------ */
@@ -354,7 +375,9 @@ test('the tutor answer quotes the corpus and cites every claim', async () => {
 
 test('a question the library cannot answer is refused, not improvised', async () => {
   const response = await post('/api/ai/tutor', {
-    messages: [{ role: 'user', content: 'ما هو سعر سهم الشركة في البورصة اليوم؟' }],
+    // Keep the query outside the automatic current-information research path: this test
+    // verifies a local-library miss, not the separately tested live-search response.
+    messages: [{ role: 'user', content: 'ما سعر XYZ؟' }],
     language: 'ar',
   });
   const text = await response.text();

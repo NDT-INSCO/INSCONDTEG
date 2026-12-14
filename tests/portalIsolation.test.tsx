@@ -141,8 +141,8 @@ test('the corporate home stays hash-free, and an unknown hash is just an anchor'
   assert.equal(routes.routeToHash(unknown), '#not-a-page');
 });
 
-test('all 34 legacy tab links still open the academy, in the section that owns them', () => {
-  assert.equal(ACADEMY_TABS.length, 34);
+test('all 35 legacy tab links still open the academy, in the section that owns them', () => {
+  assert.equal(ACADEMY_TABS.length, 35);
   const seen = new Set<string>();
 
   for (const tab of ACADEMY_TABS) {

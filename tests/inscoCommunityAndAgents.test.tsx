@@ -136,7 +136,15 @@ test('InscoDualAiDock operates both User Copilot and Site Manager AI and propaga
     if (url.includes('user-copilot')) {
       return new Response(
         JSON.stringify({
-          reply: 'Recommended ASME Sec V Art. 4 PAUT 40-70 deg sectorial scan.',
+          reply: [
+            'Recommended ASME Sec V Art. 4 PAUT 40-70 deg sectorial scan.',
+            '',
+            '$$N = \\frac{D^2 \\cdot f}{4 \\cdot v}$$',
+            '',
+            '| Parameter | Value |',
+            '| --- | --- |',
+            '| Scan angle | 40-70 deg |',
+          ].join('\n'),
           suggestedActions: [
             { label: 'Apply Draft to Community', actionType: 'apply_post_draft' },
           ],
@@ -155,7 +163,15 @@ test('InscoDualAiDock operates both User Copilot and Site Manager AI and propaga
     }
     return new Response(
       JSON.stringify({
-        summary: 'Operations healthy with 1 outside_geofence alert to review.',
+        summary: [
+          'Operations healthy with 1 outside_geofence alert to review.',
+          '',
+          '$$N = \\frac{D^2 \\cdot f}{4 \\cdot v}$$',
+          '',
+          '| Metric | Value |',
+          '| --- | --- |',
+          '| Alerts | 1 |',
+        ].join('\n'),
         healthStatus: 'ATTENTION_NEEDED',
         priorityActions: [
           {
@@ -200,6 +216,8 @@ test('InscoDualAiDock operates both User Copilot and Site Manager AI and propaga
 
   await waitFor(() => {
     assert.ok(within(drawer).getByText(/PAUT 40-70 deg sectorial scan/));
+    assert.ok(drawer.querySelector('.katex'), 'copilot equations are typeset');
+    assert.ok(drawer.querySelector('table'), 'copilot Markdown comparison tables render');
   });
 
   // Switch to Site Manager AI
@@ -210,6 +228,8 @@ test('InscoDualAiDock operates both User Copilot and Site Manager AI and propaga
     const res = within(drawer).getByTestId('site-manager-result');
     assert.ok(within(res).getByText(/ATTENTION_NEEDED/));
     assert.ok(within(res).getByText(/Review Salma geofence perimeter check-in/));
+    assert.ok(res.querySelector('.katex'), 'Site Manager AI equations are typeset');
+    assert.ok(res.querySelector('table'), 'Site Manager AI Markdown tables render');
   });
 
   fireEvent.click(within(drawer).getByRole('button', { name: /Go to target section/ }));
@@ -291,7 +311,16 @@ test('CommunityWorkspacesHub renders Feed, Engineering Network, Jobs & Tenders, 
           postType: 'technical_case',
           ndtMethod: 'RT',
           title: 'Ir-192 Panoramic Shoot on 24-inch Steam Header',
-          body: 'Achieved 2.65 H&D film density using AGFA D7 and ASTM 1B IQI.',
+          body: [
+            'Equation: $$N = \\frac{D^2 \\cdot f}{4 \\cdot v}$$',
+            '',
+            '| Method | Image quality |',
+            '| --- | --- |',
+            '| RT | 2.65 H&D |',
+            '',
+            '![RT chart](https://cdn.example.test/rt-chart.png)',
+          ].join('\n'),
+          mediaUrl: 'https://youtu.be/dQw4w9WgXcQ',
           tags: ['RT', 'ASME_SecV'],
           likesCount: 4,
           commentsCount: 1,
@@ -322,7 +351,11 @@ test('CommunityWorkspacesHub renders Feed, Engineering Network, Jobs & Tenders, 
 
   const hub = ui.getByTestId('community-workspaces-hub');
   assert.ok(within(hub).getByTestId('community-post-post-1'));
-  assert.ok(within(hub).getByText('Ir-192 Panoramic Shoot on 24-inch Steam Header'));
+  assert.ok(within(hub).getByRole('heading', { name: 'Ir-192 Panoramic Shoot on 24-inch Steam Header' }));
+  assert.ok(within(hub).getByText('RT', { selector: 'td' }), 'Markdown tables render as table cells');
+  assert.ok(within(hub).getByAltText('RT chart'), 'Markdown images render safely');
+  assert.ok(within(hub).getByTestId('rich-media-video'), 'YouTube media links render as an embedded video');
+  assert.ok(hub.querySelector('.katex'), 'LaTeX equations are typeset instead of shown as raw delimiters');
   assert.ok(within(hub).getByTestId('site-manager-ai-pulse'));
 
   // Switch to LinkedIn Network tab

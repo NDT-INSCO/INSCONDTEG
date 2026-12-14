@@ -120,7 +120,7 @@ test('course lesson governance never claims technical approval without a signed 
   }
 });
 
- 
+
 test('all NDE-Ed and advanced lesson prerequisites resolve and form an acyclic path', () => {
   const lessons = [...NDE_ED_LESSONS, ...ADVANCED_NDE_LESSONS];
   const byId = new Map(lessons.map(lesson => [lesson.id, lesson]));

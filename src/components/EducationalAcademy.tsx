@@ -44,6 +44,7 @@ import {
 } from '../utils/portalRoutes';
 import { NDT_METHODS, EDUCATIONAL_DEFECTS, STANDARDS_LIBRARY, SAMPLE_QUIZZES } from '../data/inscoData';
 import { IndustrialVideoGen } from './IndustrialVideoGen';
+import { NotebooksLab } from './academy/NotebooksLab';
 import { InscoUniversity } from './academy/InscoUniversity';
 import { DisciplineCurriculumView } from './academy/DisciplineCurriculumView';
 import { InteractiveWorkshops } from './academy/InteractiveWorkshops';
@@ -81,6 +82,7 @@ import { NDE_ED_COURSES } from '../data/ndeEd';
 import { LEARNING_PATHS } from '../data/learningPaths';
 import { NDT_TEXTBOOK_MANIFEST } from '../data/ndeTextbookManifest';
 import { EdbLibraryView } from './academy/EdbLibraryView';
+import { MarkdownCanvasRenderer } from './ai/MarkdownCanvasRenderer';
 
 import { useDriveAcademyLibrary } from '../utils/driveAcademyStore';
 import { PautInspectorController } from './academy/PautInspectorController';
@@ -1712,8 +1714,10 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
             )}
 
             {(isAiLoading || aiResponse) && (
-              <div className="bg-[#0b0c1c] p-6 rounded-xl border border-amber-500/30 text-xs sm:text-sm leading-relaxed text-slate-200 whitespace-pre-line">
-                {aiResponse || (
+              <div className="bg-[#0b0c1c] p-6 rounded-xl border border-amber-500/30 text-xs sm:text-sm leading-relaxed text-slate-200">
+                {aiResponse ? (
+                  <MarkdownCanvasRenderer content={aiResponse} isAr={isAr} />
+                ) : (
                   <span className="flex items-center gap-3 text-amber-400">
                     <Sparkles className="w-5 h-5 animate-spin" />
                     {isAr ? 'جارٍ استرجاع المقاطع من المكتبة ثم الصياغة…' : 'Retrieving library passages, then composing…'}
@@ -1787,6 +1791,17 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
 
         {activeSubTab === 'video_gen' && (
           <IndustrialVideoGen language={language} />
+        )}
+
+        {/* Sub-Tab 8: معمل النوتبوكس — the free Kaggle path (export, train, benchmark). */}
+        {activeSubTab === 'notebooks_lab' && (
+          <NotebooksLab
+            language={language}
+            onOpenLibrary={() => {
+              setActiveSubTab('knowledge');
+              window.scrollTo({ top: 320, behavior: 'smooth' });
+            }}
+          />
         )}
       </div>
 

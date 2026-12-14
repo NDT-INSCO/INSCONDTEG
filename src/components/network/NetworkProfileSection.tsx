@@ -60,6 +60,7 @@ type SaveState =
   | { status: 'idle' }
   | { status: 'saving' }
   | { status: 'saved' }
+  | { status: 'changed' }
   | { status: 'error'; message: string };
 
 interface NetworkProfileSectionProps {
@@ -91,6 +92,9 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
 
   const [profile, setProfile] = useState<CommunityWorkspaceProfile | null>(null);
   const [loading, setLoading] = useState(false);
+  const [profileLoaded, setProfileLoaded] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const editRevision = useRef(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [draft, setDraft] = useState<NetworkProfileDraft>(() => draftFromProfile(null));
   const [touched, setTouched] = useState(false);
@@ -104,6 +108,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
   const selectedSkills = parseSkills(draft.skills);
   const [save, setSave] = useState<SaveState>({ status: 'idle' });
   const [uploadEnabled, setUploadEnabled] = useState(false);
+  const [mediaBusy, setMediaBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -116,6 +121,8 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
   }, []);
 
   const uid = account?.user?.uid ?? null;
+  const currentUid = useRef(uid);
+  currentUid.current = uid;
   const signedIn = Boolean(uid);
   const verified = account?.verified ?? false;
   const serviceReady = account?.available ?? false;
@@ -126,10 +133,18 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
     setTouched(false);
     touchedRef.current = false;
     setSave({ status: 'idle' });
+    setMediaBusy(false);
     setLoadError(null);
+    setProfileLoaded(false);
+    editRevision.current = 0;
+  }, [uid]);
+
+  useEffect(() => {
     if (!uid || !serviceReady) return;
 
     let active = true;
+    setProfileLoaded(false);
+    setLoadError(null);
     setLoading(true);
     let stop: (() => void) | undefined;
     void import('../../client/firestoreClientService').then(api => {
@@ -139,22 +154,30 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
         next => {
           if (!active) return;
           setProfile(next);
+          setProfileLoaded(true);
+          setLoadError(null);
           setDraft(current => (touchedRef.current ? current : draftFromProfile(next)));
           setLoading(false);
         },
         error => {
           if (!active) return;
           setLoadError(error.message);
+          setProfileLoaded(false);
           setLoading(false);
         }
       );
+    }).catch(error => {
+      if (!active) return;
+      setLoadError(error instanceof Error ? error.message : String(error));
+      setProfileLoaded(false);
+      setLoading(false);
     });
     return () => {
       active = false;
       stop?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uid, serviceReady]);
+  }, [uid, serviceReady, loadAttempt]);
 
   const errors = useMemo(() => validateNetworkProfileDraft(draft), [draft]);
   const errorsByField = useMemo(() => {
@@ -181,6 +204,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
 
   const update = useCallback(<K extends keyof NetworkProfileDraft>(key: K, value: NetworkProfileDraft[K]) => {
     touchedRef.current = true;
+    editRevision.current += 1;
     setTouched(true);
     setSave(current => (current.status === 'saved' || current.status === 'error' ? { status: 'idle' } : current));
     setDraft(current => ({ ...current, [key]: value }));
@@ -242,6 +266,27 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
         });
         return;
       }
+      // Every gate that stops a save says why. A disabled button with no sentence
+      // beside it is the failure this screen was reported for.
+      if (!profileLoaded || loading || loadError) {
+        setSave({
+          status: 'error',
+          message: isAr
+            ? 'بطاقتك لم تُحمَّل بعد — انتظر انتهاء التحميل، أو أعد تحميل الصفحة. لم يُحفظ أي تغيير.'
+            : 'Your card has not loaded yet — wait for it, or reload the page. Nothing was saved.',
+        });
+        return;
+      }
+      if (mediaBusy) {
+        setSave({
+          status: 'error',
+          message: isAr
+            ? 'انتظر انتهاء تجهيز الصورة ثم اضغط الحفظ — لم يُحفظ أي تغيير بعد.'
+            : 'Wait for the image to finish processing, then save — nothing was saved yet.',
+        });
+        return;
+      }
+      const submittedRevision = editRevision.current;
       if (errors.length > 0) {
         // Explain, then take the member to the first field that stops the save.
         setSave({ status: 'error', message: blockers.title });
@@ -257,14 +302,33 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
          * the database actually stored, which is how a member sees that a cleared
          * field really is gone instead of trusting a green label.
          */
-        touchedRef.current = false;
-        setTouched(false);
-        setSave({ status: 'saved' });
+        if (currentUid.current !== user.uid) return;
+        if (editRevision.current === submittedRevision) {
+          touchedRef.current = false;
+          setTouched(false);
+          setSave({ status: 'saved' });
+        } else {
+          // Edits made while the write was pending have not been saved yet.
+          setSave({ status: 'changed' });
+        }
       } catch (error) {
+        if (currentUid.current !== user.uid) return;
         setSave({ status: 'error', message: describeProfileSaveFailure(error, isAr).message });
       }
     },
-    [account?.user, blockers, draft, errors.length, isAr, jumpToField, profile]
+    [
+      account?.user,
+      blockers,
+      draft,
+      errors.length,
+      isAr,
+      jumpToField,
+      profile,
+      profileLoaded,
+      loading,
+      loadError,
+      mediaBusy,
+    ]
   );
 
   /* ----------------------------- not-ready states ---------------------------- */
@@ -517,11 +581,14 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
         </div>
 
         {loadError ? (
-          <p role="alert" className="mb-2 rounded border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-[10px] text-rose-300">
-            {isAr ? `تعذّر تحميل بطاقتك: ${loadError}` : `Could not load your card: ${loadError}`}
-          </p>
+          <div role="alert" className="mb-2 rounded border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-[10px] text-rose-300">
+            {isAr ? `تعذّر تحميل بطاقتك، ولم يتم الحفظ: ${loadError}` : `Could not load your card; saving is paused: ${loadError}`}
+            <button type="button" onClick={() => setLoadAttempt(value => value + 1)} className="ms-2 underline">{isAr ? 'إعادة المحاولة' : 'Retry'}</button>
+          </div>
         ) : null}
 
+        {loading && !loadError ? <p role="status" className={`mb-2 text-[10px] ${s.muted}`}>{isAr ? 'جارٍ تحميل البطاقة قبل السماح بالتعديل والحفظ…' : 'Loading your card before editing and saving…'}</p> : null}
+        <fieldset disabled={!profileLoaded || loading || Boolean(loadError)} className="min-w-0 border-0 p-0">
         <div className="grid min-w-0 gap-2 sm:grid-cols-2">
           <Labelled label={isAr ? 'الاسم الكامل' : 'Full name'} error={errorsByField.get('displayName')} htmlFor="np-name" isLight={isLight}>
             <input
@@ -900,6 +967,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
             uploadEnabled={uploadEnabled}
             errors={errorsByField}
             onChange={update}
+            onBusyChange={setMediaBusy}
           />
         </div>
 
@@ -931,7 +999,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <button
             type="submit"
-            disabled={save.status === 'saving'}
+            disabled={!profileLoaded || loading || Boolean(loadError) || mediaBusy || save.status === 'saving'}
             aria-describedby={errors.length > 0 ? 'network-save-blockers' : undefined}
             className={s.buttonPrimary}
           >
@@ -943,7 +1011,8 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
             {profile ? (isAr ? 'حفظ التعديلات' : 'Save changes') : isAr ? 'إنشاء البطاقة' : 'Create the card'}
           </button>
 
-          {errors.length === 0 ? null : (
+          {mediaBusy ? <span role="status" className="text-[10px] text-amber-400">{isAr ? 'انتظر انتهاء تجهيز الصورة قبل حفظ البطاقة.' : 'Wait for the image to finish processing before saving.'}</span> : null}
+          {errors.length === 0 || !profileLoaded ? null : (
             <div
               id="network-save-blockers"
               data-testid="network-save-blockers"
@@ -976,12 +1045,18 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
               {isAr ? 'تم الحفظ في حسابك.' : 'Saved to your account.'}
             </span>
           ) : null}
+          {save.status === 'changed' ? (
+            <span role="status" className="text-[10px] text-amber-400">
+              {isAr ? 'حُفظت النسخة السابقة. لديك تعديلات أحدث لم تُحفظ؛ اضغط حفظ مرة أخرى.' : 'The previous version was saved. You have newer unsaved edits; save again.'}
+            </span>
+          ) : null}
           {save.status === 'error' ? (
             <span role="alert" className="text-[10px] text-rose-400">
               {save.message}
             </span>
           ) : null}
         </div>
+        </fieldset>
       </form>
 
       <div className="min-w-0 space-y-3">
@@ -1256,7 +1331,11 @@ const CvStructuredField: React.FC<{
           className={`${s.input} resize-none`}
           rows={2}
           value={value}
-          onChange={event => onChange(event.target.value)}
+          onChange={event => {
+            // Keep the editor mounted while typing the first free-text entry.
+            setRawMode(true);
+            onChange(event.target.value);
+          }}
           maxLength={maxLength}
           placeholder={textPlaceholder}
         />

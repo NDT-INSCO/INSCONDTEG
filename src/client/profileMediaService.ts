@@ -17,7 +17,7 @@
  * member who uploads on a train must not silently get a lower-quality picture that
  * looks like a successful upload.
  */
-import { getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
+import { getDownloadURL, getStorage, ref, uploadBytesResumable } from 'firebase/storage';
 import type { User } from 'firebase/auth';
 import { app, firebaseConfig, isFirebaseConfigured } from '../firebase/config';
 import {
@@ -86,8 +86,25 @@ export async function uploadProfileImage(user: User, kind: NetworkMediaKind, fil
   const objectRef = ref(storage, path);
 
   try {
-    await uploadBytes(objectRef, file, { contentType: file.type, cacheControl: 'public, max-age=86400' });
-    return await getDownloadURL(objectRef);
+    // Cancel this upload rather than changing the shared Storage retry policy for
+    // every other feature. A failed/slow network must not keep the form busy forever.
+    const task = uploadBytesResumable(objectRef, file, { contentType: file.type, cacheControl: 'public, max-age=86400' });
+    const timer = setTimeout(() => task.cancel(), 20000);
+    try {
+      await task;
+    } finally {
+      clearTimeout(timer);
+    }
+    // URL resolution is read-only; it cannot be cancelled but must not block the UI indefinitely.
+    let urlTimer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        getDownloadURL(objectRef),
+        new Promise<never>((_, reject) => { urlTimer = setTimeout(() => reject({ code: 'storage/retry-limit-exceeded' }), 20000); }),
+      ]);
+    } finally {
+      if (urlTimer) clearTimeout(urlTimer);
+    }
   } catch (error) {
     const failure = fromStorageError(error);
     // A project without Storage answers every upload with `unavailable` or `denied`;

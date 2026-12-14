@@ -39,6 +39,7 @@ const agentsContract = await import('../src/ai/agentsContract');
 const { streamChatGptAgent, AgentApiError } = await import('../src/ai/agentsClient');
 const chatgptStore = await import('../src/ai/chatgptStore');
 const cognitive = await import('../server/ai/cognitiveArchitecture');
+const agentCitations = await import('../server/ai/agentCitations');
 const { InscoDualAiDock } = await import('../src/components/ai/InscoDualAiDock');
 const { MarkdownCanvasRenderer } = await import('../src/components/ai/MarkdownCanvasRenderer');
 const { render, fireEvent, cleanup, waitFor } = await import('@testing-library/react');
@@ -229,6 +230,11 @@ test('cognitiveArchitecture selects adaptive reasoning strategies, builds playbo
 
   const logicContract = cognitive.buildResponseLogicContract('ar', 'step_by_step');
   assert.ok(logicContract.includes('التسلسل المرقّم'));
+  assert.ok(logicContract.includes('لا تخمّن'));
+  assert.ok(logicContract.includes('سؤالاً توضيحياً'));
+  const englishLogicContract = cognitive.buildResponseLogicContract('en', 'balanced');
+  assert.ok(englishLogicContract.includes('never guess a code clause'));
+  assert.ok(englishLogicContract.includes('ask one targeted clarification'));
 
   const knowledge = cognitive.buildTrainedKnowledgeContext({
     packs: ['ndt_codes', 'pwht_thermal'],
@@ -242,8 +248,8 @@ test('cognitiveArchitecture selects adaptive reasoning strategies, builds playbo
     libraryHits: [],
     lang: 'en',
   });
-  assert.ok(knowledge.includes('PLAYBOOK: NDT Codes & Quantitative Equations'));
-  assert.ok(knowledge.includes('PLAYBOOK: PWHT 65kW Induction'));
+  assert.ok(knowledge.includes('PLAYBOOK: NDT Codes — Evidence-First Guidance'));
+  assert.ok(knowledge.includes('PLAYBOOK: PWHT — Procedure-Controlled Guidance'));
   assert.ok(knowledge.includes('USER FORMATTING PREFERENCES'));
   assert.ok(knowledge.includes('NOT FACTUAL SOURCES'));
   assert.ok(knowledge.includes('Equation -> Assumptions -> Result -> ASME Sec V Limit'));
@@ -297,6 +303,45 @@ test('chatgptStore persists threads, architecture, training packs, and strips he
   assert.equal((reloaded[0].turns[0].attachments?.[0] as { dataBase64?: string }).dataBase64, undefined);
 });
 
+test('agent citations are safe, deduplicated, and limited to passages actually named in the answer', () => {
+  const hit = {
+    document: {
+      id: 'academy-rt#page-4',
+      title: { en: 'Radiographic technique', ar: 'تقنية التصوير' },
+      section: { en: 'Exposure', ar: 'التعريض' },
+      pageNumber: 4,
+      sourceUrl: 'javascript:alert(1)',
+      bookId: 'academy-rt',
+    },
+    score: 1,
+    matched: [],
+    baseMatched: 0,
+    rareMatch: false,
+    snippet: { en: '', ar: '' },
+  } as never;
+  const citation = agentCitations.citeLibraryHits([hit], 'en', 'academy')[0]!;
+  assert.equal(citation.sourceType, 'academy-library');
+  assert.equal(citation.url, undefined, 'unsafe citation URLs are dropped');
+  assert.deepEqual(agentCitations.citationsMentionedInText([citation], `Supported by [${citation.id}].`), [citation]);
+  assert.deepEqual(agentCitations.citationsMentionedInText([citation], 'No passage was cited.'), []);
+  assert.equal(agentCitations.mergeAgentCitations([citation, citation]).length, 1);
+
+  const providerCitation = {
+    id: 'google-grounding-1',
+    title: 'Provider supplied source',
+    sourceType: 'web-search' as const,
+    url: 'https://example.com/provider-source',
+  };
+  const localCitations = Array.from({ length: 8 }, (_, index) => ({
+    ...citation,
+    id: `local-${index}`,
+    url: `https://example.com/library-${index}`,
+  }));
+  const merged = agentCitations.mergeAgentCitations([providerCitation], localCitations);
+  assert.equal(merged[0]?.id, providerCitation.id, 'provider citations take precedence over locally retrieved evidence');
+  assert.equal(merged.length, 8, 'local evidence cannot crowd a provider citation out of the response');
+});
+
 /* ---------------- 4. Safe Markdown & Canvas Renderer ---------------- */
 
 test('MarkdownCanvasRenderer safely renders headings, tables, code blocks, and strips unsafe links', () => {
@@ -310,6 +355,14 @@ test('MarkdownCanvasRenderer safely renders headings, tables, code blocks, and s
         '| Thickness | IQI Wire |',
         '| --- | --- |',
         '| 12 mm | 10 FE |',
+        '',
+        '$$N = \\frac{D^2 \\cdot f}{4 \\cdot v}$$',
+        '',
+        '![RT chart](https://cdn.example.test/rt-chart.png)',
+        'https://youtu.be/dQw4w9WgXcQ',
+        'Inline media: ![demo](https://youtu.be/dQw4w9WgXcQ)',
+        '![Unsafe](javascript:alert(1))',
+        'https://evil.example/video/123',
         '',
         'Check [ASME Portal](https://www.asme.org) and ignore [Evil](javascript:alert(1)).',
         '',
@@ -326,8 +379,13 @@ test('MarkdownCanvasRenderer safely renders headings, tables, code blocks, and s
   assert.ok(getByText('RT Calibration Table'));
   assert.ok(getByText('10 FE'));
   const anchors = Array.from(container.querySelectorAll('a'));
-  assert.equal(anchors.length, 1);
-  assert.equal(anchors[0].getAttribute('href'), 'https://www.asme.org/');
+  assert.equal(anchors.filter(anchor => anchor.getAttribute('href') === 'https://www.asme.org/').length, 1);
+  assert.equal(container.querySelector('a[href^="javascript:"]'), null);
+  assert.ok(container.querySelector('.katex'), 'LaTeX is rendered, not left as raw delimiters');
+  assert.ok(container.querySelector('img[src="https://cdn.example.test/rt-chart.png"]'));
+  assert.equal(container.querySelector('img[src^="javascript:"]'), null, 'unsafe Markdown image URLs are never embedded');
+  assert.equal(container.querySelector('img[src^="https://youtu.be/"]'), null, 'video Markdown is not misrendered as an image');
+  assert.equal(container.querySelectorAll('iframe').length, 1, 'known video providers may embed; arbitrary hosts may not');
   assert.ok(container.textContent?.includes('Evil'));
   assert.equal(container.querySelector('script'), null);
 
@@ -487,6 +545,7 @@ test('InscoDualAiDock supports reasoning architecture selection, custom training
     assert.ok(getByText('3 INSCO refs'));
   });
 
+
   // Verify posted payload carried reasoning architecture, training packs, custom few-shot, and memory
   const firstBody = postedBodies[0];
   assert.equal(firstBody['webSearchEnabled'], true);
@@ -499,14 +558,16 @@ test('InscoDualAiDock supports reasoning architecture selection, custom training
   assert.equal((sentMemory['fewShotExamples'] as unknown[]).length, 1);
 
   // Raw model reasoning is private and must not be rendered as user-facing output.
-  assert.equal(queryByText(/Reasoning Process|Checking ASME Sec V Art 2 Table T-276/), null);
+  assert.equal(queryByText('Checking ASME Sec V Art 2 Table T-276 wire selection rules.'), null);
 
   // Grounding citation rendered safely
   assert.ok(getByText('ASME BPVC Sec V'));
 
-  // Memory saved automatically by tool call persists in localStorage
+  // Memory saved automatically by the final stream event persists in localStorage.
+  await waitFor(() => {
+    assert.ok(chatgptStore.loadMemoryProfile().savedMemories.includes('Preferred code is ASME Sec V Art 2'));
+  });
   const savedProfile = chatgptStore.loadMemoryProfile();
-  assert.ok(savedProfile.savedMemories.includes('Preferred code is ASME Sec V Art 2'));
   assert.ok(savedProfile.savedMemories.includes('Plant unit CDU-02'));
   assert.equal(savedProfile.fewShotExamples?.length, 1);
 

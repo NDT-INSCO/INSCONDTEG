@@ -158,6 +158,7 @@ export function buildAcademyStations({
       children: [
         { tab: 'ask_ai', ar: 'اسأل المستشار الأكاديمي', en: 'Ask Professor AI' },
         { tab: 'video_gen', ar: 'توليد فيديو المحاكاة', en: 'Veo Simulation' },
+        { tab: 'notebooks_lab', ar: 'معمل النوتبوكس (Kaggle مجانًا)', en: 'Notebooks Lab (Kaggle, free)', testId: 'academy-subtab-notebooks-lab' },
       ],
     },
     {

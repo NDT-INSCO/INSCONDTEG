@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import {
   normalisePublicHttpsUrl,
   searchPublicWeb,
+  searchSearxngWeb,
+  isSearxngConfigured,
   WebSearchError,
   extractReadablePublicPage,
   isPublicIpAddress,
@@ -62,6 +64,55 @@ test('web search sends only the query to the fixed provider and filters unsafe/d
   assert.equal(result.sources.length, 2);
   assert.equal(result.sources[0].snippet, 'Array testing & inspection');
   assert.equal(result.sources[0].published, '2026-10-01');
+});
+
+test('SearXNG adapter calls the configured instance JSON endpoint and normalises safe citations', async () => {
+  let requested = '';
+  let redirectMode: RequestRedirect | undefined;
+  const result = await searchSearxngWeb('  PAUT validation  ', {
+    baseUrl: 'https://shrt.win/',
+    language: 'ar',
+    maxResults: 2,
+    fetchImpl: async (input, init) => {
+      requested = String(input);
+      redirectMode = init?.redirect;
+      return new Response(JSON.stringify({ results: [
+        { title: 'Study &amp; results', url: 'https://example.org/paper#ref', content: '<b>Validated</b> results &amp; data', publishedDate: '2026-02-03' },
+        { title: 'Private address', url: 'https://127.0.0.1/private', content: 'must be excluded' },
+        { title: 'Duplicate', url: 'https://example.org/paper', content: 'duplicate' },
+        { title: 'Second study', url: 'https://research.example/study', content: 'More evidence' },
+      ] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    },
+  });
+  const url = new URL(requested);
+  assert.equal(url.origin, 'https://shrt.win');
+  assert.equal(url.pathname, '/search');
+  assert.equal(url.searchParams.get('q'), 'PAUT validation');
+  assert.equal(url.searchParams.get('format'), 'json');
+  assert.equal(url.searchParams.get('language'), 'ar');
+  assert.equal(redirectMode, 'error');
+  assert.equal(result.provider, 'searxng');
+  assert.equal(result.sources.length, 2);
+  assert.equal(result.sources[0].url, 'https://example.org/paper');
+  assert.equal(result.sources[0].snippet, 'Validated results & data');
+  assert.equal(result.sources[0].published, '2026-02-03');
+  assert.equal(result.sources[1].provider, 'searxng');
+});
+
+test('SearXNG rejects unsafe instance URLs and invalid queries without network access', async () => {
+  assert.equal(isSearxngConfigured({ SEARXNG_URL: 'http://shrt.win' }), false);
+  assert.equal(isSearxngConfigured({ SEARXNG_URL: 'https://127.0.0.1' }), false);
+  assert.equal(isSearxngConfigured({ SEARXNG_URL: 'https://user:pass@shrt.win' }), false);
+  let calls = 0;
+  await assert.rejects(searchSearxngWeb(' ', { fetchImpl: async () => {
+    calls++;
+    return new Response('{}');
+  } }), (error: unknown) => error instanceof WebSearchError && error.code === 'invalid_query');
+  await assert.rejects(searchSearxngWeb('NDT query', { baseUrl: 'http://shrt.win', fetchImpl: async () => {
+    calls++;
+    return new Response('{}');
+  } }), (error: unknown) => error instanceof WebSearchError && error.code === 'not_configured');
+  assert.equal(calls, 0);
 });
 
 test('web search bounds result count and rejects short queries before network access', async () => {

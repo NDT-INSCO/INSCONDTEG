@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   Award,
@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   Edit3,
+  Eye,
   ExternalLink,
   FileText,
   Globe2,
@@ -56,6 +57,9 @@ import {
 } from '../../ai/telemetryStore';
 import { InscoCommunityFeedCard } from '../community/InscoCommunityFeedCard';
 import { InscoCommunityOpportunitiesBoard } from '../community/InscoCommunityOpportunitiesBoard';
+import { MarkdownCanvasRenderer } from '../ai/MarkdownCanvasRenderer';
+import { RichMediaEmbed } from '../content/RichMediaEmbed';
+import { resolveCommunityMediaSource } from '../../ai/richMedia';
 
 type CommunityHubTab = 'feed' | 'network' | 'opportunities' | 'profile';
 
@@ -67,6 +71,8 @@ interface CommunityWorkspacesHubProps {
   directoryProfiles: CommunityWorkspaceProfile[];
   companies: CompanyRecord[];
   posts?: CommunityPost[];
+  postFeedState?: 'loading' | 'ready' | 'error' | 'unavailable';
+  onRetryPostFeed?: () => void;
   opportunities?: CommunityOpportunity[];
   connections?: CommunityConnection[];
   requests?: ClientRequest[];
@@ -107,6 +113,8 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
   directoryProfiles,
   companies,
   posts = [],
+  postFeedState = 'ready',
+  onRetryPostFeed,
   opportunities = [],
   connections = [],
   isAdmin = false,
@@ -160,12 +168,77 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
   const [ndtMethod, setNdtMethod] = useState<CommunityNdtMethod>('RT');
   const [postTitle, setPostTitle] = useState('');
   const [postBody, setPostBody] = useState('');
+  const [postMediaUrl, setPostMediaUrl] = useState('');
+  const [showPostPreview, setShowPostPreview] = useState(false);
   const [postTagsInput, setPostTagsInput] = useState('');
   const [technicalSnippet, setTechnicalSnippet] = useState('');
   const [publishingPost, setPublishingPost] = useState(false);
+  const [postConfirmationSlow, setPostConfirmationSlow] = useState(false);
   const [composerError, setComposerError] = useState<string | null>(null);
   const [composerNotice, setComposerNotice] = useState<string | null>(null);
   const [aiDrafting, setAiDrafting] = useState(false);
+  const [draftStorageError, setDraftStorageError] = useState(false);
+  const draft = { postType, ndtMethod, postTitle, postBody, postMediaUrl, postTagsInput, technicalSnippet };
+  const pendingDraftKey = useRef<string | null>(null);
+  const pendingAttempt = useRef<symbol | null>(null);
+  const latestDraft = useRef(draft);
+  latestDraft.current = draft;
+  const draftKey = user?.uid ? `insco.community.pending-draft.${user.uid}` : null;
+  const currentDraftKey = useRef(draftKey);
+  const previousDraftKey = useRef(draftKey);
+  currentDraftKey.current = draftKey;
+
+  // A pending write can outlive the page. Preserve its text only in this tab's
+  // session storage, and never assume the original write failed on reload.
+  useEffect(() => {
+    if (previousDraftKey.current !== draftKey) {
+      previousDraftKey.current = draftKey;
+      pendingDraftKey.current = null;
+      pendingAttempt.current = null;
+      setPublishingPost(false);
+      setPostTitle(''); setPostBody(''); setPostMediaUrl('');
+      setPostTagsInput(''); setTechnicalSnippet('');
+      setPostType('technical_case'); setNdtMethod('RT');
+      setComposerNotice(null); setComposerError(null); setDraftStorageError(false);
+    }
+    if (!draftKey) return;
+    try {
+      const raw = sessionStorage.getItem(draftKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (typeof saved.postTitle !== 'string' || typeof saved.postBody !== 'string') return;
+      setPostTitle(saved.postTitle);
+      setPostBody(saved.postBody);
+      if (typeof saved.postMediaUrl === 'string') setPostMediaUrl(saved.postMediaUrl);
+      if (typeof saved.postTagsInput === 'string') setPostTagsInput(saved.postTagsInput);
+      if (typeof saved.technicalSnippet === 'string') setTechnicalSnippet(saved.technicalSnippet);
+      if (['technical_case', 'discussion', 'equipment_review', 'job_tender', 'announcement'].includes(saved.postType)) setPostType(saved.postType);
+      if (NDT_METHOD_OPTIONS.includes(saved.ndtMethod)) setNdtMethod(saved.ndtMethod);
+      setComposerNotice(isAr
+        ? 'استعدنا مسودة من هذه الجلسة. قد يكون النشر السابق اكتمل بعد تحديث الصفحة؛ تحقّق من الساحة قبل إعادة النشر لتجنّب التكرار.'
+        : 'Draft restored from this tab. The earlier post may have completed after refresh; check the feed before publishing again to avoid duplicates.');
+    } catch {
+      setDraftStorageError(true);
+    }
+  }, [draftKey]);
+
+  useEffect(() => {
+    if (!publishingPost || !draftKey || pendingDraftKey.current !== draftKey) return;
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify(draft));
+    } catch {
+      setDraftStorageError(true);
+    }
+  }, [publishingPost, draftKey, postType, ndtMethod, postTitle, postBody, postMediaUrl, postTagsInput, technicalSnippet]);
+
+  useEffect(() => {
+    if (!publishingPost) {
+      setPostConfirmationSlow(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setPostConfirmationSlow(true), 15000);
+    return () => window.clearTimeout(timer);
+  }, [publishingPost]);
 
   // Feed Filters
   const [feedTypeFilter, setFeedTypeFilter] = useState<'all' | CommunityPostType>('all');
@@ -345,6 +418,7 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
 
   const handlePublishPost = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (publishingPost) return;
     if (!user) {
       onRequireSignIn?.();
       return;
@@ -359,6 +433,14 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
       );
       return;
     }
+    if (postMediaUrl.trim() && !resolveCommunityMediaSource(postMediaUrl.trim())) {
+      setComposerError(
+        isAr
+          ? 'رابط الوسائط يجب أن يكون HTTPS لصورة أو فيديو مباشر أو YouTube/Vimeo.'
+          : 'Media links must be HTTPS and point to an image, a direct video, YouTube, or Vimeo.'
+      );
+      return;
+    }
 
     const tags = postTagsInput
       .split(/[,\s]+/)
@@ -366,6 +448,14 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
       .filter(Boolean)
       .slice(0, 6);
 
+    const submittedDraft = JSON.stringify(draft);
+    pendingDraftKey.current = draftKey;
+    const attempt = Symbol();
+    pendingAttempt.current = attempt;
+    if (draftKey) {
+      try { sessionStorage.setItem(draftKey, submittedDraft); setDraftStorageError(false); }
+      catch { setDraftStorageError(true); }
+    }
     setPublishingPost(true);
     try {
       await createCommunityPost(user, {
@@ -379,20 +469,40 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
         body: postBody.trim(),
         tags,
         technicalSnippet: technicalSnippet.trim() || undefined,
+        mediaUrl: postMediaUrl.trim() || undefined,
         visibility: 'public',
         isPinnedAnnouncement: isAdmin && postType === 'announcement',
       });
-      setPostTitle('');
-      setPostBody('');
-      setPostTagsInput('');
-      setTechnicalSnippet('');
-      setComposerNotice(
-        isAr ? 'تم نشر منشورك في مجتمع INSCO بنجاح.' : 'Post published to INSCO Community.'
-      );
+      if (currentDraftKey.current !== draftKey || pendingAttempt.current !== attempt) return;
+      // Clear active filters so the newly published public post is not hidden.
+      setFeedTypeFilter('all');
+      setFeedMethodFilter('ALL');
+      setFeedSearch('');
+      const unchanged = JSON.stringify(latestDraft.current) === submittedDraft;
+      if (unchanged) {
+        if (draftKey) {
+          try { sessionStorage.removeItem(draftKey); } catch { setDraftStorageError(true); }
+        }
+        setPostTitle('');
+        setPostBody('');
+        setPostMediaUrl('');
+        setShowPostPreview(false);
+        setPostTagsInput('');
+        setTechnicalSnippet('');
+      }
+      setComposerNotice(unchanged
+        ? isAr ? 'تم حفظ المنشور. ظهوره في الساحة يعتمد على تحديث قائمة المنشورات أدناه.' : 'Post saved. Its appearance depends on the feed updating below.'
+        : isAr ? 'تم حفظ النسخة المرسلة. احتفظنا بالتعديلات التي أجريتها أثناء الانتظار.' : 'The submitted version was saved. Your edits made while waiting were kept.');
     } catch (err) {
-      setComposerError(err instanceof Error ? err.message : String(err));
+      if (currentDraftKey.current === draftKey && pendingAttempt.current === attempt) {
+        setComposerError(err instanceof Error ? err.message : String(err));
+      }
     } finally {
-      setPublishingPost(false);
+      if (currentDraftKey.current === draftKey && pendingAttempt.current === attempt) {
+        pendingDraftKey.current = null;
+        pendingAttempt.current = null;
+        setPublishingPost(false);
+      }
     }
   };
 
@@ -870,6 +980,47 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
                   className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
                 />
 
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[10px] leading-relaxed text-slate-400">
+                    {isAr
+                      ? 'يدعم المعادلات $$...$$، وجداول Markdown، والصور ![وصف](رابط).'
+                      : 'Supports $$...$$ equations, Markdown tables, and images via ![alt](URL).'}
+                  </p>
+                  <button
+                    type="button"
+                    aria-expanded={showPostPreview}
+                    onClick={() => setShowPostPreview(value => !value)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[10px] font-bold text-cyan-300 hover:border-cyan-500 cursor-pointer"
+                  >
+                    <Eye className="h-3 w-3" aria-hidden="true" />
+                    {showPostPreview ? (isAr ? 'إخفاء المعاينة' : 'Hide preview') : (isAr ? 'معاينة التنسيق' : 'Preview formatting')}
+                  </button>
+                </div>
+
+                {showPostPreview && (
+                  <div className="rounded-lg border border-cyan-500/25 bg-slate-950/70 p-3" data-testid="community-post-preview">
+                    {postBody.trim() ? <MarkdownCanvasRenderer content={postBody} isAr={isAr} /> : null}
+                    {postMediaUrl.trim() ? <RichMediaEmbed url={postMediaUrl.trim()} alt={postTitle} isAr={isAr} /> : null}
+                    {!postBody.trim() && !postMediaUrl.trim() ? (
+                      <p className="text-[10px] text-slate-500">{isAr ? 'أدخل نصاً أو رابط وسائط لمعاينته.' : 'Add text or a media link to preview it.'}</p>
+                    ) : null}
+                  </div>
+                )}
+
+                <label className="block text-xs">
+                  <span className="mb-1 block text-[10px] font-bold text-slate-300">
+                    {isAr ? 'رابط صورة أو فيديو (HTTPS)' : 'Image or video URL (HTTPS)'}
+                  </span>
+                  <input
+                    type="url"
+                    value={postMediaUrl}
+                    onChange={event => setPostMediaUrl(event.target.value)}
+                    placeholder="https://… · YouTube / Vimeo / MP4 / image"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                    aria-label={isAr ? 'رابط صورة أو فيديو' : 'Image or video URL'}
+                  />
+                </label>
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                   <input
                     type="text"
@@ -892,6 +1043,23 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
                 {composerError && (
                   <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
                     {composerError}
+                  </div>
+                )}
+                {draftStorageError && (
+                  <div role="alert" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                    {isAr ? 'تعذّر حفظ نسخة مؤقتة في هذا المتصفح. انسخ النص قبل تحديث الصفحة.' : 'Could not save a temporary draft in this browser. Copy your text before refreshing.'}
+                  </div>
+                )}
+                {publishingPost && (
+                  <div role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                    {!draftStorageError && <p>{isAr ? 'نسخة مؤقتة من المسودة محفوظة في علامة التبويب الحالية.' : 'A temporary draft is saved in this tab.'}</p>}
+                    {postConfirmationSlow
+                      ? isAr
+                        ? 'ما زلنا ننتظر تأكيد الحفظ من الخادم. تحقّق من الاتصال، وانسخ نص المنشور قبل تحديث الصفحة؛ قد يضيع إذا لم يُؤكَّد الحفظ. لا تعِد النشر الآن لتجنّب التكرار.'
+                        : 'Still waiting for the server to confirm saving. Check your connection and copy your text before refreshing; it may be lost if saving is not confirmed. Do not resubmit yet to avoid duplicates.'
+                      : isAr
+                        ? 'بانتظار تأكيد الحفظ من الخادم. لا تحدّث الصفحة حتى يكتمل النشر.'
+                        : 'Waiting for the server to confirm saving. Do not refresh until publishing completes.'}
                   </div>
                 )}
                 {composerNotice && (
@@ -987,8 +1155,17 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
                 </div>
               </div>
 
-              {/* Feed Stream */}
-              {filteredPosts.length === 0 ? (
+              {/* Feed Stream: a failed read does not mean the posts were deleted. */}
+              {postFeedState === 'loading' ? (
+                <div role="status" data-testid="community-posts-loading" className="rounded-xl border border-slate-800 p-4 text-xs text-slate-300">
+                  {isAr ? 'جارٍ تحميل المنشورات…' : 'Loading posts…'}
+                </div>
+              ) : postFeedState === 'error' || postFeedState === 'unavailable' ? (
+                <div role="alert" data-testid="community-posts-error" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-xs text-amber-200">
+                  <p>{isAr ? 'تعذّر تحميل المنشورات. هذا لا يعني أنها حُذفت؛ تحقّق من الاتصال وأعد المحاولة.' : 'Could not load posts. This does not mean they were deleted; check your connection and try again.'}</p>
+                  {onRetryPostFeed && <button type="button" onClick={onRetryPostFeed} className="mt-2 underline">{isAr ? 'إعادة المحاولة' : 'Retry'}</button>}
+                </div>
+              ) : filteredPosts.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-slate-800 bg-slate-900/50 p-8 text-center space-y-3">
                   <Radio className="w-8 h-8 text-cyan-400 mx-auto" aria-hidden="true" />
                   <div className="text-sm font-black text-white">
@@ -1473,9 +1650,9 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
 
             {managerReport && (
               <div className="rounded-lg border border-slate-800 bg-slate-950/85 p-3 space-y-2 text-xs">
-                <p className="text-slate-200 leading-relaxed whitespace-pre-line">
-                  {managerReport.summary}
-                </p>
+                <div className="text-slate-200 leading-relaxed">
+                  <MarkdownCanvasRenderer content={managerReport.summary} isAr={isAr} />
+                </div>
                 {managerReport.priorityActions.slice(0, 3).map((act, idx) => (
                   <div key={idx} className="border-t border-slate-800 pt-1.5 text-[11px]">
                     <div className="font-bold text-amber-300">{act.title}</div>

@@ -57,6 +57,8 @@ import {
 import { NETWORK_SKILLS, parseSkills } from '../../network/networkSkills';
 import { runCommunityAssist } from '../../ai/agentsClient';
 import { readAccountAcademyProgress } from '../../account/academyAccountProgress';
+import { MarkdownCanvasRenderer } from '../ai/MarkdownCanvasRenderer';
+import { RichMediaEmbed } from '../content/RichMediaEmbed';
 import { NETWORK_AVAILABILITY } from '../../network/networkProfileForm';
 import {
   NETWORK_MEDIA_LIMITS,
@@ -1262,7 +1264,7 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
                     onChange={e => setWallMediaUrl(e.target.value)}
                     dir="ltr"
                     maxLength={500}
-                    placeholder={isAr ? 'رابط صورة اختياري (https://…)' : 'Optional image link (https://…)'}
+                    placeholder={isAr ? 'رابط صورة أو فيديو (HTTPS) اختياري' : 'Optional image or video link (HTTPS)'}
                     className={`${s.input} flex-1`}
                   />
                   <button
@@ -1375,22 +1377,17 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
                         </div>
                       </div>
                       <h4 className={`mt-2 text-xs font-bold leading-snug ${s.heading}`}>{post.title}</h4>
-                      <p className={`mt-1 whitespace-pre-wrap text-[11px] leading-relaxed ${s.subtext}`}>{post.body}</p>
+                      <div className={`mt-1 text-[11px] leading-relaxed ${s.subtext}`}>
+                        <MarkdownCanvasRenderer content={post.body} isAr={isAr} />
+                      </div>
                       {post.technicalSnippet ? (
-                        <pre className={`mt-2 whitespace-pre-wrap break-words rounded border px-2.5 py-1.5 font-mono text-[10px] ${
+                        <div className={`mt-2 rounded border px-2.5 py-1.5 text-[10px] ${
                           isLight ? 'border-slate-200 bg-slate-100 text-slate-800' : 'border-[#232345] bg-[#0b0b18] text-emerald-300'
                         }`}>
-                          {post.technicalSnippet}
-                        </pre>
+                          <MarkdownCanvasRenderer content={post.technicalSnippet} isAr={isAr} />
+                        </div>
                       ) : null}
-                      {post.mediaUrl ? (
-                        <img
-                          src={post.mediaUrl}
-                          alt={post.title}
-                          loading="lazy"
-                          className="mt-2 max-h-64 w-full rounded-lg border border-violet-500/20 object-cover"
-                        />
-                      ) : null}
+                      {post.mediaUrl ? <RichMediaEmbed url={post.mediaUrl} alt={post.title} isAr={isAr} className="mt-2" /> : null}
                       {post.linkUrl ? (
                         <a
                           href={post.linkUrl}

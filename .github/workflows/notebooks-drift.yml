@@ -1,0 +1,122 @@
+name: Notebooks lab drift
+
+# The free form of "continuous learning": ask the deployed gateway the same fixed
+# lesson questions on a schedule, compare with the last run committed to `drift/`,
+# and open an issue when the answers get worse.
+#
+# What it deliberately does not do: fine-tune anything, store a question or an answer
+# from a real user, or treat a better number as approval. The questions come from the
+# authored Academy lessons, and the only stored artifacts are aggregate counts.
+#
+# Cost: GitHub Actions minutes on the free plan (a run is ~2 minutes of sleeping) and a
+# dozen requests against the site's own rate limit. No API key is created here.
+
+on:
+  schedule:
+    # Weekly, Monday 04:17 UTC — a time nobody is reading the site, so a 429 from
+    # another visitor's burst cannot be mistaken for a quality drop.
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: How many benchmark questions (1-60)
+        required: false
+        default: '12'
+      gateway:
+        description: Gateway to measure
+        required: false
+        default: https://inscondteg.vercel.app
+      commit_baseline:
+        description: Commit the new report as the next baseline
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: notebooks-drift
+  cancel-in-progress: false
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GATEWAY: ${{ inputs.gateway || 'https://inscondteg.vercel.app' }}
+      CASES: ${{ inputs.cases || '12' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Run the benchmark and compare with the committed baseline
+        id: bench
+        # A regression exits 1 on purpose: the job must fail so a person looks.
+        # `continue-on-error` keeps the reporting steps alive either way.
+        continue-on-error: true
+        run: |
+          node --import tsx scripts/benchmark-drift.mjs \
+            --gateway "$GATEWAY" \
+            --cases "$CASES" \
+            --spacing-ms 6500 \
+            --previous drift/latest.json \
+            --out drift/latest.json \
+            --summary drift/summary.md
+
+      - name: Publish the summary
+        if: always()
+        run: |
+          if [ -f drift/summary.md ]; then cat drift/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Keep the report as an artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: insco-benchmark-${{ github.run_number }}
+          path: |
+            drift/latest.json
+            drift/summary.md
+          retention-days: 90
+
+      - name: Commit the new baseline
+        # Only on a real schedule/manual run, only when the run was usable, and never
+        # from a pull request. A failing run still commits: the run *happened*, and the
+        # next comparison should be against what the site actually answered.
+        if: always() && steps.bench.outcome != 'skipped'
+        run: |
+          if [ ! -f drift/latest.json ]; then echo "no report; nothing to commit"; exit 0; fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then exit 0; fi
+          git config user.name "INSCO drift bot"
+          git config user.email "drift@users.noreply.github.com"
+          git add drift/latest.json drift/summary.md
+          if git diff --cached --quiet; then echo "baseline unchanged"; exit 0; fi
+          git commit -m "chore(drift): benchmark baseline $(date -u +%Y-%m-%d)"
+          git push
+
+      - name: Open an issue when the answers regressed
+        if: steps.bench.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="benchmark drift: answers regressed ($(date -u +%Y-%m-%d))"
+          existing=$(gh issue list --state open --search "in:title benchmark drift" --json number --jq '.[0].number' || true)
+          body="$(cat drift/summary.md 2>/dev/null || echo 'See the workflow run.')"$'\n\n'"Workflow: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body" --label "" || gh issue create --title "$title" --body "$body"
+          fi
+
+      - name: Fail the job when a reviewer is needed
+        if: steps.bench.outcome == 'failure'
+        run: |
+          echo "::error title=benchmark drift::A confident/citation drop was measured. See drift/summary.md."
+          exit 1

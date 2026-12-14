@@ -18,6 +18,7 @@
  * Upstream reference (v2): `POST /v2/task.create`, `GET /v2/task.detail`,
  * `GET /v2/task.listMessages`, all authenticated with `x-manus-api-key`.
  */
+import type { AiSelfAwareness } from './selfAwareness.js';
 
 export const MANUS_BASE_URL = 'https://api.manus.ai';
 export const MANUS_TASK_RECEIPT_HEADER = 'X-Insco-Task-Receipt';
@@ -76,6 +77,8 @@ export interface ManusTaskView extends ManusTaskHint {
   taskReceipt?: string;
   /** The agent's latest text. Partial while `status` is `running`. */
   answer?: string;
+  /** Secret-free operational self-model used to guide the task. */
+  selfAwareness?: AiSelfAwareness;
   title?: string;
   elapsedMs: number;
   /** Credits the task consumed, when Manus reports it. */

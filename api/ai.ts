@@ -13,12 +13,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import express, { type Request, type Response } from 'express';
-import { GoogleGenAI } from '@google/genai';
 import { createAiGateway } from '../server/ai/gateway.js';
 import { createAiCorsMiddleware } from '../server/ai/cors.js';
 import { createChatGptStreamRouter } from '../server/ai/chatgptStream.js';
 import { buildTutorLibrary } from '../server/tutor/library.js';
-import { resolveAiProvider } from '../src/ai/brain/index.js';
 
 // The corpus is read from `edb/` at request time. `includeFiles` bundles `public/edb`,
 // and `dist` stays first for a local run of the built app. Nothing here guesses: when
@@ -44,18 +42,9 @@ app.use((_req, res, next) => {
 // The standalone server and Vercel expose the exact same ChatGPT stream handler. The
 // browser previously hit the gateway's generic 404 on this route, despite its UI and
 // server.ts implementation being present.
-const chatExternalEnabled = resolveAiProvider(process.env) !== 'local';
-const chatKey = chatExternalEnabled
-  ? (process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim()
-  : '';
-let chatAi: GoogleGenAI | null = null;
-if (chatKey) {
-  try {
-    chatAi = new GoogleGenAI({ apiKey: chatKey, httpOptions: { headers: { 'User-Agent': 'aistudio-build' } } });
-  } catch {
-    chatAi = null;
-  }
-}
+// The streamed agent is search-and-retrieval only: its public web evidence comes
+// from SearXNG and its technical answers from the local INSCO corpus. It does not
+// initialize or call Gemini, regardless of AI_CHAT_EXTERNAL_ENABLED.
 let chatLibrary: ReturnType<typeof buildTutorLibrary> | null = null;
 const loadChatLibrary = async () => {
   chatLibrary ??= buildTutorLibrary(
@@ -83,8 +72,28 @@ const chatGuard = (req: Request, res: Response, lang: 'ar' | 'en'): boolean => {
 // Pages preflights and early 503 responses carry the same narrow origin policy.
 app.use(createAiCorsMiddleware());
 app.use(express.json({ limit: '6mb' }));
+
+// Vercel's /api/ai/:path* rewrite can invoke this function as
+// `/api/ai?path=<suffix>` rather than preserving the original URL. The Express
+// routers use canonical `/api/ai/...` paths, so restore that path before mounting
+// them. Without this, production requests fall through to the 404 handler even
+// though direct-path tests pass.
+app.use((req, _res, next) => {
+  const rewrittenPath = typeof req.query.path === 'string' ? req.query.path : '';
+  if (rewrittenPath && (req.path === '/api/ai' || req.path === '/')) {
+    const segments = rewrittenPath.split('/').filter(Boolean);
+    const safePath = segments.length > 0 && segments.every(segment => /^[a-z0-9_-]+$/i.test(segment));
+    if (safePath) {
+      const query = new URLSearchParams(req.url.split('?')[1] ?? '');
+      query.delete('path');
+      const suffix = segments.join('/');
+      req.url = `/api/ai/${suffix}${query.size ? `?${query.toString()}` : ''}`;
+    }
+  }
+  next();
+});
+
 app.use(createChatGptStreamRouter({
-  ai: chatAi,
   guardAgentPreconditions: chatGuard,
   loadAiLibrary: loadChatLibrary,
   requestTimeoutMs: 53_000,

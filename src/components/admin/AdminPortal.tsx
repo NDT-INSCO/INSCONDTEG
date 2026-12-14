@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BrainCircuit, CircuitBoard, Fingerprint, Globe2, Inbox, LayoutDashboard, LogOut, Megaphone, RotateCw, ShieldCheck } from 'lucide-react';
+import { BrainCircuit, CircuitBoard, Fingerprint, FlaskConical, Globe2, Inbox, LayoutDashboard, LogOut, Megaphone, RotateCw, ShieldCheck } from 'lucide-react';
 import { AdminApiError, adminClient as sameOriginClient, createAdminClient } from '../../admin/client';
 import { AdminConnection, useAdminClient } from '../../admin/connection';
 import type { DashboardData, QuoteStatus } from '../../admin/contract';
@@ -12,6 +12,7 @@ import { isStaticPages } from '../../utils/staticPages';
 import { AdminAnnouncement } from './AdminAnnouncement';
 import { AdminAgents } from './AdminAgents';
 import { AdminLogin, type LoginPhase } from './AdminLogin';
+import { AdminNotebooksPanel } from './AdminNotebooksPanel';
 import { AdminOverview } from './AdminOverview';
 import { AdminPasskeys } from './AdminPasskeys';
 import { AdminQuotes } from './AdminQuotes';
@@ -141,6 +142,7 @@ const VIEWS = [
   { id: 'overview', icon: LayoutDashboard, ar: 'نظرة عامة', en: 'Overview' },
   { id: 'factory', icon: CircuitBoard, ar: 'مصنع البرمجيات', en: 'Software Factory' },
   { id: 'agents', icon: BrainCircuit, ar: 'وكلاء الذكاء الاصطناعي', en: 'AI Agents' },
+  { id: 'notebooks', icon: FlaskConical, ar: 'معمل النوتبوكس', en: 'Notebooks lab' },
   { id: 'quotes', icon: Inbox, ar: 'صندوق الطلبات', en: 'Quote requests' },
   { id: 'announcement', icon: Megaphone, ar: 'إعلانات الموقع', en: 'Announcements' },
   { id: 'passkeys', icon: Fingerprint, ar: 'مفاتيح المرور', en: 'Passkeys' },
@@ -255,6 +257,7 @@ function AdminWorkspace({ language, initial, onBack, onToggleLanguage, onSession
           {active === 'announcement' && <AdminAnnouncement language={language} initial={data.announcement} onSessionError={onSessionError} onSaved={announcement => setData(current => ({ ...current, announcement }))} />}
           {active === 'passkeys' && <AdminPasskeys language={language} onSessionError={onSessionError} />}
           {agentsVisited && <div hidden={active !== 'agents'}><AdminAgents language={language} active={active === 'agents'} /></div>}
+          {active === 'notebooks' && <AdminNotebooksPanel language={language} />}
           {factoryVisited && <div hidden={active !== 'factory'}>
             <Suspense fallback={<AdminLoading language={language} />}>
               <AdminFactory language={language} snapshot={factorySnapshot(data)} aiConfigured={data.services.factoryAiConfigured === true}

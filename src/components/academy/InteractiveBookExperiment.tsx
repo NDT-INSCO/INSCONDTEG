@@ -1406,6 +1406,7 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
                 );
               })()}
             </svg>
+          </div>
           <div className="rounded-2xl border border-[#4d250c] bg-[#0d0804] p-3" dir="ltr">
             <svg viewBox="0 0 600 128" className="w-full h-32" role="img" aria-label={isAr ? 'مخطط أطوار الحديد والكربون والخلية البلورية' : 'Iron-Carbon phase diagram & BCC/FCC crystal unit cell'}>
               {(() => {

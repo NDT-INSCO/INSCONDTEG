@@ -47,6 +47,8 @@ const form = await import('../src/network/networkProfileForm');
 // A signed-in, verified member whose account service is up. Nothing here touches a
 // real database: the point is what the screen says, and what it does not write.
 const writes: unknown[] = [];
+/** 'silent' reproduces a listener that never reports anything — a blocked network. */
+let listener: 'settle' | 'silent' = 'settle';
 mock.module('../src/account/SiteAccountContext.tsx', {
   namedExports: {
     useOptionalSiteAccount: () => ({
@@ -61,7 +63,7 @@ mock.module('../src/account/SiteAccountContext.tsx', {
 mock.module('../src/client/firestoreClientService.ts', {
   namedExports: {
     subscribeMyCommunityWorkspace: (_uid: string, next: (value: null) => void) => {
-      next(null);
+      if (listener === 'settle') next(null);
       return () => {};
     },
     upsertCommunityWorkspace: async (...args: unknown[]) => {
@@ -74,6 +76,7 @@ const { NetworkProfileSection } = await import('../src/components/network/Networ
 const { render, cleanup, fireEvent, waitFor } = await import('@testing-library/react');
 
 beforeEach(() => {
+  listener = 'settle';
   writes.length = 0;
   jumps.length = 0;
   localStorage.clear();
@@ -167,4 +170,52 @@ test('a valid card saves exactly once', async () => {
 
   fireEvent.click(getByText('إنشاء البطاقة').closest('button') as HTMLButtonElement);
   await waitFor(() => assert.equal(writes.length, 1, 'a valid card reaches the service once'));
+});
+
+test('a listener that never answers does not lock the form: the page stops waiting and says why', async () => {
+  listener = 'silent';
+  const ui = render(<NetworkProfileSection language="ar" onOpenAccount={() => {}} loadTimeoutMs={30} />);
+
+  // The bug this replaces: `loading` stayed true for ever, so every field was
+  // disabled and nothing on screen explained it.
+  const alert = await ui.findByTestId('network-profile-load-error', {}, { timeout: 3000 });
+  assert.match(alert.textContent || '', /١٠ ثوانٍ|لم تصل/);
+  assert.match(alert.textContent || '', /سيُحدَّث ما تكتبه فقط/);
+
+  const name = document.querySelector('#np-name') as HTMLInputElement | null;
+  assert.ok(name, 'the form is on screen');
+  assert.equal(name!.disabled, false, 'the member can type again');
+  fireEvent.change(name!, { target: { value: 'أحمد محمود' } });
+  assert.equal(name!.value, 'أحمد محمود');
+});
+
+test('saving over an unread card updates the document instead of replacing it', async () => {
+  listener = 'silent';
+  const ui = render(<NetworkProfileSection language="ar" onOpenAccount={() => {}} loadTimeoutMs={30} />);
+  await ui.findByTestId('network-profile-load-error', {}, { timeout: 3000 });
+
+  const setValue = (id: string, value: string) => {
+    const input = document.querySelector(`#${id}`) as HTMLInputElement | HTMLSelectElement | null;
+    assert.ok(input, `${id} is on screen`);
+    fireEvent.change(input, { target: { value } });
+  };
+  setValue('np-name', 'أحمد محمود');
+  setValue('np-org', 'مستقل');
+  setValue('np-sector', form.NETWORK_SECTORS[0]);
+
+  fireEvent.click(ui.getByText('إنشاء البطاقة').closest('button') as HTMLButtonElement);
+  await waitFor(() => assert.equal(writes.length, 1));
+
+  const [, payload, existing, options] = writes[0] as [unknown, Record<string, unknown>, unknown, { updateOnly?: boolean }];
+  assert.equal(existing, null, 'nothing was read, so nothing is treated as known');
+  assert.equal(payload.displayName, 'أحمد محمود');
+  assert.equal(options?.updateOnly, true, 'an unread card must be updated, never replaced with setDoc');
+});
+
+test('a card that does arrive keeps the ordinary create path', async () => {
+  const ui = render(<NetworkProfileSection language="ar" onOpenAccount={() => {}} loadTimeoutMs={5000} />);
+  await ui.findByTestId('network-save-blockers');
+  assert.equal(document.querySelector('#np-name')?.disabled ?? true, false);
+  // No error banner, and no "unread" escape: the card loaded normally.
+  assert.equal(ui.queryByTestId('network-profile-load-error'), null);
 });

@@ -117,12 +117,16 @@ for (const [name, committedPath] of committedNames) {
  * so it is checked directly rather than inferred.
  */
 const danglingReferences: string[] = [];
-const REFERENCE = /(?:\.\/|\/INSCONDTEG\/assets\/|\.\.\/assets\/)([A-Za-z0-9_.-]+\.(?:js|css|woff2?|png|jpg|svg|webp))/g;
+const REFERENCE =
+  /(?:\/\.\/|\/INSCONDTEG\/assets\/|\.\.\/assets\/)([A-Za-z0-9_-]+-[A-Za-z0-9_-]{8}\.(?:js|css|woff2?|png|jpg|svg|webp))/g;
 
 for (const file of onDisk) {
   if (!/\.(html|js|css)$/.test(file)) continue;
   const text = readFileSync(file, 'utf8');
   for (const match of text.matchAll(REFERENCE)) {
+    // Only Vite's own hashed chunks are build output. A vendored ESM file may import
+    // bare names such as `index.js` or `RE2.js` that resolve inside another package —
+    // not committed assets, and not a broken page.
     const referenced = match[1];
     if (/^(?:https?:)?\/\//.test(match[0])) continue;
     const candidate = join('docs', 'assets', referenced);

@@ -93,12 +93,15 @@ test('all 28 book simulators have complete 3D, 4D, 7D, and AR spatial definition
 
 test('all 28 book experiments mount unified 3D/4D/7D/AR panel cleanly in full simulator scope in Arabic & English', () => {
   for (const expId of ALL_LESSON_EXPERIMENT_IDS) {
+    const cfg = getBookSpatialConfig(expId);
     const uiAr = render(<InteractiveBookExperiment experimentId={expId} language="ar" scope="full" />);
     assert.ok(
       uiAr.getByTestId(`book-spatial-ar-4d-7d-${expId}`),
       `Missing spatial panel for ${expId} (AR)`
     );
-    assert.ok(uiAr.getByTestId('book-sim-3d-fallback'), `Missing 3D cutaway fallback for ${expId}`);
+    const fallback = uiAr.getByTestId('book-sim-3d-fallback');
+    assert.ok(fallback, `Missing 3D cutaway fallback for ${expId}`);
+    assert.equal(fallback.getAttribute('data-archetype'), cfg.archetype);
     cleanup();
   }
 });
@@ -116,12 +119,18 @@ test('user can switch smoothly across 3D cutaway, 4D timeline playback, 7D digit
   fireEvent.click(ui.getByTestId('spatial-4d-phase-2'));
   assert.ok(ui.getByTestId('spatial-4d-controls').textContent?.includes('72%'));
 
-  // Switch to 7D Digital Twin Matrix and confirm all 7 cards
+  // Switch to 7D Digital Twin Matrix, verify inspector, interactive cards, & scrubber
   fireEvent.click(ui.getByTestId('spatial-tab-7d'));
   assert.ok(ui.getByTestId('spatial-7d-matrix'));
+  assert.ok(ui.getByTestId('spatial-7d-play-toggle'));
+  assert.ok(ui.getByTestId('spatial-7d-inspector'));
   for (const dim of ['1D', '2D', '3D', '4D', '5D', '6D', '7D']) {
     assert.ok(ui.getByTestId(`spatial-7d-card-${dim}`));
   }
+  fireEvent.click(ui.getByTestId('spatial-7d-card-5D'));
+  assert.ok(ui.getByTestId('spatial-7d-inspector').textContent?.includes('5D'));
+  fireEvent.change(ui.getByTestId('spatial-7d-scrubber'), { target: { value: '88' } });
+  assert.ok(ui.getByTestId('spatial-7d-matrix').textContent?.includes('88%'));
 
   // Switch to AR mode, toggle pins & camera fallback gracefully
   fireEvent.click(ui.getByTestId('spatial-tab-ar'));

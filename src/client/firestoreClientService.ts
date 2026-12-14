@@ -500,24 +500,8 @@ export function clearPendingRegistrationDraft(uid: string): void {
 
 export type ClientProfileSaveResult = 'created' | 'updated' | 'existing';
 
-export function formatClientProfileError(err: unknown, language: 'ar' | 'en'): string {
-  const isAr = language === 'ar';
-  switch (firebaseErrorCode(err)) {
-    case 'unauthenticated':
-      return isAr ? 'سجّل الدخول مرة أخرى ثم أعد المحاولة.' : 'Sign in again and retry.';
-    case 'permission-denied':
-      return isAr
-        ? 'قاعدة البيانات رفضت العملية. تأكّد من تفعيل حسابك، وتواصل مع دعم إنسكو إذا استمرت المشكلة.'
-        : 'The database denied the operation. Check that your account is verified or contact INSCO support.';
-    case 'unavailable':
-    case 'deadline-exceeded':
-      return isAr
-        ? 'تعذّر الاتصال بقاعدة البيانات. تحقق من الإنترنت ثم أعد المحاولة.'
-        : 'Could not reach the database. Check your internet connection and retry.';
-    default:
-      return isAr ? 'تعذّر إتمام العملية. أعد المحاولة.' : 'Could not complete the operation. Try again.';
-  }
-}
+import { formatClientProfileError } from './errorFormatting';
+export { formatClientProfileError };
 
 function requireCurrentClient(user: User): void {
   if (!isCurrentClientUser(user.uid)) {
@@ -646,24 +630,24 @@ export async function adminApproveAndLinkClientAccount(params: {
     updatedAt: serverTimestamp(),
   });
 
-  if (params.company) {
-    batch.update(doc(db, 'companies', params.company.id), {
-      assignedClientUid: params.clientUid,
-      updatedAt: serverTimestamp(),
-    });
-    // Sync existing reports inside this company so client list queries see them
-    const reportsSnap = await getDocs(
-      collection(db, 'companies', params.company.id, 'reports')
-    );
-    for (const rDoc of reportsSnap.docs) {
-      batch.update(rDoc.ref, {
+  try {
+    if (params.company) {
+      batch.update(doc(db, 'companies', params.company.id), {
         assignedClientUid: params.clientUid,
         updatedAt: serverTimestamp(),
       });
+      // Sync existing reports inside this company so client list queries see them
+      const reportsSnap = await getDocs(
+        collection(db, 'companies', params.company.id, 'reports')
+      );
+      for (const rDoc of reportsSnap.docs) {
+        batch.update(rDoc.ref, {
+          assignedClientUid: params.clientUid,
+          updatedAt: serverTimestamp(),
+        });
+      }
     }
-  }
 
-  try {
     await batch.commit();
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, path);
@@ -812,7 +796,7 @@ export async function createCompanyWithUniqueCode(
     companyCode.length < BLUEPRINT_LIMITS.COMPANY_CODE_MIN ||
     !BLUEPRINT_LIMITS.COMPANY_CODE_REGEX.test(companyCode)
   ) {
-    throw new Error('Invalid company code format');
+    throw Object.assign(new Error('Invalid company code format'), { code: 'invalid-argument' });
   }
 
   const codeRef = doc(db, 'company_codes', companyCode);

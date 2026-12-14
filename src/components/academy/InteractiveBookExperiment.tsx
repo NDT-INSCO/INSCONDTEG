@@ -1377,6 +1377,74 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
               <div className="text-slate-400">مسار الصوت (Full Path): <span className="text-emerald-300">{utCalculations.soundPathFull.toFixed(1)} mm</span></div>
             </div>
           </div>
+          <div className="rounded-2xl border border-[#1a394d] bg-[#06091a] p-3" dir="ltr">
+            <svg viewBox="0 0 600 124" className="w-full h-28" role="img" aria-label={isAr ? 'هندسة زاوية الرؤية ومخروط الإضاءة للفحص البصري' : 'Visual testing line-of-sight angle & Lux illumination cone'}>
+              <rect x="40" y="96" width="520" height="16" rx="3" fill="#334155" stroke="#475569" />
+              <line x1="300" y1="96" x2="540" y2="96" stroke="#64748b" />
+              {(() => {
+                const rad = (vtAngleDegrees * Math.PI) / 180;
+                const distPx = 30 + vtDistanceInches * 2.1;
+                const eyeX = Math.max(85, 300 - Math.cos(rad) * distPx * 1.4);
+                const eyeY = Math.max(18, 96 - Math.sin(rad) * distPx);
+                const coneAlpha = Math.min(0.45, Math.max(0.08, vtIlluminationLux / 3200));
+                return (
+                  <>
+                    {/* Light illumination cone */}
+                    <polygon points={`${eyeX + 18},${eyeY} 265,96 335,96`} fill="#fde047" fillOpacity={coneAlpha} />
+                    {/* Sight ray */}
+                    <line x1={eyeX} y1={eyeY} x2="300" y2="96" stroke={vtCompliance.isAllPass ? '#34d399' : '#f43f5e'} strokeWidth="2.2" className="sim-dash-flow" />
+                    {/* Inspector eye / borescope tip */}
+                    <circle cx={eyeX} cy={eyeY} r="9" fill="#0f172a" stroke="#38bdf8" strokeWidth="2" className="sim-pulse-glow" />
+                    <circle cx={eyeX} cy={eyeY} r="3.5" fill="#38bdf8" />
+                    {/* Angle arc */}
+                    <path d={`M 255 96 A 45 45 0 0 1 ${300 - Math.cos(rad) * 45} ${96 - Math.sin(rad) * 45}`} fill="none" stroke="#fbbf24" strokeWidth="1.5" />
+                    <text x="235" y="88" fill="#fde68a" fontSize="9.5" fontFamily="monospace">{vtAngleDegrees}° (≥30°)</text>
+                    <text x="480" y="34" fill="#cbd5e1" fontSize="9.5" textAnchor="middle" fontFamily="monospace">
+                      d={vtDistanceInches}&quot; · {vtIlluminationLux} Lux
+                    </text>
+                  </>
+                );
+              })()}
+            </svg>
+          <div className="rounded-2xl border border-[#4d250c] bg-[#0d0804] p-3" dir="ltr">
+            <svg viewBox="0 0 600 128" className="w-full h-32" role="img" aria-label={isAr ? 'مخطط أطوار الحديد والكربون والخلية البلورية' : 'Iron-Carbon phase diagram & BCC/FCC crystal unit cell'}>
+              {(() => {
+                const px = 44 + (matCarbonPct / 1.6) * 280;
+                const py = 112 - ((matTempC - 20) / 1100) * 94;
+                const yA1 = 112 - ((727 - 20) / 1100) * 94;
+                const isFcc = matTempC > 727;
+                return (
+                  <>
+                    {/* Left: Fe-C Phase Map */}
+                    <rect x="44" y="16" width="280" height="96" rx="4" fill="#170f08" stroke="#451a03" />
+                    <line x1="44" y1={yA1} x2="324" y2={yA1} stroke="#f87171" strokeDasharray="4 2" strokeWidth="1.3" />
+                    <path d="M 44 26 L 184 52 L 324 18" fill="none" stroke="#fbbf24" strokeWidth="1.6" />
+                    <text x="52" y={yA1 - 4} fill="#fca5a5" fontSize="8.5" fontFamily="monospace">A1 727°C (γ FCC)</text>
+                    <text x="52" y="106" fill="#fdba74" fontSize="8.5" fontFamily="monospace">α Ferrite + Pearlite (BCC)</text>
+                    <circle cx={px} cy={py} r="6" fill={matPhaseInfo.isPwhtZone ? '#34d399' : '#f97316'} stroke="#fff" strokeWidth="1.5" className="sim-pulse-glow" />
+                    {/* Right: Crystal Lattice Cell */}
+                    <rect x="370" y="16" width="190" height="96" rx="8" fill="#170f08" stroke="#451a03" />
+                    <rect x="430" y="34" width="70" height="58" fill="none" stroke="#fb923c" strokeWidth="1.5" />
+                    <circle cx="430" cy="34" r="5" fill="#fbbf24" />
+                    <circle cx="500" cy="34" r="5" fill="#fbbf24" />
+                    <circle cx="430" cy="92" r="5" fill="#fbbf24" />
+                    <circle cx="500" cy="92" r="5" fill="#fbbf24" />
+                    {isFcc ? (
+                      <>
+                        <circle cx="465" cy="34" r="4.5" fill="#38bdf8" className="sim-pulse-glow" />
+                        <circle cx="465" cy="92" r="4.5" fill="#38bdf8" className="sim-pulse-glow" />
+                        <circle cx="430" cy="63" r="4.5" fill="#38bdf8" className="sim-pulse-glow" />
+                        <circle cx="500" cy="63" r="4.5" fill="#38bdf8" className="sim-pulse-glow" />
+                      </>
+                    ) : (
+                      <circle cx="465" cy="63" r="6" fill="#34d399" className="sim-pulse-glow" />
+                    )}
+                    <text x="465" y="106" fill="#fde68a" fontSize="9" textAnchor="middle" fontFamily="monospace">{matPhaseInfo.lattice}</text>
+                  </>
+                );
+              })()}
+            </svg>
+          </div>
         </div>
       )}
 
@@ -1968,6 +2036,37 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
               </span>
             </div>
           </div>
+
+          <div className="rounded-2xl border border-[#1e2759] bg-[#06091a] p-3" dir="ltr">
+            <svg viewBox="0 0 600 120" className="w-full h-28" role="img" aria-label={isAr ? 'تتبع أشعة الظل الجزئي Ug وقياس سلك IQI' : 'Geometric unsharpness penumbra ray tracing and IQI wire sensitivity'}>
+              {(() => {
+                const srcX = Math.max(40, 290 - rtSodMm * 0.24);
+                const spotH = 6 + rtFocalSpotMm * 3.5;
+                const objX = 390;
+                const filmX = Math.min(545, objX + 30 + rtObjectThicknessMm * 1.4);
+                const penumbraH = Math.min(34, Math.max(4, rtUgMetrics.ugMm * 38));
+                return (
+                  <>
+                    {/* Focal Spot F */}
+                    <line x1={srcX} y1={60 - spotH} x2={srcX} y2={60 + spotH} stroke="#fbbf24" strokeWidth="5" strokeLinecap="round" className="sim-pulse-glow" />
+                    <text x={srcX} y="16" fill="#fcd34d" fontSize="9.5" textAnchor="middle" fontFamily="monospace">F={rtFocalSpotMm.toFixed(1)}mm (D={rtSodMm}mm)</text>
+                    {/* Specimen thickness d & IQI wire */}
+                    <rect x={objX - 6} y="24" width="12" height="72" rx="2" fill="#334155" stroke="#64748b" />
+                    <circle cx={objX} cy="56" r="4" fill="#38bdf8" />
+                    {/* Penumbra rays */}
+                    <line x1={srcX} y1={60 - spotH} x2={filmX} y2={60 + penumbraH} stroke="#38bdf8" strokeOpacity="0.65" strokeWidth="1.4" className="sim-dash-flow" />
+                    <line x1={srcX} y1={60 + spotH} x2={filmX} y2={60 - penumbraH} stroke="#f59e0b" strokeOpacity="0.65" strokeWidth="1.4" className="sim-dash-flow" />
+                    {/* Film & Penumbra Blur Band */}
+                    <rect x={filmX} y="18" width="10" height="84" rx="2" fill="#0f172a" stroke="#94a3b8" />
+                    <rect x={filmX - 2} y={60 - penumbraH} width="14" height={penumbraH * 2} rx="2" fill={rtUgMetrics.isUgCompliant ? '#10b981' : '#f43f5e'} fillOpacity="0.65" className="sim-pulse-glow" />
+                    <text x={filmX + 16} y="63" fill={rtUgMetrics.isUgCompliant ? '#6ee7b7' : '#fda4af'} fontSize="9.5" fontFamily="monospace">
+                      Ug={rtUgMetrics.ugMm.toFixed(3)}mm
+                    </text>
+                  </>
+                );
+              })()}
+            </svg>
+          </div>
         </div>
       )}
 
@@ -1992,25 +2091,48 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
             const estDensity = Math.min(4.6, Number((0.45 + rtExposureMas * 0.135).toFixed(2)));
             const inAsmeWindow = estDensity >= 1.8 && estDensity <= 4.0;
             return (
-              <div className="grid sm:grid-cols-2 gap-3 text-xs">
-                <div className={`p-4 rounded-2xl border ${inAsmeWindow ? 'bg-emerald-950/35 border-emerald-500/40 text-emerald-200' : 'bg-rose-950/35 border-rose-500/50 text-rose-200'}`}>
-                  <span className="text-[11px] opacity-80 block mb-1">{isAr ? 'الكثافة الضوئية للفيلم (Optical Density D):' : 'Radiographic Film Optical Density (D):'}</span>
-                  <span className="text-2xl font-black font-mono">D = {estDensity.toFixed(2)}</span>
-                  <span className="block text-[11px] mt-1">
-                    {inAsmeWindow
-                      ? (isAr ? '✓ ضمن نطاق ASME Sec V (من 1.8 إلى 4.0 للمصادر الأحادية/جاما)' : '✓ Compliant with ASME Sec V Density Window (1.8–4.0)')
-                      : estDensity < 1.8
-                        ? (isAr ? '✕ فيلم باهت (Underexposed D < 1.8) — ضعف التباين، أعد التعريض' : '✕ Underexposed (D < 1.8) — poor contrast')
-                        : (isAr ? '✕ تعتيم مفرط (Overexposed D > 4.0) — يتعذر اختراق ضوء الفانوس' : '✕ Overexposed (D > 4.0) — high density beyond illuminator rating')}
-                  </span>
+              <div className="space-y-3">
+                <div className="rounded-2xl border border-[#1e2759] bg-[#06091a] p-3" dir="ltr">
+                  <svg viewBox="0 0 600 105" className="w-full h-24" role="img" aria-label={isAr ? 'منحنى الكثافة الضوئية H&D للفيلم' : 'Characteristic H&D radiographic film density curve'}>
+                    {(() => {
+                      const cx = 50 + ((rtExposureMas - 4) / 38) * 480;
+                      const cy = 90 - (Math.min(4.6, estDensity) / 4.8) * 74;
+                      const y40 = 90 - (4.0 / 4.8) * 74;
+                      const y18 = 90 - (1.8 / 4.8) * 74;
+                      return (
+                        <>
+                          <rect x="40" y={y40} width="510" height={y18 - y40} fill="#10b981" fillOpacity="0.14" />
+                          <text x="546" y={y40 + 10} fill="#6ee7b7" fontSize="8.5" textAnchor="end" fontFamily="monospace">ASME 1.8–4.0 D Window</text>
+                          <path d="M 50 86 Q 190 78 300 50 T 530 16" fill="none" stroke="#f59e0b" strokeWidth="2.4" className="sim-dash-flow" />
+                          <line x1={cx} y1="14" x2={cx} y2="92" stroke="#38bdf8" strokeDasharray="3 2" />
+                          <circle cx={cx} cy={cy} r="5.5" fill={inAsmeWindow ? '#34d399' : '#f43f5e'} stroke="#fff" strokeWidth="1.5" className="sim-pulse-glow" />
+                          <rect x="556" y="28" width="28" height="46" rx="4" fill="#1e293b" stroke="#475569" />
+                          <text x="570" y="56" fill={inAsmeWindow ? '#94a3b8' : '#f8fafc'} fontSize="14" fontWeight="bold" textAnchor="middle" fontFamily="monospace">B</text>
+                        </>
+                      );
+                    })()}
+                  </svg>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#0e1233] border border-[#1e2759] space-y-1.5">
-                  <span className="font-bold text-amber-300 block">{isAr ? 'فحص علامة التشتت الخلفي "B" (Backscatter):' : 'Lead "B" Backscatter Artifact Rule:'}</span>
-                  <p className="text-slate-300 leading-relaxed">
-                    {isAr
-                      ? 'وفق ASME V Art. 2: إذا ظهر حرف "B" فاتحاً (أقل كثافة) على الفيلم فهذا يثبت تشتتاً خلفياً مرفوضاً ويلزم تكثيف تدريع الرصاص خلف الكاسيت؛ أما ظهور "B" داكناً أو عدم ظهوره فمقبول.'
-                      : 'Per ASME V Art. 2: A light image of lead letter "B" on a darker background indicates excessive backscatter and rejects the radiograph.'}
-                  </p>
+                <div className="grid sm:grid-cols-2 gap-3 text-xs">
+                  <div className={`p-4 rounded-2xl border ${inAsmeWindow ? 'bg-emerald-950/35 border-emerald-500/40 text-emerald-200' : 'bg-rose-950/35 border-rose-500/50 text-rose-200'}`}>
+                    <span className="text-[11px] opacity-80 block mb-1">{isAr ? 'الكثافة الضوئية للفيلم (Optical Density D):' : 'Radiographic Film Optical Density (D):'}</span>
+                    <span className="text-2xl font-black font-mono">D = {estDensity.toFixed(2)}</span>
+                    <span className="block text-[11px] mt-1">
+                      {inAsmeWindow
+                        ? (isAr ? '✓ ضمن نطاق ASME Sec V (من 1.8 إلى 4.0 للمصادر الأحادية/جاما)' : '✓ Compliant with ASME Sec V Density Window (1.8–4.0)')
+                        : estDensity < 1.8
+                          ? (isAr ? '✕ فيلم باهت (Underexposed D < 1.8) — ضعف التباين، أعد التعريض' : '✕ Underexposed (D < 1.8) — poor contrast')
+                          : (isAr ? '✕ تعتيم مفرط (Overexposed D > 4.0) — يتعذر اختراق ضوء الفانوس' : '✕ Overexposed (D > 4.0) — high density beyond illuminator rating')}
+                    </span>
+                  </div>
+                  <div className="p-4 rounded-2xl bg-[#0e1233] border border-[#1e2759] space-y-1.5">
+                    <span className="font-bold text-amber-300 block">{isAr ? 'فحص علامة التشتت الخلفي "B" (Backscatter):' : 'Lead "B" Backscatter Artifact Rule:'}</span>
+                    <p className="text-slate-300 leading-relaxed">
+                      {isAr
+                        ? 'وفق ASME V Art. 2: إذا ظهر حرف "B" فاتحاً (أقل كثافة) على الفيلم فهذا يثبت تشتتاً خلفياً مرفوضاً ويلزم تكثيف تدريع الرصاص خلف الكاسيت؛ أما ظهور "B" داكناً أو عدم ظهوره فمقبول.'
+                        : 'Per ASME V Art. 2: A light image of lead letter "B" on a darker background indicates excessive backscatter and rejects the radiograph.'}
+                    </p>
+                  </div>
                 </div>
               </div>
             );
@@ -2104,6 +2226,37 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
               </span>
             </div>
           </div>
+
+          <div className="rounded-2xl border border-[#1e2759] bg-[#06091a] p-3" dir="ltr">
+            <svg viewBox="0 0 600 96" className="w-full h-24" role="img" aria-label={isAr ? 'تدفق فوتونات جاما عبر الدرع وحزام العزل' : 'Gamma photon attenuation through shielding and 2 mR/hr cordon'}>
+              <circle cx="58" cy="48" r="10" fill="#fbbf24" className="sim-pulse-glow" />
+              <circle cx="58" cy="48" r="22" fill="none" stroke="#f59e0b" strokeDasharray="3 3" strokeOpacity="0.55" />
+              {rtShieldMaterial !== 'None' && rtShieldThicknessMm > 0 && (
+                <rect
+                  x="110"
+                  y="16"
+                  width={Math.max(6, rtShieldThicknessMm * 0.8)}
+                  height="64"
+                  rx="2"
+                  fill={rtShieldMaterial === 'Lead' ? '#64748b' : '#78716c'}
+                  stroke="#94a3b8"
+                />
+              )}
+              {(() => {
+                const posX = Math.min(540, 175 + rtDistanceMeters * 11.5);
+                const cordonX = Math.min(555, Math.max(190, 175 + rtCalculations.safeDistanceMeters * 8.5));
+                return (
+                  <>
+                    <line x1="70" y1="48" x2={posX} y2="48" stroke={rtCalculations.isHazardous ? '#fb7185' : '#34d399'} strokeWidth="2.5" className="rt-photon-beam-flow" />
+                    <line x1={cordonX} y1="12" x2={cordonX} y2="84" stroke="#f59e0b" strokeDasharray="4 3" strokeWidth="1.8" />
+                    <text x={cordonX} y="92" fill="#fcd34d" fontSize="8.5" textAnchor="middle" fontFamily="monospace">2 mR/hr Cordon ({rtCalculations.safeDistanceMeters.toFixed(1)}m)</text>
+                    <circle cx={posX} cy="48" r="8" fill={rtCalculations.isHazardous ? '#f43f5e' : '#10b981'} stroke="#fff" strokeWidth="1.5" />
+                    <text x={posX} y="24" fill="#cbd5e1" fontSize="9.5" textAnchor="middle" fontFamily="monospace">{rtDistanceMeters}m · {rtCalculations.doseRateMrHr.toFixed(1)} mR/h</text>
+                  </>
+                );
+              })()}
+            </svg>
+          </div>
         </div>
       )}
 
@@ -2171,8 +2324,8 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
                   <line x1="36" y1="18" x2="36" y2="132" stroke="#475569" strokeWidth="1.5" />
                   <line x1="127" y1="20" x2="127" y2="132" stroke="#10b981" strokeWidth="1.4" strokeDasharray="4 3" />
                   <line x1="310" y1="20" x2="310" y2="132" stroke="#38bdf8" strokeWidth="1.2" strokeDasharray="4 3" />
-                  <path d={etSkinMetrics.curvePath} fill="none" stroke="#f59e0b" strokeWidth="2.8" />
-                  <circle cx="127" cy={132 - Math.exp(-1) * 102} r="4.5" fill="#10b981" stroke="#ecfdf5" strokeWidth="1.5" />
+                  <path d={etSkinMetrics.curvePath} fill="none" stroke="#f59e0b" strokeWidth="2.8" className="sim-dash-flow" />
+                  <circle cx="127" cy={132 - Math.exp(-1) * 102} r="4.5" fill="#10b981" stroke="#ecfdf5" strokeWidth="1.5" className="sim-pulse-glow" />
                   <text x="131" y="34" fill="#6ee7b7" fontSize="9.5" fontWeight="bold">1δ (36.8% J0)</text>
                   <text x="313" y="34" fill="#7dd3fc" fontSize="9.5" fontWeight="bold">3δ (5% J0)</text>
                   <text x="42" y="146" fill="#94a3b8" fontSize="9">0 mm (Surface)</text>
@@ -2320,17 +2473,31 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
             const estFn = Math.max(0, Math.round((matCrEq / matNiEq - 1.35) * 18));
             const fnSafe = estFn >= 3 && estFn <= 10;
             return (
-              <div className={`p-4 rounded-2xl border text-xs space-y-1.5 ${fnSafe ? 'bg-emerald-950/35 border-emerald-500/40 text-emerald-200' : 'bg-amber-950/35 border-amber-500/40 text-amber-200'}`}>
-                <div className="font-black text-base font-mono">
-                  {isAr ? `الرقم الفريتي المقدر (WRC-1992 FN) ≈ ${estFn} FN` : `Estimated WRC-1992 Ferrite Number ≈ ${estFn} FN`}
+              <div className="space-y-3">
+                <div className="rounded-2xl border border-[#1e2759] bg-[#06091a] p-3" dir="ltr">
+                  <svg viewBox="0 0 600 96" className="w-full h-24" role="img" aria-label={isAr ? 'مخطط WRC-1992 للرقم الفريتي FN' : 'WRC-1992 Cr_eq vs Ni_eq Ferrite Number gauge'}>
+                    <rect x="40" y="34" width="520" height="24" rx="6" fill="#0f172a" stroke="#334155" />
+                    <rect x={40 + (3 / 25) * 520} y="34" width={((10 - 3) / 25) * 520} height="24" fill="#10b981" fillOpacity="0.28" stroke="#34d399" />
+                    <circle cx={Math.min(550, 40 + (Math.min(25, estFn) / 25) * 520)} cy="46" r="7" fill={fnSafe ? '#34d399' : '#fbbf24'} stroke="#fff" strokeWidth="1.5" className="sim-pulse-glow" />
+                    <text x="300" y="22" fill="#cbd5e1" fontSize="10" textAnchor="middle" fontFamily="monospace">
+                      WRC-1992 Safe Band: 3–10 FN · Current: {estFn} FN (Cr_eq/Ni_eq={(matCrEq / matNiEq).toFixed(2)})
+                    </text>
+                    <text x="108" y="76" fill="#6ee7b7" fontSize="9" fontFamily="monospace">3 FN (No Hot Cracking)</text>
+                    <text x="255" y="76" fill="#fde68a" fontSize="9" fontFamily="monospace">10 FN (Sigma Risk &gt;550°C)</text>
+                  </svg>
                 </div>
-                <p className="leading-relaxed">
-                  {estFn < 3
-                    ? (isAr ? 'خطر تصدع حراري ساخن أثناء التصلب! يُنصح بـ 3–10 FN في لحامات الفولاذ المقاوم للصدأ الأوستنيتي.' : 'Hot solidification cracking risk! Target 3–10 FN in austenitic SS welds.')
-                    : estFn <= 10
-                      ? (isAr ? '✓ نافذة آمنة (3–10 FN) تمنع الشروخ الساخنة دون تحوّل مفرط إلى طور سيغما الهش أثناء التشغيل.' : '✓ Optimal 3–10 FN window preventing hot cracking without excessive sigma-phase embrittlement.')
-                      : (isAr ? 'نسبة فريت مرتفعة (>10 FN) — قد يزداد التحول إلى طور سيغما الهش فوق 550°C في الخدمة الحرارية.' : 'Elevated ferrite (>10 FN) — increased risk of brittle sigma phase during >550°C service.')}
-                </p>
+                <div className={`p-4 rounded-2xl border text-xs space-y-1.5 ${fnSafe ? 'bg-emerald-950/35 border-emerald-500/40 text-emerald-200' : 'bg-amber-950/35 border-amber-500/40 text-amber-200'}`}>
+                  <div className="font-black text-base font-mono">
+                    {isAr ? `الرقم الفريتي المقدر (WRC-1992 FN) ≈ ${estFn} FN` : `Estimated WRC-1992 Ferrite Number ≈ ${estFn} FN`}
+                  </div>
+                  <p className="leading-relaxed">
+                    {estFn < 3
+                      ? (isAr ? 'خطر تصدع حراري ساخن أثناء التصلب! يُنصح بـ 3–10 FN في لحامات الفولاذ المقاوم للصدأ الأوستنيتي.' : 'Hot solidification cracking risk! Target 3–10 FN in austenitic SS welds.')
+                      : estFn <= 10
+                        ? (isAr ? '✓ نافذة آمنة (3–10 FN) تمنع الشروخ الساخنة دون تحوّل مفرط إلى طور سيغما الهش أثناء التشغيل.' : '✓ Optimal 3–10 FN window preventing hot cracking without excessive sigma-phase embrittlement.')
+                        : (isAr ? 'نسبة فريت مرتفعة (>10 FN) — قد يزداد التحول إلى طور سيغما الهش فوق 550°C في الخدمة الحرارية.' : 'Elevated ferrite (>10 FN) — increased risk of brittle sigma phase during >550°C service.')}
+                  </p>
+                </div>
               </div>
             );
           })()}
@@ -2667,6 +2834,51 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
               <span className="font-mono text-amber-400 text-xs">c = 5920 m/s (Steel Long.)</span>
             </div>
 
+            {/* TOFD Interactive Cross-Section & Animated RF Wave SVG */}
+            <div className="rounded-xl border border-[#1b2352] bg-[#040714] p-3" dir="ltr">
+              <svg viewBox="0 0 600 132" className="w-full h-32" role="img" aria-label={isAr ? 'مقطع هندسة مسار أشعة TOFD وانقلاب الطور' : 'TOFD diffraction ray geometry & phase-inverted RF trace'}>
+                {(() => {
+                  const d1Ratio = Math.min(0.85, Math.max(0.12, tofdFlawDepthMm / tofdPlateThicknessMm));
+                  const d2Ratio = Math.min(0.95, Math.max(d1Ratio + 0.08, (tofdFlawDepthMm + tofdFlawHeightMm) / tofdPlateThicknessMm));
+                  const yTop = 24;
+                  const wallH = 82;
+                  const tip1Y = yTop + d1Ratio * wallH;
+                  const tip2Y = yTop + d2Ratio * wallH;
+                  const txX = 115 - Math.min(60, tofdPcsMm * 0.35);
+                  const rxX = 115 + Math.min(60, tofdPcsMm * 0.35);
+                  return (
+                    <>
+                      {/* Left cross-section */}
+                      <rect x="26" y={yTop} width="178" height={wallH} rx="3" fill="#0f172a" stroke="#334155" />
+                      <rect x="26" y={yTop} width="178" height="12" fill="#f43f5e" fillOpacity="0.16" />
+                      <rect x={txX - 10} y={yTop - 10} width="20" height="10" rx="2" fill="#38bdf8" />
+                      <rect x={rxX - 10} y={yTop - 10} width="20" height="10" rx="2" fill="#34d399" />
+                      <line x1={txX} y1={yTop + 1} x2={rxX} y2={yTop + 1} stroke="#38bdf8" strokeWidth="2" className="sim-dash-flow" />
+                      <polyline points={`${txX},${yTop} 115,${tip1Y} ${rxX},${yTop}`} fill="none" stroke="#f43f5e" strokeWidth="1.6" className="sim-dash-flow" />
+                      <polyline points={`${txX},${yTop} 115,${tip2Y} ${rxX},${yTop}`} fill="none" stroke="#fbbf24" strokeWidth="1.6" className="sim-dash-flow" />
+                      <line x1="115" y1={tip1Y} x2="115" y2={tip2Y} stroke="#fb7185" strokeWidth="4" strokeLinecap="round" className="sim-pulse-glow" />
+                      <text x="115" y="122" fill="#94a3b8" fontSize="8.5" textAnchor="middle" fontFamily="monospace">PCS={tofdPcsMm}mm · d1={tofdFlawDepthMm}mm · Δd={tofdFlawHeightMm}mm</text>
+
+                      {/* Right RF A-Scan trace */}
+                      <rect x="224" y="16" width="350" height="96" rx="6" fill="#020617" stroke="#1e293b" />
+                      <line x1="234" y1="64" x2="564" y2="64" stroke="#334155" strokeDasharray="3 2" />
+                      <path
+                        d="M 234 64 L 265 64 Q 275 34 285 64 Q 292 84 300 64 L 355 64 Q 365 94 375 64 Q 382 40 390 64 L 440 64 Q 450 38 460 64 Q 467 82 475 64 L 515 64 Q 525 96 535 64 L 564 64"
+                        fill="none"
+                        stroke="#22d3ee"
+                        strokeWidth="2.2"
+                        className="sim-dash-flow"
+                      />
+                      <text x="280" y="28" fill="#7dd3fc" fontSize="8.5" textAnchor="middle">LW (+)</text>
+                      <text x="370" y="106" fill="#fda4af" fontSize="8.5" textAnchor="middle">Upper Tip (-)</text>
+                      <text x="455" y="28" fill="#fde68a" fontSize="8.5" textAnchor="middle">Lower Tip (+)</text>
+                      <text x="530" y="106" fill="#6ee7b7" fontSize="8.5" textAnchor="middle">BW (-)</text>
+                    </>
+                  );
+                })()}
+              </svg>
+            </div>
+
             {/* Simulated Oscilloscope Waveform Display */}
             <div className="relative h-44 bg-black/50 rounded-xl p-3 border border-[#1b2352] flex flex-col justify-center overflow-hidden">
               {/* Zero Volts Center Line */}
@@ -2889,6 +3101,35 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
             </p>
           </div>
 
+          <div className="rounded-2xl border border-[#1e2759] bg-[#06091a] p-3" dir="ltr">
+            <svg viewBox="0 0 600 96" className="w-full h-24" role="img" aria-label={isAr ? 'تمثيل العيب داخل اللحام ومؤشر القبول' : 'Cross-section of evaluated weld discontinuity vs code limit'}>
+              <rect x="40" y="42" width="170" height="40" fill="#1e293b" stroke="#475569" />
+              <rect x="270" y="42" width="170" height="40" fill="#1e293b" stroke="#475569" />
+              <polygon points="210,42 270,42 252,82 228,82" fill="#0284c7" fillOpacity="0.35" stroke="#38bdf8" />
+              {weldFlawType === 'crack' && (
+                <path d="M 240 42 L 245 56 L 236 68 L 242 78" fill="none" stroke="#f43f5e" strokeWidth="2.8" className="sim-pulse-glow" />
+              )}
+              {weldFlawType === 'lack_of_fusion' && (
+                <line x1="216" y1="46" x2="226" y2="74" stroke="#f43f5e" strokeWidth="3.5" className="sim-pulse-glow" />
+              )}
+              {weldFlawType === 'incomplete_penetration' && (
+                <rect x="233" y="72" width="14" height="10" fill="#f43f5e" className="sim-pulse-glow" />
+              )}
+              {weldFlawType === 'elongated_slag' && (
+                <rect x="225" y="56" width={Math.min(36, 10 + weldFlawLengthMm * 1.3)} height="7" rx="3" fill="#f59e0b" className="sim-pulse-glow" />
+              )}
+              {weldFlawType === 'isolated_porosity' && (
+                <circle cx="240" cy="58" r={Math.min(11, 3 + weldFlawLengthMm * 0.45)} fill="#38bdf8" className="sim-pulse-glow" />
+              )}
+              {/* Allowable Bar */}
+              <rect x="462" y="28" width="115" height="16" rx="4" fill="#0f172a" stroke="#334155" />
+              <rect x="462" y="28" width={Math.min(115, (weldFlawLengthMm / 20) * 115)} height="16" rx="4" fill={weldEvaluation.isAccepted ? '#10b981' : '#f43f5e'} />
+              <text x="520" y="64" fill="#cbd5e1" fontSize="9.5" textAnchor="middle" fontFamily="monospace">
+                L={weldFlawLengthMm}mm / Max {weldEvaluation.maxAllowedLengthMm.toFixed(1)}mm
+              </text>
+            </svg>
+          </div>
+
           {topicFocus === 'code_comparison' && (
             <div className="rounded-2xl border border-[#232d69] bg-[#0a0f2c] p-4 space-y-2 text-xs">
               <div className="font-bold text-amber-300">
@@ -2999,6 +3240,38 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
                   <span className="font-mono text-sky-300 font-bold text-xs">{aeCalculations.cumulativeHits} Hits</span>
                 </div>
               </div>
+            </div>
+
+            <div className="rounded-xl border border-[#1d265a] bg-[#040714] p-3" dir="ltr">
+              <svg viewBox="0 0 600 112" className="w-full h-28" role="img" aria-label={isAr ? 'منحنى كايزر وفيليسيتي وموجات AE' : 'AE Kaiser/Felicity load-emission curve & vessel wavefront ripples'}>
+                {(() => {
+                  const prevX = 40 + ((aePreviousMaxLoadKn - 20) / 210) * 290;
+                  const currX = 40 + ((aeCurrentLoadKn - 20) / 210) * 290;
+                  const onsetX = 40 + ((aeCalculations.emissionOnsetLoadKn - 20) / 210) * 290;
+                  const emitting = aeCurrentLoadKn >= aeCalculations.emissionOnsetLoadKn;
+                  return (
+                    <>
+                      <line x1="40" y1="92" x2="340" y2="92" stroke="#334155" strokeWidth="1.5" />
+                      <line x1="40" y1="16" x2="40" y2="92" stroke="#334155" strokeWidth="1.5" />
+                      <line x1={prevX} y1="16" x2={prevX} y2="92" stroke="#fbbf24" strokeDasharray="4 2" />
+                      <text x={prevX} y="14" fill="#fcd34d" fontSize="8.5" textAnchor="middle">P_prev</text>
+                      <path d={`M 40 90 L ${onsetX} 88 Q ${Math.min(335, onsetX + 45)} 56 335 22`} fill="none" stroke={aeCalculations.felicityRatio >= 1 ? '#34d399' : '#f43f5e'} strokeWidth="2.5" className="sim-dash-flow" />
+                      <circle cx={currX} cy={emitting ? 52 : 89} r="5.5" fill={emitting ? '#f43f5e' : '#34d399'} stroke="#fff" strokeWidth="1.5" className="sim-pulse-glow" />
+                      {/* Right Vessel Ripples */}
+                      <rect x="380" y="20" width="190" height="72" rx="20" fill="#0f172a" stroke="#334155" strokeWidth="2" />
+                      <circle cx="475" cy="56" r="5" fill={emitting ? '#f43f5e' : '#34d399'} />
+                      {emitting && (
+                        <>
+                          <circle cx="475" cy="56" r="18" fill="none" stroke="#fb7185" strokeWidth="1.5" className="sim-pulse-glow" />
+                          <circle cx="475" cy="56" r="32" fill="none" stroke="#f59e0b" strokeDasharray="4 3" strokeWidth="1.2" className="sim-pulse-glow" />
+                        </>
+                      )}
+                      <circle cx="408" cy="56" r="4" fill="#38bdf8" />
+                      <circle cx="542" cy="56" r="4" fill="#38bdf8" />
+                    </>
+                  );
+                })()}
+              </svg>
             </div>
 
             <div className={`p-4 rounded-xl border flex items-start gap-3 ${
@@ -3137,6 +3410,26 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
               </div>
             </div>
 
+            <div className="rounded-xl border border-[#1c2454] bg-[#040714] p-3" dir="ltr">
+              <svg viewBox="0 0 600 94" className="w-full h-24" role="img" aria-label={isAr ? 'تدفق ذرات الهيليوم عبر ثقب التسريب إلى مطياف الكتلة' : 'Helium tracer flow across pinhole orifice to HMSLD mass spectrometer'}>
+                <rect x="40" y="18" width="160" height="58" rx="6" fill="#0f172a" stroke="#38bdf8" />
+                <text x="120" y="50" fill="#7dd3fc" fontSize="9.5" textAnchor="middle" fontFamily="monospace">
+                  {ltTracerGas === 'helium' ? 'He-4 HOOD (High Drift)' : 'AMBIENT AIR'}
+                </text>
+                {/* Pinhole barrier */}
+                <rect x="200" y="18" width="14" height="24" fill="#475569" />
+                <rect x="200" y="52" width="14" height="24" fill="#475569" />
+                {/* Helium atom stream */}
+                <line x1="214" y1="47" x2="390" y2="47" stroke={ltTracerGas === 'helium' ? '#fbbf24' : '#94a3b8'} strokeWidth={Math.max(1.5, ltOrificeDiameterUm * 0.45)} className="sim-dash-flow-fast" />
+                {/* Mass spec chamber */}
+                <rect x="390" y="18" width="170" height="58" rx="6" fill="#1e1b4b" stroke={ltCalculations.isAcceptable ? '#34d399' : '#f43f5e'} strokeWidth="2" />
+                <text x="475" y="42" fill="#fde68a" fontSize="9.5" textAnchor="middle" fontFamily="monospace">HMSLD 10^{ltVacuumLevelExponent} mbar</text>
+                <text x="475" y="58" fill={ltCalculations.isAcceptable ? '#6ee7b7' : '#fda4af'} fontSize="9.5" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
+                  Q = {ltCalculations.actualLeakRate.toExponential(1)}
+                </text>
+              </svg>
+            </div>
+
             <div className={`p-4 rounded-xl border flex items-center justify-between gap-3 ${
               ltCalculations.isAcceptable
                 ? 'bg-emerald-950/30 border-emerald-500/50 text-emerald-200'
@@ -3250,6 +3543,19 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
                 </span>
               </div>
             </div>
+
+            <div className="rounded-xl border border-[#1d275a] bg-[#040714] p-3" dir="ltr">
+              <svg viewBox="0 0 600 96" className="w-full h-24" role="img" aria-label={isAr ? 'الإشعاع المنبعث مقابل المنعكس ومنحنى فين' : 'Emitted vs reflected infrared flux & Wien peak'}>
+                <rect x="40" y="64" width="210" height="18" rx="4" fill="#334155" stroke="#64748b" />
+                <text x="145" y="77" fill="#fde68a" fontSize="9" textAnchor="middle" fontFamily="monospace">Target {irtObjectTempC}°C (ε={irtEmissivity.toFixed(2)})</text>
+                <rect x="460" y="16" width="54" height="24" rx="4" fill="#0f172a" stroke="#38bdf8" />
+                <text x="487" y="31" fill="#7dd3fc" fontSize="8.5" textAnchor="middle" fontFamily="monospace">IR CAM</text>
+                <line x1="150" y1="64" x2="460" y2="28" stroke="#f43f5e" strokeWidth={Math.max(1.2, irtEmissivity * 4)} className="sim-dash-flow-fast" />
+                <line x1="60" y1="22" x2="135" y2="64" stroke="#38bdf8" strokeWidth={Math.max(0.8, (1 - irtEmissivity) * 3.5)} className="sim-dash-flow" />
+                <line x1="135" y1="64" x2="460" y2="34" stroke="#38bdf8" strokeWidth={Math.max(0.8, (1 - irtEmissivity) * 3.5)} className="sim-dash-flow" />
+                <text x="315" y="88" fill="#cbd5e1" fontSize="9" fontFamily="monospace">λ_max={irtCalculations.lambdaMaxUm.toFixed(2)}µm · Refl={(1 - irtEmissivity).toFixed(2)}</text>
+              </svg>
+            </div>
           </div>
         </div>
       )}
@@ -3347,6 +3653,22 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
             <p className="text-xs sm:text-sm font-semibold leading-relaxed font-sans">
               {isAr ? irtHotspotSeverity.correctiveActionAr : irtHotspotSeverity.correctiveActionEn}
             </p>
+          </div>
+
+          <div className="rounded-2xl border border-[#1e2759] bg-[#06091a] p-3" dir="ltr">
+            <svg viewBox="0 0 600 94" className="w-full h-24" role="img" aria-label={isAr ? 'خريطة حرارية ثلاثية الطور لقضبان التوزيع' : 'Three-phase electrical busbar thermogram'}>
+              {[
+                { label: 'L1 (Ref)', x: 110, temp: irtReferenceTempC, hot: false },
+                { label: 'L2 (Hotspot)', x: 295, temp: irtComponentTempC, hot: true },
+                { label: 'L3 (Ref)', x: 480, temp: irtReferenceTempC, hot: false },
+              ].map((p) => (
+                <g key={p.label}>
+                  <rect x={p.x - 50} y="24" width="100" height="44" rx="6" fill={p.hot ? '#7f1d1d' : '#0f172a'} stroke={p.hot ? '#fbbf24' : '#38bdf8'} strokeWidth="1.8" />
+                  {p.hot && <circle cx={p.x} cy="46" r={Math.min(20, 8 + irtHotspotSeverity.deltaTC * 0.25)} fill="#f97316" fillOpacity="0.65" className="sim-pulse-glow" />}
+                  <text x={p.x} y="49" fill="#ffffff" fontSize="10" fontWeight="bold" textAnchor="middle" fontFamily="monospace">{p.label} · {p.temp}°C</text>
+                </g>
+              ))}
+            </svg>
           </div>
         </div>
       )}

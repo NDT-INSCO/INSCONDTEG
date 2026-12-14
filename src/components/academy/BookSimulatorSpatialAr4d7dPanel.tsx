@@ -75,6 +75,7 @@ export const BookSimulatorSpatialAr4d7dPanel: React.FC<BookSimulatorSpatialAr4d7
   const [arScalePct, setArScalePct] = useState<number>(100);
   const [arRotationDeg, setArRotationDeg] = useState<number>(0);
   const [activePinId, setActivePinId] = useState<string>(config.arPins[0].id);
+  const [selectedDim7d, setSelectedDim7d] = useState<'1D' | '2D' | '3D' | '4D' | '5D' | '6D' | '7D'>('4D');
   const [cameraActive, setCameraActive] = useState<boolean>(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [snapshotStatus, setSnapshotStatus] = useState<string | null>(null);
@@ -149,7 +150,11 @@ export const BookSimulatorSpatialAr4d7dPanel: React.FC<BookSimulatorSpatialAr4d7
 
   const handleSelectMode = (next: SpatialPanelMode) => {
     setMode(next);
-    if (next === '4d' && !isPlaying4d) {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (next === '4d' && !isPlaying4d && !prefersReducedMotion) {
       setIsPlaying4d(true);
     }
     if (next === 'ar' && backdropMode === 'studio3d' && !cameraActive) {
@@ -706,28 +711,209 @@ export const BookSimulatorSpatialAr4d7dPanel: React.FC<BookSimulatorSpatialAr4d7
       {/* 7D Digital Twin & Lifecycle Matrix View */}
       {mode === '7d' && (
         <div data-testid="spatial-7d-matrix" className="space-y-3">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 text-xs">
-            {matrix7d.map((card) => (
-              <article
-                key={card.dim}
-                data-testid={`spatial-7d-card-${card.dim}`}
-                className={`rounded-xl border p-3.5 space-y-2 ${DIM_BADGE_COLORS[card.tone]}`}
+          {/* Synchronized 7D Temporal Playback & Formula Strip */}
+          <div className="rounded-xl border border-[#222c60] bg-[#0b1029] p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="spatial-7d-play-toggle"
+                onClick={() => setIsPlaying4d((prev) => !prev)}
+                className="inline-flex min-w-0 items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 font-black text-slate-950 hover:bg-amber-400 cursor-pointer"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-black text-sm">{card.dim}</span>
-                  <span className="rounded border border-current/30 bg-black/25 px-2 py-0.5 font-mono text-[10px] font-bold">
-                    {card.metricValue}
-                  </span>
-                </div>
-                <h6 className="font-black text-white text-xs leading-snug">
-                  {isAr ? card.titleAr : card.titleEn}
-                </h6>
-                <p className="text-[11px] text-slate-200 leading-relaxed">
-                  {isAr ? card.summaryAr : card.summaryEn}
-                </p>
-              </article>
-            ))}
+                {isPlaying4d ? (
+                  <Pause className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Play className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                )}
+                <span>
+                  {isPlaying4d
+                    ? isAr
+                      ? 'إيقاف 4D'
+                      : 'Pause 4D'
+                    : isAr
+                    ? 'تشغيل التوأم 4D↔7D'
+                    : 'Play 4D↔7D'}
+                </span>
+              </button>
+              <div className="flex flex-wrap items-center gap-1">
+                {config.phases4d.map((phase, idx) => {
+                  const isCurrent = phase.labelEn === activePhase.labelEn;
+                  return (
+                    <button
+                      key={phase.labelEn}
+                      type="button"
+                      onClick={() => {
+                        setIsPlaying4d(false);
+                        setTimeProgress01(phase.progress01);
+                      }}
+                      className={`rounded-lg border px-2 py-1 text-[10px] font-bold cursor-pointer transition ${
+                        isCurrent
+                          ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+                          : 'border-[#252f63] bg-[#090d22] text-slate-400 hover:border-amber-400/40'
+                      }`}
+                    >
+                      P{idx + 1}: {Math.round(phase.progress01 * 100)}%
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span className="font-mono text-[10px] text-cyan-300 break-all">
+                {config.physicsFormula}
+              </span>
+              <span className="rounded-lg border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-300">
+                T = {Math.round(timeProgress01 * 100)}%
+              </span>
+            </div>
           </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 text-xs">
+            {matrix7d.map((card, idx) => {
+              const isSelected = selectedDim7d === card.dim;
+              const fillPct =
+                card.dim === '4D'
+                  ? Math.max(8, Math.round(timeProgress01 * 100))
+                  : Math.min(100, Math.max(18, Math.round(35 + idx * 9 + timeProgress01 * 20)));
+              return (
+                <button
+                  key={card.dim}
+                  type="button"
+                  data-testid={`spatial-7d-card-${card.dim}`}
+                  aria-pressed={isSelected}
+                  onClick={() => setSelectedDim7d(card.dim)}
+                  className={`rounded-xl border p-3.5 space-y-2 text-start cursor-pointer transition ${
+                    DIM_BADGE_COLORS[card.tone]
+                  } ${
+                    isSelected
+                      ? 'ring-2 ring-white/80 shadow-lg scale-[1.01]'
+                      : 'opacity-90 hover:opacity-100'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2 w-full">
+                    <span className="font-mono font-black text-sm">{card.dim}</span>
+                    <span className="rounded border border-current/30 bg-black/25 px-2 py-0.5 font-mono text-[10px] font-bold">
+                      {card.metricValue}
+                    </span>
+                  </div>
+                  <h6 className="font-black text-white text-xs leading-snug">
+                    {isAr ? card.titleAr : card.titleEn}
+                  </h6>
+                  <p className="text-[11px] text-slate-200 leading-relaxed">
+                    {isAr ? card.summaryAr : card.summaryEn}
+                  </p>
+                  <div className="h-1.5 w-full rounded-full bg-black/35 overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-current transition-all duration-200"
+                      style={{ width: `${fillPct}%` }}
+                    />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Interactive Selected Dimension Focus Inspector + Live Twin SVG */}
+          {(() => {
+            const focusedCard =
+              matrix7d.find((c) => c.dim === selectedDim7d) || matrix7d[3] || matrix7d[0];
+            const progressX = 24 + timeProgress01 * 212;
+            const pulseY =
+              52 - Math.sin(timeProgress01 * Math.PI) * 24 - (cutawayPct / 100) * 6;
+            return (
+              <div
+                data-testid="spatial-7d-inspector"
+                className="rounded-xl border border-cyan-500/35 bg-[#090e26] p-3.5 grid md:grid-cols-12 gap-3 items-center text-xs"
+              >
+                <div className="md:col-span-7 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-md border border-cyan-400/50 bg-cyan-500/15 px-2 py-0.5 font-mono text-[11px] font-black text-cyan-200">
+                      {focusedCard.dim} · {isAr ? focusedCard.titleAr : focusedCard.titleEn}
+                    </span>
+                    <span className="font-mono text-[11px] font-bold text-amber-300">
+                      {focusedCard.metricValue}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-200 leading-relaxed">
+                    {isAr ? focusedCard.summaryAr : focusedCard.summaryEn}
+                  </p>
+                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                    {isAr ? activePhase.detailAr : activePhase.detailEn}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectMode('3d')}
+                      className="rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-2.5 py-1 text-[10px] font-bold text-cyan-200 hover:bg-cyan-500/25 cursor-pointer"
+                    >
+                      {isAr ? 'معاينة المجسم 3D' : 'Inspect in 3D'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectMode('4d')}
+                      className="rounded-lg border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-[10px] font-bold text-amber-200 hover:bg-amber-500/25 cursor-pointer"
+                    >
+                      {isAr ? 'فتح المنحنى الزمني 4D' : 'Open 4D Timeline'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectMode('ar')}
+                      className="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-200 hover:bg-emerald-500/25 cursor-pointer"
+                    >
+                      {isAr ? 'إسقاط الواقع المعزز AR' : 'Launch AR Twin'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Live Synchronized 7D↔4D Telemetry Curve */}
+                <div className="md:col-span-5 rounded-xl border border-[#1f295c] bg-[#060919] p-2">
+                  <svg
+                    viewBox="0 0 260 76"
+                    className="w-full h-20"
+                    role="img"
+                    aria-label={isAr ? 'منحنى التوأم الرقمي المتزامن' : 'Synchronized 7D digital twin telemetry curve'}
+                  >
+                    <defs>
+                      <linearGradient id={`grad7d-${config.id}`} x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0%" stopColor={config.accentHex} stopOpacity="0.85" />
+                        <stop offset="100%" stopColor={config.secondaryHex} stopOpacity="0.95" />
+                      </linearGradient>
+                    </defs>
+                    <rect x="14" y="10" width="232" height="52" rx="8" fill="#0b112c" stroke="#1e293b" />
+                    <line x1="24" y1="54" x2="236" y2="54" stroke="#334155" strokeWidth="1" />
+                    <path
+                      d="M 24 52 Q 82 18 130 28 T 236 44"
+                      fill="none"
+                      stroke={`url(#grad7d-${config.id})`}
+                      strokeWidth="2.5"
+                      className="sim-dash-flow"
+                    />
+                    <line
+                      x1={progressX}
+                      y1="14"
+                      x2={progressX}
+                      y2="58"
+                      stroke="#fbbf24"
+                      strokeDasharray="3 2"
+                      strokeWidth="1.2"
+                    />
+                    <circle
+                      cx={progressX}
+                      cy={pulseY}
+                      r="5"
+                      fill={config.secondaryHex}
+                      stroke="#ffffff"
+                      strokeWidth="1.5"
+                      className="sim-pulse-glow"
+                    />
+                    <text x="20" y="70" fill="#94a3b8" fontSize="8" fontFamily="monospace">
+                      {config.disciplineCode} · Cut:{cutawayPct}% · {activePhase.labelEn}
+                    </text>
+                  </svg>
+                </div>
+              </div>
+            );
+          })()}
 
           <div className="rounded-xl border border-[#222c60] bg-[#0b1029] p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-slate-300">
@@ -738,12 +924,16 @@ export const BookSimulatorSpatialAr4d7dPanel: React.FC<BookSimulatorSpatialAr4d7
             <div className="flex items-center gap-2 min-w-[200px]">
               <input
                 type="range"
+                data-testid="spatial-7d-scrubber"
                 aria-label={isAr ? 'ضبط زمن البعد الرابع' : 'Adjust 4D timeline'}
                 min={0}
                 max={100}
                 step={1}
                 value={Math.round(timeProgress01 * 100)}
-                onChange={(e) => setTimeProgress01(Number(e.target.value) / 100)}
+                onChange={(e) => {
+                  setIsPlaying4d(false);
+                  setTimeProgress01(Number(e.target.value) / 100);
+                }}
                 className="flex-1 accent-amber-400 cursor-pointer"
               />
               <span className="font-mono font-bold text-amber-300">

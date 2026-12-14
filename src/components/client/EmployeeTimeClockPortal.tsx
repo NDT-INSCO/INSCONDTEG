@@ -36,6 +36,51 @@ import {
   createCompanyEmployee,
   recordEmployeeAttendance,
 } from '../../client/firestoreClientService';
+import { formatClientProfileError } from '../../client/errorFormatting';
+
+function formatCameraAccessError(err: unknown, isAr: boolean): string {
+  const name = (err as { name?: string } | null)?.name ?? '';
+  const msg = err instanceof Error ? err.message : '';
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || /denied|permission/i.test(msg)) {
+    return isAr
+      ? 'تم رفض إذن الوصول إلى الكاميرا. اسمح بالوصول من إعدادات المتصفح أو سجّل الحضور عبر GPS فقط.'
+      : 'Camera permission was denied. Allow browser access or punch in using GPS only.';
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    return isAr
+      ? 'لم يتم العثور على كاميرا متصلة بهذا الجهاز.'
+      : 'No camera hardware was detected on this device.';
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return isAr
+      ? 'الكاميرا مستخدمة حالياً بواسطة تطبيق آخر. أغلقه ثم أعد المحاولة.'
+      : 'The camera is busy in another application. Close it and retry.';
+  }
+  return isAr
+    ? 'تعذّر تشغيل الكاميرا الآن. يمكنك تسجيل الدخول عبر GPS فقط.'
+    : 'Could not start the camera right now. You can continue using GPS verification.';
+}
+
+function formatGeolocationError(code: number | undefined, isAr: boolean): string {
+  if (code === 1) {
+    return isAr
+      ? 'تم رفض إذن تحديد الموقع في المتصفح. فعّل الإذن أو استخدم الإحداثيات اليدوية.'
+      : 'Browser location permission was denied. Enable access or enter coordinates below.';
+  }
+  if (code === 2) {
+    return isAr
+      ? 'تعذّر تحديد الموقع الحالي من الجهاز. يمكنك استخدام الإحداثيات أو الإدخال اليدوي.'
+      : 'Device location is unavailable. You can enter or test coordinates below.';
+  }
+  if (code === 3) {
+    return isAr
+      ? 'انتهت مهلة قراءة الموقع GPS. أعد المحاولة أو أدخل الإحداثيات يدوياً.'
+      : 'Device GPS lookup timed out. Retry or enter coordinates below.';
+  }
+  return isAr
+    ? 'تعذّر قراءة الموقع تلقائياً. يمكنك استخدام الإحداثيات أو الإدخال اليدوي.'
+    : 'Could not read device GPS. You can enter or test coordinates below.';
+}
 
 interface EmployeeTimeClockPortalProps {
   language: Language;
@@ -99,6 +144,7 @@ export const EmployeeTimeClockPortal: React.FC<EmployeeTimeClockPortalProps> = (
       setLatInput(site.lat.toFixed(5));
       setLngInput(site.lng.toFixed(5));
     }
+    setFeedback(null);
   }, [activeCompany?.id, site?.lat, site?.lng]);
 
   // Camera & Face Verification State
@@ -124,9 +170,28 @@ export const EmployeeTimeClockPortal: React.FC<EmployeeTimeClockPortalProps> = (
   } | null>(null);
 
   useEffect(() => {
+    if (!newEmpName.trim()) {
+      setNewEmpBadge(generateNextBadgeCode(employees.map(e => e.badgeCode)));
+    }
+  }, [employees, newEmpName]);
+
+  useEffect(() => {
+    if (cameraActive && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      if (typeof videoRef.current.play === 'function') {
+        void Promise.resolve(videoRef.current.play()).catch(() => {});
+      }
+    }
+  }, [cameraActive]);
+
+  useEffect(() => {
     return () => {
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(t => t.stop());
+        streamRef.current = null;
       }
     };
   }, []);
@@ -176,9 +241,7 @@ export const EmployeeTimeClockPortal: React.FC<EmployeeTimeClockPortalProps> = (
         setLocating(false);
         setFeedback({
           type: 'error',
-          message: isAr
-            ? `تعذر قراءة الموقع تلقائياً (${err.message}). يمكنك استخدام الإحداثيات أو الإدخال اليدوي.`
-            : `Could not read device GPS (${err.message}). You can enter or test coordinates below.`,
+          message: formatGeolocationError(err.code, isAr),
         });
       },
       { enableHighAccuracy: true, timeout: 8000 }
@@ -218,15 +281,15 @@ export const EmployeeTimeClockPortal: React.FC<EmployeeTimeClockPortalProps> = (
       });
       streamRef.current = stream;
       setCameraActive(true);
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
     } catch (err) {
-      setCameraError(err instanceof Error ? err.message : String(err));
+      setCameraError(formatCameraAccessError(err, isAr));
     }
   };
 
   const stopCamera = () => {
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(t => t.stop());
       streamRef.current = null;
@@ -280,7 +343,7 @@ export const EmployeeTimeClockPortal: React.FC<EmployeeTimeClockPortalProps> = (
     } catch (err) {
       setFeedback({
         type: 'error',
-        message: err instanceof Error ? err.message : String(err),
+        message: formatClientProfileError(err, language),
       });
     } finally {
       setEnrolling(false);
@@ -331,7 +394,7 @@ export const EmployeeTimeClockPortal: React.FC<EmployeeTimeClockPortalProps> = (
     } catch (err) {
       setFeedback({
         type: 'error',
-        message: err instanceof Error ? err.message : String(err),
+        message: formatClientProfileError(err, language),
       });
     } finally {
       setSubmitting(false);
@@ -594,13 +657,22 @@ export const EmployeeTimeClockPortal: React.FC<EmployeeTimeClockPortalProps> = (
                       {isAr ? 'تشغيل الكاميرا' : 'Open Camera'}
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={captureFaceCheck}
-                      className="rounded-md bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer whitespace-nowrap"
-                    >
-                      {isAr ? 'التقاط والتحقق' : 'Capture & Verify'}
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={captureFaceCheck}
+                        className="rounded-md bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer whitespace-nowrap"
+                      >
+                        {isAr ? 'التقاط والتحقق' : 'Capture & Verify'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={stopCamera}
+                        className="rounded-md border border-slate-700 bg-slate-900 hover:bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-300 cursor-pointer whitespace-nowrap"
+                      >
+                        {isAr ? 'إغلاق الكاميرا' : 'Close'}
+                      </button>
+                    </div>
                   )}
                 </div>
 

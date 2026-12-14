@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { Language } from '../../types';
 import {
+  BLUEPRINT_LIMITS,
   generateNextCompanyCode,
   sanitizeUpperCode,
   type ArchiveCategory,
@@ -24,6 +25,7 @@ import {
 } from '../../client/geofencing';
 import {
   createCompanyWithUniqueCode,
+  formatClientProfileError,
   initializeStarterCompaniesArchive,
 } from '../../client/firestoreClientService';
 import { CompanyQrModal } from './CompanyQrModal';
@@ -34,7 +36,7 @@ interface ClientCompaniesSectionProps {
   loading: boolean;
   isAdmin: boolean;
   currentUid: string;
-  onOpenCompanyDossier: (companyId: string) => void;
+  onOpenCompanyDossier: (companyId: string, createdCompany?: CompanyRecord) => void;
 }
 
 export const ClientCompaniesSection: React.FC<ClientCompaniesSectionProps> = ({
@@ -77,8 +79,27 @@ export const ClientCompaniesSection: React.FC<ClientCompaniesSectionProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const openCreateModal = () => {
+  const resetCreateForm = () => {
     setCompanyCode(generateNextCompanyCode(companies.map(c => c.companyCode)));
+    setNameAr('');
+    setNameEn('');
+    setArchiveCategory('active_testing');
+    setHasActiveTestingDossier(true);
+    setSector('Oil & Gas / Power');
+    setCommercialRegNo('');
+    setContactPerson('');
+    setContactEmail('');
+    setContactPhone('');
+    setProjectLocation('');
+    setActiveScope('');
+    setLegacySinceYear(String(new Date().getFullYear()));
+    setSiteLat(String(DEFAULT_SITE_COORDS.lat));
+    setSiteLng(String(DEFAULT_SITE_COORDS.lng));
+    setGeofenceRadiusMeters(String(DEFAULT_SITE_COORDS.geofenceRadiusMeters));
+  };
+
+  const openCreateModal = () => {
+    resetCreateForm();
     setErrorMsg(null);
     setShowCreateForm(true);
   };
@@ -120,13 +141,39 @@ export const ClientCompaniesSection: React.FC<ClientCompaniesSectionProps> = ({
       return;
     }
 
-    const parsedLat = Number.parseFloat(siteLat);
-    const parsedLng = Number.parseFloat(siteLng);
-    const parsedRadius = Number.parseInt(geofenceRadiusMeters, 10);
+    const latRaw = siteLat.trim();
+    const lngRaw = siteLng.trim();
+    const radiusRaw = geofenceRadiusMeters.trim();
+    const parsedLat = latRaw ? Number.parseFloat(latRaw) : undefined;
+    const parsedLng = lngRaw ? Number.parseFloat(lngRaw) : undefined;
+    const parsedRadius = radiusRaw ? Number.parseInt(radiusRaw, 10) : undefined;
+
+    if (parsedLat !== undefined && (!Number.isFinite(parsedLat) || parsedLat < -90 || parsedLat > 90)) {
+      setErrorMsg(isAr ? 'خط العرض يجب أن يكون بين -90 و 90.' : 'Latitude must be between -90 and 90.');
+      return;
+    }
+    if (parsedLng !== undefined && (!Number.isFinite(parsedLng) || parsedLng < -180 || parsedLng > 180)) {
+      setErrorMsg(isAr ? 'خط الطول يجب أن يكون بين -180 و 180.' : 'Longitude must be between -180 and 180.');
+      return;
+    }
+    if (
+      parsedRadius !== undefined &&
+      (!Number.isFinite(parsedRadius) ||
+        parsedRadius < BLUEPRINT_LIMITS.MIN_GEOFENCE_RADIUS_M ||
+        parsedRadius > BLUEPRINT_LIMITS.MAX_GEOFENCE_RADIUS_M)
+    ) {
+      setErrorMsg(
+        isAr
+          ? `نطاق السياج الجغرافي يجب أن يكون بين ${BLUEPRINT_LIMITS.MIN_GEOFENCE_RADIUS_M} و ${BLUEPRINT_LIMITS.MAX_GEOFENCE_RADIUS_M} متر.`
+          : `Geofence radius must be between ${BLUEPRINT_LIMITS.MIN_GEOFENCE_RADIUS_M} and ${BLUEPRINT_LIMITS.MAX_GEOFENCE_RADIUS_M} meters.`
+      );
+      return;
+    }
+
     const resolvedSite = resolveSiteCoordinates({
-      siteLat: Number.isFinite(parsedLat) ? parsedLat : undefined,
-      siteLng: Number.isFinite(parsedLng) ? parsedLng : undefined,
-      geofenceRadiusMeters: Number.isFinite(parsedRadius) ? parsedRadius : undefined,
+      siteLat: parsedLat,
+      siteLng: parsedLng,
+      geofenceRadiusMeters: parsedRadius,
       projectLocation: projectLocation.trim(),
     });
 
@@ -157,13 +204,10 @@ export const ClientCompaniesSection: React.FC<ClientCompaniesSectionProps> = ({
           : `Company archived with unique code ${created.companyCode}`
       );
       setShowCreateForm(false);
-      setNameAr('');
-      setNameEn('');
-      setCommercialRegNo('');
-      setActiveScope('');
-      onOpenCompanyDossier(created.id);
+      resetCreateForm();
+      onOpenCompanyDossier(created.id, created);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg(formatClientProfileError(err, language));
     } finally {
       setSaving(false);
     }
@@ -182,7 +226,7 @@ export const ClientCompaniesSection: React.FC<ClientCompaniesSectionProps> = ({
         );
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg(formatClientProfileError(err, language));
     } finally {
       setSeeding(false);
     }
@@ -230,7 +274,19 @@ export const ClientCompaniesSection: React.FC<ClientCompaniesSectionProps> = ({
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             {successMsg}
           </span>
-          <button type="button" onClick={() => setSuccessMsg(null)} className="cursor-pointer">
+          <button type="button" onClick={() => setSuccessMsg(null)} className="cursor-pointer" aria-label={isAr ? 'إغلاق' : 'Dismiss'}>
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {errorMsg && !showCreateForm && (
+        <div
+          role="alert"
+          className="flex items-center justify-between rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-300"
+        >
+          <span>{errorMsg}</span>
+          <button type="button" onClick={() => setErrorMsg(null)} className="cursor-pointer" aria-label={isAr ? 'إغلاق التنبيه' : 'Dismiss error'}>
             <X className="w-3.5 h-3.5" />
           </button>
         </div>

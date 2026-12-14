@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive,
   ArrowDownUp,
@@ -69,6 +69,15 @@ export const ClientReportDossierView: React.FC<ClientReportDossierViewProps> = (
   const [sortOrder, setSortOrder] = useState<DateSortOrder>('desc');
   const [expandedReportIds, setExpandedReportIds] = useState<Record<string, boolean>>({});
   const [downloadedId, setDownloadedId] = useState<string | null>(null);
+  const downloadTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (downloadTimerRef.current !== null) {
+        window.clearTimeout(downloadTimerRef.current);
+      }
+    };
+  }, []);
 
   // Enforce strict link to the active company ID
   const companyLinkedReports = useMemo(
@@ -147,7 +156,10 @@ export const ClientReportDossierView: React.FC<ClientReportDossierViewProps> = (
     onExportPdf(company, rep);
     onReportDownloaded?.(rep);
     setDownloadedId(rep.id);
-    window.setTimeout(() => {
+    if (downloadTimerRef.current !== null) {
+      window.clearTimeout(downloadTimerRef.current);
+    }
+    downloadTimerRef.current = window.setTimeout(() => {
       setDownloadedId(curr => (curr === rep.id ? null : curr));
     }, 1800);
   };

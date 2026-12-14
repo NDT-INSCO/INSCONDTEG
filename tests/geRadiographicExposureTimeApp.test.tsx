@@ -3235,17 +3235,100 @@ test('GeRadiographicExposureTimeApp renders real-time D3 thickness vs exposure l
   const swsiPath = ui.getByTestId('ge-quick-units-d3-trend-line').getAttribute('d') ?? '';
   assert.notEqual(swsiPath, co60Path);
 
-  // 3. Toggle Log scale -> verify D3 curve switches scale cleanly
+  // 3. Toggle Log scale -> verify D3 curve switches scale cleanly and dataset points play staggered bouncy spring entrance
+  const initialPt0Spring = ui.getByTestId('ge-quick-units-d3-point-0').parentElement as SVGElement;
+  assert.equal(initialPt0Spring.getAttribute('data-scale-entrance'), 'false');
+  assert.equal(initialPt0Spring.classList.contains('ge-d3-trend-point-spring-enter'), false);
+
   const scaleBtn = ui.getByTestId('ge-quick-units-d3-scale-toggle');
   fireEvent.click(scaleBtn);
   assert.ok(scaleBtn.textContent?.includes('Scale: Log'));
   const logPath = ui.getByTestId('ge-quick-units-d3-trend-line').getAttribute('d') ?? '';
   assert.notEqual(logPath, swsiPath);
+
+  const logPt0Spring = ui.getByTestId('ge-quick-units-d3-point-0').parentElement as SVGElement;
+  const logPt5Spring = ui.getByTestId('ge-quick-units-d3-point-5').parentElement as SVGElement;
+  const logActiveSpring = ui.getByTestId('ge-quick-units-d3-active-point').parentElement as SVGElement;
+  assert.equal(logPt0Spring.getAttribute('data-scale-entrance'), 'true');
+  assert.equal(logPt0Spring.getAttribute('data-scale-epoch'), '1');
+  assert.equal(logPt0Spring.getAttribute('data-scale-mode'), 'log');
+  assert.ok(logPt0Spring.classList.contains('ge-d3-trend-point-spring-enter'));
+  assert.equal(logPt0Spring.style.animationDelay, '0ms');
+  assert.ok(logPt5Spring.classList.contains('ge-d3-trend-point-spring-enter'));
+  assert.equal(logPt5Spring.style.animationDelay, '120ms');
+  assert.ok(logActiveSpring.classList.contains('ge-d3-trend-point-spring-enter'));
+
   fireEvent.click(scaleBtn);
   assert.ok(scaleBtn.textContent?.includes('Scale: Linear'));
+  const linearPt5Spring = ui.getByTestId('ge-quick-units-d3-point-5').parentElement as SVGElement;
+  assert.equal(linearPt5Spring.getAttribute('data-scale-epoch'), '2');
+  assert.equal(linearPt5Spring.getAttribute('data-scale-mode'), 'linear');
+  assert.notEqual(linearPt5Spring, logPt5Spring);
+  assert.ok(linearPt5Spring.classList.contains('ge-d3-trend-point-spring-enter'));
 
-  // 4. Click a sample point on the D3 curve -> verify active thickness updates
+  // 4. Hover, focus & click a sample point on the D3 curve -> verify scale-up state, pulse ring, tooltip, and thickness update
+  assert.equal(d3Chart.id, 'ge-quick-units-d3-trend-chart');
   const samplePt = ui.getByTestId('ge-quick-units-d3-point-10');
+  const earlyPt = ui.getByTestId('ge-quick-units-d3-point-2');
+  assert.ok(samplePt.classList.contains('ge-d3-trend-point'));
+  assert.equal(samplePt.getAttribute('data-hovered'), 'false');
+
+  fireEvent.mouseEnter(earlyPt);
+  const earlyTooltip = ui.getByTestId('ge-quick-units-d3-tooltip');
+  const earlyCard = earlyTooltip.querySelector('.ge-d3-trend-tooltip-card') as HTMLElement;
+  assert.ok(earlyTooltip.classList.contains('ge-d3-trend-tooltip'));
+  assert.ok(earlyCard);
+  assert.equal(earlyTooltip.getAttribute('data-flip-x'), 'right');
+  assert.ok(earlyCard.style.transformOrigin.startsWith('left'));
+  assert.ok(earlyTooltip.style.transform.includes('14px'));
+  assert.equal(earlyTooltip.style.transform.includes('calc(-100% - 14px)'), false);
+  fireEvent.mouseLeave(earlyPt);
+  assert.equal(ui.queryByTestId('ge-quick-units-d3-tooltip'), null);
+
+  fireEvent.mouseEnter(samplePt);
+  assert.equal(samplePt.getAttribute('data-hovered'), 'true');
+  assert.ok(samplePt.style.transformOrigin.includes('px'));
+  assert.equal(ui.getByTestId('ge-quick-units-d3-point-9').getAttribute('data-neighbor'), 'true');
+  assert.equal(ui.getByTestId('ge-quick-units-d3-point-11').getAttribute('data-neighbor'), 'true');
+  assert.ok(samplePt.parentElement?.querySelector('.ge-d3-trend-point-pulse'));
+  assert.ok(ui.getByTestId('ge-quick-units-d3-hover-crosshair'));
+  assert.ok(ui.getByTestId('ge-quick-units-d3-hover-readout').textContent?.includes('Probed Point:'));
+  const sampleTooltip = ui.getByTestId('ge-quick-units-d3-tooltip');
+  const sampleCard = sampleTooltip.querySelector('.ge-d3-trend-tooltip-card') as HTMLElement;
+  assert.equal(sampleTooltip.getAttribute('data-flip-x'), 'left');
+  assert.ok(sampleCard.style.transformOrigin.startsWith('right'));
+  assert.ok(sampleTooltip.style.transform.includes('calc(-100% - 14px)'));
+  assert.ok((sampleTooltip.textContent || '').includes('Eff. Steel:'));
+  fireEvent.mouseLeave(samplePt);
+  assert.equal(samplePt.getAttribute('data-hovered'), 'false');
+  assert.equal(ui.queryByTestId('ge-quick-units-d3-hover-crosshair'), null);
+  assert.equal(ui.queryByTestId('ge-quick-units-d3-tooltip'), null);
+
+  // Keyboard focus & blur should trigger the same scale-up state, tooltip, and crosshair feedback
+  fireEvent.focus(samplePt);
+  assert.equal(samplePt.getAttribute('data-hovered'), 'true');
+  assert.ok(samplePt.parentElement?.querySelector('.ge-d3-trend-point-focus-ring'));
+  assert.ok(ui.getByTestId('ge-quick-units-d3-hover-crosshair'));
+  assert.ok(ui.getByTestId('ge-quick-units-d3-tooltip'));
+  fireEvent.blur(samplePt);
+  assert.equal(samplePt.getAttribute('data-hovered'), 'false');
+  assert.equal(ui.queryByTestId('ge-quick-units-d3-hover-crosshair'), null);
+  assert.equal(ui.queryByTestId('ge-quick-units-d3-tooltip'), null);
+
+  // Scrubbing across the SVG curve snaps to nearest point and mouseLeave resets cleanly
+  fireEvent.mouseMove(d3Svg, { clientX: 300, clientY: 100 });
+  assert.ok(ui.getByTestId('ge-quick-units-d3-tooltip'));
+  fireEvent.mouseLeave(d3Svg);
+  assert.equal(ui.queryByTestId('ge-quick-units-d3-tooltip'), null);
+
+  const activePt = ui.getByTestId('ge-quick-units-d3-active-point');
+  assert.equal(activePt.getAttribute('tabindex'), '0');
+  assert.ok(activePt.classList.contains('ge-d3-trend-active-point'));
+  fireEvent.focus(activePt);
+  assert.equal(activePt.getAttribute('data-hovered'), 'true');
+  fireEvent.blur(activePt);
+  assert.equal(activePt.getAttribute('data-hovered'), 'false');
+
   const prevThicknessVal = (ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value;
   fireEvent.click(samplePt);
   const nextThicknessVal = (ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value;
@@ -5362,18 +5445,561 @@ test('IsotopeDecayCurveChart displays interactive hover tooltip with multi-isoto
   assert.equal(ui.queryByTestId('isotope-decay-hover-dot'), null);
 });
 
+test('#ge-quick-units-d3-trend-chart Export JSON button downloads structured trend dataset and computed D3 coordinate mapping (EN & AR)', async () => {
+  localStorage.removeItem('ge_app_unit_system');
+  localStorage.removeItem('ge_app_unit_override');
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  const trendChart = ui.getByTestId('ge-quick-units-d3-trend-chart');
+  const exportBtn = ui.getByTestId('ge-quick-units-d3-export-json-btn') as HTMLButtonElement;
+  assert.ok(trendChart.contains(exportBtn));
+  assert.ok(exportBtn.textContent?.includes('Export JSON'));
 
+  // Configure non-default source, technique, log scale, and imperial units
+  fireEvent.change(ui.getByTestId('ge-select-source-type'), { target: { value: 'co60' } });
+  fireEvent.change(ui.getByTestId('ge-select-technique'), { target: { value: 'swsi_plate' } });
+  fireEvent.click(ui.getByTestId('ge-quick-units-d3-scale-toggle'));
+  fireEvent.click(ui.getByTestId('ge-quick-units-switch'));
 
+  const origCreateObjectURL = globalThis.URL.createObjectURL;
+  const origRevokeObjectURL = globalThis.URL.revokeObjectURL;
+  const origCreateElement = document.createElement.bind(document);
+  let capturedBlob: Blob | null = null;
+  let capturedFilename = '';
 
+  globalThis.URL.createObjectURL = ((obj: Blob) => {
+    capturedBlob = obj;
+    return 'blob:ge-trend-json-test';
+  }) as typeof URL.createObjectURL;
+  globalThis.URL.revokeObjectURL = (() => {}) as typeof URL.revokeObjectURL;
+  document.createElement = ((tagName: string, options?: ElementCreationOptions) => {
+    const el = origCreateElement(tagName, options);
+    if (tagName.toLowerCase() === 'a') {
+      el.click = () => {
+        capturedFilename = el.getAttribute('download') || '';
+      };
+    }
+    return el;
+  }) as typeof document.createElement;
 
+  try {
+    fireEvent.click(exportBtn);
+    assert.ok(exportBtn.textContent?.includes('JSON Exported'));
+    assert.match(capturedFilename, /^ge-thickness-trend-data-co60-swsi_plate-\d{4}-\d{2}-\d{2}\.json$/);
+    assert.ok(capturedBlob, 'Expected JSON Blob to be created for download');
 
+    const jsonText = await (capturedBlob as Blob).text();
+    const parsed = JSON.parse(jsonText);
 
+    assert.equal(parsed.schemaVersion, 'ge-thickness-trend-d3-export/1.0');
+    assert.equal(parsed.configuration.unitSystem, 'imperial');
+    assert.equal(parsed.configuration.scaleMode, 'log');
+    assert.equal(parsed.configuration.source.id, 'co60');
+    assert.equal(parsed.configuration.technique.id, 'swsi_plate');
+    assert.ok(typeof parsed.configuration.exposureSetup.filmId === 'string' && parsed.configuration.exposureSetup.filmId.length > 0);
+    assert.ok(Number.isFinite(parsed.configuration.exposureSetup.targetOpticalDensity));
 
+    // Verify computed coordinate mapping fields
+    assert.equal(parsed.coordinateMapping.svgViewport.width, 720);
+    assert.equal(parsed.coordinateMapping.svgViewport.height, 200);
+    assert.equal(parsed.coordinateMapping.xScale.unit, 'in');
+    assert.equal(parsed.coordinateMapping.yScale.type, 'log');
+    assert.ok(parsed.coordinateMapping.svgPaths.linePath.startsWith('M'));
+    assert.ok(parsed.coordinateMapping.svgPaths.areaPath.startsWith('M'));
+    assert.ok(parsed.coordinateMapping.xTicks.length > 0);
+    assert.ok(parsed.coordinateMapping.yTicks.length > 0);
 
+    // Verify active operating point & 15-point dataset coordinates
+    assert.ok(Number.isFinite(parsed.activeOperatingPoint.coordinates.svgX));
+    assert.ok(Number.isFinite(parsed.activeOperatingPoint.coordinates.svgY));
+    assert.equal(parsed.dataset.pointCount, 15);
+    assert.equal(parsed.dataset.points.length, 15);
+    assert.equal(parsed.dataset.points[0].index, 0);
+    assert.ok(Number.isFinite(parsed.dataset.points[0].data.thicknessMm));
+    assert.ok(Number.isFinite(parsed.dataset.points[0].data.exposureSeconds));
+    assert.ok(Number.isFinite(parsed.dataset.points[0].coordinates.svgX));
+    assert.ok(Number.isFinite(parsed.dataset.points[0].coordinates.svgY));
+    assert.ok(parsed.dataset.points[0].coordinates.normX >= 0 && parsed.dataset.points[0].coordinates.normX <= 1);
+    assert.ok(Array.isArray(parsed.asmeMilestones) && parsed.asmeMilestones.length > 0);
+    assert.ok(parsed.asmeMilestones.some((m: { id: string }) => m.id === 'asme-50-8mm'));
+  } finally {
+    globalThis.URL.createObjectURL = origCreateObjectURL;
+    globalThis.URL.revokeObjectURL = origRevokeObjectURL;
+    document.createElement = origCreateElement;
+  }
 
+  cleanup();
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok(uiAr.getByTestId('ge-quick-units-d3-export-json-btn').textContent?.includes('تصدير JSON'));
+});
 
+test('#ge-quick-units-d3-trend-chart renders interactive ASME weld thickness milestones along the trend curve (EN & AR)', () => {
+  localStorage.removeItem('ge_app_unit_system');
+  localStorage.removeItem('ge_app_unit_override');
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  const trendChart = ui.getByTestId('ge-quick-units-d3-trend-chart');
 
+  // Default Ir-192 DWSI curve spans ~10-37.5 mm, covering 12.7 mm (1/2" Set B) and 25.4 mm (1" #10)
+  const milestonesLayer = ui.getByTestId('ge-quick-units-d3-milestones-layer');
+  const milestonesBar = ui.getByTestId('ge-quick-units-d3-milestones-bar');
+  assert.ok(trendChart.contains(milestonesLayer));
+  assert.ok(trendChart.contains(milestonesBar));
+  assert.ok(milestonesBar.textContent?.includes('ASME Weld Milestones:'));
 
+  const mQuarterInch = ui.getByTestId('ge-quick-units-d3-milestone-asme-6-35mm');
+  const mHalfInch = ui.getByTestId('ge-quick-units-d3-milestone-asme-12-7mm');
+  const mOneInch = ui.getByTestId('ge-quick-units-d3-milestone-asme-25-4mm');
+  assert.ok(mHalfInch.querySelector('.ge-d3-trend-milestone-marker'));
+  const quarterPillEnter = mQuarterInch.querySelector('.ge-d3-trend-milestone-pill-enter') as SVGElement;
+  const halfPillEnter = mHalfInch.querySelector('.ge-d3-trend-milestone-pill-enter') as SVGElement;
+  const halfPill = mHalfInch.querySelector('.ge-d3-trend-milestone-pill') as SVGElement;
+  const onePillEnter = mOneInch.querySelector('.ge-d3-trend-milestone-pill-enter') as SVGElement;
+  const halfPillGlow = mHalfInch.querySelector('.ge-d3-trend-milestone-pill-glow') as SVGElement;
+  const halfPillRect = mHalfInch.querySelector('.ge-d3-trend-milestone-pill-rect') as SVGElement;
+  assert.ok(quarterPillEnter);
+  assert.ok(halfPillEnter);
+  assert.ok(halfPill);
+  assert.ok(halfPillGlow);
+  assert.ok(halfPillRect);
+  assert.equal(quarterPillEnter.style.animationDelay, '0ms');
+  assert.equal(halfPillEnter.style.animationDelay, '70ms');
+  assert.equal(onePillEnter.style.animationDelay, '140ms');
+  assert.ok(halfPillEnter.style.transformOrigin.includes('px'));
+  assert.ok(halfPill.style.transformOrigin.includes('px'));
+  assert.equal(mHalfInch.getAttribute('data-hovered'), 'false');
+  assert.equal(halfPillGlow.getAttribute('data-active-glow'), 'false');
 
+  // Initially the expandable ASME Section V Article 2 summary card is collapsed
+  const summaryShell = ui.getByTestId('ge-quick-units-d3-milestone-summary-shell');
+  assert.equal(summaryShell.getAttribute('data-expanded'), 'false');
+  assert.equal(summaryShell.getAttribute('data-glow-active'), 'false');
+  assert.equal(ui.queryByTestId('ge-quick-units-d3-milestone-summary-card'), null);
+
+  // Hovering a milestone activates hover zoom state, displays tooltip, AND expands the ASME Section V Article 2 summary card with border glow
+  fireEvent.mouseEnter(mHalfInch);
+  assert.equal(mHalfInch.getAttribute('data-hovered'), 'true');
+  const milestoneTooltip = ui.getByTestId('ge-quick-units-d3-milestone-tooltip');
+  assert.ok(milestoneTooltip.textContent?.includes('ASME Sec V T-276'));
+  assert.ok(milestoneTooltip.textContent?.includes('12.7 mm'));
+  assert.ok(milestoneTooltip.textContent?.includes('#7'));
+  assert.equal(ui.queryByTestId('ge-quick-units-d3-tooltip'), null);
+
+  assert.equal(summaryShell.getAttribute('data-expanded'), 'true');
+  assert.equal(summaryShell.getAttribute('data-glow-active'), 'true');
+  const summaryCard = ui.getByTestId('ge-quick-units-d3-milestone-summary-card');
+  assert.equal(summaryCard.getAttribute('data-glow-active'), 'true');
+  assert.equal(summaryCard.getAttribute('data-details-expanded'), 'false');
+  assert.ok((summaryCard as HTMLElement).style.getPropertyValue('--milestone-glow-color'));
+  assert.ok(summaryCard.textContent?.includes('ASME Section V · Article 2'));
+  assert.ok(summaryCard.textContent?.includes('T-276 / T-277'));
+  assert.ok(summaryCard.textContent?.includes('Table T-274.2'));
+  assert.ok(summaryCard.textContent?.includes('T-282.1'));
+  assert.ok(summaryCard.textContent?.includes('T-223'));
+  assert.ok(ui.getByTestId('ge-quick-units-d3-milestone-summary-ug-badge').textContent?.includes('Ug'));
+
+  fireEvent.mouseLeave(mHalfInch);
+  assert.equal(mHalfInch.getAttribute('data-hovered'), 'false');
+  assert.equal(ui.queryByTestId('ge-quick-units-d3-milestone-tooltip'), null);
+  assert.equal(summaryShell.getAttribute('data-expanded'), 'false');
+  assert.equal(summaryShell.getAttribute('data-glow-active'), 'false');
+  assert.equal(ui.queryByTestId('ge-quick-units-d3-milestone-summary-card'), null);
+
+  // Hovering a milestone bar chip opens the summary card and expanding/collapsing Article 2 clauses toggles spring container state
+  const halfChip = ui.getByTestId('ge-quick-units-d3-milestone-chip-asme-12-7mm');
+  fireEvent.mouseEnter(halfChip);
+  assert.equal(summaryShell.getAttribute('data-expanded'), 'true');
+  const expandToggle = ui.getByTestId('ge-quick-units-d3-milestone-summary-toggle');
+  assert.equal(expandToggle.getAttribute('aria-expanded'), 'false');
+  const detailsShell = ui.getByTestId('ge-quick-units-d3-milestone-summary-details');
+  assert.equal(detailsShell.getAttribute('data-details-expanded'), 'false');
+  assert.equal(detailsShell.getAttribute('aria-hidden'), 'true');
+
+  fireEvent.click(expandToggle);
+  assert.equal(expandToggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(detailsShell.getAttribute('data-details-expanded'), 'true');
+  assert.equal(detailsShell.getAttribute('aria-hidden'), 'false');
+  assert.equal(
+    ui.getByTestId('ge-quick-units-d3-milestone-summary-card').getAttribute('data-details-expanded'),
+    'true'
+  );
+  assert.ok(detailsShell.textContent?.includes('T-271 Radiographic Technique'));
+  assert.ok(detailsShell.textContent?.includes('T-274.2 & T-277 IQI Placement'));
+  assert.ok(detailsShell.textContent?.includes('T-223 & T-282 Density'));
+
+  // Collapse clauses back and confirm aria-hidden/state toggle cleanly
+  fireEvent.click(expandToggle);
+  assert.equal(expandToggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(detailsShell.getAttribute('data-details-expanded'), 'false');
+  assert.equal(detailsShell.getAttribute('aria-hidden'), 'true');
+
+  // Pinned summary remains open on chip mouseLeave until closed explicitly
+  fireEvent.mouseLeave(halfChip);
+  assert.equal(summaryShell.getAttribute('data-expanded'), 'true');
+  fireEvent.click(ui.getByTestId('ge-quick-units-d3-milestone-summary-close'));
+  assert.equal(summaryShell.getAttribute('data-expanded'), 'false');
+  assert.equal(ui.queryByTestId('ge-quick-units-d3-milestone-summary-card'), null);
+
+  // Toggling scale mode replays staggered slide-in entrance animation on header pills
+  fireEvent.click(ui.getByTestId('ge-quick-units-d3-scale-toggle'));
+  const replayedHalfPillEnter = ui
+    .getByTestId('ge-quick-units-d3-milestone-asme-12-7mm')
+    .querySelector('.ge-d3-trend-milestone-pill-enter') as SVGElement;
+  assert.notEqual(replayedHalfPillEnter, halfPillEnter);
+  assert.equal(replayedHalfPillEnter.style.animationDelay, '70ms');
+
+  // Focusing & clicking milestone applies that exact ASME thickness, marks threshold active, and enables glowing pulse aura
+  fireEvent.focus(mOneInch);
+  assert.equal(mOneInch.getAttribute('data-hovered'), 'true');
+  assert.ok(ui.getByTestId('ge-quick-units-d3-milestone-tooltip').textContent?.includes('25.4 mm'));
+  assert.equal(ui.getByTestId('ge-quick-units-d3-milestone-summary-shell').getAttribute('data-expanded'), 'true');
+  fireEvent.blur(mOneInch);
+  fireEvent.click(mHalfInch);
+  assert.equal((ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value, '12.7');
+  assert.equal(ui.getByTestId('ge-quick-units-d3-milestone-asme-12-7mm').getAttribute('data-active-threshold'), 'true');
+  assert.equal(
+    ui.getByTestId('ge-quick-units-d3-milestone-asme-12-7mm').querySelector('.ge-d3-trend-milestone-pill-glow')?.getAttribute('data-active-glow'),
+    'true'
+  );
+
+  // Switch to Co-60 SWSI plate -> heavy-wall ASME T-274.2 Ug thresholds (50.8, 76.2, 101.6 mm) appear
+  fireEvent.change(ui.getByTestId('ge-select-source-type'), { target: { value: 'co60' } });
+  fireEvent.change(ui.getByTestId('ge-select-technique'), { target: { value: 'swsi_plate' } });
+  const mTwoInch = ui.getByTestId('ge-quick-units-d3-milestone-asme-50-8mm');
+  const mThreeInch = ui.getByTestId('ge-quick-units-d3-milestone-asme-76-2mm');
+  const mFourInch = ui.getByTestId('ge-quick-units-d3-milestone-asme-101-6mm');
+  assert.ok(mTwoInch && mThreeInch && mFourInch);
+
+  fireEvent.click(ui.getByTestId('ge-quick-units-d3-milestone-chip-asme-50-8mm'));
+  assert.equal((ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value, '50.8');
+  assert.equal(ui.getByTestId('ge-quick-units-d3-milestone-asme-50-8mm').getAttribute('data-active-threshold'), 'true');
+
+  cleanup();
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  assert.ok(uiAr.getByTestId('ge-quick-units-d3-milestones-bar').textContent?.includes('حدود لحام ASME V:'));
+  fireEvent.mouseEnter(uiAr.getByTestId('ge-quick-units-d3-milestone-chip-asme-12-7mm'));
+  assert.ok(uiAr.getByTestId('ge-quick-units-d3-milestone-summary-card').textContent?.includes('ASME القسم الخامس · المادة 2'));
+});
+
+test('#ge-quick-units-d3-trend-chart plays Web Audio chime on ASME milestone selection and respects mute toggle (EN & AR)', () => {
+  localStorage.removeItem('ge_app_unit_system');
+  localStorage.removeItem('ge_app_unit_override');
+  localStorage.removeItem('ge_d3_milestone_chime_enabled');
+
+  const createdOscillators: Array<{ type: string; freq: number; started: number; stopped: number }> = [];
+  let audioCtxCreatedCount = 0;
+  let audioCtxClosedCount = 0;
+
+  const win = window as unknown as { AudioContext?: typeof AudioContext };
+  const origAudioContext = win.AudioContext;
+
+  class MockAudioContext {
+    currentTime = 1.0;
+    state: AudioContextState = 'running';
+    destination = {} as AudioDestinationNode;
+
+    constructor() {
+      audioCtxCreatedCount += 1;
+    }
+
+    resume() {
+      this.state = 'running';
+      return Promise.resolve();
+    }
+
+    close() {
+      this.state = 'closed';
+      audioCtxClosedCount += 1;
+      return Promise.resolve();
+    }
+
+    createOscillator() {
+      const record = { type: 'sine', freq: 0, started: 0, stopped: 0 };
+      createdOscillators.push(record);
+      return {
+        set type(val: OscillatorType) {
+          record.type = val;
+        },
+        get type() {
+          return record.type as OscillatorType;
+        },
+        frequency: {
+          setValueAtTime: (val: number) => {
+            record.freq = val;
+          }
+        },
+        connect: () => {},
+        start: (when = 0) => {
+          record.started = when;
+        },
+        stop: (when = 0) => {
+          record.stopped = when;
+        }
+      } as unknown as OscillatorNode;
+    }
+
+    createGain() {
+      return {
+        gain: {
+          setValueAtTime: () => {},
+          linearRampToValueAtTime: () => {},
+          exponentialRampToValueAtTime: () => {}
+        },
+        connect: () => {}
+      } as unknown as GainNode;
+    }
+  }
+
+  win.AudioContext = MockAudioContext as unknown as typeof AudioContext;
+
+  try {
+    const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+    const trendChart = ui.getByTestId('ge-quick-units-d3-trend-chart');
+    const chimeToggle = ui.getByTestId('ge-quick-units-d3-chime-toggle');
+
+    assert.ok(trendChart.contains(chimeToggle));
+    assert.equal(chimeToggle.getAttribute('aria-pressed'), 'true');
+    assert.equal(chimeToggle.getAttribute('data-chime-enabled'), 'true');
+    assert.ok(chimeToggle.textContent?.includes('Chime On'));
+
+    // Click ASME milestone header pill -> updates thickness and triggers dual-oscillator chime
+    const mHalfInch = ui.getByTestId('ge-quick-units-d3-milestone-asme-12-7mm');
+    fireEvent.click(mHalfInch);
+    assert.equal((ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value, '12.7');
+    assert.equal(audioCtxCreatedCount, 1);
+    assert.equal(createdOscillators.length, 2);
+    assert.ok(createdOscillators[0].freq > 400);
+    assert.ok(createdOscillators[1].freq > createdOscillators[0].freq);
+
+    // Keyboard Enter selection on another milestone pill also chimes at a distinct pitch
+    const mOneInch = ui.getByTestId('ge-quick-units-d3-milestone-asme-25-4mm');
+    fireEvent.keyDown(mOneInch, { key: 'Enter' });
+    assert.equal((ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value, '25.4');
+    assert.equal(createdOscillators.length, 4);
+    assert.notEqual(createdOscillators[2].freq, createdOscillators[0].freq);
+
+    // Toggle mute -> updates aria-pressed, localStorage, and suppresses oscillators on milestone selection
+    fireEvent.click(chimeToggle);
+    assert.equal(chimeToggle.getAttribute('aria-pressed'), 'false');
+    assert.equal(chimeToggle.getAttribute('data-chime-enabled'), 'false');
+    assert.ok(chimeToggle.textContent?.includes('Chime Muted'));
+    assert.equal(localStorage.getItem('ge_d3_milestone_chime_enabled'), 'false');
+
+    fireEvent.click(mHalfInch);
+    assert.equal((ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value, '12.7');
+    assert.equal(createdOscillators.length, 4);
+
+    fireEvent.click(ui.getByTestId('ge-quick-units-d3-milestone-chip-asme-25-4mm'));
+    assert.equal((ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value, '25.4');
+    assert.equal(createdOscillators.length, 4);
+
+    // Toggle back on -> plays confirmation chime and re-enables milestone chimes
+    fireEvent.click(chimeToggle);
+    assert.equal(chimeToggle.getAttribute('aria-pressed'), 'true');
+    assert.equal(chimeToggle.getAttribute('data-chime-enabled'), 'true');
+    assert.ok(chimeToggle.textContent?.includes('Chime On'));
+    assert.equal(localStorage.getItem('ge_d3_milestone_chime_enabled'), 'true');
+    assert.equal(createdOscillators.length, 6);
+
+    fireEvent.keyDown(mHalfInch, { key: ' ' });
+    assert.equal((ui.getByTestId('ge-thickness-number-input') as HTMLInputElement).value, '12.7');
+    assert.equal(createdOscillators.length, 8);
+
+    cleanup();
+    assert.equal(audioCtxClosedCount, 1);
+
+    const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+    const chimeToggleAr = uiAr.getByTestId('ge-quick-units-d3-chime-toggle');
+    assert.ok(chimeToggleAr.textContent?.includes('تنبيه: مفعّل'));
+    fireEvent.click(chimeToggleAr);
+    assert.ok(chimeToggleAr.textContent?.includes('تنبيه: صامت'));
+  } finally {
+    cleanup();
+    localStorage.removeItem('ge_d3_milestone_chime_enabled');
+    win.AudioContext = origAudioContext;
+  }
+});
+
+test('#ge-quick-units-d3-trend-chart opens interactive ASME Section V Article 2 modal glossary when clicking summary card requirements (EN & AR)', () => {
+  localStorage.removeItem('ge_app_unit_system');
+  localStorage.removeItem('ge_app_unit_override');
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  const trendChart = ui.getByTestId('ge-quick-units-d3-trend-chart');
+
+  // Hover 1/2" ASME milestone to reveal the summary card
+  fireEvent.mouseEnter(ui.getByTestId('ge-quick-units-d3-milestone-asme-12-7mm'));
+  const summaryCard = ui.getByTestId('ge-quick-units-d3-milestone-summary-card');
+  assert.ok(summaryCard);
+  assert.equal(ui.queryByTestId('ge-quick-units-d3-glossary-modal'), null);
+
+  // Click Max Unsharpness Ug requirement -> opens modal glossary on Ug (T-274.2) and pins summary card
+  fireEvent.click(ui.getByTestId('ge-quick-units-d3-req-ug'));
+  const modal = ui.getByTestId('ge-quick-units-d3-glossary-modal');
+  assert.ok(trendChart.contains(modal));
+  assert.equal(modal.getAttribute('role'), 'dialog');
+  assert.equal(modal.getAttribute('aria-modal'), 'true');
+  assert.ok(modal.textContent?.includes('Interactive ASME Section V Article 2 Glossary'));
+
+  const detail = ui.getByTestId('ge-quick-units-d3-glossary-detail');
+  assert.ok(detail.textContent?.includes('Geometric Unsharpness (Ug)'));
+  assert.ok(detail.textContent?.includes('T-274.2 / Table T-274.2'));
+  assert.ok(detail.textContent?.includes('Ug = (F × d) / D'));
+  assert.ok(ui.getByTestId('ge-quick-units-d3-glossary-live-context').textContent?.includes('12.7 mm'));
+
+  // Navigate via related term chip -> switches to SFD Geometry
+  fireEvent.click(ui.getByTestId('ge-quick-units-d3-glossary-related-sfd'));
+  assert.ok(detail.textContent?.includes('Source-to-Film Distance (SFD)'));
+  assert.ok(detail.textContent?.includes('t2 / t1 = (SFD2 / SFD1)^2'));
+
+  // Filter terms via search input
+  const searchInput = ui.getByTestId('ge-quick-units-d3-glossary-search') as HTMLInputElement;
+  fireEvent.change(searchInput, { target: { value: 'T-223' } });
+  const backscatterTermBtn = ui.getByTestId('ge-quick-units-d3-glossary-term-backscatter');
+  assert.equal(ui.queryByTestId('ge-quick-units-d3-glossary-term-ug'), null);
+  fireEvent.click(backscatterTermBtn);
+  assert.ok(detail.textContent?.includes('Backscatter Check & Lead Letter "B"'));
+  assert.ok(detail.textContent?.includes('13 mm'));
+
+  // Close with Escape key
+  fireEvent.keyDown(window, { key: 'Escape' });
+  assert.equal(ui.queryByTestId('ge-quick-units-d3-glossary-modal'), null);
+
+  // Summary card stayed pinned; expand Article 2 clauses and click T-271 clause button
+  assert.ok(ui.getByTestId('ge-quick-units-d3-milestone-summary-card'));
+  fireEvent.click(ui.getByTestId('ge-quick-units-d3-milestone-summary-toggle'));
+  fireEvent.click(ui.getByTestId('ge-quick-units-d3-clause-technique'));
+  const modalAfterClause = ui.getByTestId('ge-quick-units-d3-glossary-modal');
+  assert.ok(modalAfterClause.textContent?.includes('Radiographic Exposure Geometry (SWSI / DWSI / DWDI)'));
+
+  // Close with close button
+  fireEvent.click(ui.getByTestId('ge-quick-units-d3-glossary-close'));
+  assert.equal(ui.queryByTestId('ge-quick-units-d3-glossary-modal'), null);
+
+  // Click Film Density requirement -> opens Density glossary entry, then close via backdrop click
+  fireEvent.click(ui.getByTestId('ge-quick-units-d3-req-density'));
+  assert.ok(ui.getByTestId('ge-quick-units-d3-glossary-detail').textContent?.includes('Transmitted Optical Film Density (H&D)'));
+  fireEvent.click(ui.getByTestId('ge-quick-units-d3-glossary-backdrop'));
+  assert.equal(ui.queryByTestId('ge-quick-units-d3-glossary-modal'), null);
+
+  cleanup();
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  fireEvent.mouseEnter(uiAr.getByTestId('ge-quick-units-d3-milestone-chip-asme-12-7mm'));
+  fireEvent.click(uiAr.getByTestId('ge-quick-units-d3-req-iqi'));
+  const modalAr = uiAr.getByTestId('ge-quick-units-d3-glossary-modal');
+  assert.equal(modalAr.getAttribute('dir'), 'rtl');
+  assert.ok(modalAr.textContent?.includes('القاموس التفاعلي لمتطلبات الفحص الإشعاعي'));
+  assert.ok(uiAr.getByTestId('ge-quick-units-d3-glossary-detail').textContent?.includes('مؤشر جودة الصورة السلكي الأساسي (IQI)'));
+});
+
+test('IsotopeDecayCurveChart synchronizes halo, shot marker, half-life milestones, comparison curves, and quick source switcher on radioactive source switches', async () => {
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  const chart = ui.getByTestId('ge-isotope-decay-d3-chart');
+  const decayPath = ui.getByTestId('isotope-decay-path');
+  const haloPath = ui.getByTestId('isotope-decay-halo');
+  const shotLine = ui.getByTestId('isotope-decay-shot-line');
+  const shotDot = ui.getByTestId('isotope-decay-shot-dot');
+
+  const getMilestone1X = () => {
+    const g = ui.getByTestId('isotope-decay-halflife-1');
+    return Number(g.querySelector('line')?.getAttribute('x1'));
+  };
+
+  assert.equal(haloPath.getAttribute('stroke-opacity'), '0');
+  assert.equal(haloPath.getAttribute('data-transitioning'), 'false');
+  const irShotX = Number(shotLine.getAttribute('x1'));
+  const irShotY = Number(shotDot.getAttribute('cy'));
+  const irM1X = getMilestone1X();
+
+  // Enable comparison curves before switching source to verify shared comparison curve morphing
+  fireEvent.click(ui.getByTestId('isotope-decay-compare-btn'));
+  const coComparePath = ui.getByTestId('isotope-decay-compare-co60');
+  const initialCoCompareD = coComparePath.getAttribute('d') || '';
+  assert.ok(initialCoCompareD.startsWith('M'));
+
+  // Switch Ir-192 -> Se-75 via quick segmented source switcher inside chart
+  const switcher = ui.getByTestId('isotope-decay-source-switcher');
+  assert.ok(chart.contains(switcher));
+  fireEvent.click(ui.getByTestId('isotope-decay-source-se75'));
+
+  assert.equal((ui.getByTestId('ge-select-source-type') as HTMLSelectElement).value, 'se75');
+  assert.equal(ui.getByTestId('isotope-decay-source-se75').getAttribute('aria-pressed'), 'true');
+  assert.equal(decayPath.getAttribute('data-transitioning'), 'true');
+  assert.equal(haloPath.getAttribute('data-transitioning'), 'true');
+  assert.ok(Number(haloPath.getAttribute('stroke-opacity')) > 0);
+  assert.equal(shotLine.getAttribute('data-transitioning'), 'true');
+
+  // Shot line remains strictly vertical on frame 1 and immediately starts gliding
+  const seStartShotX = Number(shotLine.getAttribute('x1'));
+  assert.equal(seStartShotX, Number(shotLine.getAttribute('x2')));
+  assert.notEqual(seStartShotX, irShotX);
+  assert.notEqual(getMilestone1X(), irM1X);
+
+  await waitFor(
+    () => {
+      assert.equal(decayPath.getAttribute('data-transitioning'), 'false');
+      assert.equal(haloPath.getAttribute('data-transitioning'), 'false');
+      assert.equal(haloPath.getAttribute('stroke-opacity'), '0');
+      assert.equal(shotLine.getAttribute('data-transitioning'), 'false');
+      assert.equal(decayPath.getAttribute('stroke'), '#06b6d4');
+    },
+    { timeout: 2500 }
+  );
+
+  // Settled Se-75 shot marker & comparison curves match updated domain
+  const seFinalShotX = Number(shotLine.getAttribute('x1'));
+  const seFinalShotY = Number(shotDot.getAttribute('cy'));
+  assert.notEqual(seFinalShotX, seStartShotX);
+  assert.ok(seFinalShotY < irShotY, 'Se-75 retains higher fraction than Ir-192 at 30d -> higher curve Y (lower SVG y)');
+  assert.ok(ui.getByTestId('isotope-decay-compare-ir192'));
+  assert.notEqual(ui.getByTestId('isotope-decay-compare-co60').getAttribute('d'), initialCoCompareD);
+
+  // Switch Se-75 -> X-Ray -> Yb-169 via quick source switcher
+  fireEvent.click(ui.getByTestId('isotope-decay-source-xray_dir'));
+  assert.equal(decayPath.getAttribute('data-transitioning'), 'true');
+  await waitFor(
+    () => {
+      assert.equal(decayPath.getAttribute('data-transitioning'), 'false');
+      assert.equal(shotLine.getAttribute('data-transitioning'), 'false');
+    },
+    { timeout: 2500 }
+  );
+  assert.equal(ui.queryByTestId('isotope-decay-halflife-1'), null);
+
+  fireEvent.click(ui.getByTestId('isotope-decay-source-yb169'));
+  assert.equal(decayPath.getAttribute('data-transitioning'), 'true');
+  await waitFor(
+    () => {
+      assert.equal(decayPath.getAttribute('data-transitioning'), 'false');
+      assert.equal(decayPath.getAttribute('stroke'), '#10b981');
+    },
+    { timeout: 2500 }
+  );
+  assert.ok(ui.getByTestId('isotope-decay-halflife-1'));
+  cleanup();
+
+  // Verify prefers-reduced-motion: reduce snaps all synchronized layers immediately
+  const origMatchMedia = window.matchMedia;
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes('prefers-reduced-motion'),
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false
+  })) as typeof window.matchMedia;
+
+  try {
+    const uiReduced = render(<GeRadiographicExposureTimeApp language="en" />);
+    fireEvent.click(uiReduced.getByTestId('isotope-decay-source-co60'));
+    assert.equal(uiReduced.getByTestId('isotope-decay-path').getAttribute('data-transitioning'), 'false');
+    assert.equal(uiReduced.getByTestId('isotope-decay-halo').getAttribute('data-transitioning'), 'false');
+    assert.equal(uiReduced.getByTestId('isotope-decay-halo').getAttribute('stroke-opacity'), '0');
+    assert.equal(uiReduced.getByTestId('isotope-decay-shot-line').getAttribute('data-transitioning'), 'false');
+    assert.equal(uiReduced.getByTestId('isotope-decay-path').getAttribute('stroke'), '#8b5cf6');
+    cleanup();
+  } finally {
+    window.matchMedia = origMatchMedia;
+  }
+});
 
 

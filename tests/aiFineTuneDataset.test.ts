@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { KNOWLEDGE_LESSONS } from '../src/data/academyKnowledge.js';
 import { buildFineTuneDataset, toChatMessagesJsonl, toVertexJsonl, type FineTuneRecord } from '../src/ai/fineTuneDataset.js';
@@ -15,6 +16,13 @@ test('fine-tuning export is bilingual, source-checked, and held out by whole les
   const validationLessons = new Set(first.validation.map(record => record.lessonId));
   assert.equal([...trainLessons].some(id => validationLessons.has(id)), false, 'no translation or task from one lesson may leak across the split');
   assert.equal(trainLessons.size + validationLessons.size, KNOWLEDGE_LESSONS.length);
+
+  const expectedValidationLessons = new Set(
+    KNOWLEDGE_LESSONS
+      .filter(lesson => (createHash('sha256').update(lesson.id).digest().readUInt32BE(0) % 5) === 0)
+      .map(lesson => lesson.id)
+  );
+  assert.deepEqual(validationLessons, expectedValidationLessons, 'pure-TS SHA-256 split must match Node crypto SHA-256');
 
   for (const record of [...first.train, ...first.validation]) {
     assert.ok(record.sources.length > 0);

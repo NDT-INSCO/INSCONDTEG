@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { User } from 'firebase/auth';
 import {
   CheckCircle2,
@@ -23,6 +23,7 @@ import {
   adminUpdateClientRequest,
   createClientRequest,
   createCompanyWithUniqueCode,
+  formatClientProfileError,
 } from '../../client/firestoreClientService';
 
 interface ClientRequestsSectionProps {
@@ -33,7 +34,7 @@ interface ClientRequestsSectionProps {
   companies: CompanyRecord[];
   isAdmin: boolean;
   loading: boolean;
-  onCompanyCreatedFromRequest: (companyId: string) => void;
+  onCompanyCreatedFromRequest: (companyId: string, createdCompany?: CompanyRecord) => void;
 }
 
 const SERVICE_OPTIONS = ['RT', 'UT', 'PAUT', 'MT', 'PT', 'VT', 'PMI', 'PWHT', 'HYDRO', 'AVL'];
@@ -59,6 +60,14 @@ export const ClientRequestsSection: React.FC<ClientRequestsSectionProps> = ({
   const [urgency, setUrgency] = useState<RequestUrgency>('standard');
   const [scopeSummary, setScopeSummary] = useState('');
 
+  useEffect(() => {
+    if (account?.organizationName) setCompanyName(prev => prev || account.organizationName);
+    if (account?.assignedCompanyCode) setCompanyCode(prev => prev || account.assignedCompanyCode || '');
+    const defaultContact = account?.fullName || user.displayName || '';
+    if (defaultContact) setContactName(prev => prev || defaultContact);
+    if (account?.phone) setPhone(prev => prev || account.phone);
+  }, [account, user.displayName]);
+
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [createdRef, setCreatedRef] = useState<string | null>(null);
@@ -70,6 +79,8 @@ export const ClientRequestsSection: React.FC<ClientRequestsSectionProps> = ({
   const [adminStatus, setAdminStatus] = useState<ClientRequestStatus>('under_review');
   const [adminNotes, setAdminNotes] = useState('');
   const [adminLinkCode, setAdminLinkCode] = useState('');
+  const [busyRequestId, setBusyRequestId] = useState<string | null>(null);
+  const [adminActionError, setAdminActionError] = useState<string | null>(null);
 
   const toggleMethod = (method: string) => {
     setServiceMethods(prev =>
@@ -112,7 +123,7 @@ export const ClientRequestsSection: React.FC<ClientRequestsSectionProps> = ({
       setCreatedRef(refCode);
       setScopeSummary('');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : String(err));
+      setErrorMsg(formatClientProfileError(err, language));
     } finally {
       setSubmitting(false);
     }
@@ -133,39 +144,73 @@ export const ClientRequestsSection: React.FC<ClientRequestsSectionProps> = ({
   }, [requests, statusFilter, searchQuery]);
 
   const handleAdminSaveRequest = async (reqId: string) => {
-    await adminUpdateClientRequest(reqId, {
-      status: adminStatus,
-      adminNotes,
-      companyCode: adminLinkCode,
-    });
-    setEditingRequestId(null);
+    if (busyRequestId) return;
+    setBusyRequestId(reqId);
+    setAdminActionError(null);
+    try {
+      await adminUpdateClientRequest(reqId, {
+        status: adminStatus,
+        adminNotes,
+        companyCode: adminLinkCode,
+      });
+      setEditingRequestId(null);
+    } catch (err) {
+      setAdminActionError(formatClientProfileError(err, language));
+    } finally {
+      setBusyRequestId(null);
+    }
   };
 
   const handlePromoteRequestToCompany = async (req: ClientRequest) => {
-    const nextCode =
-      sanitizeUpperCode(req.companyCode || '') ||
-      generateNextCompanyCode(companies.map(c => c.companyCode));
-    const created = await createCompanyWithUniqueCode(user.uid, {
-      companyCode: nextCode,
-      nameAr: req.companyName,
-      nameEn: req.companyName,
-      archiveCategory: 'active_testing',
-      hasActiveTestingDossier: true,
-      sector: 'Industrial Client',
-      contactPerson: req.contactName,
-      contactEmail: req.submittedByEmail,
-      contactPhone: req.phone,
-      projectLocation: req.projectLocation,
-      activeScope: `${req.serviceMethods.join(', ')} — ${req.scopeSummary}`,
-      assignedClientUid: req.submittedByUid,
-      legacySinceYear: String(new Date().getFullYear()),
-    });
-    await adminUpdateClientRequest(req.id, {
-      status: 'approved',
-      adminNotes: `Coded & opened dossier ${created.companyCode}`,
-      companyCode: created.companyCode,
-    });
-    onCompanyCreatedFromRequest(created.id);
+    if (busyRequestId) return;
+    setBusyRequestId(req.id);
+    setAdminActionError(null);
+    try {
+      const requestedCode = sanitizeUpperCode(req.companyCode || '');
+      const existingCompany = requestedCode
+        ? companies.find(c => c.companyCode.toUpperCase() === requestedCode)
+        : undefined;
+
+      if (existingCompany) {
+        await adminUpdateClientRequest(req.id, {
+          status: 'approved',
+          adminNotes: `Linked to existing dossier ${existingCompany.companyCode}`,
+          companyCode: existingCompany.companyCode,
+        });
+        onCompanyCreatedFromRequest(existingCompany.id, existingCompany);
+        return;
+      }
+
+      const nextCode =
+        requestedCode.length >= 3
+          ? requestedCode
+          : generateNextCompanyCode(companies.map(c => c.companyCode));
+      const created = await createCompanyWithUniqueCode(user.uid, {
+        companyCode: nextCode,
+        nameAr: req.companyName,
+        nameEn: req.companyName,
+        archiveCategory: 'active_testing',
+        hasActiveTestingDossier: true,
+        sector: 'Industrial Client',
+        contactPerson: req.contactName,
+        contactEmail: req.submittedByEmail,
+        contactPhone: req.phone,
+        projectLocation: req.projectLocation,
+        activeScope: `${req.serviceMethods.join(', ')} — ${req.scopeSummary}`,
+        assignedClientUid: req.submittedByUid,
+        legacySinceYear: String(new Date().getFullYear()),
+      });
+      await adminUpdateClientRequest(req.id, {
+        status: 'approved',
+        adminNotes: `Coded & opened dossier ${created.companyCode}`,
+        companyCode: created.companyCode,
+      });
+      onCompanyCreatedFromRequest(created.id, created);
+    } catch (err) {
+      setAdminActionError(formatClientProfileError(err, language));
+    } finally {
+      setBusyRequestId(null);
+    }
   };
 
   const statusBadge = (st: ClientRequestStatus) => {
@@ -397,6 +442,23 @@ export const ClientRequestsSection: React.FC<ClientRequestsSectionProps> = ({
           </div>
         </div>
 
+        {adminActionError && (
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-2 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300"
+          >
+            <span>{adminActionError}</span>
+            <button
+              type="button"
+              onClick={() => setAdminActionError(null)}
+              aria-label={isAr ? 'إغلاق' : 'Dismiss'}
+              className="cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {loading ? (
           <div className="space-y-2">
             {[1, 2].map(i => (
@@ -465,23 +527,30 @@ export const ClientRequestsSection: React.FC<ClientRequestsSectionProps> = ({
                         <>
                           <button
                             type="button"
+                            disabled={busyRequestId === req.id}
                             onClick={() => {
+                              setAdminActionError(null);
                               setEditingRequestId(req.id);
                               setAdminStatus(req.status);
                               setAdminNotes(req.adminNotes || '');
                               setAdminLinkCode(req.companyCode || '');
                             }}
-                            className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-800 cursor-pointer"
+                            className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-800 disabled:opacity-50 cursor-pointer"
                           >
                             {isAr ? 'تحديث الحالة والملاحظات' : 'Update Status'}
                           </button>
                           <button
                             type="button"
+                            disabled={busyRequestId === req.id}
                             onClick={() => void handlePromoteRequestToCompany(req)}
-                            className="inline-flex items-center gap-1 rounded-md bg-emerald-600 hover:bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded-md bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
                           >
                             <FolderPlus className="w-3 h-3" />
-                            <span>{isAr ? 'تكويد الشركة وفتح فايلها' : 'Code Company & Open Dossier'}</span>
+                            <span>
+                              {busyRequestId === req.id
+                                ? isAr ? 'جاري التكويد...' : 'Processing...'
+                                : isAr ? 'تكويد الشركة وفتح فايلها' : 'Code Company & Open Dossier'}
+                            </span>
                           </button>
                         </>
                       ) : (
@@ -517,17 +586,20 @@ export const ClientRequestsSection: React.FC<ClientRequestsSectionProps> = ({
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
+                              disabled={busyRequestId === req.id}
                               onClick={() => void handleAdminSaveRequest(req.id)}
-                              className="rounded bg-cyan-600 hover:bg-cyan-500 px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
+                              className="rounded bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 px-3 py-1 text-[11px] font-bold text-white cursor-pointer"
                             >
-                              {isAr ? 'حفظ' : 'Save'}
+                              {busyRequestId === req.id ? (isAr ? 'جاري الحفظ...' : 'Saving...') : isAr ? 'حفظ' : 'Save'}
                             </button>
                             <button
                               type="button"
+                              disabled={busyRequestId === req.id}
                               onClick={() => setEditingRequestId(null)}
+                              aria-label={isAr ? 'إلغاء تعديل الطلب' : 'Cancel request edit'}
                               className="rounded border border-slate-700 px-2.5 py-1 text-[11px] text-slate-300 cursor-pointer"
                             >
-                              <X className="w-3 h-3" />
+                              <X className="w-3 h-3" aria-hidden="true" />
                             </button>
                           </div>
                         </div>

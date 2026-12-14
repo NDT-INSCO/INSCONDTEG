@@ -240,6 +240,21 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
   const [pwhtTcSpread, setPwhtTcSpread] = useState(42);
   const [pwhtCyclePct, setPwhtCyclePct] = useState(52);
   const [pwhtIsPlaying, setPwhtIsPlaying] = useState(false);
+  const [simPhasePct, setSimPhasePct] = useState(48);
+  const [simIsPlaying, setSimIsPlaying] = useState(false);
+
+  useEffect(() => {
+    setSimIsPlaying(false);
+    setSimPhasePct(48);
+  }, [experimentId]);
+
+  useEffect(() => {
+    if (!simIsPlaying || experimentId === 'exp-pwht-thermal-lab') return;
+    const id = window.setInterval(() => {
+      setSimPhasePct((prev) => (prev >= 100 ? 0 : prev + 2));
+    }, 140);
+    return () => window.clearInterval(id);
+  }, [simIsPlaying, experimentId]);
 
   useEffect(() => {
     if (!pwhtIsPlaying || experimentId !== 'exp-pwht-thermal-lab') return;
@@ -645,25 +660,69 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
             </div>
           </div>
 
+          <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-3.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+            <button
+              type="button"
+              data-testid={`sim-4d-play-${experimentId}`}
+              onClick={() => setSimIsPlaying((p) => !p)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3 py-1.5 cursor-pointer"
+            >
+              {simIsPlaying ? <Pause className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> : <Play className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+              <span>{simIsPlaying ? (isAr ? 'إيقاف 4D' : 'Pause 4D') : (isAr ? 'تشغيل مسح القراءات 4D' : 'Play 4D Shots')}</span>
+            </button>
+            <div className="flex items-center gap-2 flex-1 min-w-[180px] max-w-sm">
+              <input
+                type="range"
+                data-testid={`sim-4d-slider-${experimentId}`}
+                aria-label={isAr ? 'تقدم اللقطات الخمس 4D' : '4D Shot sequence progress'}
+                min={0}
+                max={100}
+                step={1}
+                value={simPhasePct}
+                onChange={(e) => {
+                  setSimIsPlaying(false);
+                  setSimPhasePct(Number(e.target.value));
+                }}
+                className="flex-1 accent-amber-400 cursor-pointer"
+              />
+              <span className="font-mono font-bold text-amber-300 tabular-nums">{simPhasePct}%</span>
+            </div>
+          </div>
+
           <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-4 space-y-3" dir="ltr">
-            <svg viewBox="0 0 600 90" className="w-full h-24">
-              <line x1="40" y1="50" x2="560" y2="50" stroke="#334155" strokeWidth="2" />
+            <svg viewBox="0 0 600 108" className="w-full h-28" role="img" aria-label={isAr ? 'منحنى توزيع القياسات ونطاق الأمان' : 'Measurement uncertainty & guard band distribution'}>
+              <line x1="40" y1="62" x2="560" y2="62" stroke="#334155" strokeWidth="2" />
               {(() => {
                 const mapX = (v: number) => 40 + ((Math.min(11.4, Math.max(8.4, v)) - 8.4) / 3.0) * 520;
                 const xMin = mapX(minAcceptMm);
                 const xGuard = mapX(measurementMetrics.guardLimitMm);
                 const xTrue = mapX(trueThicknessMm);
+                const xMean = mapX(measurementMetrics.mean);
+                const sigmaPx = Math.max(12, Math.min(80, measurementMetrics.stdDev * 170));
+                const bellPath = `M ${xMean - sigmaPx * 2.2} 62 Q ${xMean - sigmaPx} 62 ${xMean - sigmaPx * 0.5} 34 Q ${xMean} 16 ${xMean + sigmaPx * 0.5} 34 Q ${xMean + sigmaPx} 62 ${xMean + sigmaPx * 2.2} 62`;
+                const activeShotIdx = Math.min(4, Math.floor((simPhasePct / 100) * 5));
                 return (
                   <>
-                    <rect x={xMin} y={32} width={Math.max(4, xGuard - xMin)} height={36} fill="#f59e0b" fillOpacity="0.22" />
-                    <line x1={xMin} y1={18} x2={xMin} y2={76} stroke="#ef4444" strokeWidth="2" strokeDasharray="4 2" />
+                    <path d={bellPath} fill="#a855f7" fillOpacity="0.16" stroke="#c084fc" strokeWidth="1.5" />
+                    <rect x={xMin} y={32} width={Math.max(4, xGuard - xMin)} height={46} fill="#f59e0b" fillOpacity="0.22" />
+                    <line x1={xMin} y1={18} x2={xMin} y2={88} stroke="#ef4444" strokeWidth="2" strokeDasharray="4 2" />
                     <text x={xMin} y={13} fill="#fca5a5" fontSize="10" textAnchor="middle">t_min {minAcceptMm.toFixed(2)}</text>
-                    <line x1={xGuard} y1={24} x2={xGuard} y2={76} stroke="#f59e0b" strokeWidth="2" />
-                    <text x={xGuard} y={86} fill="#fcd34d" fontSize="10" textAnchor="middle">Guard {measurementMetrics.guardLimitMm.toFixed(2)}</text>
-                    <line x1={xTrue} y1={28} x2={xTrue} y2={70} stroke="#38bdf8" strokeWidth="2" />
-                    {measurementMetrics.readings.map((r, i) => (
-                      <circle key={i} cx={mapX(r)} cy={50} r={5} fill="#a855f7" stroke="#f8fafc" strokeWidth="1" />
-                    ))}
+                    <line x1={xGuard} y1={24} x2={xGuard} y2={88} stroke="#f59e0b" strokeWidth="2" />
+                    <text x={xGuard} y={100} fill="#fcd34d" fontSize="10" textAnchor="middle">Guard {measurementMetrics.guardLimitMm.toFixed(2)}</text>
+                    <line x1={xTrue} y1={24} x2={xTrue} y2={82} stroke="#38bdf8" strokeWidth="2" />
+                    <text x={xTrue} y={20} fill="#7dd3fc" fontSize="9" textAnchor="middle">True</text>
+                    {measurementMetrics.readings.map((r, i) => {
+                      const revealed = simPhasePct >= i * 18;
+                      const isCurrent = i === activeShotIdx;
+                      return (
+                        <g key={i} opacity={revealed ? 1 : 0.2}>
+                          {isCurrent && (
+                            <circle cx={mapX(r)} cy={62} r={10} fill="none" stroke="#38bdf8" strokeWidth="1.5" className="sim-pulse-glow" />
+                          )}
+                          <circle cx={mapX(r)} cy={62} r={isCurrent ? 6 : 4.5} fill={isCurrent ? '#fbbf24' : '#a855f7'} stroke="#f8fafc" strokeWidth="1.2" />
+                        </g>
+                      );
+                    })}
                   </>
                 );
               })()}
@@ -750,18 +809,60 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
             </div>
           )}
 
+          <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-3.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+            <button
+              type="button"
+              data-testid={`sim-4d-play-${experimentId}`}
+              onClick={() => setSimIsPlaying((p) => !p)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3 py-1.5 cursor-pointer"
+            >
+              {simIsPlaying ? <Pause className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> : <Play className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+              <span>{simIsPlaying ? (isAr ? 'إيقاف المحدد' : 'Pause Gauge') : (isAr ? 'تحريك مقياس Bridge Cam' : 'Slide Bridge Cam Gauge')}</span>
+            </button>
+            <div className="flex items-center gap-2 flex-1 min-w-[180px] max-w-sm">
+              <input
+                type="range"
+                data-testid={`sim-4d-slider-${experimentId}`}
+                aria-label={isAr ? 'موضع مقياس اللحام' : 'Weld gauge sweep position'}
+                min={0}
+                max={100}
+                step={1}
+                value={simPhasePct}
+                onChange={(e) => {
+                  setSimIsPlaying(false);
+                  setSimPhasePct(Number(e.target.value));
+                }}
+                className="flex-1 accent-amber-400 cursor-pointer"
+              />
+              <span className="font-mono font-bold text-amber-300 tabular-nums">{simPhasePct}%</span>
+            </div>
+          </div>
+
           <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-4" dir="ltr">
-            <svg viewBox="0 0 600 130" className="w-full h-32">
-              <rect x="40" y="65" width="215" height="45" fill="#1e293b" stroke="#475569" />
-              <rect x="345" y={65 - vtHiLoMm * 5} width="215" height="45" fill="#1e293b" stroke="#475569" />
+            <svg viewBox="0 0 600 142" className="w-full h-36" role="img" aria-label={isAr ? 'مقطع هندسة اللحام ومقياس التدرج' : 'Weld cross-section geometry with Bridge Cam gauge'}>
+              <rect x="40" y="74" width="215" height="45" fill="#1e293b" stroke="#475569" />
+              <rect x="345" y={74 - vtHiLoMm * 5} width="215" height="45" fill="#1e293b" stroke="#475569" />
               <path
-                d={`M 250 65 Q 252 ${65 + vtUndercutMm * 7} 260 65 Q 300 ${65 - vtCapMm * 8} 340 65 Q 348 ${65 - vtHiLoMm * 5 + vtUndercutMm * 7} 350 ${65 - vtHiLoMm * 5} L 340 110 L 260 110 Z`}
+                d={`M 250 74 Q 252 ${74 + vtUndercutMm * 7} 260 74 Q 300 ${74 - vtCapMm * 8} 340 74 Q 348 ${74 - vtHiLoMm * 5 + vtUndercutMm * 7} 350 ${74 - vtHiLoMm * 5} L 340 119 L 260 119 Z`}
                 fill="#0284c7"
                 fillOpacity="0.45"
                 stroke={vtGeoMetrics.allPass ? '#34d399' : '#f43f5e'}
                 strokeWidth="2"
               />
-              <text x="300" y="20" fill="#cbd5e1" fontSize="11" textAnchor="middle">
+              {/* Animated sliding Bridge Cam / Hi-Lo Gauge */}
+              {(() => {
+                const gaugeX = 205 + (simPhasePct / 100) * 190;
+                const capPeakY = 74 - vtCapMm * 8;
+                return (
+                  <g transform={`translate(${gaugeX - 30}, 0)`}>
+                    <rect x="0" y="24" width="60" height="16" rx="3" fill="#0f172a" stroke="#f59e0b" strokeWidth="1.5" />
+                    <line x1="30" y1="40" x2="30" y2={Math.max(44, capPeakY)} stroke="#fbbf24" strokeWidth="2.5" />
+                    <circle cx="30" cy={Math.max(44, capPeakY)} r="3.5" fill="#38bdf8" className="sim-pulse-glow" />
+                    <text x="30" y="35" fill="#fde68a" fontSize="8" fontFamily="monospace" textAnchor="middle">CAM GAUGE</text>
+                  </g>
+                );
+              })()}
+              <text x="300" y="16" fill="#cbd5e1" fontSize="11" textAnchor="middle">
                 Cap: {vtCapMm.toFixed(1)}mm (max {vtGeoMetrics.maxCap}) | Undercut: {vtUndercutMm.toFixed(1)}mm | Hi-Lo: {vtHiLoMm.toFixed(1)}mm
               </text>
             </svg>
@@ -818,6 +919,80 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
                 </label>
               </>
             )}
+          </div>
+          <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-3.5 space-y-3" dir="ltr">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs" dir={isAr ? 'rtl' : 'ltr'}>
+              <button
+                type="button"
+                data-testid={`sim-4d-play-${experimentId}`}
+                onClick={() => setSimIsPlaying((p) => !p)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3 py-1.5 cursor-pointer"
+              >
+                {simIsPlaying ? <Pause className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> : <Play className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+                <span>{simIsPlaying ? (isAr ? 'إيقاف الموجة' : 'Pause Wave') : (isAr ? 'إطلاق نبضة المعاوقة 4D' : 'Pulse Acoustic Wave 4D')}</span>
+              </button>
+              <div className="flex items-center gap-2 flex-1 min-w-[180px] max-w-sm">
+                <input
+                  type="range"
+                  data-testid={`sim-4d-slider-${experimentId}`}
+                  aria-label={isAr ? 'زمن انتقال الموجة الصوتية' : 'Acoustic wave propagation timeline'}
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={simPhasePct}
+                  onChange={(e) => {
+                    setSimIsPlaying(false);
+                    setSimPhasePct(Number(e.target.value));
+                  }}
+                  className="flex-1 accent-sky-400 cursor-pointer"
+                />
+                <span className="font-mono font-bold text-sky-300 tabular-nums">{simPhasePct}%</span>
+              </div>
+            </div>
+            <svg viewBox="0 0 600 140" className="w-full h-36" role="img" aria-label={isAr ? 'انتشار وانعكاس الموجة عبر حد Z1 و Z2' : 'Acoustic impedance boundary reflection & beam spread'}>
+              <rect x="30" y="20" width="240" height="100" rx="6" fill="#0f172a" stroke="#0284c7" strokeOpacity="0.6" />
+              <rect x="270" y="20" width="300" height="100" rx="6" fill="#1e1b4b" stroke="#f59e0b" strokeOpacity="0.6" />
+              <line x1="270" y1="14" x2="270" y2="126" stroke="#fbbf24" strokeWidth="2.5" strokeDasharray="5 3" />
+              <rect x="34" y="48" width="14" height="44" rx="2" fill="#38bdf8" />
+              <text x="150" y="34" fill="#7dd3fc" fontSize="10" textAnchor="middle" fontFamily="monospace">Z1 = {acousticMetrics.z1.toFixed(2)} MRayl</text>
+              <text x="420" y="34" fill="#fcd34d" fontSize="10" textAnchor="middle" fontFamily="monospace">Z2 = {acousticMetrics.z2.toFixed(2)} MRayl</text>
+              {(() => {
+                const nearEnd = Math.min(545, 285 + Math.min(180, acousticMetrics.nearFieldMm * 1.4));
+                const spreadPx = Math.min(36, Math.max(8, acousticMetrics.halfSpreadDeg * 0.9));
+                const tFrac = simPhasePct / 100;
+                const incX = tFrac <= 0.5 ? 48 + (tFrac / 0.5) * 220 : 268;
+                const postFrac = Math.max(0, (tFrac - 0.5) / 0.5);
+                const refX = 268 - postFrac * 210;
+                const transX = 272 + postFrac * 280;
+                return (
+                  <>
+                    {/* Near field Fresnel zone & far field divergence cone */}
+                    <polygon
+                      points={`270,58 ${nearEnd},58 565,${70 - spreadPx} 565,${70 + spreadPx} ${nearEnd},82 270,82`}
+                      fill="#10b981"
+                      fillOpacity={Math.max(0.08, acousticMetrics.tCoeff * 0.28)}
+                    />
+                    <line x1={nearEnd} y1="45" x2={nearEnd} y2="95" stroke="#34d399" strokeDasharray="3 3" strokeWidth="1.2" />
+                    <text x={nearEnd} y="112" fill="#6ee7b7" fontSize="9" textAnchor="middle">N={acousticMetrics.nearFieldMm.toFixed(1)}mm</text>
+                    {/* Incident beam */}
+                    <line x1="48" y1="70" x2="268" y2="70" stroke="#38bdf8" strokeWidth="2.5" className="sim-dash-flow" />
+                    {tFrac <= 0.5 && <circle cx={incX} cy="70" r="6" fill="#38bdf8" stroke="#ffffff" strokeWidth="1.5" />}
+                    {/* Reflected wave R */}
+                    <line x1="268" y1="84" x2="52" y2="84" stroke="#f43f5e" strokeWidth={Math.max(1.2, acousticMetrics.rCoeff * 4)} className="sim-dash-flow" />
+                    {tFrac > 0.5 && acousticMetrics.rCoeff > 0.02 && (
+                      <circle cx={refX} cy="84" r={3 + acousticMetrics.rCoeff * 4} fill="#fb7185" stroke="#fff" strokeWidth="1" />
+                    )}
+                    {/* Transmitted wave T */}
+                    <line x1="272" y1="70" x2="555" y2="70" stroke="#34d399" strokeWidth={Math.max(1, acousticMetrics.tCoeff * 4)} className="sim-dash-flow" />
+                    {tFrac > 0.5 && acousticMetrics.tCoeff > 0.02 && (
+                      <circle cx={transX} cy="70" r={3 + acousticMetrics.tCoeff * 4} fill="#34d399" stroke="#fff" strokeWidth="1" />
+                    )}
+                    <text x="155" y="102" fill="#fda4af" fontSize="9" textAnchor="middle">R = {(acousticMetrics.rCoeff * 100).toFixed(1)}%</text>
+                    <text x="420" y="102" fill="#6ee7b7" fontSize="9" textAnchor="middle">T = {(acousticMetrics.tCoeff * 100).toFixed(1)}% (θ=±{acousticMetrics.halfSpreadDeg.toFixed(1)}°)</text>
+                  </>
+                );
+              })()}
+            </svg>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
             <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">Z1 / Z2</div><div className="text-sm font-black text-sky-300">{acousticMetrics.z1.toFixed(2)} / {acousticMetrics.z2.toFixed(2)} MRayl</div></div>
@@ -876,6 +1051,66 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
                 </label>
               </>
             )}
+          </div>
+          <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-3.5 space-y-3" dir="ltr">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs" dir={isAr ? 'rtl' : 'ltr'}>
+              <button
+                type="button"
+                data-testid={`sim-4d-play-${experimentId}`}
+                onClick={() => setSimIsPlaying((p) => !p)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3 py-1.5 cursor-pointer"
+              >
+                {simIsPlaying ? <Pause className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> : <Play className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+                <span>{simIsPlaying ? (isAr ? 'إيقاف القوس' : 'Pause Arc') : (isAr ? 'تحريك قوس اللحام 4D' : 'Run Welding Arc 4D')}</span>
+              </button>
+              <div className="flex items-center gap-2 flex-1 min-w-[180px] max-w-sm">
+                <input
+                  type="range"
+                  data-testid={`sim-4d-slider-${experimentId}`}
+                  aria-label={isAr ? 'مسار شعلة اللحام 4D' : 'Welding torch travel progress'}
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={simPhasePct}
+                  onChange={(e) => {
+                    setSimIsPlaying(false);
+                    setSimPhasePct(Number(e.target.value));
+                  }}
+                  className="flex-1 accent-amber-400 cursor-pointer"
+                />
+                <span className="font-mono font-bold text-amber-300 tabular-nums">{simPhasePct}%</span>
+              </div>
+            </div>
+            <svg viewBox="0 0 600 132" className="w-full h-32" role="img" aria-label={isAr ? 'مقطع قوس اللحام ومنطقة التأثر الحراري HAZ' : 'Welding arc heat input and HAZ profile'}>
+              {(() => {
+                const torchX = 75 + (simPhasePct / 100) * 450;
+                const hazR = Math.min(44, Math.max(14, weldHeatMetrics.heatInputKjMm * 15));
+                const thickBarW = Math.min(220, (prodThickMm / Math.max(1, weldHeatMetrics.maxQualifiedT)) * 160);
+                return (
+                  <>
+                    <rect x="40" y="72" width="520" height="44" rx="4" fill="#1e293b" stroke="#475569" />
+                    {/* Deposited weld bead behind torch */}
+                    <rect x="65" y="65" width={Math.max(8, torchX - 65)} height="11" rx="4" fill="#64748b" />
+                    {/* Glowing HAZ halo */}
+                    <ellipse cx={torchX} cy="74" rx={hazR * 1.4} ry={hazR * 0.55} fill={weldHeatMetrics.passHeat ? '#f59e0b' : '#ef4444'} fillOpacity="0.32" className="sim-pulse-glow" />
+                    {/* Torch electrode + Arc plasma */}
+                    <polygon points={`${torchX - 6},16 ${torchX + 6},16 ${torchX + 3},44 ${torchX - 3},44`} fill="#94a3b8" />
+                    <polygon points={`${torchX - 4},44 ${torchX + 4},44 ${torchX + 10},72 ${torchX - 10},72`} fill="#38bdf8" fillOpacity="0.7" className="sim-pulse-glow" />
+                    <circle cx={torchX} cy="72" r="8" fill="#fbbf24" stroke="#ffffff" strokeWidth="1.5" />
+                    {/* PQR Qualification Envelope bar */}
+                    <rect x="340" y="16" width="210" height="16" rx="4" fill="#0f172a" stroke="#334155" />
+                    <rect x="340" y="16" width="160" height="16" rx="4" fill="#10b981" fillOpacity="0.25" />
+                    <rect x="340" y="19" width={thickBarW} height="10" rx="3" fill={weldHeatMetrics.passThick ? '#34d399' : '#fb7185'} />
+                    <text x="445" y="44" fill="#cbd5e1" fontSize="9" textAnchor="middle" fontFamily="monospace">
+                      Prod {prodThickMm}mm / Max 2T={weldHeatMetrics.maxQualifiedT}mm
+                    </text>
+                    <text x="50" y="28" fill="#fcd34d" fontSize="10" fontFamily="monospace">
+                      HI={weldHeatMetrics.heatInputKjMm.toFixed(2)} kJ/mm · η={weldHeatMetrics.eta}
+                    </text>
+                  </>
+                );
+              })()}
+            </svg>
           </div>
           <div className="grid sm:grid-cols-2 gap-3 text-xs">
             {topicFocus !== 'wps_pqr_scope' && (
@@ -1147,6 +1382,62 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
               <input type="range" min={5} max={15} step={0.1} value={corrReqMm} onChange={(e) => setCorrReqMm(Number(e.target.value))} className="w-full accent-rose-400 cursor-pointer" />
             </label>
           </div>
+          <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-3.5 space-y-3" dir="ltr">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs" dir={isAr ? 'rtl' : 'ltr'}>
+              <button
+                type="button"
+                data-testid={`sim-4d-play-${experimentId}`}
+                onClick={() => setSimIsPlaying((p) => !p)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3 py-1.5 cursor-pointer"
+              >
+                {simIsPlaying ? <Pause className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> : <Play className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+                <span>{simIsPlaying ? (isAr ? 'إيقاف الزمن' : 'Pause Aging') : (isAr ? 'محاكاة تآكل الجدار 4D' : 'Play Wall Loss 4D')}</span>
+              </button>
+              <div className="flex items-center gap-2 flex-1 min-w-[180px] max-w-sm">
+                <input
+                  type="range"
+                  data-testid={`sim-4d-slider-${experimentId}`}
+                  aria-label={isAr ? 'تقدم عمر التآكل' : 'Corrosion service timeline'}
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={simPhasePct}
+                  onChange={(e) => {
+                    setSimIsPlaying(false);
+                    setSimPhasePct(Number(e.target.value));
+                  }}
+                  className="flex-1 accent-rose-400 cursor-pointer"
+                />
+                <span className="font-mono font-bold text-rose-300 tabular-nums">{simPhasePct}%</span>
+              </div>
+            </div>
+            <svg viewBox="0 0 600 124" className="w-full h-32" role="img" aria-label={isAr ? 'منحنى تناقص سماكة الجدار حتى t_req' : 'Pipe wall thickness depletion and remaining life curve'}>
+              {(() => {
+                const pitDepth = Math.min(40, Math.max(4, (corrPrevMm - corrCurrMm) * 6 + (simPhasePct / 100) * 14));
+                const projX = 330 + (simPhasePct / 100) * 230;
+                const reqY = 92;
+                const currY = 48;
+                const projY = currY + (simPhasePct / 100) * (reqY - currY);
+                return (
+                  <>
+                    {/* Left: Pipe wall cross-section with pit */}
+                    <rect x="30" y="24" width="240" height="76" rx="6" fill="#1e293b" stroke="#475569" />
+                    <path d={`M 30 100 L 120 100 Q 150 ${100 - pitDepth * 1.4} 180 100 L 270 100`} fill="#ef4444" fillOpacity="0.32" stroke="#fb7185" strokeWidth="2" />
+                    <line x1="30" y1={100 - (corrReqMm / Math.max(12, corrPrevMm)) * 66} x2="270" y2={100 - (corrReqMm / Math.max(12, corrPrevMm)) * 66} stroke="#f59e0b" strokeDasharray="4 2" strokeWidth="1.5" />
+                    <text x="150" y="42" fill="#cbd5e1" fontSize="9.5" textAnchor="middle" fontFamily="monospace">TML Wall: {corrCurrMm.toFixed(1)} mm (t_req {corrReqMm.toFixed(1)}mm)</text>
+                    {/* Right: Remaining Life slope chart */}
+                    <line x1="330" y1="24" x2="330" y2="104" stroke="#334155" strokeWidth="1.5" />
+                    <line x1="330" y1="104" x2="570" y2="104" stroke="#334155" strokeWidth="1.5" />
+                    <line x1="330" y1={reqY} x2="570" y2={reqY} stroke="#ef4444" strokeDasharray="4 2" strokeWidth="1.5" />
+                    <line x1="330" y1="32" x2="410" y2={currY} stroke="#38bdf8" strokeWidth="2.2" />
+                    <line x1="410" y1={currY} x2="560" y2={reqY} stroke="#f59e0b" strokeWidth="2.2" className="sim-dash-flow" />
+                    <circle cx={projX} cy={projY} r="5.5" fill={corrMetrics.needsImmediateAction ? '#f43f5e' : '#34d399'} stroke="#fff" strokeWidth="1.5" className="sim-pulse-glow" />
+                    <text x="565" y="88" fill="#fca5a5" fontSize="9" textAnchor="end" fontFamily="monospace">RL={corrMetrics.remainingLifeYr.toFixed(1)} yr</text>
+                  </>
+                );
+              })()}
+            </svg>
+          </div>
           <div className="grid grid-cols-3 gap-3 text-xs font-mono">
             <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">{isAr ? 'معدل التآكل CR' : 'Corrosion Rate'}</div><div className="text-sm font-black text-amber-300">{corrMetrics.crMmYr.toFixed(3)} mm/yr</div></div>
             <div className="rounded-xl border border-[#1e2759] bg-[#0e1233] p-3"><div className="text-slate-400">{isAr ? 'العمر المتبقي RL' : 'Remaining Life'}</div><div className="text-sm font-black text-emerald-300">{corrMetrics.remainingLifeYr.toFixed(1)} yr</div></div>
@@ -1205,6 +1496,26 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
               );
             })}
           </div>
+          {/* Animated Galvanic Corrosion Cell Circuit Diagram */}
+          <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-3" dir="ltr">
+            <svg viewBox="0 0 600 112" className="w-full h-28" role="img" aria-label={isAr ? 'دائرة خلية التآكل الجلفانية الرباعية' : 'Four-element galvanic corrosion cell circuit'}>
+              <rect x="65" y="34" width="120" height="44" rx="8" fill={corrCellElements.anode ? '#7f1d1d' : '#1e293b'} stroke={corrCellElements.anode ? '#f87171' : '#64748b'} strokeWidth="2" />
+              <text x="125" y="54" fill="#fde68a" fontSize="10" fontWeight="bold" textAnchor="middle">ANODE (Fe → Fe²⁺)</text>
+              <text x="125" y="68" fill="#cbd5e1" fontSize="8.5" textAnchor="middle">{corrCellElements.anode ? 'Active Oxidation' : 'Isolated'}</text>
+
+              <rect x="415" y="34" width="120" height="44" rx="8" fill={corrCellElements.cathode ? '#1e3a8a' : '#1e293b'} stroke={corrCellElements.cathode ? '#38bdf8' : '#64748b'} strokeWidth="2" />
+              <text x="475" y="54" fill="#bae6fd" fontSize="10" fontWeight="bold" textAnchor="middle">CATHODE (O₂ + H₂O)</text>
+              <text x="475" y="68" fill="#cbd5e1" fontSize="8.5" textAnchor="middle">{corrCellElements.cathode ? 'Reduction Ready' : 'Isolated'}</text>
+
+              {/* Top Metallic Electron Path */}
+              <line x1="185" y1="42" x2="415" y2="42" stroke={corrCellElements.path ? '#fbbf24' : '#475569'} strokeWidth="2.5" strokeDasharray={corrCellElements.path ? '6 4' : '2 6'} className={isCorrosionActive ? 'sim-dash-flow-fast' : ''} />
+              <text x="300" y="28" fill="#fde68a" fontSize="9" textAnchor="middle">Metallic e⁻ Path {corrCellElements.path ? '→' : '(OPEN)'}</text>
+
+              {/* Bottom Electrolyte Ion Bridge */}
+              <line x1="415" y1="72" x2="185" y2="72" stroke={corrCellElements.electrolyte ? '#34d399' : '#475569'} strokeWidth="2.5" strokeDasharray={corrCellElements.electrolyte ? '6 4' : '2 6'} className={isCorrosionActive ? 'sim-dash-flow' : ''} />
+              <text x="300" y="96" fill="#6ee7b7" fontSize="9" textAnchor="middle">Electrolyte Ions {corrCellElements.electrolyte ? '←' : '(DRY / COATED)'}</text>
+            </svg>
+          </div>
           <div
             className={`rounded-xl border p-3.5 text-xs flex items-center gap-2 ${
               isCorrosionActive
@@ -1251,6 +1562,67 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
                 <input type="range" min={100} max={1200} step={20} value={coatDftUm} onChange={(e) => setCoatDftUm(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
               </label>
             )}
+          </div>
+          <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-3.5 space-y-3" dir="ltr">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs" dir={isAr ? 'rtl' : 'ltr'}>
+              <button
+                type="button"
+                data-testid={`sim-4d-play-${experimentId}`}
+                onClick={() => setSimIsPlaying((p) => !p)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black px-3 py-1.5 cursor-pointer"
+              >
+                {simIsPlaying ? <Pause className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /> : <Play className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+                <span>{simIsPlaying ? (isAr ? 'إيقاف المسح' : 'Pause Wand') : (isAr ? 'تشغيل مسح كاشف الثقوب 4D' : 'Sweep Holiday Wand 4D')}</span>
+              </button>
+              <div className="flex items-center gap-2 flex-1 min-w-[180px] max-w-sm">
+                <input
+                  type="range"
+                  data-testid={`sim-4d-slider-${experimentId}`}
+                  aria-label={isAr ? 'مسار فرشاة فحص الطلاء' : 'Coating holiday probe sweep'}
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={simPhasePct}
+                  onChange={(e) => {
+                    setSimIsPlaying(false);
+                    setSimPhasePct(Number(e.target.value));
+                  }}
+                  className="flex-1 accent-purple-400 cursor-pointer"
+                />
+                <span className="font-mono font-bold text-purple-300 tabular-nums">{simPhasePct}%</span>
+              </div>
+            </div>
+            <svg viewBox="0 0 600 118" className="w-full h-28" role="img" aria-label={isAr ? 'فحص تكثف نقطة الندى وفرشاة الثقوب' : 'Coating dew-point condensation & holiday spark sweep'}>
+              {(() => {
+                const wandX = 65 + (simPhasePct / 100) * 470;
+                const nearPinhole = Math.abs(wandX - 310) < 28;
+                return (
+                  <>
+                    <rect x="40" y="74" width="520" height="30" rx="4" fill="#334155" />
+                    <rect x="40" y="56" width="265" height="18" rx="2" fill="#0284c7" fillOpacity="0.55" stroke="#38bdf8" />
+                    <rect x="315" y="56" width="245" height="18" rx="2" fill="#0284c7" fillOpacity="0.55" stroke="#38bdf8" />
+                    {/* Pinhole defect at x=310 */}
+                    <rect x="306" y="56" width="8" height="18" fill="#0f172a" />
+                    {!coatMetrics.passDew && (
+                      <g className="sim-drift-float">
+                        <circle cx="130" cy="48" r="3" fill="#38bdf8" />
+                        <circle cx="195" cy="45" r="3" fill="#38bdf8" />
+                        <circle cx="445" cy="47" r="3" fill="#38bdf8" />
+                      </g>
+                    )}
+                    {/* Sweeping brush electrode */}
+                    <line x1={wandX} y1="18" x2={wandX} y2="48" stroke="#c084fc" strokeWidth="3" />
+                    <rect x={wandX - 18} y="48" width="36" height="7" rx="2" fill="#f59e0b" />
+                    {nearPinhole && (
+                      <path d={`M ${wandX} 55 L 308 64 L 313 68 L 310 74`} fill="none" stroke="#fde047" strokeWidth="2.5" className="sim-pulse-glow" />
+                    )}
+                    <text x="300" y="20" fill={nearPinhole ? '#fde047' : '#cbd5e1'} fontSize="10" textAnchor="middle" fontFamily="monospace">
+                      {nearPinhole ? `SPARK DETECTED! ${coatMetrics.sparkVoltage} V` : `ΔT=${coatMetrics.marginC.toFixed(1)}°C · DFT=${coatDftUm}µm`}
+                    </text>
+                  </>
+                );
+              })()}
+            </svg>
           </div>
           <div className="grid sm:grid-cols-3 gap-3 text-xs font-mono">
             {topicFocus !== 'holiday' && (
@@ -1333,6 +1705,17 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
                 </div>
               )}
               {topicFocus !== 'rbi_matrix' && (
+                <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-3 space-y-2" dir="ltr">
+                  <svg viewBox="0 0 280 86" className="w-full h-24" role="img" aria-label={isAr ? 'مؤشر متانة API 579 RSF' : 'API 579 Remaining Strength Factor gauge'}>
+                    <path d="M 35 72 A 95 95 0 0 1 245 72" fill="none" stroke="#1e293b" strokeWidth="14" strokeLinecap="round" />
+                    <path d="M 35 72 A 95 95 0 0 1 245 72" fill="none" stroke={rbiMetrics.ffsPass ? '#10b981' : '#f59e0b'} strokeWidth="14" strokeDasharray={`${Math.max(12, ((ffsRsf - 0.5) / 0.5) * 298)} 300`} strokeLinecap="round" />
+                    <line x1="215" y1="22" x2="225" y2="38" stroke="#ef4444" strokeWidth="2.5" />
+                    <text x="140" y="64" fill="#ffffff" fontSize="14" fontWeight="bold" textAnchor="middle" fontFamily="monospace">RSF = {ffsRsf.toFixed(2)}</text>
+                    <text x="140" y="79" fill="#94a3b8" fontSize="9" textAnchor="middle" fontFamily="monospace">RSFa = {ffsRsfAllow.toFixed(2)} · MAWP {rbiMetrics.mawwpReductionPct}%</text>
+                  </svg>
+                </div>
+              )}
+              {topicFocus !== 'rbi_matrix' && (
                 <div className={`rounded-xl border p-3 flex items-start gap-2 ${rbiMetrics.ffsPass ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-amber-500/50 bg-amber-500/10 text-amber-200'}`}>
                   {rbiMetrics.ffsPass ? <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" /> : <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />}
                   <div>
@@ -1400,6 +1783,31 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
               );
             })}
           </div>
+          <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-3" dir="ltr">
+            <svg viewBox="0 0 600 78" className="w-full h-20" role="img" aria-label={isAr ? 'مسار بوابات خطة الفحص والاختبار ITP' : 'ITP Fabrication Gate & Hold Point Pipeline'}>
+              <line x1="55" y1="36" x2="545" y2="36" stroke="#334155" strokeWidth="3" className={itpMetrics.canRelease ? 'sim-dash-flow' : ''} />
+              {[
+                { x: 65, label: 'MTC', ok: itpChecks.mtc, hold: false },
+                { x: 185, label: 'WPS', ok: itpChecks.wpsWpq, hold: false },
+                { x: 305, label: 'NDT', ok: itpChecks.ndtCal, hold: false },
+                { x: 425, label: 'HOLD', ok: itpChecks.holdSigned, hold: true },
+                { x: 535, label: 'WITNESS', ok: itpChecks.witnessNotice, hold: false },
+              ].map((g) => (
+                <g key={g.label}>
+                  <circle
+                    cx={g.x}
+                    cy="36"
+                    r={g.hold ? 14 : 11}
+                    fill={g.ok ? '#065f46' : g.hold ? '#7f1d1d' : '#1e293b'}
+                    stroke={g.ok ? '#34d399' : '#f43f5e'}
+                    strokeWidth="2.5"
+                    className={!g.ok && g.hold ? 'sim-pulse-glow' : ''}
+                  />
+                  <text x={g.x} y="66" fill={g.ok ? '#6ee7b7' : '#fda4af'} fontSize="9.5" fontWeight="bold" textAnchor="middle" fontFamily="monospace">{g.label}</text>
+                </g>
+              ))}
+            </svg>
+          </div>
           <div className={`rounded-xl border p-3.5 flex items-center justify-between gap-3 text-xs ${itpMetrics.canRelease ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/50 bg-rose-500/10 text-rose-200'}`}>
             <div className="flex items-center gap-2">
               <ClipboardCheck className="w-5 h-5 shrink-0" />
@@ -1448,6 +1856,21 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
                   <input type="range" min={0} max={6} step={1} value={alaraHvls} onChange={(e) => setAlaraHvls(Number(e.target.value))} className="w-full accent-emerald-400 cursor-pointer" />
                 </label>
               </div>
+              <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-3" dir="ltr">
+                <svg viewBox="0 0 600 96" className="w-full h-24" role="img" aria-label={isAr ? 'نطاق المسافة والتدريع ALARA' : 'ALARA Inverse-Square Distance & HVL Shielding Cordon'}>
+                  <circle cx="70" cy="48" r="10" fill="#fbbf24" className="sim-pulse-glow" />
+                  <circle cx="70" cy="48" r="22" fill="none" stroke="#f59e0b" strokeDasharray="3 3" strokeOpacity="0.6" />
+                  {/* HVL shielding plates */}
+                  {Array.from({ length: alaraHvls }).map((_, idx) => (
+                    <rect key={idx} x={108 + idx * 10} y="20" width="6" height="56" rx="1" fill="#64748b" stroke="#94a3b8" />
+                  ))}
+                  {/* Attenuated photon ray */}
+                  <line x1="82" y1="48" x2={Math.min(540, 140 + alaraDistM * 8.5)} y2="48" stroke={safetyQualMetrics.isAlaraSafe ? '#34d399' : '#f43f5e'} strokeWidth={Math.max(1, 4 - alaraHvls * 0.45)} className="sim-dash-flow-fast" />
+                  <circle cx={Math.min(540, 140 + alaraDistM * 8.5)} cy="48" r="9" fill={safetyQualMetrics.isAlaraSafe ? '#10b981' : '#ef4444'} stroke="#fff" strokeWidth="1.5" />
+                  <text x={Math.min(540, 140 + alaraDistM * 8.5)} y="24" fill="#cbd5e1" fontSize="9.5" textAnchor="middle" fontFamily="monospace">d = {alaraDistM} m · {alaraHvls} HVL</text>
+                  <text x="580" y="84" fill="#fcd34d" fontSize="9.5" textAnchor="end" fontFamily="monospace">{safetyQualMetrics.shiftDoseUSv.toFixed(1)} µSv / {alaraMinutes} min</text>
+                </svg>
+              </div>
               <div className={`rounded-xl border p-3.5 text-xs flex items-center justify-between gap-3 ${safetyQualMetrics.isAlaraSafe ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200' : 'border-rose-500/50 bg-rose-500/10 text-rose-200'}`}>
                 <div className="flex items-center gap-2">
                   {safetyQualMetrics.isAlaraSafe ? <ShieldCheck className="w-5 h-5 shrink-0" /> : <ShieldAlert className="w-5 h-5 shrink-0" />}
@@ -1474,6 +1897,17 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
                 <button type="button" onClick={() => setChangedEmployer((v) => !v)} className={`rounded-xl border px-3 py-2 font-bold cursor-pointer ${changedEmployer ? 'border-amber-400 bg-amber-500/20 text-amber-200' : 'border-[#253278] bg-[#141a45] text-slate-300'}`}>
                   {changedEmployer ? (isAr ? 'انتقل لشركة جديدة ✓' : 'Changed Employer ✓') : (isAr ? 'نفس جهة العمل' : 'Same Employer')}
                 </button>
+              </div>
+              <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-3" dir="ltr">
+                <svg viewBox="0 0 600 66" className="w-full h-16" role="img" aria-label={isAr ? 'سلسلة صلاحيات التأهيل' : 'Qualification portability & authority chain'}>
+                  <line x1="90" y1="33" x2="510" y2="33" stroke="#334155" strokeWidth="2.5" className={safetyQualMetrics.validWithCurrentEmployer ? 'sim-dash-flow' : ''} />
+                  <rect x="30" y="16" width="130" height="34" rx="6" fill={safetyQualMetrics.validWithCurrentEmployer ? '#065f46' : '#7f1d1d'} stroke={safetyQualMetrics.validWithCurrentEmployer ? '#34d399' : '#f43f5e'} />
+                  <text x="95" y="37" fill="#fff" fontSize="9.5" fontWeight="bold" textAnchor="middle" fontFamily="monospace">{qualScheme.toUpperCase()} {qualLevel}</text>
+                  <rect x="235" y="16" width="130" height="34" rx="6" fill={safetyQualMetrics.canSignEval ? '#065f46' : '#1e293b'} stroke={safetyQualMetrics.canSignEval ? '#34d399' : '#64748b'} />
+                  <text x="300" y="37" fill="#e2e8f0" fontSize="9.5" textAnchor="middle" fontFamily="monospace">{safetyQualMetrics.canSignEval ? 'SIGN REPORTS ✓' : 'NO SIGN-OFF'}</text>
+                  <rect x="440" y="16" width="130" height="34" rx="6" fill={safetyQualMetrics.canApproveProcedure ? '#065f46' : '#1e293b'} stroke={safetyQualMetrics.canApproveProcedure ? '#34d399' : '#64748b'} />
+                  <text x="505" y="37" fill="#e2e8f0" fontSize="9.5" textAnchor="middle" fontFamily="monospace">{safetyQualMetrics.canApproveProcedure ? 'LEVEL III AUTH ✓' : 'L3 LOCKED'}</text>
+                </svg>
               </div>
               <div className="grid sm:grid-cols-3 gap-2 text-xs">
                 {[

@@ -36,14 +36,16 @@ beforeEach(() => { onData = undefined; onError = undefined; writes = []; deferre
 afterEach(() => cleanup());
 const mount = () => render(<NetworkProfileSection language="ar" onOpenAccount={() => {}} />);
 
-test('profile cannot be edited or saved before it is loaded; read errors offer retry', async () => {
+test('nothing is editable before the card is loaded; a read error opens the form with an explanation and a retry', async () => {
   const ui = mount();
   await waitFor(() => assert.ok(onError));
   const name = ui.getByLabelText('الاسم الكامل') as HTMLInputElement;
   assert.ok(name.closest('fieldset')?.disabled);
   act(() => onError!(new Error('offline')));
-  assert.match(ui.getByRole('alert').textContent || '', /تعذّر تحميل/);
-  assert.ok(name.closest('fieldset')?.disabled);
+  assert.match(ui.getByRole('alert').textContent || '', /تعذّرت قراءة بطاقتك المحفوظة/);
+  // A read failure no longer seals the page: the fields open with an explanation
+  // (the saved card could not be read, so what is typed is an update, not a replace).
+  assert.equal(name.closest('fieldset')?.disabled, false);
   fireEvent.click(ui.getByText('إعادة المحاولة'));
   await waitFor(() => assert.ok(onData));
   act(() => onData!(profile));

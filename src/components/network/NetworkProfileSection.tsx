@@ -73,6 +73,11 @@ interface NetworkProfileSectionProps {
   onOpenMessages?: (modeOrTarget?: string) => void;
   /** Opens 3-track verification hub (`#network/verify`). */
   onOpenVerify?: () => void;
+  /**
+   * How long the card may stay unread before the page stops waiting. Exposed so a
+   * test can prove the escape works without spending ten seconds doing it.
+   */
+  loadTimeoutMs?: number;
 }
 
 /**
@@ -81,6 +86,7 @@ interface NetworkProfileSectionProps {
 export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
   language,
   onOpenAccount,
+  loadTimeoutMs = 10_000,
   onOpenPublicPage,
   onOpenMessages,
   onOpenVerify,
@@ -93,6 +99,14 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
   const [profile, setProfile] = useState<CommunityWorkspaceProfile | null>(null);
   const [loading, setLoading] = useState(false);
   const [profileLoaded, setProfileLoaded] = useState(false);
+  /**
+   * The listener never delivered a card: the member must still be able to work.
+   *
+   * Without this the fieldset stayed disabled forever — a page where nothing can be
+   * typed and nothing explained why, because `loading` never turned false when the
+   * snapshot never arrived.
+   */
+  const [cardUnread, setCardUnread] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const editRevision = useRef(0);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -143,7 +157,9 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
     if (!uid || !serviceReady) return;
 
     let active = true;
+    let settled = false;
     setProfileLoaded(false);
+    setCardUnread(false);
     setLoadError(null);
     setLoading(true);
     let stop: (() => void) | undefined;
@@ -153,14 +169,18 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
         uid,
         next => {
           if (!active) return;
+          settled = true;
           setProfile(next);
           setProfileLoaded(true);
+          setCardUnread(false);
           setLoadError(null);
           setDraft(current => (touchedRef.current ? current : draftFromProfile(next)));
           setLoading(false);
         },
         error => {
           if (!active) return;
+          settled = true;
+          setCardUnread(true);
           setLoadError(error.message);
           setProfileLoaded(false);
           setLoading(false);
@@ -168,12 +188,33 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
       );
     }).catch(error => {
       if (!active) return;
+      settled = true;
+      setCardUnread(true);
       setLoadError(error instanceof Error ? error.message : String(error));
       setProfileLoaded(false);
       setLoading(false);
     });
+
+    /**
+     * The watchdog. Firestore can stay silent on a blocked or very slow network —
+     * `onSnapshot` reports nothing until it reaches a server — and a silent
+     * listener used to mean a permanently disabled form. After `loadTimeoutMs` the
+     * page stops waiting, says so, and hands the form back.
+     */
+    const watchdog = setTimeout(() => {
+      if (!active || settled) return;
+      setCardUnread(true);
+      setLoadError(
+        isAr
+          ? 'لم تصل بطاقتك المحفوظة خلال ١٠ ثوانٍ — قد تكون الشبكة بطيئة أو تحجب Firestore.'
+          : 'Your stored card did not arrive within 10 seconds — the network may be slow, or Firestore is blocked.'
+      );
+      setLoading(false);
+    }, loadTimeoutMs);
+
     return () => {
       active = false;
+      clearTimeout(watchdog);
       stop?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -268,7 +309,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
       }
       // Every gate that stops a save says why. A disabled button with no sentence
       // beside it is the failure this screen was reported for.
-      if (!profileLoaded || loading || loadError) {
+      if (loading || (!profileLoaded && !cardUnread)) {
         setSave({
           status: 'error',
           message: isAr
@@ -296,7 +337,13 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
       setSave({ status: 'saving' });
       try {
         const api = await import('../../client/firestoreClientService');
-        await api.upsertCommunityWorkspace(user, toWorkspaceWrite(draft, profile), profile);
+        /**
+         * When the card could not be read, `profile` is null — and a create would
+         * replace a document that already exists. The write is therefore an update
+         * in that state: it can only add or change what the member typed.
+         */
+        const saveOptions = cardUnread && !profileLoaded ? { updateOnly: true } : undefined;
+        await api.upsertCommunityWorkspace(user, toWorkspaceWrite(draft, profile), profile, saveOptions);
         /**
          * Hand the form back to the live document: the next snapshot re-reads what
          * the database actually stored, which is how a member sees that a cleared
@@ -328,6 +375,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
       loading,
       loadError,
       mediaBusy,
+      cardUnread,
     ]
   );
 
@@ -581,14 +629,31 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
         </div>
 
         {loadError ? (
-          <div role="alert" className="mb-2 rounded border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-[10px] text-rose-300">
-            {isAr ? `تعذّر تحميل بطاقتك، ولم يتم الحفظ: ${loadError}` : `Could not load your card; saving is paused: ${loadError}`}
-            <button type="button" onClick={() => setLoadAttempt(value => value + 1)} className="ms-2 underline">{isAr ? 'إعادة المحاولة' : 'Retry'}</button>
+          <div
+            role="alert"
+            data-testid="network-profile-load-error"
+            className="mb-2 rounded border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-[10px] leading-relaxed text-rose-300"
+          >
+            {isAr ? `تعذّرت قراءة بطاقتك المحفوظة: ${loadError}` : `Your stored card could not be read: ${loadError}`}
+            <button
+              type="button"
+              onClick={() => setLoadAttempt(value => value + 1)}
+              className="ms-2 underline"
+            >
+              {isAr ? 'إعادة المحاولة' : 'Retry'}
+            </button>
+            {cardUnread ? (
+              <span className="mt-1 block text-amber-300">
+                {isAr
+                  ? 'الحقول ظاهرة فارغة لأنها لم تُقرأ لا لأنها فاضية. يمكنك الكتابة والحفظ: سيُحدَّث ما تكتبه فقط، ولن تُمحى الحقول التي تتركها فارغة.'
+                  : 'The fields are empty because they were not read, not because your card is empty. You can type and save: only what you write is updated, and fields you leave empty are not erased.'}
+              </span>
+            ) : null}
           </div>
         ) : null}
 
         {loading && !loadError ? <p role="status" className={`mb-2 text-[10px] ${s.muted}`}>{isAr ? 'جارٍ تحميل البطاقة قبل السماح بالتعديل والحفظ…' : 'Loading your card before editing and saving…'}</p> : null}
-        <fieldset disabled={!profileLoaded || loading || Boolean(loadError)} className="min-w-0 border-0 p-0">
+        <fieldset disabled={loading || (!profileLoaded && !cardUnread)} className="min-w-0 border-0 p-0">
         <div className="grid min-w-0 gap-2 sm:grid-cols-2">
           <Labelled label={isAr ? 'الاسم الكامل' : 'Full name'} error={errorsByField.get('displayName')} htmlFor="np-name" isLight={isLight}>
             <input
@@ -999,7 +1064,7 @@ export const NetworkProfileSection: React.FC<NetworkProfileSectionProps> = ({
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <button
             type="submit"
-            disabled={!profileLoaded || loading || Boolean(loadError) || mediaBusy || save.status === 'saving'}
+            disabled={loading || (!profileLoaded && !cardUnread) || mediaBusy || save.status === 'saving'}
             aria-describedby={errors.length > 0 ? 'network-save-blockers' : undefined}
             className={s.buttonPrimary}
           >

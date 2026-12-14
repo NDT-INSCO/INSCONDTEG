@@ -1581,7 +1581,15 @@ export async function upsertCommunityWorkspace(
     shareAcademyProgress?: boolean;
     messagePolicy?: 'everyone' | 'connections' | 'none';
   },
-  existing: CommunityWorkspaceProfile | null
+  existing: CommunityWorkspaceProfile | null,
+  /**
+   * `updateOnly` is for the member whose card could not be read (a slow or blocked
+   * listener): `setDoc` on a document that already exists would replace it — wiping
+   * counters and every field the form did not have — and the rules would refuse the
+   * write anyway because `createdAt` cannot be re-written. `updateDoc` touches only
+   * the keys the member actually filled, so editing over an unread card is safe.
+   */
+  options?: { updateOnly?: boolean }
 ): Promise<void> {
   if (!db) throw new Error('Firestore not initialized');
   const path = `community_workspaces/${user.uid}`;
@@ -1702,7 +1710,11 @@ export async function upsertCommunityWorkspace(
   );
 
   try {
-    if (!existing) {
+    if (existing) {
+      await updateDoc(docRef, sharedFields);
+    } else if (options?.updateOnly) {
+      await updateDoc(docRef, sharedFields);
+    } else {
       await setDoc(docRef, {
         uid: user.uid,
         ...createdFields,
@@ -1710,11 +1722,9 @@ export async function upsertCommunityWorkspace(
         endorsementsCount: 0,
         createdAt: serverTimestamp(),
       });
-    } else {
-      await updateDoc(docRef, sharedFields);
     }
   } catch (err) {
-    handleFirestoreError(err, existing ? OperationType.UPDATE : OperationType.CREATE, path);
+    handleFirestoreError(err, existing || options?.updateOnly ? OperationType.UPDATE : OperationType.CREATE, path);
   }
 }
 

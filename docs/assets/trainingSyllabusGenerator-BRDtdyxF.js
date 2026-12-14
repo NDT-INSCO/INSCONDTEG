@@ -1,10 +1,40 @@
-import{r as e}from"./rolldown-runtime-BWaJ3C7D.js";import{Et as t,X as n}from"./index-C4eZnpzD.js";var r=e({downloadTrainingSyllabus:()=>s});function i(e){return e.replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`)}function a(){let e=0,t=0,r=0;for(let i of n)for(let n of i.levels)e+=1,t+=n.modules.length,r+=n.trainingHours||0;return{disciplineCount:n.length,levelCount:e,moduleCount:t,totalTrainingHours:r}}function o(e){let r=e===`ar`,o=a(),s=r?`rtl`:`ltr`,c=r?`ar`:`en`,l=n.map((e,t)=>{let n=r?e.titleAr:e.titleEn,a=r?e.overviewAr:e.overviewEn,o=e.levels.map(e=>{let t=r?`${e.nameAr} — ${e.academicStageAr}`:`${e.nameEn} — ${e.academicStageEn}`,n=e.modules.map(e=>{let t=r?e.titleAr:e.titleEn,n=((r?e.topicsAr:e.topicsEn)??[]).map(e=>`<li>${i(e)}</li>`).join(``);return`
+import{r as e}from"./rolldown-runtime-BWaJ3C7D.js";import{Et as t,X as n}from"./index-Cg8ZZXkm.js";var r=e({downloadTrainingSyllabus:()=>s});function i(e){return e.replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`)}function a(){let e=0,t=0,r=0;for(let i of n)for(let n of i.levels)e+=1,t+=n.modules.length,r+=n.trainingHours||0;return{disciplineCount:n.length,levelCount:e,moduleCount:t,totalTrainingHours:r}}function o(e){let r=e===`ar`,o=a(),s=r?`rtl`:`ltr`,c=r?`ar`:`en`,l=n.map((e,t)=>{let n=r?e.titleAr:e.titleEn,a=r?e.overviewAr:e.overviewEn,o=e.levels.map(e=>{let t=r?`${e.nameAr} — ${e.academicStageAr}`:`${e.nameEn} — ${e.academicStageEn}`,n=e.modules.map(e=>{let t=r?e.titleAr:e.titleEn,n=((r?e.topicsAr:e.topicsEn)??[]).map(e=>`<li>${i(e)}</li>`).join(``),a=((r?e.learningOutcomesAr:e.learningOutcomesEn)??[]).map(e=>`<li>${i(e)}</li>`).join(``),o=(e.explanationSections??[]).map(e=>{let t=r?e.titleAr:e.titleEn,n=r?e.bodyAr:e.bodyEn,a=r?e.pitfallAr:e.pitfallEn;return`
+                  <section class="teaching-section">
+                    <h5>${i(t)}</h5>
+                    <p>${i(n)}</p>
+                    ${a?`<p class="pitfall"><strong>${r?`تنبيه تطبيقي:`:`Practice caution:`}</strong> ${i(a)}</p>`:``}
+                  </section>
+                `}).join(``),s=(e.workedExamples??[]).map(e=>{let t=r?e.titleAr:e.titleEn,n=r?e.scenarioAr:e.scenarioEn,a=r?e.stepsAr:e.stepsEn,o=r?e.conclusionAr:e.conclusionEn;return`
+                  <section class="example-box">
+                    <h5>${i(t)}</h5>
+                    <p><strong>${r?`الحالة:`:`Scenario:`}</strong> ${i(n)}</p>
+                    ${e.formula?`<p class="formula"><strong>${r?`العلاقة:`:`Relation:`}</strong> ${i(e.formula)}</p>`:``}
+                    <ol>${a.map(e=>`<li>${i(e)}</li>`).join(``)}</ol>
+                    <p><strong>${r?`الخلاصة:`:`Conclusion:`}</strong> ${i(o)}</p>
+                  </section>
+                `}).join(``),c=(e.codeTraining?.drills??[]).map(e=>{let t=r?e.titleAr:e.titleEn,n=r?e.scenarioAr:e.scenarioEn,a=r?e.questionAr:e.questionEn,o=r?e.optionsAr:e.optionsEn,s=r?e.explanationAr:e.explanationEn;return`
+                  <section class="drill-box">
+                    <h5>${i(t)}</h5>
+                    <p><strong>${r?`السيناريو:`:`Scenario:`}</strong> ${i(n)}</p>
+                    <p><strong>${r?`بيانات الحالة:`:`Case data:`}</strong> ${i(e.dataReadout)}</p>
+                    <p><strong>${i(a)}</strong></p>
+                    <ol type="A">${o.map(e=>`<li>${i(e)}</li>`).join(``)}</ol>
+                    <p><strong>${r?`الإجابة الصحيحة:`:`Correct answer:`}</strong> ${i(o[e.correctIndex]??``)}</p>
+                    <p><strong>${r?`التفسير:`:`Explanation:`}</strong> ${i(s)}</p>
+                    <p class="code-ref"><strong>${r?`مرجع المراجعة:`:`Review reference:`}</strong> ${i(e.governingClause)}</p>
+                  </section>
+                `}).join(``),l=e.codeTraining?.primaryCode,u=r?e.technicalSummaryAr:e.technicalSummaryEn;return`
               <div class="module-box">
                 <div class="module-header">
                   <strong>${i(t)}</strong>
                   <span>${i(e.duration)}</span>
                 </div>
-                <ul>${n}</ul>
+                ${n?`<h5>${r?`الموضوعات:`:`Topics:`}</h5><ul>${n}</ul>`:``}
+                ${a?`<h5>${r?`نواتج التعلم:`:`Learning outcomes:`}</h5><ul>${a}</ul>`:``}
+                ${u?`<p class="summary-text">${i(u)}</p>`:``}
+                ${o?`<div class="teaching-block"><h4>${r?`الشرح العلمي والتطبيق`:`Scientific Explanation and Application`}</h4>${o}</div>`:``}
+                ${s?`<div class="teaching-block"><h4>${r?`أمثلة محلولة`:`Worked Examples`}</h4>${s}</div>`:``}
+                ${c?`<div class="teaching-block"><h4>${r?`التدريبات العملية واتخاذ القرار`:`Practical Decision Drills`}</h4>${l?`<p class="code-ref">${i(l)}</p>`:``}${c}</div>`:``}
               </div>
             `}).join(``);return`
           <div class="level-block">
@@ -44,6 +74,15 @@ import{r as e}from"./rolldown-runtime-BWaJ3C7D.js";import{Et as t,X as n}from"./
     .level-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13px; margin-bottom: 8px; color: #0f172a; }
     .module-box { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 12px; margin-top: 8px; }
     .module-header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+    .module-box h4 { margin: 12px 0 6px; color: #0e7490; font-size: 13px; }
+    .module-box h5 { margin: 9px 0 4px; color: #334155; font-size: 12px; }
+    .module-box p { margin: 5px 0; font-size: 12px; color: #334155; }
+    .teaching-block { margin-top: 10px; padding-top: 7px; border-top: 1px solid #e2e8f0; }
+    .teaching-section, .example-box, .drill-box { margin: 7px 0; padding: 8px; background: #f8fafc; border-radius: 5px; page-break-inside: avoid; }
+    .teaching-section .pitfall { color: #92400e; }
+    .example-box .formula, .code-ref { font-family: ui-monospace, SFMono-Regular, monospace; }
+    .example-box ol, .drill-box ol { margin: 5px 0; padding-inline-start: 22px; font-size: 12px; color: #334155; }
+    .summary-text { font-weight: 600; }
     ul { margin: 6px 0 0; padding-inline-start: 20px; font-size: 12px; color: #334155; }
     footer { margin-top: 32px; border-top: 1px solid #cbd5e1; padding-top: 12px; font-size: 12px; color: #64748b; font-family: monospace; }
   </style>

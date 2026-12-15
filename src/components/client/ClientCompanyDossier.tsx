@@ -112,6 +112,35 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
 
   const [activeTab, setActiveTab] = useState<DossierTab>('archive');
   const [previewReport, setPreviewReport] = useState<CompanyInspectionReport | null>(null);
+
+  /**
+   * Closing the report preview.
+   *
+   * It used to be a bare `onClick` on the backdrop: a mouse could dismiss the modal,
+   * a keyboard could not, and the a11y audit rightly failed the build on it. The
+   * backdrop is not a control — it is scenery — so the dismissal is handled where
+   * it belongs: a document listener that closes on Escape and on a press outside
+   * the dialog, plus the visible close button inside it.
+   */
+  const previewRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!previewReport) return;
+    const onPointerDown = (event: MouseEvent) => {
+      const dialog = previewRef.current;
+      if (!dialog) return;
+      if (event.target instanceof Node && !dialog.contains(event.target)) setPreviewReport(null);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPreviewReport(null);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [previewReport]);
   const [pendingDeleteReport, setPendingDeleteReport] = useState<CompanyInspectionReport | null>(null);
   const [mutatingReportId, setMutatingReportId] = useState<string | null>(null);
   const [actionBanner, setActionBanner] = useState<string | null>(null);
@@ -1475,13 +1504,9 @@ export const ClientCompanyDossier: React.FC<ClientCompanyDossierProps> = ({
 
       {/* Report Preview Modal */}
       {previewReport && (
-        <div
-          className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm"
-          onClick={event => {
-            if (event.target === event.currentTarget) setPreviewReport(null);
-          }}
-        >
+        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-sm">
           <div
+            ref={previewRef}
             role="dialog"
             aria-modal="true"
             className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl border border-slate-700 bg-slate-950 p-6 space-y-4 shadow-2xl"

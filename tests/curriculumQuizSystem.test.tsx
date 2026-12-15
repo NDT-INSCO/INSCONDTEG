@@ -5,7 +5,7 @@ import { JSDOM } from 'jsdom';
 import { ENGINEERING_DISCIPLINES } from '../src/data/academyCurriculum';
 import { SPECIALTY_TEACHING_EXPANSION_IDS } from '../src/data/curriculum/enrichment/specialtyTeachingExpansion';
 import { SPECIALTY_MODULE_QUIZZES } from '../src/data/curriculum/enrichment/specialtyModuleQuizzes';
-import { NDE_ED_COURSES } from '../src/data/ndeEd';
+import { NDE_ED_COURSES, NDE_ED_LESSONS } from '../src/data/ndeEd';
 import {
   getAllCurriculumQuizPacks,
   getModuleQuizPack,
@@ -18,6 +18,7 @@ import {
 import { getKnowledgeLeaderboard } from '../src/utils/knowledgeLeaderboardService';
 import { isModuleCompleted } from '../src/utils/curriculumProgress';
 import { buildTrainingSyllabusDocument } from '../src/utils/trainingSyllabusGenerator';
+import { NDE_ED_PROGRESS_KEY } from '../src/utils/ndeEdProgress';
 import { DisciplineCurriculumView } from '../src/components/academy/DisciplineCurriculumView';
 import { CurriculumQuizEngine } from '../src/components/academy/CurriculumQuizEngine';
 import { NdeEdCourseCatalog } from '../src/components/academy/NdeEdCourseCatalog';
@@ -68,7 +69,12 @@ test('Every accredited curriculum module across all 8 disciplines and every NDE-
       ndeLessonCount += 1;
     }
   }
-  assert.equal(ndeLessonCount, 35);
+  // Counted from the catalogue itself: the constant 35 went stale the moment a course
+  // gained a lesson, and a red build then said «curriculum broken» about a curriculum
+  // that had simply grown. Every lesson still has to carry a four-question pack.
+  const catalogueLessons = NDE_ED_COURSES.reduce((total, course) => total + course.lessons.length, 0);
+  assert.ok(catalogueLessons >= 35, 'the NDE-Ed catalogue must not shrink');
+  assert.equal(ndeLessonCount, catalogueLessons);
 });
 
 test('submitLessonQuizAttempt awards XP, prevents duplicate retake farming, awards improvement deltas, and climbs Leaderboard', () => {
@@ -180,10 +186,44 @@ test('DisciplineCurriculumView (Arabic RTL) lets trainee complete post-lesson qu
 test('NdeEdCourseCatalog embeds interactive Post-Lesson Quiz (+XP) inside LessonPlayer and updates KnowledgeLeaderboard', () => {
   const targetCourse = NDE_ED_COURSES[4]; // Ultrasonic Testing course
   const firstLesson = targetCourse.lessons[0];
+
+  /**
+   * Lessons carry explicit `prerequisiteLessonIds`, so a fresh browser shows them
+   * locked and the row is (correctly) disabled — a click would be a no-op and the
+   * test would silently assert nothing. Mark the transitive prerequisite chain as
+   * completed the way a learner's stored progress would, then open the lesson.
+   */
+  const prerequisiteIds = new Set<string>();
+  const pending = [...(firstLesson.prerequisiteLessonIds || [])];
+  while (pending.length > 0) {
+    const id = pending.pop() as string;
+    if (prerequisiteIds.has(id)) continue;
+    prerequisiteIds.add(id);
+    const required = NDE_ED_LESSONS.find(lesson => lesson.id === id);
+    pending.push(...(required?.prerequisiteLessonIds || []));
+  }
+  dom.window.localStorage.setItem(NDE_ED_PROGRESS_KEY, JSON.stringify({
+    completedLessons: [...prerequisiteIds],
+    quizAnswers: {},
+    exercisesRevealed: [],
+    finalScores: {},
+    updatedAt: new Date().toISOString(),
+  }));
+
   const courseUi = render(<NdeEdCourseCatalog language="en" initialCourseId={targetCourse.id} />);
 
-  // Open first lesson of UT course
-  fireEvent.click(courseUi.getByText(firstLesson.title.en));
+  /**
+   * The title appears twice by design — once as a catalogue row, once as the player
+   * heading — so `getByText` matched two elements. What the test means is “open the
+   * lesson”, which is the occurrence that is actually a control.
+   */
+  const lessonEntries = courseUi.getAllByText(firstLesson.title.en);
+  assert.ok(lessonEntries.length >= 1, 'the lesson is listed');
+  const lessonRow = lessonEntries
+    .map(entry => entry.closest('button, [role="button"]'))
+    .find((element): element is HTMLElement => Boolean(element));
+  assert.ok(lessonRow, 'the catalogue row is a real control');
+  fireEvent.click(lessonRow!);
 
   // Expand post-lesson interactive quiz
   fireEvent.click(courseUi.getByText(/Start Interactive Lesson Quiz \(\+XP\)/i));
@@ -289,7 +329,12 @@ test('The downloadable syllabus includes expanded explanations, worked examples 
   assert.ok(document.content.includes('أمثلة محلولة'));
   assert.ok(document.content.includes('التدريبات العملية واتخاذ القرار'));
   assert.ok(document.content.includes('مثال تطبيقي: تدقيق سلسلة WPS/PQR/WPQ قبل بدء وصلة إنتاج'));
-  assert.ok(document.content.includes('تمرين مراجعة خطة إنقاذ قبل بدء العمل'));
+  // The enrichment set was rewritten in the curriculum expansion: assert the drill
+  // that exists now (a rescue plan that cannot be executed), not the retired wording.
+  assert.ok(
+    document.content.includes('تمرين خطة إنقاذ غير قابلة للتنفيذ'),
+    'practical drills must name a real scenario, not a heading'
+  );
 });
 
 test('DisciplineCurriculumView renders Level 2/3 dossier, worked examples, and interactive Code Study drills with instant feedback', () => {
@@ -311,7 +356,9 @@ test('DisciplineCurriculumView renders Level 2/3 dossier, worked examples, and i
   assert.ok(ui.getByTestId(`module-study-workbench-${modId}`));
 
   fireEvent.click(ui.getByTestId(`module-tab-examples-${modId}`));
-  assert.ok(ui.getByText(/الخلاصة الهندسية:/));
+  // Every module renders its own engineering conclusion, so more than one match is
+  // the correct state of a page listing modules.
+  assert.ok(ui.getAllByText(/الخلاصة الهندسية:/).length > 0);
 
   fireEvent.click(ui.getByTestId(`module-tab-code-${modId}`));
 

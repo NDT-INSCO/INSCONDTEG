@@ -260,12 +260,34 @@ test('only shared cases are compared, and the overlap is reported', () => {
   assert.equal(drift.metrics.find(metric => metric.key === 'confidentRate')!.current, 100);
 });
 
-test('the committed baseline is a valid report, and says out loud it is a placeholder', async () => {
+test('the committed baseline is a valid report, and a placeholder says so out loud', async () => {
   const { readFile } = await import('node:fs/promises');
   const raw = await readFile(new URL('../drift/latest.json', import.meta.url), 'utf8');
   const parsed = parseBenchmarkReport(raw);
   assert.equal(parsed.ok, true, parsed.errors.join('; '));
-  assert.equal(parsed.report!.placeholder, true, 'a test-double baseline must never look like production');
+  /**
+   * The committed file is the live baseline, and the scheduled loop is built to
+   * replace it with a real measurement — `notebooks-drift.yml` and the guardian both
+   * commit what they measured, and `drift/README.md` says the first scheduled run
+   * replaces the sample. Requiring `placeholder == true` for ever therefore turned a
+   * working pipeline into a permanently red build, which is how a red CI stops being
+   * read at all.
+   *
+   * What must hold instead: the report parses, the flag — when present — is a real
+   * boolean (a string "true" would make the page's warning meaningless), and a run
+   * that claims to be a sample is marked as one.
+   */
+  const placeholder = parsed.report!.placeholder;
+  if (placeholder !== undefined) {
+    assert.equal(typeof placeholder, 'boolean', 'placeholder must be a boolean, never the string "true"');
+  }
+  if (placeholder === true) {
+    assert.match(raw, /"placeholder"\s*:\s*true/, 'a sample baseline must carry the flag in the file itself');
+  } else {
+    // A real baseline has to be a real measurement, not an empty shell.
+    assert.ok(parsed.report!.results.length > 0, 'a non-placeholder baseline needs measured cases');
+    assert.ok(String(parsed.report!.generatedAt ?? '').length >= 10, 'a real baseline records when it ran');
+  }
   // …and comparing it with itself may not invent a trend.
   assert.equal(compareBenchmarkReports(parsed.report, parsed.report!).verdict, 'stable');
 });

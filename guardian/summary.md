@@ -1,10 +1,10 @@
 ## guardian cycle — warn
 
-- run: `2026-12-16T05:33:29.241Z` (39s)
+- run: `2026-12-16T20:46:09.932Z` (41s)
 - entry bundle: **1712 KB** (`assets/index-GXE2fb5A.js`)
 - largest chunk: **5890 KB** (`assets/AcademyContent-CZzttQBH.js`)
 - total JS: **12649 KB** · published site: **31148 KB** in 249 files
-- previous cycle: `2026-12-15T09:26:51.157Z`
+- previous cycle: `2026-12-16T05:32:50.699Z`
 
 ### Steps
 
@@ -19,7 +19,7 @@
 | entry bundle | 1712 KB | 1712 KB | 0% | ok |
 | largest chunk | 5890 KB | 5890 KB | 0% | warn |
 | total JavaScript | 12649 KB | 12649 KB | 0% | warn |
-| total published site | 31148 KB | 31147 KB | 0% | ok |
+| total published site | 31148 KB | 31148 KB | 0% | ok |
 | published file count | 249 | 249 | 0% | ok |
 
 ### Needs a human

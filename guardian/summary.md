@@ -1,10 +1,10 @@
 ## guardian cycle — warn
 
-- run: `2026-12-15T09:27:28.771Z` (38s)
-- entry bundle: **1712 KB** (`assets/index-BnSQSAet.js`)
-- largest chunk: **5890 KB** (`assets/AcademyContent-BFKPX63l.js`)
-- total JS: **12649 KB** · published site: **31147 KB** in 249 files
-- previous cycle: `2026-12-13T03:53:45.914Z`
+- run: `2026-12-16T05:33:29.241Z` (39s)
+- entry bundle: **1712 KB** (`assets/index-GXE2fb5A.js`)
+- largest chunk: **5890 KB** (`assets/AcademyContent-CZzttQBH.js`)
+- total JS: **12649 KB** · published site: **31148 KB** in 249 files
+- previous cycle: `2026-12-15T09:26:51.157Z`
 
 ### Steps
 
@@ -17,9 +17,9 @@
 ### Budgets
 
 | entry bundle | 1712 KB | 1712 KB | 0% | ok |
-| largest chunk | 5890 KB | 5757 KB | +2.3% | warn |
-| total JavaScript | 12649 KB | 12498 KB | +1.2% | warn |
-| total published site | 31147 KB | 30979 KB | +0.5% | ok |
+| largest chunk | 5890 KB | 5890 KB | 0% | warn |
+| total JavaScript | 12649 KB | 12649 KB | 0% | warn |
+| total published site | 31148 KB | 31147 KB | 0% | ok |
 | published file count | 249 | 249 | 0% | ok |
 
 ### Needs a human

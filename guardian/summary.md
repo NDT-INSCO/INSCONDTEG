@@ -1,10 +1,10 @@
 ## guardian cycle — warn
 
-- run: `2026-12-16T20:46:09.932Z` (41s)
+- run: `2026-12-17T04:34:17.141Z` (38s)
 - entry bundle: **1712 KB** (`assets/index-GXE2fb5A.js`)
 - largest chunk: **5890 KB** (`assets/AcademyContent-CZzttQBH.js`)
 - total JS: **12649 KB** · published site: **31148 KB** in 249 files
-- previous cycle: `2026-12-16T05:32:50.699Z`
+- previous cycle: `2026-12-16T20:45:28.774Z`
 
 ### Steps
 

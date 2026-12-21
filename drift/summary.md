@@ -1,15 +1,15 @@
 ### benchmark drift — stable
 
-- run: `2026-12-21T03:52:16.787Z` against `https://inscondteg.vercel.app`
-- answers: 6/6, confident 5, cited 6, avg 501 ms
-- previous: `2026-12-21T03:52:16.787Z` (6 shared cases)
+- run: `2026-12-21T11:51:04.243Z` against `https://inscondteg.vercel.app`
+- answers: 12/12, confident 11, cited 12, avg 282 ms
+- previous: `2026-12-21T11:51:04.243Z` (12 shared cases)
 
 | metric | previous | current | change |
 | --- | --- | --- | --- |
 | answered rate | 100 | 100 | 0 |
-| confident rate | 83.3 | 83.3 | 0 |
+| confident rate | 91.7 | 91.7 | 0 |
 | citation coverage | 100 | 100 | 0 |
-| average latency | 501 | 501 | 0 |
-| average answer length | 937 | 937 | 0 |
+| average latency | 282 | 282 | 0 |
+| average answer length | 1009 | 1009 | 0 |
 
 _Measures retrieval, citations, confidence and latency. It does not grade wording, retrain a model, or approve anything._

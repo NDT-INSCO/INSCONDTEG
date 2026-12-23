@@ -500,5 +500,61 @@ export const ACADEMIC_EXPANSION_PAGES: Partial<Record<NdtTextbook['id'], Omit<Bo
         'Coating reports record ambient conditions, material batch numbers, and WFT/DFT measurements.'
       ]
     }
+  ],
+  'book-intro': [
+    {
+      chapterTitleAr: 'الفصل الخامس: موثوقية الفحص (POD) وإدارة الجودة وأخلاقيات المهنة',
+      chapterTitleEn: 'Chapter 5: Inspection Reliability (POD), QA/QC & Engineering Ethics',
+      pageTitleAr: 'احتمالية الكشف POD، المعايرة مقابل التحقق، NCR، والتأهيل مقابل الاعتماد',
+      pageTitleEn: 'Probability of Detection (POD), Calibration vs Verification, NCR & Ethics',
+      contentAr:
+        'أهداف التعلم: فهم مقاييس موثوقية الفحص (POD)، والتمييز بين التأهيل والاعتماد والتفويض، وإدارة عدم المطابقة.\n\n' +
+        '• موثوقية الفحص: احتمالية الكشف (POD) تقيس قدرة الطريقة على رصد عيب بحجم معين، بينما تقيس نسبة الإنذار الكاذب (False Call Probability) الإشارات الخاطئة؛ وتحكمهما قابلية التكرار (Repeatability) وإعادة الإنتاج (Reproducibility).\n' +
+        '• المعايرة مقابل التحقق (Calibration vs. Verification): المعايرة تضبط الجهاز أمام مرجع قياسي معلوم، بينما التحقق يؤكد استمرار مطابقة الأداء أثناء العمل.\n' +
+        '• التأهيل والاعتماد والتفويض: التأهيل (Qualification) إثبات المعرفة والمهارة بالاختبار؛ الاعتماد (Certification) إصدار الشهادة الرسمية؛ التفويض (Authorization) تصريح صاحب العمل بممارسة الفحص.\n' +
+        '• إدارة عدم المطابقة (NCR) وأخلاقيات المهنة: توثيق الانحرافات بموضوعية وعدم التوقيع على أي تقرير فحص غير مطابق أو غير مكتمل.',
+      contentEn:
+        'Learning Objectives: Understand Probability of Detection (POD), distinguish Qualification/Certification/Authorization, and manage NCRs.\n\n' +
+        '• Inspection Reliability: POD quantifies the probability of detecting a flaw of a given size, while False Call Probability tracks false positives; both depend on repeatability and reproducibility.\n' +
+        '• Calibration vs. Verification: Calibration adjusts instrument response against a known standard; verification confirms continued accuracy in service.\n' +
+        '• Qualification, Certification & Authorization: Qualification demonstrates competence by exam; Certification attests qualification; Authorization is the employer’s written permission to inspect.\n' +
+        '• NCR & Ethics: Objectively document non-conformances and never sign off on unverified or incomplete inspection reports.',
+      keyPointsAr: [
+        'إجراء الفحص (Inspection Procedure) يحدد النطاق والأجهزة والمعايرة ومعايير القبول.',
+        'التفتيش المبني على المخاطر (RBI) يوجّه الموارد نحو المعدات الأعلى خطورة.'
+      ],
+      keyPointsEn: [
+        'An Inspection Procedure defines scope, equipment, calibration, and acceptance criteria.',
+        'Risk-Based Inspection (RBI) prioritizes resources toward high-risk equipment.'
+      ]
+    }
+  ],
+  'book-ae-lt': [
+    {
+      chapterTitleAr: 'الفصل الخامس: تحديد مواقع الانبعاث الصوتي وطرق اختبار التسريب',
+      chapterTitleEn: 'Chapter 5: AE Source Location & Leak Testing Methods',
+      pageTitleAr: 'خوارزميات تحديد الموقع، تقليل الضوضاء، وطرق اختبار التسريب وحساسيتها',
+      pageTitleEn: 'Source Location Algorithms, Noise Discrimination & Leak Testing Sensitivity',
+      contentAr:
+        'أهداف التعلم: فهم خوارزميات تحديد مواقع مصادر الانبعاث الصوتي، ومقارنة طرق اختبار التسريب.\n\n' +
+        '• معالجة إشارات الانبعاث الصوتي (AE): تثبيت الحساسات بمادة رابطة (Couplant)، وتحديد عتبة القياس (Threshold)، وعزل الضوضاء الميكانيكية (Noise Discrimination).\n' +
+        '• تحديد الموقع (Source Location): يعتمد على فرق زمن الوصول (Δt) بين عدة حساسات لحساب موقع المصدر خطيًا أو مستويًا (Planar) أو ثلاثي الأبعاد (3D).\n' +
+        '• طرق اختبار التسريب (LT): اختبار تغير الضغط (Pressure Change)، وصندوق التفريغ (Vacuum Box) للحامات الخزانات، واختبار غاز التتبع (Tracer Gas مثل الهيليوم) الذي يوفر أعلى حساسية.\n' +
+        '• التوثيق: تسجيل حساسية النظام، ومعدل التسريب المقاس، والظروف البيئية.',
+      contentEn:
+        'Learning Objectives: Understand AE source-location algorithms and compare industrial leak testing methods.\n\n' +
+        '• AE Signal Processing: Proper sensor coupling, threshold setting, hit definition, and mechanical noise discrimination.\n' +
+        '• Source Location: Uses time-of-arrival differences (Δt) across multiple sensors for linear, planar, or 3D localization.\n' +
+        '• Leak Testing Methods: Pressure-change testing, Vacuum Box testing for tank welds, and Tracer Gas (Helium) testing for maximum sensitivity.\n' +
+        '• Reporting: Document system sensitivity, measured leak rate, and test conditions.',
+      keyPointsAr: [
+        'اختبار الهيليوم بمطياف الكتلة يُعد من أدق طرق كشف التسريب الصناعية.',
+        'تحديد الموقع في AE يتطلب معرفة سرعة انتشار الموجة في المادة بدقة.'
+      ],
+      keyPointsEn: [
+        'Helium mass-spectrometer leak testing offers the highest industrial leak-detection sensitivity.',
+        'Accurate AE source location depends on knowing the acoustic wave velocity in the structure.'
+      ]
+    }
   ]
 };

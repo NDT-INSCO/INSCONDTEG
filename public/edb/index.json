@@ -206,8 +206,8 @@
         "en": "Personnel Qualification, Global Codes, Fracture Mechanics & Fitness-for-Service"
       },
       "discipline": "INTRO",
-      "pages": 9,
-      "estimatedMinutes": 360,
+      "pages": 10,
+      "estimatedMinutes": 420,
       "accent": "#e2c275",
       "edition": "الطبعة الهندسية المعتمدة - 2026",
       "standards": [
@@ -217,8 +217,8 @@
         "ASME Sec V",
         "API 579 FFS"
       ],
-      "checksum": "da080aaf25226ab080c9d7997945149c610fdeb07def415b04da246ecd7911b3",
-      "bytes": 38643
+      "checksum": "980b452151f9f2d83a0a222cd024541caf251e6270fb4e0506a92ec0a9b2bbee",
+      "bytes": 42806
     },
     {
       "id": "edb-book-paut-tofd",
@@ -287,8 +287,8 @@
         "en": "Transient Stress Waves, Kaiser/Felicity Ratios, TDOA Planar Location, & Helium Mass Spectrometry"
       },
       "discipline": "AE_LT",
-      "pages": 9,
-      "estimatedMinutes": 600,
+      "pages": 10,
+      "estimatedMinutes": 660,
       "accent": "#2dd4bf",
       "edition": "الطبعة الهندسية التخصصية - 2026",
       "standards": [
@@ -298,8 +298,8 @@
         "ASTM E1316",
         "ASTM E499"
       ],
-      "checksum": "6b7756046fb95f5c3da5f9770826dc805b72f45dea34cc1737237a854cf057f8",
-      "bytes": 40962
+      "checksum": "426804cc081fba2463cf17724d41a56e9b2d53337c0c8313cd5bef68c3fd1fe2",
+      "bytes": 44586
     },
     {
       "id": "edb-book-api-integrity",

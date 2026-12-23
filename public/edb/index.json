@@ -17,8 +17,8 @@
         "en": "Wave Acoustics, Transducers, Snell’s Law, and DAC/DGS Calibration"
       },
       "discipline": "UT",
-      "pages": 11,
-      "estimatedMinutes": 480,
+      "pages": 13,
+      "estimatedMinutes": 600,
       "accent": "#22d3ee",
       "edition": "الطبعة الهندسية المعتمدة - 2026",
       "standards": [
@@ -28,8 +28,8 @@
         "ISO 17640",
         "API 1104"
       ],
-      "checksum": "066685ddfc18620890eccd55e3677e123716eb36efda1ed9e1e78badd88c91b9",
-      "bytes": 44501
+      "checksum": "a11719c11cc7245650bf87ced997104f720c4cc1b3fd2b06527cf6b2eac0027c",
+      "bytes": 56000
     },
     {
       "id": "edb-book-pt",
@@ -44,8 +44,8 @@
         "en": "Capillary Action, AMS 2644 Classification, 6-Step Processing, and Evaluation"
       },
       "discipline": "PT",
-      "pages": 9,
-      "estimatedMinutes": 360,
+      "pages": 10,
+      "estimatedMinutes": 420,
       "accent": "#f472b6",
       "edition": "الطبعة الهندسية المعتمدة - 2026",
       "standards": [
@@ -55,8 +55,8 @@
         "ISO 3452",
         "AWS D1.1"
       ],
-      "checksum": "35443aec61f6449f9c2bfe59431e6a13f1d012fadcab5a29713b9467de49bb62",
-      "bytes": 35331
+      "checksum": "0e80bd5fac1e44e4389b4f2ef265e0a4b1673f02feeb63495fe5c7b45183b389",
+      "bytes": 40803
     },
     {
       "id": "edb-book-mt",
@@ -71,8 +71,8 @@
         "en": "Magnetism, Flux Leakage, Yokes, Coils & Demagnetization"
       },
       "discipline": "MT",
-      "pages": 9,
-      "estimatedMinutes": 360,
+      "pages": 10,
+      "estimatedMinutes": 420,
       "accent": "#f59e0b",
       "edition": "الطبعة الهندسية المعتمدة - 2026",
       "standards": [
@@ -82,8 +82,8 @@
         "AWS D1.1",
         "API 1104"
       ],
-      "checksum": "45faf9413a13aad5b812a3170df99d70773e07df6192b05a4d33fb87dd126f64",
-      "bytes": 36824
+      "checksum": "1be000e11752253034b7a181cccb0cbcec4dbb94e6756ce1ee7592fe77713b85",
+      "bytes": 42359
     },
     {
       "id": "edb-book-rt",
@@ -98,8 +98,8 @@
         "en": "Radiation Physics, Radioisotopes, Image Quality Indicators & Film Interpretation"
       },
       "discipline": "RT",
-      "pages": 9,
-      "estimatedMinutes": 480,
+      "pages": 11,
+      "estimatedMinutes": 600,
       "accent": "#a78bfa",
       "edition": "الطبعة الهندسية المعتمدة - 2026",
       "standards": [
@@ -109,8 +109,8 @@
         "ISO 17636",
         "ASTM E1032"
       ],
-      "checksum": "89b6508a9382af775a96364989225f45ff7f6faf19e879ee6dc68413b3150ee3",
-      "bytes": 39952
+      "checksum": "b324ca84a33006708339f8fef62d1eacf39d773802506c2c0fbce5370f26a5e0",
+      "bytes": 50009
     },
     {
       "id": "edb-book-et",
@@ -125,8 +125,8 @@
         "en": "Electromagnetic Induction, Standard Depth of Penetration & Impedance Plane"
       },
       "discipline": "ET",
-      "pages": 9,
-      "estimatedMinutes": 360,
+      "pages": 10,
+      "estimatedMinutes": 420,
       "accent": "#34d399",
       "edition": "الطبعة الهندسية المعتمدة - 2026",
       "standards": [
@@ -136,8 +136,8 @@
         "ISO 15549",
         "ASME Sec XI"
       ],
-      "checksum": "57a7dd15bf7f6c462ebe6c453e886d1a7e07f0febd2060f6ca0e0050de84b7aa",
-      "bytes": 39092
+      "checksum": "ae5725462654fbf35aab638969619695ea705a49156325f9036ed16938b7c551",
+      "bytes": 43840
     },
     {
       "id": "edb-book-vt",
@@ -152,8 +152,8 @@
         "en": "Optics, Vision Acuity, Mechanical Weld Gauges, and Remote Visual Inspection (RVI)"
       },
       "discipline": "VT",
-      "pages": 9,
-      "estimatedMinutes": 360,
+      "pages": 10,
+      "estimatedMinutes": 420,
       "accent": "#38bdf8",
       "edition": "الطبعة الهندسية المعتمدة - 2026",
       "standards": [
@@ -163,8 +163,8 @@
         "API 570",
         "AWS D1.1"
       ],
-      "checksum": "961e4726c2669e13106807154337f9cab6f7dd67b751794a774cf9ba90954c51",
-      "bytes": 36303
+      "checksum": "a0172a4848738d39233f7cf21130d15925867056372067fc87e9b4f5a0e93d7b",
+      "bytes": 40318
     },
     {
       "id": "edb-book-materials",
@@ -179,8 +179,8 @@
         "en": "Crystal Lattices, Fe-C Phase Diagram, Manufacturing Flaws & API 571 Damage"
       },
       "discipline": "MATERIALS",
-      "pages": 9,
-      "estimatedMinutes": 480,
+      "pages": 10,
+      "estimatedMinutes": 540,
       "accent": "#fb923c",
       "edition": "الطبعة الهندسية المعتمدة - 2026",
       "standards": [
@@ -190,8 +190,8 @@
         "API 579 FFS",
         "NACE MR0175"
       ],
-      "checksum": "c410765566fffae42fbdf9d684c02720a027e2fa6c60abf2e0387723dfef8463",
-      "bytes": 34620
+      "checksum": "b7260f94e08d922a352c4b8eb2e6142b3eba15320ce649d27da5c7abe9659bdc",
+      "bytes": 38697
     },
     {
       "id": "edb-book-intro",
@@ -206,8 +206,8 @@
         "en": "Personnel Qualification, Global Codes, Fracture Mechanics & Fitness-for-Service"
       },
       "discipline": "INTRO",
-      "pages": 9,
-      "estimatedMinutes": 360,
+      "pages": 10,
+      "estimatedMinutes": 420,
       "accent": "#e2c275",
       "edition": "الطبعة الهندسية المعتمدة - 2026",
       "standards": [
@@ -217,8 +217,8 @@
         "ASME Sec V",
         "API 579 FFS"
       ],
-      "checksum": "31153083ecabf1a2169600e62bbabf6e116d9382805af67191b88bef4502d3e6",
-      "bytes": 42416
+      "checksum": "92ba17ee6d5cbdfb94866320eff28ec503294ed381d1f402da45488c5737085b",
+      "bytes": 46579
     },
     {
       "id": "edb-book-paut-tofd",
@@ -233,8 +233,8 @@
         "en": "Phased Array Architecture, Focal Delay Laws, Tip Diffraction, & Sizing Algorithms"
       },
       "discipline": "PAUT_TOFD",
-      "pages": 9,
-      "estimatedMinutes": 720,
+      "pages": 10,
+      "estimatedMinutes": 780,
       "accent": "#60a5fa",
       "edition": "الطبعة الهندسية المتقدمة - 2026",
       "standards": [
@@ -244,8 +244,8 @@
         "ISO 10863",
         "API 1104 App A"
       ],
-      "checksum": "5d5ba54d86072688f3cbc38d09a7b9eab7f1bea2bcea79ec949ef3242d2d201c",
-      "bytes": 42405
+      "checksum": "0e8271cb2f9d0ff1173e2e0867da5340ddb3230bac03e1adfa75d785fc6fb532",
+      "bytes": 46319
     },
     {
       "id": "edb-book-welding-codes",
@@ -287,8 +287,8 @@
         "en": "Transient Stress Waves, Kaiser/Felicity Ratios, TDOA Planar Location, & Helium Mass Spectrometry"
       },
       "discipline": "AE_LT",
-      "pages": 9,
-      "estimatedMinutes": 600,
+      "pages": 10,
+      "estimatedMinutes": 660,
       "accent": "#2dd4bf",
       "edition": "الطبعة الهندسية التخصصية - 2026",
       "standards": [
@@ -298,8 +298,8 @@
         "ASTM E1316",
         "ASTM E499"
       ],
-      "checksum": "243887cf4fba476930afad3c5eee752da28f8273d08ee0fd38c1ec66783ff3b9",
-      "bytes": 45372
+      "checksum": "a46cab2105b0a46bebfe2254e8204b66f7015e4907b31b6fd3504e4658d2252d",
+      "bytes": 48996
     },
     {
       "id": "edb-book-api-integrity",

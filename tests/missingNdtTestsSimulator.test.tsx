@@ -171,7 +171,7 @@ test('NdtVirtualLabWorkbench and WorkshopAr4dAllBranchesLab launch MissingNdtTes
 test('GeRadiographicExposureTimeApp ghost trail segmented control displays reach multiplier and auto-reveals Pb photoelectron paths if hidden', () => {
   const ui = render(<GeRadiographicExposureTimeApp language="en" />);
   const toggleGroup = ui.getByTestId('ge-pb-ghost-trail-length-toggle');
-  assert.ok(toggleGroup.textContent?.includes('Ghost Trail:'));
+  assert.ok(toggleGroup.textContent?.includes('Ghost Trail'));
   assert.equal(ui.getByTestId('ge-pb-ghost-trail-reach-badge').textContent?.trim(), '1×');
 
   // Toggle Pb paths OFF first

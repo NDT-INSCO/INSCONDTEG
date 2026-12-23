@@ -134,11 +134,25 @@ export function buildIndex(documents: CorpusDocument[], groups?: TermGroup[]): L
     totalLength += Math.max(1, bodyTokens.length);
   }
 
+  const rawSynonyms = buildSynonymIndex(groups);
+  const synonyms = new Map<string, string[]>();
+  for (const [rawKey, expansions] of rawSynonyms) {
+    const keyTokens = tokenize(rawKey);
+    const keys = keyTokens.length === 1 ? keyTokens : [normaliseArabic(rawKey).toLowerCase()];
+    for (const key of keys) {
+      const bucket = synonyms.get(key) ?? [];
+      for (const exp of expansions) {
+        if (!bucket.includes(exp)) bucket.push(exp);
+      }
+      synonyms.set(key, bucket);
+    }
+  }
+
   return {
     documents: indexed,
     df,
     averageLength: indexed.length ? totalLength / indexed.length : 1,
-    synonyms: buildSynonymIndex(groups),
+    synonyms,
     phrases: buildPhraseIndex(groups).map(entry => ({ ...entry, phrase: normaliseArabic(entry.phrase).toLowerCase() })),
   };
 }

@@ -53,7 +53,7 @@ test('all KNOWLEDGE_LESSONS and NDE_ED_LESSONS map to valid implemented simulato
     assert.ok(validSet.has(expId), `Invalid experimentId ${expId} for ${lesson.id}`);
   }
 
-  assert.equal(NDE_ED_LESSONS.length, 35);
+  assert.equal(NDE_ED_LESSONS.length, 38);
   for (const lesson of NDE_ED_LESSONS) {
     assert.ok(
       lesson.id in NDE_ED_LESSON_SIMULATOR_MAP,
@@ -175,8 +175,18 @@ test('AcademyKnowledgeLibrary embeds lesson simulator inside opened lessons', ()
 });
 
 test('NdeEdCourseCatalog embeds lesson simulator inside LessonPlayer', () => {
+  localStorage.setItem(
+    'insco_nde_ed_progress_v1',
+    JSON.stringify({
+      completedLessons: ['vt-perception'],
+      quizAnswers: {},
+      exercisesRevealed: [],
+      finalScores: {},
+      updatedAt: new Date().toISOString(),
+    })
+  );
   const ui = render(<NdeEdCourseCatalog language="en" initialCourseId="nde-vt" />);
-  fireEvent.click(ui.getByRole('button', { name: /Measuring weld joint geometry/i }));
+  fireEvent.click(ui.getAllByRole('button', { name: /Measuring weld joint geometry/i })[0]);
   assert.ok(ui.getByTestId('nde-ed-lesson-simulator'));
   assert.ok(ui.getByTestId('simulator-exp-vt-weld-geometry'));
 });

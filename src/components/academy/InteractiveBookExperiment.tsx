@@ -1377,75 +1377,6 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
               <div className="text-slate-400">مسار الصوت (Full Path): <span className="text-emerald-300">{utCalculations.soundPathFull.toFixed(1)} mm</span></div>
             </div>
           </div>
-          <div className="rounded-2xl border border-[#1a394d] bg-[#06091a] p-3" dir="ltr">
-            <svg viewBox="0 0 600 124" className="w-full h-28" role="img" aria-label={isAr ? 'هندسة زاوية الرؤية ومخروط الإضاءة للفحص البصري' : 'Visual testing line-of-sight angle & Lux illumination cone'}>
-              <rect x="40" y="96" width="520" height="16" rx="3" fill="#334155" stroke="#475569" />
-              <line x1="300" y1="96" x2="540" y2="96" stroke="#64748b" />
-              {(() => {
-                const rad = (vtAngleDegrees * Math.PI) / 180;
-                const distPx = 30 + vtDistanceInches * 2.1;
-                const eyeX = Math.max(85, 300 - Math.cos(rad) * distPx * 1.4);
-                const eyeY = Math.max(18, 96 - Math.sin(rad) * distPx);
-                const coneAlpha = Math.min(0.45, Math.max(0.08, vtIlluminationLux / 3200));
-                return (
-                  <>
-                    {/* Light illumination cone */}
-                    <polygon points={`${eyeX + 18},${eyeY} 265,96 335,96`} fill="#fde047" fillOpacity={coneAlpha} />
-                    {/* Sight ray */}
-                    <line x1={eyeX} y1={eyeY} x2="300" y2="96" stroke={vtCompliance.isAllPass ? '#34d399' : '#f43f5e'} strokeWidth="2.2" className="sim-dash-flow" />
-                    {/* Inspector eye / borescope tip */}
-                    <circle cx={eyeX} cy={eyeY} r="9" fill="#0f172a" stroke="#38bdf8" strokeWidth="2" className="sim-pulse-glow" />
-                    <circle cx={eyeX} cy={eyeY} r="3.5" fill="#38bdf8" />
-                    {/* Angle arc */}
-                    <path d={`M 255 96 A 45 45 0 0 1 ${300 - Math.cos(rad) * 45} ${96 - Math.sin(rad) * 45}`} fill="none" stroke="#fbbf24" strokeWidth="1.5" />
-                    <text x="235" y="88" fill="#fde68a" fontSize="9.5" fontFamily="monospace">{vtAngleDegrees}° (≥30°)</text>
-                    <text x="480" y="34" fill="#cbd5e1" fontSize="9.5" textAnchor="middle" fontFamily="monospace">
-                      d={vtDistanceInches}&quot; · {vtIlluminationLux} Lux
-                    </text>
-                  </>
-                );
-              })()}
-            </svg>
-          </div>
-          <div className="rounded-2xl border border-[#4d250c] bg-[#0d0804] p-3" dir="ltr">
-            <svg viewBox="0 0 600 128" className="w-full h-32" role="img" aria-label={isAr ? 'مخطط أطوار الحديد والكربون والخلية البلورية' : 'Iron-Carbon phase diagram & BCC/FCC crystal unit cell'}>
-              {(() => {
-                const px = 44 + (matCarbonPct / 1.6) * 280;
-                const py = 112 - ((matTempC - 20) / 1100) * 94;
-                const yA1 = 112 - ((727 - 20) / 1100) * 94;
-                const isFcc = matTempC > 727;
-                return (
-                  <>
-                    {/* Left: Fe-C Phase Map */}
-                    <rect x="44" y="16" width="280" height="96" rx="4" fill="#170f08" stroke="#451a03" />
-                    <line x1="44" y1={yA1} x2="324" y2={yA1} stroke="#f87171" strokeDasharray="4 2" strokeWidth="1.3" />
-                    <path d="M 44 26 L 184 52 L 324 18" fill="none" stroke="#fbbf24" strokeWidth="1.6" />
-                    <text x="52" y={yA1 - 4} fill="#fca5a5" fontSize="8.5" fontFamily="monospace">A1 727°C (γ FCC)</text>
-                    <text x="52" y="106" fill="#fdba74" fontSize="8.5" fontFamily="monospace">α Ferrite + Pearlite (BCC)</text>
-                    <circle cx={px} cy={py} r="6" fill={matPhaseInfo.isPwhtZone ? '#34d399' : '#f97316'} stroke="#fff" strokeWidth="1.5" className="sim-pulse-glow" />
-                    {/* Right: Crystal Lattice Cell */}
-                    <rect x="370" y="16" width="190" height="96" rx="8" fill="#170f08" stroke="#451a03" />
-                    <rect x="430" y="34" width="70" height="58" fill="none" stroke="#fb923c" strokeWidth="1.5" />
-                    <circle cx="430" cy="34" r="5" fill="#fbbf24" />
-                    <circle cx="500" cy="34" r="5" fill="#fbbf24" />
-                    <circle cx="430" cy="92" r="5" fill="#fbbf24" />
-                    <circle cx="500" cy="92" r="5" fill="#fbbf24" />
-                    {isFcc ? (
-                      <>
-                        <circle cx="465" cy="34" r="4.5" fill="#38bdf8" className="sim-pulse-glow" />
-                        <circle cx="465" cy="92" r="4.5" fill="#38bdf8" className="sim-pulse-glow" />
-                        <circle cx="430" cy="63" r="4.5" fill="#38bdf8" className="sim-pulse-glow" />
-                        <circle cx="500" cy="63" r="4.5" fill="#38bdf8" className="sim-pulse-glow" />
-                      </>
-                    ) : (
-                      <circle cx="465" cy="63" r="6" fill="#34d399" className="sim-pulse-glow" />
-                    )}
-                    <text x="465" y="106" fill="#fde68a" fontSize="9" textAnchor="middle" fontFamily="monospace">{matPhaseInfo.lattice}</text>
-                  </>
-                );
-              })()}
-            </svg>
-          </div>
         </div>
       )}
 
@@ -2446,6 +2377,37 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
               )}
             </div>
           </div>
+
+          <div className="rounded-2xl border border-[#1a394d] bg-[#06091a] p-3" dir="ltr">
+            <svg viewBox="0 0 600 124" className="w-full h-28" role="img" aria-label={isAr ? 'هندسة زاوية الرؤية ومخروط الإضاءة للفحص البصري' : 'Visual testing line-of-sight angle & Lux illumination cone'}>
+              <rect x="40" y="96" width="520" height="16" rx="3" fill="#334155" stroke="#475569" />
+              <line x1="300" y1="96" x2="540" y2="96" stroke="#64748b" />
+              {(() => {
+                const rad = (vtAngleDegrees * Math.PI) / 180;
+                const distPx = 30 + vtDistanceInches * 2.1;
+                const eyeX = Math.max(85, 300 - Math.cos(rad) * distPx * 1.4);
+                const eyeY = Math.max(18, 96 - Math.sin(rad) * distPx);
+                const coneAlpha = Math.min(0.45, Math.max(0.08, vtIlluminationLux / 3200));
+                return (
+                  <>
+                    {/* Light illumination cone */}
+                    <polygon points={`${eyeX + 18},${eyeY} 265,96 335,96`} fill="#fde047" fillOpacity={coneAlpha} />
+                    {/* Sight ray */}
+                    <line x1={eyeX} y1={eyeY} x2="300" y2="96" stroke={vtCompliance.isAllPass ? '#34d399' : '#f43f5e'} strokeWidth="2.2" className="sim-dash-flow" />
+                    {/* Inspector eye / borescope tip */}
+                    <circle cx={eyeX} cy={eyeY} r="9" fill="#0f172a" stroke="#38bdf8" strokeWidth="2" className="sim-pulse-glow" />
+                    <circle cx={eyeX} cy={eyeY} r="3.5" fill="#38bdf8" />
+                    {/* Angle arc */}
+                    <path d={`M 255 96 A 45 45 0 0 1 ${300 - Math.cos(rad) * 45} ${96 - Math.sin(rad) * 45}`} fill="none" stroke="#fbbf24" strokeWidth="1.5" />
+                    <text x="235" y="88" fill="#fde68a" fontSize="9.5" fontFamily="monospace">{vtAngleDegrees}° (≥30°)</text>
+                    <text x="480" y="34" fill="#cbd5e1" fontSize="9.5" textAnchor="middle" fontFamily="monospace">
+                      d={vtDistanceInches}&quot; · {vtIlluminationLux} Lux
+                    </text>
+                  </>
+                );
+              })()}
+            </svg>
+          </div>
         </div>
       )}
 
@@ -2606,6 +2568,46 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
                         ? 'داخل اللحام (> 727°C Ac1): تتحول الحبيبات إلى أوستنيت FCC غير مغناطيسي! تجاوز هذه العتبة أثناء PWHT العادي يعيد تكوين مارتنسيت صلد عند التبريد.'
                         : 'Inside the weld (> 727°C Ac1): Grains transform into non-magnetic FCC austenite — accidental overheating during standard PWHT re-hardens the HAZ on cooling.')}
             </p>
+          </div>
+
+          <div className="rounded-2xl border border-[#4d250c] bg-[#0d0804] p-3" dir="ltr">
+            <svg viewBox="0 0 600 128" className="w-full h-32" role="img" aria-label={isAr ? 'مخطط أطوار الحديد والكربون والخلية البلورية' : 'Iron-Carbon phase diagram & BCC/FCC crystal unit cell'}>
+              {(() => {
+                const px = 44 + (matCarbonPct / 1.6) * 280;
+                const py = 112 - ((matTempC - 20) / 1100) * 94;
+                const yA1 = 112 - ((727 - 20) / 1100) * 94;
+                const isFcc = matTempC > 727;
+                return (
+                  <>
+                    {/* Left: Fe-C Phase Map */}
+                    <rect x="44" y="16" width="280" height="96" rx="4" fill="#170f08" stroke="#451a03" />
+                    <line x1="44" y1={yA1} x2="324" y2={yA1} stroke="#f87171" strokeDasharray="4 2" strokeWidth="1.3" />
+                    <path d="M 44 26 L 184 52 L 324 18" fill="none" stroke="#fbbf24" strokeWidth="1.6" />
+                    <text x="52" y={yA1 - 4} fill="#fca5a5" fontSize="8.5" fontFamily="monospace">A1 727°C (γ FCC)</text>
+                    <text x="52" y="106" fill="#fdba74" fontSize="8.5" fontFamily="monospace">α Ferrite + Pearlite (BCC)</text>
+                    <circle cx={px} cy={py} r="6" fill={matPhaseInfo.isPwhtZone ? '#34d399' : '#f97316'} stroke="#fff" strokeWidth="1.5" className="sim-pulse-glow" />
+                    {/* Right: Crystal Lattice Cell */}
+                    <rect x="370" y="16" width="190" height="96" rx="8" fill="#170f08" stroke="#451a03" />
+                    <rect x="430" y="34" width="70" height="58" fill="none" stroke="#fb923c" strokeWidth="1.5" />
+                    <circle cx="430" cy="34" r="5" fill="#fbbf24" />
+                    <circle cx="500" cy="34" r="5" fill="#fbbf24" />
+                    <circle cx="430" cy="92" r="5" fill="#fbbf24" />
+                    <circle cx="500" cy="92" r="5" fill="#fbbf24" />
+                    {isFcc ? (
+                      <>
+                        <circle cx="465" cy="34" r="4.5" fill="#38bdf8" className="sim-pulse-glow" />
+                        <circle cx="465" cy="92" r="4.5" fill="#38bdf8" className="sim-pulse-glow" />
+                        <circle cx="430" cy="63" r="4.5" fill="#38bdf8" className="sim-pulse-glow" />
+                        <circle cx="500" cy="63" r="4.5" fill="#38bdf8" className="sim-pulse-glow" />
+                      </>
+                    ) : (
+                      <circle cx="465" cy="63" r="6" fill="#34d399" className="sim-pulse-glow" />
+                    )}
+                    <text x="465" y="106" fill="#fde68a" fontSize="9" textAnchor="middle" fontFamily="monospace">{matPhaseInfo.lattice}</text>
+                  </>
+                );
+              })()}
+            </svg>
           </div>
         </div>
       )}

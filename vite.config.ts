@@ -52,5 +52,46 @@ export default defineConfig(({ command }) => ({
   build: {
     outDir: 'docs',
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          const normalized = id.replace(/\\/g, '/');
+          if (normalized.includes('/node_modules/three/')) return 'vendor-three';
+          if (
+            normalized.includes('/src/components/academy/virtuallab/GeRadiographicExposureTimeApp') ||
+            normalized.includes('/src/components/academy/virtuallab/ArCompleteRtCodeSimulator') ||
+            normalized.includes('/src/components/academy/virtuallab/RtShootingTechniquesSimulator') ||
+            normalized.includes('/src/components/academy/virtuallab/RadiographicTestingLab')
+          ) {
+            return 'academy-rt-labs';
+          }
+          if (normalized.includes('/src/components/academy/virtuallab/')) return 'academy-virtuallab';
+          if (
+            normalized.includes('/src/components/academy/InteractiveBookExperiment') ||
+            normalized.includes('/src/components/academy/RemainingLessonSimulators') ||
+            normalized.includes('/src/components/academy/EddyCurrentLessonSimulators') ||
+            normalized.includes('/src/components/academy/BookSimulatorSpatial')
+          ) {
+            return 'academy-experiments';
+          }
+          if (
+            normalized.includes('/src/data/curriculum/') ||
+            normalized.includes('/src/data/inscoAdvancedCourses') ||
+            normalized.includes('/src/data/curriculumLessonQuizzes')
+          ) {
+            return 'academy-curriculum';
+          }
+          if (
+            normalized.includes('/src/data/ndeEd/') ||
+            normalized.includes('/src/data/ndeTextbooks/') ||
+            normalized.includes('/src/data/ndeEncyclopediaData') ||
+            normalized.includes('/src/data/academyKnowledge')
+          ) {
+            return 'academy-library';
+          }
+          return undefined;
+        },
+      },
+    },
   },
 }));

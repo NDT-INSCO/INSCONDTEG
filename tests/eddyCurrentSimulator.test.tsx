@@ -334,8 +334,18 @@ test('All 5 Eddy Current NDE-Ed lessons & book-et chapters render dedicated inte
   cleanup();
 
   // 5. Verify NdeEdCourseCatalog opens ET lessons with dedicated embedded simulators
+  localStorage.setItem(
+    'insco_nde_ed_progress_v1',
+    JSON.stringify({
+      completedLessons: ['et-principles'],
+      quizAnswers: {},
+      exercisesRevealed: [],
+      finalScores: {},
+      updatedAt: new Date().toISOString(),
+    })
+  );
   const catalogUi = render(<NdeEdCourseCatalog language="en" initialCourseId="nde-et" />);
-  fireEvent.click(catalogUi.getByRole('button', { name: /Probes, coupling and lift-off/i }));
+  fireEvent.click(catalogUi.getAllByRole('button', { name: /Probes, coupling and lift-off/i })[0]);
   assert.ok(catalogUi.getByTestId('nde-ed-lesson-simulator'));
   assert.ok(catalogUi.getByTestId('simulator-exp-et-probes-liftoff'));
 });

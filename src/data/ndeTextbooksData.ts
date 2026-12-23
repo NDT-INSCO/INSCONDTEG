@@ -1,3 +1,5 @@
+import { ACADEMIC_EXPANSION_PAGES } from './textbooksAcademicExpansion';
+
 export interface BookPage {
   pageNumber: number;
   chapterTitleAr: string;
@@ -3586,3 +3588,18 @@ Rigorous quantitative evaluation methodology determining whether in-service dama
     ]
   }
 ];
+
+for (const book of NDT_TEXTBOOKS) {
+  const extra = ACADEMIC_EXPANSION_PAGES[book.id];
+  if (extra?.length) {
+    const startPage = book.pages.length + 1;
+    book.pages.push(
+      ...extra.map((page, idx) => ({
+        ...page,
+        pageNumber: startPage + idx,
+      }))
+    );
+    book.totalPages = book.pages.length;
+    book.estimatedHours += extra.length;
+  }
+}

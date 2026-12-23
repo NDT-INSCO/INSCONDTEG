@@ -62,6 +62,8 @@ import { PostLessonQuizPanel } from './PostLessonQuizPanel';
 import { QuizDistractorDiscussion } from './QuizDistractorDiscussion';
 import { InteractiveBookExperiment } from './InteractiveBookExperiment';
 import { getNdeEdLessonExperimentId, getNdeEdLessonTopicFocus } from '../../data/lessonSimulatorMap';
+import { VoiceStudioBar } from '../voice/VoiceStudioBar';
+import { speakableText } from '../../utils/voiceStudio';
 
 interface NdeEdCourseCatalogProps {
   language: Language;
@@ -899,6 +901,21 @@ const LessonPlayer: React.FC<LessonPlayerProps> = ({
         </div>
         <h2 className="text-2xl sm:text-3xl font-black text-white mt-3 leading-tight">{textOf(lesson.title, language)}</h2>
         <p className="text-sm text-slate-300 mt-2 leading-7">{textOf(lesson.summary, language)}</p>
+        {/* Listen to the lesson with the browser voice engine: free, offline, no key. */}
+        <VoiceStudioBar
+          language={language}
+          resetKey={lesson.id}
+          className="mt-4"
+          testId="lesson-voice-studio"
+          getText={() => speakableText(
+            textOf(lesson.title, language),
+            textOf(lesson.summary, language),
+            ...lesson.objectives.map(objective => textOf(objective, language)),
+            ...lesson.sections.map(section => `${textOf(section.heading, language)}. ${textOf(section.body, language)}`),
+            textOf(lesson.workedExample.prompt, language),
+            textOf(lesson.workedExample.solution, language),
+          )}
+        />
         <ul className="mt-4 grid sm:grid-cols-2 gap-2">
           {lesson.objectives.map((objective, objectiveIndex) => (
             <li key={objectiveIndex} className="flex items-start gap-2 rounded-lg border border-[#29315b] bg-black/20 px-3 py-2 text-[11px] text-slate-300 leading-5">

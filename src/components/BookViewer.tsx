@@ -31,6 +31,8 @@ import type { NdtTextbook, BookPage } from '../data/ndeTextbookTypes';
 import { getPageWindow } from '../utils/bookPagination';
 import { InteractiveBookExperiment } from './academy/InteractiveBookExperiment';
 import { FormulaDisplay } from './FormulaDisplay';
+import { VoiceStudioBar } from './voice/VoiceStudioBar';
+import { speakableText } from '../utils/voiceStudio';
 import { 
   generateKnowledgeCheckQuestions, 
   KnowledgeCheckQuestion 
@@ -884,9 +886,24 @@ export const BookViewer: React.FC<BookViewerProps> = ({
                 </div>
 
                 {/* Page Title */}
-                <h2 className="text-xl sm:text-3xl font-black mb-6 leading-tight">
+                <h2 className="text-xl sm:text-3xl font-black mb-4 leading-tight">
                   {isAr ? currentPage.pageTitleAr : currentPage.pageTitleEn}
                 </h2>
+
+                {/* Read this page aloud — browser voice engine, free and offline. */}
+                <VoiceStudioBar
+                  language={language}
+                  resetKey={`${activeBook.id}:${currentPage.pageNumber}`}
+                  className="mb-6"
+                  testId="book-voice-studio"
+                  getText={() => speakableText(
+                    isAr ? currentPage.chapterTitleAr : currentPage.chapterTitleEn,
+                    isAr ? currentPage.pageTitleAr : currentPage.pageTitleEn,
+                    isAr ? currentPage.contentAr : currentPage.contentEn,
+                    (isAr ? currentPage.keyPointsAr : currentPage.keyPointsEn)?.join('. '),
+                    isAr ? currentPage.formula?.descriptionAr : currentPage.formula?.descriptionEn,
+                  )}
+                />
 
                 {/* Main Technical Content Text */}
                 <div className={`space-y-6 text-xs sm:text-sm leading-relaxed ${themeStyles.textColor}`}>

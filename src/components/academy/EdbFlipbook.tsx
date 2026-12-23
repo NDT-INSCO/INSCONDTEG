@@ -37,6 +37,8 @@ import {
   saveEdbProgress,
   textOf,
 } from '../../utils/edbLibrary';
+import { VoiceStudioBar } from '../voice/VoiceStudioBar';
+import { speakableText } from '../../utils/voiceStudio';
 
 interface EdbFlipbookProps {
   language: Language;
@@ -112,6 +114,38 @@ function blockText(block: EdbBlock): string {
     default:
       return '';
   }
+}
+
+/** Same blocks, one language only — the reader must not mix Arabic and English aloud. */
+function blockTextFor(block: EdbBlock, language: Language): string {
+  switch (block.type) {
+    case 'paragraph':
+    case 'heading':
+      return textOf(block.text, language);
+    case 'list':
+      return block.items.map(item => textOf(item, language)).join('. ');
+    case 'quiz':
+      return `${textOf(block.question, language)} ${block.options.map(item => textOf(item, language)).join(', ')}`;
+    case 'formula':
+      return block.caption ? textOf(block.caption, language) : '';
+    case 'callout':
+      return `${block.title ? textOf(block.title, language) : ''}. ${textOf(block.text, language)}`;
+    case 'source':
+      return block.title;
+    case 'experiment':
+      return textOf(block.label, language);
+    case 'image':
+      return textOf(block.alt, language);
+    default:
+      return '';
+  }
+}
+
+function pageTextFor(page: EdbPage, language: Language): string {
+  return speakableText(
+    textOf(page.title, language),
+    ...page.blocks.map(block => blockTextFor(block, language)),
+  );
 }
 
 const EdbTextSpan: React.FC<{ value: EdbText; language: Language; className?: string }> = ({ value, language, className }) => (
@@ -656,6 +690,15 @@ export const EdbFlipbook: React.FC<EdbFlipbookProps> = ({ language, book, onClos
         </div>
         <span className="font-mono">{progressPercent}%</span>
         <span className="hidden sm:inline">{isAr ? 'محفوظ محلياً في هذا المتصفح' : 'Saved locally in this browser'}</span>
+      </div>
+
+      <div className="px-3 sm:px-5 pb-2">
+        <VoiceStudioBar
+          language={language}
+          resetKey={`${book.id}:${page.number}`}
+          testId="edb-voice-studio"
+          getText={() => pageTextFor(page, language)}
+        />
       </div>
 
       <div className={`edb-perspective px-2 sm:px-6 pb-2 ${fullscreen ? 'h-[calc(100vh-110px)]' : ''}`}>

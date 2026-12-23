@@ -127,6 +127,17 @@ test('growth under the absolute limit still counts — a cycle, not a cliff', ()
   assert.equal(js.severity, 'warn');
 });
 
+test('a warning is reported but does not fail the scheduled cycle', () => {
+  // A 12-hour bot that is red on every warning is a red light nobody reads. The
+  // warn stays visible (verdict + metric table + summary), the run stays green.
+  const previous = snapshot({ totalJsKb: 5000 });
+  const cycle = buildCycle(snapshot({ totalJsKb: 5400 }), previous); // +8%
+  assert.equal(cycle.verdict, 'warn');
+  assert.equal(cycle.needsReview, false, 'a warn must not demand a human');
+  const findings = guardianFindings(appendCycle(null, cycle, cycle.at));
+  assert.ok(findings.some(finding => /total JavaScript|JavaScript/i.test(finding.en)), 'the warning is still reported');
+});
+
 test('a 12% cycle spike breaches even below every absolute limit', () => {
   const cycle = buildCycle(snapshot({ totalDocsKb: 5000 }), snapshot({ totalDocsKb: 4400 }));
   const docs = cycle.metrics.find(metric => metric.key === 'totalDocsKb')!;

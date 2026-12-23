@@ -93,7 +93,14 @@ export interface GuardianCycle {
   snapshot: GuardianSnapshot;
   metrics: BudgetMetric[];
   verdict: GuardianSeverity;
-  /** True when anything requires a human before the cycle is called a success. */
+  /**
+   * True when a *breach* requires a human before the cycle is called a success.
+   *
+   * A warning deliberately does not fail the run. A scheduled job that is red on
+   * every cycle teaches people to ignore red, which is how the real breach gets
+   * missed; warnings stay visible in the verdict, the per-metric table, the
+   * committed `guardian/summary.md` and the step summary instead.
+   */
   needsReview: boolean;
   /**
    * The corpus backlog as measured this cycle. Deliberately **not** part of
@@ -228,7 +235,8 @@ export function buildCycle(
     snapshot: current,
     metrics,
     verdict,
-    needsReview: verdict !== 'ok',
+    // Breach only: a warn is reported, never a red run (see `needsReview` above).
+    needsReview: verdict === 'breach',
     ...(corpus ? { corpus } : {}),
   };
 }

@@ -930,8 +930,15 @@ test('a course lesson hit opens the course, not a book page', async () => {
     assert.ok(ui.container.querySelectorAll('[role="option"]').length > 0);
   });
 
-  const first = ui.container.querySelectorAll('[role="option"]')[0];
-  fireEvent.click(first.querySelector('button') as HTMLButtonElement);
+  /**
+   * «الإضاءة» also matches textbook pages (the illumination/lux requirements), and
+   * those legitimately outrank the lesson. The rule under test is about the lesson
+   * rows: a lesson hit must open the course, never a book page.
+   */
+  const options = Array.from(ui.container.querySelectorAll('[role="option"]'));
+  const lessonOption = options.find(option => /درس|Lesson/i.test(option.textContent || ''));
+  assert.ok(lessonOption, 'a lesson hit is listed for «الإضاءة»');
+  fireEvent.click(lessonOption!.querySelector('button') as HTMLButtonElement);
   assert.equal(opened[0].tab, 'courses');
   assert.ok(opened[0].courseId);
   cleanup();

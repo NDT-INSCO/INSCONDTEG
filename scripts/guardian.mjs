@@ -174,7 +174,7 @@ const summary = [
   section('Steps', steps.map(item => `- ${item.ok ? '✅' : '❌'} ${item.name}`)),
   section('Budgets', cycle.metrics.map(metric =>
     `| ${metric.en} | ${metric.value}${metric.unit === 'kb' ? ' KB' : ''} | ${metric.previous === null ? '—' : `${metric.previous}${metric.unit === 'kb' ? ' KB' : ''}`} | ${metric.deltaPercent === null ? '—' : `${metric.deltaPercent > 0 ? '+' : ''}${metric.deltaPercent}%`} | ${metric.severity} |`)),
-  ...(findings.length ? [section('Needs a human', findings.map(item => `- ${item.en}`))] : []),
+  ...(findings.length ? [section('Needs attention (a breach fails the cycle; a warning does not)', findings.map(item => `- ${item.en}`))] : []),
   ...(docsFresh === false ? [section('Published folder', ['- ❌ `docs/` does not match a fresh build — run `npm run build` and commit it.'])] : []),
   ...(linksOk === false ? [section('Reading links', ['- ❌ at least one external source is unreachable.'])] : []),
   ...(failures.length ? [section('Failures', failures.map(item => `- ${item}`))] : []),

@@ -362,5 +362,143 @@ export const ACADEMIC_EXPANSION_PAGES: Partial<Record<NdtTextbook['id'], Omit<Bo
         'Defect photographs should include a reference scale for accurate sizing.'
       ]
     }
+  ],
+  'book-paut-tofd': [
+    {
+      chapterTitleAr: 'الفصل الخامس: المصفوفات المتقدمة، الفصوص الجانبية، وقياس العيوب في TOFD',
+      chapterTitleEn: 'Chapter 5: Advanced Arrays, Grating Lobes & TOFD Flaw Sizing',
+      pageTitleAr: 'توجيه الحزمة، الفصوص الشبكية، المناطق الميتة في TOFD، وقياس الارتفاع والطول',
+      pageTitleEn: 'Beam Steering, Grating Lobes, TOFD Dead Zones & Height/Length Sizing',
+      contentAr:
+        'أهداف التعلم: فهم تصميم المصفوفات (Linear / Matrix / Annular)، وتجنب الفصوص الشبكية، وقياس ارتفاع وطول العيوب.\n\n' +
+        '• أنواع المصفوفات: المصفوفة الخطية (Linear) للمسح القطاعي والخطي، والمصفوفة ثنائية الأبعاد (Matrix) للتوجيه ثلاثي الأبعاد، والحلَقية (Annular) للتركيز المتغير بالعمق.\n' +
+        '• الفصوص الشبكية والجانبية (Grating & Side Lobes): تنشأ عند زيادة المسافة بين العناصر (Pitch) مقارنة بالطول الموجي، وتسبب إشارات زائفة؛ لتقليلها يُفضّل أن يكون Pitch ≤ λ/2.\n' +
+        '• المناطق الميتة في TOFD: المنطقة الميتة السطحية (Lateral Wave Dead Zone) والمنطقة الميتة الخلفية (Back-Wall Dead Zone)، لذا يُدمج PAUT مع TOFD لتغطية الجذر والسطح.\n' +
+        '• قياس الارتفاع (Height Sizing): في TOFD يُحسب من فرق زمن الوصول بين إشارة الحيود العلوية والسفلية، وفي PAUT عبر تقنية −6 dB drop أو حواف الحيود.',
+      contentEn:
+        'Learning Objectives: Understand Linear/Matrix/Annular arrays, suppress grating lobes, and perform height/length sizing.\n\n' +
+        '• Array Types: Linear arrays for S-scan/E-scan, 2D Matrix arrays for 3D steering, and Annular arrays for depth focusing.\n' +
+        '• Grating & Side Lobes: Caused when element pitch exceeds half-wavelength (Pitch > λ/2), producing false echoes.\n' +
+        '• TOFD Dead Zones: Lateral-wave dead zone near the top surface and back-wall dead zone; combining PAUT + TOFD ensures full-volume weld coverage.\n' +
+        '• Sizing: TOFD measures flaw height from tip-diffraction time-of-flight difference; PAUT uses −6 dB drop or tip-diffraction.',
+      keyPointsAr: [
+        'دمج PAUT مع TOFD يوفر تغطية كاملة للحام مع دقة عالية في قياس الارتفاع.',
+        'معايرة نظام PAUT تشمل تأخير الإسفين (Wedge Delay) والحساسية عبر جميع الزوايا (TCG).'
+      ],
+      keyPointsEn: [
+        'Combining PAUT + TOFD delivers full weld coverage and accurate through-wall height sizing.',
+        'PAUT calibration requires wedge delay, velocity, and angle-corrected sensitivity (TCG).'
+      ]
+    }
+  ],
+  'book-materials': [
+    {
+      chapterTitleAr: 'الفصل الخامس: المعالجة الحرارية وميتالورجيا اللحام وربط العيوب بـ NDT',
+      chapterTitleEn: 'Chapter 5: Heat Treatment, Welding Metallurgy & NDT Method Selection',
+      pageTitleAr: 'عيوب الشبكة البلورية، المعالجات الحرارية، المنطقة المتأثرة بالحرارة HAZ، والتشقق الهيدروجيني',
+      pageTitleEn: 'Crystal Defects, Heat Treatment, HAZ & Hydrogen-Induced Cracking',
+      contentAr:
+        'أهداف التعلم: ربط البنية المجهرية والمعالجة الحرارية بآليات التشقق واختيار طريقة الفحص المناسبة.\n\n' +
+        '• عيوب الشبكة البلورية: الفراغات (Vacancies)، والانخلاعات (Dislocations) المسؤولة عن التشوه اللدن، وحدود الحبيبات (Grain Boundaries) التي تزيد المقاومة عند صغر حجم الحبيبة.\n' +
+        '• المعالجة الحرارية: التخمير (Annealing) لتليين المعدن، والتطبيع (Normalizing) لتجانس الحبيبات، والتبريد السريع (Quenching) لرفع الصلادة، والمراجعة (Tempering) لتقليل الهشاشة.\n' +
+        '• ميتالورجيا اللحام وHAZ: المنطقة المتأثرة بالحرارة تتعرض لدورات حرارية قد تنتج مارتنسيت هشًا؛ ومع وجود الهيدروجين وإجهاد الشد يحدث التشقق الهيدروجيني (HIC / Cold Cracking).\n' +
+        '• ربط العيوب بطرق NDT: الشروخ السطحية → PT/MT/ET؛ الشروخ الداخلية وعدم الانصهار → UT/PAUT/TOFD؛ المسامية والخبث → RT/UT.',
+      contentEn:
+        'Learning Objectives: Relate microstructure and heat treatment to cracking mechanisms and select the right NDT method.\n\n' +
+        '• Crystal Defects: Vacancies, dislocations (governing plastic deformation), and grain boundaries (finer grains increase strength).\n' +
+        '• Heat Treatment: Annealing (softening), Normalizing (grain refinement), Quenching (hardening), and Tempering (toughening).\n' +
+        '• Welding Metallurgy & HAZ: Rapid thermal cycles in the Heat-Affected Zone can form brittle martensite; combined with diffusible hydrogen and tensile stress, this causes Hydrogen-Induced Cracking (HIC).\n' +
+        '• Flaw-to-NDT Mapping: Surface cracks → PT/MT/ET; planar internal flaws → UT/PAUT/TOFD; volumetric flaws → RT/UT.',
+      keyPointsAr: [
+        'التحكم في حرارة التسخين المسبق (Preheat) يقلل معدل التبريد ويمنع التشقق الهيدروجيني في HAZ.',
+        'اختبارات الشد والصلادة والصدم (Charpy) تكمل الفحوص غير الإتلافية في تأهيل المواد.'
+      ],
+      keyPointsEn: [
+        'Controlling preheat temperature slows cooling in the HAZ and prevents hydrogen-induced cracking.',
+        'Tensile, hardness, and Charpy impact tests complement NDT in material qualification.'
+      ]
+    }
+  ],
+  'book-welding': [
+    {
+      chapterTitleAr: 'الفصل الخامس: حساب المدخل الحراري وتأهيل WPS وPQR واللحامين',
+      chapterTitleEn: 'Chapter 5: Heat Input Calculations & WPS/PQR/WPQ Qualification',
+      pageTitleAr: 'معادلة المدخل الحراري، رموز اللحام، وإجراءات الإصلاح والتتبع',
+      pageTitleEn: 'Heat Input Formula, Welding Symbols, Repair Procedures & Traceability',
+      contentAr:
+        'أهداف التعلم: حساب المدخل الحراري للحام، والتمييز بين WPS وPQR وWPQ، وإدارة تتبع اللحامات.\n\n' +
+        '• المدخل الحراري (Heat Input): يحدد معدل التبريد وخواص المنطقة المتأثرة بالحرارة (HAZ).\n' +
+        '  مثال محلول: لحام بتيار I = 180 A، وجهد V = 24 V، وسرعة تقدم S = 150 mm/min:\n' +
+        '  HI = (V × I × 60) / (1000 × S) = (24 × 180 × 60) / (1000 × 150) = 1.728 kJ/mm.\n' +
+        '• منظومة التأهيل: مواصفة إجراء اللحام (WPS) تُوجّه اللحام، وسجل تأهيل الإجراء (PQR) يثبت صلاحيته بالاختبارات، وتأهيل اللحام (WPQ) يثبت مهارة اللحام.\n' +
+        '• تتبع اللحامات (Weld Maps): ربط كل وصلة برقم اللحام، وWPS، وتقارير NDT، وإجراءات الإصلاح المعتمدة.',
+      contentEn:
+        'Learning Objectives: Calculate welding heat input, distinguish WPS/PQR/WPQ, and manage weld traceability.\n\n' +
+        '• Heat Input: Governs cooling rate and HAZ mechanical properties.\n' +
+        '  Worked Example: I = 180 A, V = 24 V, travel speed S = 150 mm/min:\n' +
+        '  HI = (V × I × 60) / (1000 × S) = (24 × 180 × 60) / (1000 × 150) = 1.728 kJ/mm.\n' +
+        '• Qualification System: WPS directs production welding; PQR records qualification test results; WPQ certifies welder skill.\n' +
+        '• Traceability: Weld maps link every joint ID to welder stamp, WPS, NDT reports, and repair records.',
+      formula: {
+        latex: 'HI = \\frac{V \\cdot I \\cdot 60}{1000 \\cdot S} \\; (\\text{kJ/mm})',
+        descriptionAr: 'معادلة المدخل الحراري (V الجهد بالفولت، I التيار بالأمبير، S سرعة اللحام مم/دقيقة).',
+        descriptionEn: 'Welding heat input (V = volts, I = amperes, S = travel speed in mm/min).'
+      }
+    }
+  ],
+  'book-api': [
+    {
+      chapterTitleAr: 'الفصل الخامس: حسابات معدل التآكل والعمر المتبقي ومستويات API 579',
+      chapterTitleEn: 'Chapter 5: Corrosion Rate, Remaining Life & API 579 FFS Levels',
+      pageTitleAr: 'مثال محلول لحساب العمر المتبقي، وآليات CUI وSCC وHTHA',
+      pageTitleEn: 'Remaining Life Worked Example, CUI/SCC/HTHA & FFS Levels',
+      contentAr:
+        'أهداف التعلم: حساب معدل التآكل طويل وقصير المدى، وتقدير العمر المتبقي، وفهم مستويات تقييم الصلاحية للخدمة (FFS).\n\n' +
+        '• مثال محلول: وعاء ضغط سُمكه الابتدائي t_initial = 14.0 mm، وسُمكه المقاس بعد 6 سنوات t_actual = 12.2 mm، والحد الأدنى المطلوب t_min = 10.0 mm:\n' +
+        '  1) معدل التآكل: CR = (14.0 − 12.2) / 6 = 0.30 mm/year.\n' +
+        '  2) العمر المتبقي: RL = (t_actual − t_min) / CR = (12.2 − 10.0) / 0.30 = 7.33 years.\n' +
+        '• آليات التلف الحرجة: التآكل تحت العزل (CUI)، والتشقق الإجهادي التآكلي (SCC)، والهجوم الهيدروجيني عالي الحرارة (HTHA).\n' +
+        '• مستويات API 579: المستوى 1 (فحص محافظ سريع)، المستوى 2 (تحليل هندسي تفصيلي)، المستوى 3 (تحليل عددي متقدم مثل FEA).',
+      contentEn:
+        'Learning Objectives: Calculate corrosion rate and remaining life, and understand API 579 Fitness-For-Service levels.\n\n' +
+        '• Worked Example: Pressure vessel with t_initial = 14.0 mm, t_actual = 12.2 mm after 6 years, and t_min = 10.0 mm:\n' +
+        '  1) Corrosion Rate: CR = (14.0 − 12.2) / 6 = 0.30 mm/year.\n' +
+        '  2) Remaining Life: RL = (t_actual − t_min) / CR = (12.2 − 10.0) / 0.30 = 7.33 years.\n' +
+        '• Critical Damage Mechanisms: Corrosion Under Insulation (CUI), Stress Corrosion Cracking (SCC), and High-Temperature Hydrogen Attack (HTHA).\n' +
+        '• API 579 FFS Levels: Level 1 (conservative screening), Level 2 (detailed engineering), Level 3 (advanced numerical/FEA).',
+      formula: {
+        latex: 'CR = \\frac{t_{\\text{initial}} - t_{\\text{actual}}}{\\Delta T}, \\qquad RL = \\frac{t_{\\text{actual}} - t_{\\text{min}}}{CR}',
+        descriptionAr: 'معادلة معدل التآكل (CR) والعمر المتبقي للمعدة (RL).',
+        descriptionEn: 'Corrosion rate (CR) and remaining life (RL) equations.'
+      }
+    }
+  ],
+  'book-coating': [
+    {
+      chapterTitleAr: 'الفصل الخامس: تجهيز السطح واختبار الأملاح وتحليل فشل الطلاء',
+      chapterTitleEn: 'Chapter 5: Surface Preparation, Soluble Salts & Coating Failure Analysis',
+      pageTitleAr: 'خشونة السطح، الأملاح الذائبة، التحليل الإحصائي لـ DFT، وأسباب فشل الطلاء',
+      pageTitleEn: 'Surface Profile, Soluble Salt Testing, DFT Statistics & Paint Failure Analysis',
+      contentAr:
+        'أهداف التعلم: التحقق من جودة تجهيز السطح، وقياس الأملاح الذائبة، وتحليل عيوب الطلاء.\n\n' +
+        '• تجهيز السطح (Abrasive Blasting): إزالة الصدأ والقشور وتحقيق درجة النظافة المطلوبة (مثل Sa 2.5) وقياس خشونة السطح (Surface Profile) بشريط Replica Tape.\n' +
+        '• اختبار الأملاح الذائبة (Soluble Salt Testing): مثل طريقة Bresle؛ لأن بقاء الكلوريدات تحت الطلاء يسبب التناضح (Osmotic Blistering) وفشل الطلاء مبكرًا.\n' +
+        '• التحليل الإحصائي لـ DFT: تقييم متوسط السماكة الجافة والحد الأدنى المقبول لكل منطقة وفق خطة الفحص (ITP).\n' +
+        '• تحليل فشل الطلاء: التمييز بين التقشر (Delamination)، والتفقّع (Blistering)، والتشقق (Mud Cracking) الناتج عن زيادة سماكة الطلاء.',
+      contentEn:
+        'Learning Objectives: Verify surface preparation and profile, measure soluble salts, and diagnose coating failures.\n\n' +
+        '• Surface Preparation: Abrasive blasting to specified cleanliness (e.g., Sa 2.5) and measuring anchor profile with replica tape.\n' +
+        '• Soluble Salt Testing: Bresle patch testing detects residual chlorides that cause osmotic blistering beneath coatings.\n' +
+        '• DFT Statistical Analysis: Evaluating spot and area dry-film thickness readings against ITP acceptance limits.\n' +
+        '• Failure Analysis: Distinguishing delamination, osmotic blistering, and mud-cracking from excessive film build.',
+      keyPointsAr: [
+        'التحكم في نقطة الندى (Dew Point) والرطوبة النسبية يمنع تكثف الرطوبة على السطح قبل الطلاء.',
+        'توثيق تقارير الطلاء يشمل الظروف البيئية، أرقام الدفعات (Batch Numbers)، وقياسات WFT/DFT.'
+      ],
+      keyPointsEn: [
+        'Maintaining steel temperature above dew point prevents flash rusting and adhesion loss.',
+        'Coating reports record ambient conditions, material batch numbers, and WFT/DFT measurements.'
+      ]
+    }
   ]
 };

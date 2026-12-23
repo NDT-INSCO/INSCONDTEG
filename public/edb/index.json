@@ -179,8 +179,8 @@
         "en": "Crystal Lattices, Fe-C Phase Diagram, Manufacturing Flaws & API 571 Damage"
       },
       "discipline": "MATERIALS",
-      "pages": 9,
-      "estimatedMinutes": 480,
+      "pages": 10,
+      "estimatedMinutes": 540,
       "accent": "#fb923c",
       "edition": "الطبعة الهندسية المعتمدة - 2026",
       "standards": [
@@ -190,8 +190,8 @@
         "API 579 FFS",
         "NACE MR0175"
       ],
-      "checksum": "666cb69766fd271cd659066d5ea55474fcf493c9434623f6f69bd48578019189",
-      "bytes": 34649
+      "checksum": "2b8d77b5164e1a697f8187a59993c46198a5d6818c156d8814834abba5be21e8",
+      "bytes": 38726
     },
     {
       "id": "edb-book-intro",
@@ -233,8 +233,8 @@
         "en": "Phased Array Architecture, Focal Delay Laws, Tip Diffraction, & Sizing Algorithms"
       },
       "discipline": "PAUT_TOFD",
-      "pages": 9,
-      "estimatedMinutes": 720,
+      "pages": 10,
+      "estimatedMinutes": 780,
       "accent": "#60a5fa",
       "edition": "الطبعة الهندسية المتقدمة - 2026",
       "standards": [
@@ -244,8 +244,8 @@
         "ISO 10863",
         "API 1104 App A"
       ],
-      "checksum": "7f70fbd3e7191edf7c8b0f28265735c84bf4d9ff6c771742730982b85c9e911e",
-      "bytes": 37802
+      "checksum": "9ed0e422874ef5139000ed7b486482192ef9b7917938c9d6f6f8d86cadf01e62",
+      "bytes": 41716
     },
     {
       "id": "edb-book-welding-codes",

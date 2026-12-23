@@ -17,8 +17,8 @@
         "en": "Wave Acoustics, Transducers, Snell’s Law, and DAC/DGS Calibration"
       },
       "discipline": "UT",
-      "pages": 11,
-      "estimatedMinutes": 480,
+      "pages": 13,
+      "estimatedMinutes": 600,
       "accent": "#22d3ee",
       "edition": "الطبعة الهندسية المعتمدة - 2026",
       "standards": [
@@ -28,8 +28,8 @@
         "ISO 17640",
         "API 1104"
       ],
-      "checksum": "408297e397a2040d1802943f0e25ddfce9edf0c66cd25b0423dc5320e1f20fa1",
-      "bytes": 39952
+      "checksum": "4afa7c75d087fee2f19663666a66ebb1d8b07a8c6474b008ed847b95ca055353",
+      "bytes": 51451
     },
     {
       "id": "edb-book-pt",
@@ -44,8 +44,8 @@
         "en": "Capillary Action, AMS 2644 Classification, 6-Step Processing, and Evaluation"
       },
       "discipline": "PT",
-      "pages": 9,
-      "estimatedMinutes": 360,
+      "pages": 10,
+      "estimatedMinutes": 420,
       "accent": "#f472b6",
       "edition": "الطبعة الهندسية المعتمدة - 2026",
       "standards": [
@@ -55,8 +55,8 @@
         "ISO 3452",
         "AWS D1.1"
       ],
-      "checksum": "3a11825ae70d5ddce2abd59222313ee8f460570d3a46e232cced0411eadf6022",
-      "bytes": 31561
+      "checksum": "b4d52f66dd9d7a3d24e2986556ee210b43d21c4040d5f252c28f3f3144015726",
+      "bytes": 37033
     },
     {
       "id": "edb-book-mt",
@@ -71,8 +71,8 @@
         "en": "Magnetism, Flux Leakage, Yokes, Coils & Demagnetization"
       },
       "discipline": "MT",
-      "pages": 9,
-      "estimatedMinutes": 360,
+      "pages": 10,
+      "estimatedMinutes": 420,
       "accent": "#f59e0b",
       "edition": "الطبعة الهندسية المعتمدة - 2026",
       "standards": [
@@ -82,8 +82,8 @@
         "AWS D1.1",
         "API 1104"
       ],
-      "checksum": "8f99184da20b7308df58651f81207be6811402b5d2903f2fd70044467416a577",
-      "bytes": 32799
+      "checksum": "e1092b5f2ff902edbb3a48ad68caaa199803f7c224b6d599aadcd80051375d8f",
+      "bytes": 38334
     },
     {
       "id": "edb-book-rt",
@@ -98,8 +98,8 @@
         "en": "Radiation Physics, Radioisotopes, Image Quality Indicators & Film Interpretation"
       },
       "discipline": "RT",
-      "pages": 9,
-      "estimatedMinutes": 480,
+      "pages": 11,
+      "estimatedMinutes": 600,
       "accent": "#a78bfa",
       "edition": "الطبعة الهندسية المعتمدة - 2026",
       "standards": [
@@ -109,8 +109,8 @@
         "ISO 17636",
         "ASTM E1032"
       ],
-      "checksum": "050b300c1ccbcf90d9117134b382a7dd11aa26cb25619aee4bfc670c9fc28d38",
-      "bytes": 35702
+      "checksum": "795d4305fdf174f6aa2ec75b7d0eb0a4a1e262e076cb884f814a4e401cbe4e52",
+      "bytes": 45759
     },
     {
       "id": "edb-book-et",
@@ -125,8 +125,8 @@
         "en": "Electromagnetic Induction, Standard Depth of Penetration & Impedance Plane"
       },
       "discipline": "ET",
-      "pages": 9,
-      "estimatedMinutes": 360,
+      "pages": 10,
+      "estimatedMinutes": 420,
       "accent": "#34d399",
       "edition": "الطبعة الهندسية المعتمدة - 2026",
       "standards": [
@@ -136,8 +136,8 @@
         "ISO 15549",
         "ASME Sec XI"
       ],
-      "checksum": "ffd5c2fc0d070aa112faea5797f9b1062518ea3d9c3a4755aa40d66fbf7c92c4",
-      "bytes": 34993
+      "checksum": "1f9c7ac653e2abf1db5c9ad6edb9d8a593756d44ebc0d51cafe17da889622a8a",
+      "bytes": 39741
     },
     {
       "id": "edb-book-vt",
@@ -152,8 +152,8 @@
         "en": "Optics, Vision Acuity, Mechanical Weld Gauges, and Remote Visual Inspection (RVI)"
       },
       "discipline": "VT",
-      "pages": 9,
-      "estimatedMinutes": 360,
+      "pages": 10,
+      "estimatedMinutes": 420,
       "accent": "#38bdf8",
       "edition": "الطبعة الهندسية المعتمدة - 2026",
       "standards": [
@@ -163,8 +163,8 @@
         "API 570",
         "AWS D1.1"
       ],
-      "checksum": "266f23e0d4e60ddc715c95ef37b42cd6c771f7ddbcd95b954647b425fa159115",
-      "bytes": 32805
+      "checksum": "1c1f7ee49f36a6f3d787fd117df3157eeb4154521600ccccdf5e8d2d133f13e5",
+      "bytes": 36820
     },
     {
       "id": "edb-book-materials",

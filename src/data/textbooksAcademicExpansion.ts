@@ -199,5 +199,168 @@ export const ACADEMIC_EXPANSION_PAGES: Partial<Record<NdtTextbook['id'], Omit<Bo
         descriptionEn: 'Inverse Square Law relating radiation intensity/dose rate I and distance d from a point source.'
       }
     }
+  ],
+  'book-pt': [
+    {
+      chapterTitleAr: 'الفصل الخامس: تصنيف السوائل النافذة والمطورات وتفسير الدلالات',
+      chapterTitleEn: 'Chapter 5: Penetrant Classification, Developers & Indication Evaluation',
+      pageTitleAr: 'طرق الإزالة والمطورات وزمن الاختراق وتصنيف الدلالات',
+      pageTitleEn: 'Removal Methods, Developers, Dwell Time & Indication Types',
+      contentAr:
+        'أهداف التعلم: التمييز بين طرق إزالة السائل النافذ، واختيار المطور المناسب، وتقييم الدلالات الحقيقية وغير الحقيقية.\n\n' +
+        '• تصنيف السوائل النافذة حسب طريقة الإزالة:\n' +
+        '  1) قابل للغسل بالماء (Water Washable - Method A): يحتوي على مستحلب ذاتي؛ سريع ومناسب للأسطح الخشنة.\n' +
+        '  2) مستحلب لاحقًا (Post-Emulsifiable - Method B/D): يتطلب تطبيق مستحلب قبل الغسل؛ يوفر حساسية عالية للعيوب الدقيقة.\n' +
+        '  3) قابل للإزالة بالمذيب (Solvent Removable - Method C): مناسب للفحص الموضعي الميداني.\n' +
+        '• السائل الفلوري (Fluorescent) مقابل المرئي (Visible): الفلوري يُفحص تحت الأشعة فوق البنفسجية (UV-A) في غرفة مظلمة ويوفر تباينًا وحساسية أعلى.\n' +
+        '• المطورات (Developers): الجاف (Dry Powder)، المائي المعلق/الذائب، وغير المائي الرطب (Non-aqueous Wet) الذي يُعد الأكثر حساسية.\n' +
+        '• الدلالات: حقيقية (Relevant) ناتجة عن عيوب، غير حقيقية (Non-relevant) ناتجة عن هندسة القطعة، وزائفة (False) ناتجة عن تلوث أو سوء تنظيف.',
+      contentEn:
+        'Learning Objectives: Distinguish penetrant removal methods, select developers, and classify relevant, non-relevant, and false indications.\n\n' +
+        '• Penetrant Removal Methods:\n' +
+        '  1) Water Washable (Method A): Self-emulsifying; fast and suited for rough surfaces.\n' +
+        '  2) Post-Emulsifiable (Method B/D): Requires a separate emulsifier step; high sensitivity for tight cracks.\n' +
+        '  3) Solvent Removable (Method C): Ideal for localized field inspection.\n' +
+        '• Fluorescent vs. Visible: Fluorescent penetrants viewed under UV-A in a darkened booth offer superior contrast and sensitivity.\n' +
+        '• Developers: Dry powder, water-soluble/suspendable, and non-aqueous wet developer (highest sensitivity).\n' +
+        '• Indications: Relevant (actual discontinuities), Non-relevant (geometry), and False (contamination or poor wash).',
+      keyPointsAr: [
+        'تجهيز السطح وتنظيفه قبل الفحص شرط أساسي؛ وجود زيوت أو طلاء يمنع دخول السائل النافذ.',
+        'درجة الحرارة المنخفضة تزيد اللزوجة وتطيل زمن الاختراق، والحرارة المرتفعة تسرّع التبخر.',
+        'زمن الاختراق (Dwell Time) وزمن التطوير (Development Time) يجب الالتزام بهما وفق الإجراء المعتمد.'
+      ],
+      keyPointsEn: [
+        'Thorough pre-cleaning is mandatory; oil, scale, or paint blocks capillary entry.',
+        'Low temperatures increase viscosity and require longer dwell; high temperatures accelerate evaporation.',
+        'Both dwell time and development time must follow the qualified procedure.'
+      ],
+      quizQuestion: {
+        questionAr: 'أي نوع من المطورات يوفر عادةً أعلى حساسية للكشف عن الشروخ الدقيقة في الفحص بالسوائل النافذة؟',
+        questionEn: 'Which developer type typically provides the highest sensitivity for tight cracks in PT?',
+        optionsAr: ['المطور الجاف', 'المطور غير المائي الرطب (Non-aqueous Wet)', 'الماء النقي', 'الهواء المضغوط'],
+        optionsEn: ['Dry powder', 'Non-aqueous wet developer', 'Plain water', 'Compressed air'],
+        correctIndex: 1,
+        explanationAr: 'المطور غير المائي الرطب يمتص السائل بقوة ويكوّن طبقة رقيقة متجانسة تعطي أعلى حساسية.',
+        explanationEn: 'Non-aqueous wet developer provides strong capillary draw and a uniform thin film for maximum sensitivity.'
+      }
+    }
+  ],
+  'book-mt': [
+    {
+      chapterTitleAr: 'الفصل الخامس: منحنى B-H وطرق المغنطة وإزالة المغنطة',
+      chapterTitleEn: 'Chapter 5: B-H Hysteresis, Magnetization Modes & Demagnetization',
+      pageTitleAr: 'منحنى التخلف المغناطيسي، التيار المتردد والمستمر، والتحقق من الحساسية',
+      pageTitleEn: 'B-H Curve, AC vs DC, Longitudinal/Circular Fields & Sensitivity Verification',
+      contentAr:
+        'أهداف التعلم: تحليل منحنى B-H، واختيار نوع التيار واتجاه المجال المغناطيسي، وإجراء إزالة المغنطة.\n\n' +
+        '• منحنى B-H والتخلف المغناطيسي (Hysteresis): يربط شدة المجال المغناطيسي H بكثافة الفيض B، ويوضح النفاذية (μ)، والتشبع (Saturation)، والمغناطيسية المتبقية (Retentivity).\n' +
+        '• التيار المتردد (AC) مقابل المستمر (DC / HWDC): يتركز AC على السطح بسبب التأثير القشري (Skin Effect) مما يجعله مثاليًا للعيوب السطحية، بينما يخترق DC الأعماق لاكتشاف العيوب تحت السطحية.\n' +
+        '• اتجاه المجال: المجال الطولي (Coil / Yoke) يكشف العيوب العرضية، والمجال الدائري (Head Shot / Prods) يكشف العيوب الطولية — يجب أن يتعامد الفيض مع العيب.\n' +
+        '• التحقق من الحساسية: باستخدام مؤشر الشرائح (Pie Gauge) أو شرائح QQI أو حلقة Ketos.\n' +
+        '• إزالة المغنطة (Demagnetization): تُجرى بتعريض القطعة لمجال متردد متناقص السعة وقياس المجال المتبقي بمقياس Gaussmeter.',
+      contentEn:
+        'Learning Objectives: Interpret the B-H hysteresis loop, select current type and field direction, and perform demagnetization.\n\n' +
+        '• B-H Hysteresis Loop: Relates magnetizing force H to flux density B, defining permeability (μ), saturation, and retentivity.\n' +
+        '• AC vs. DC / HWDC: AC concentrates at the surface (skin effect) for maximum surface-crack sensitivity; DC penetrates deeper for subsurface discontinuities.\n' +
+        '• Field Orientation: Longitudinal fields (coil/yoke) detect transverse flaws; circular fields (head shot/prods) detect longitudinal flaws — flux must intersect the flaw.\n' +
+        '• Sensitivity Verification: Verified with Pie Gauge, QQI shims, or Ketos ring.\n' +
+        '• Demagnetization: Achieved by applying an alternating decaying field and verifying residual magnetism with a Gaussmeter.',
+      keyPointsAr: [
+        'الجسيمات الرطبة الفلورية توفر أعلى حساسية للعيوب الدقيقة مقارنة بالجسيمات الجافة.',
+        'سمك الطلاء غير الموصل يقلل حساسية الفحص كلما زاد السمك.',
+        'يجب فحص القطعة في اتجاهين متعامدين (0° و90°) لضمان كشف جميع اتجاهات العيوب.'
+      ],
+      keyPointsEn: [
+        'Wet fluorescent particles provide higher sensitivity for fine cracks than dry powder.',
+        'Thick non-conductive coatings reduce flux leakage and inspection sensitivity.',
+        'Inspect in two perpendicular directions (0° and 90°) to detect flaws of any orientation.'
+      ],
+      quizQuestion: {
+        questionAr: 'لماذا يُفضّل التيار المتردد (AC) للكشف عن الشروخ السطحية الدقيقة في الفحص بالجسيمات المغناطيسية؟',
+        questionEn: 'Why is alternating current (AC) preferred for detecting fine surface cracks in MT?',
+        optionsAr: [
+          'لأنه يخترق أعماقًا كبيرة جدًا',
+          'بسبب التأثير القشري (Skin Effect) الذي يركز الفيض على السطح',
+          'لأنه لا يحتاج إلى جسيمات مغناطيسية',
+          'لأنه يعمل على المواد غير المغناطيسية'
+        ],
+        optionsEn: [
+          'Because it penetrates very deeply',
+          'Due to the skin effect concentrating magnetic flux at the surface',
+          'Because it eliminates magnetic particles',
+          'Because it works on non-ferromagnetic alloys'
+        ],
+        correctIndex: 1,
+        explanationAr: 'التأثير القشري للتيار المتردد يركز التيار والفيض المغناطيسي قرب السطح مما يرفع حساسية كشف الشروخ السطحية.',
+        explanationEn: 'The AC skin effect concentrates current and magnetic flux near the surface, maximizing surface-crack sensitivity.'
+      }
+    }
+  ],
+  'book-et': [
+    {
+      chapterTitleAr: 'الفصل الخامس: عمق الاختراق ومستوى الممانعة وتطبيقات الفحص',
+      chapterTitleEn: 'Chapter 5: Skin Depth, Impedance Plane & Tube Inspection',
+      pageTitleAr: 'اشتقاق عمق الاختراق القياسي، تحليل الطور، وتأثير Lift-off وFill Factor',
+      pageTitleEn: 'Standard Depth of Penetration, Phase Analysis, Lift-off & Fill Factor',
+      contentAr:
+        'أهداف التعلم: حساب عمق الاختراق القياسي، وتحليل إشارات مستوى الممانعة، وفهم العوامل المؤثرة في فحص الأنابيب.\n\n' +
+        '• عمق الاختراق القياسي (δ): هو العمق الذي تنخفض عنده كثافة التيارات الدوامية إلى 1/e (حوالي 37%) من قيمتها على السطح.\n' +
+        '• مثال محلول: فحص ألمنيوم توصيليته σ = 3.5 × 10⁷ S/m ونفاذيته النسبية μr = 1 عند تردد f = 10 kHz:\n' +
+        '  μ = 4π × 10⁻⁷ H/m → δ = 1 / √(π × 10⁴ × 4π × 10⁻⁷ × 3.5 × 10⁷) ≈ 0.85 mm.\n' +
+        '• المجسات: المجس المطلق (Absolute) يقيس الخواص الكلية، بينما المجس التفاضلي (Differential) يقارن نقطتين متجاورتين لإبراز العيوب الحادة وتقليل تأثير التغيرات التدريجية.\n' +
+        '• عوامل حاسمة: Lift-off (تغير المسافة بين المجس والسطح)، Edge Effect (تأثير الحواف)، وFill Factor (نسبة امتلاء الملف في فحص الأنابيب).',
+      contentEn:
+        'Learning Objectives: Calculate standard depth of penetration, interpret impedance-plane phase angles, and control lift-off and fill factor.\n\n' +
+        '• Standard Depth of Penetration (δ): The depth where eddy current density drops to 1/e (~37%) of its surface value.\n' +
+        '• Worked Example: Aluminum with conductivity σ = 3.5 × 10⁷ S/m and μr = 1 at frequency f = 10 kHz:\n' +
+        '  μ = 4π × 10⁻⁷ H/m → δ = 1 / √(π × 10⁴ × 4π × 10⁻⁷ × 3.5 × 10⁷) ≈ 0.85 mm.\n' +
+        '• Probes: Absolute probes measure total impedance; Differential probes compare adjacent zones to highlight sharp flaws and suppress gradual variations.\n' +
+        '• Key Effects: Lift-off (probe-to-surface spacing), Edge Effect, and Fill Factor (coil-to-tube ratio in heat exchanger tubing).',
+      keyPointsAr: [
+        'زاوية الطور (Phase Angle) على مستوى الممانعة تساعد في التمييز بين عمق العيب وإشارة Lift-off.',
+        'زيادة التردد تقلل عمق الاختراق δ وتزيد الحساسية للعيوب السطحية الصغيرة.',
+        'تُستخدم التيارات الدوامية أيضًا في فرز المعادن وقياس التوصيلية وسمك الطلاء غير الموصل.'
+      ],
+      keyPointsEn: [
+        'Phase angle on the impedance plane helps separate flaw depth from lift-off signals.',
+        'Higher frequency decreases skin depth δ and increases sensitivity to small surface flaws.',
+        'Eddy current testing is also used for alloy sorting, conductivity measurement, and non-conductive coating thickness.'
+      ],
+      formula: {
+        latex: '\\delta = \\frac{1}{\\sqrt{\\pi f \\mu \\sigma}}',
+        descriptionAr: 'معادلة عمق الاختراق القياسي δ (حيث f التردد، μ النفاذية المغناطيسية، σ التوصيلية الكهربائية).',
+        descriptionEn: 'Standard depth of penetration δ (f = frequency, μ = magnetic permeability, σ = electrical conductivity).'
+      }
+    }
+  ],
+  'book-vt': [
+    {
+      chapterTitleAr: 'الفصل الخامس: قياس أبعاد اللحام والفحص البصري عن بُعد والتقارير',
+      chapterTitleEn: 'Chapter 5: Weld Gauging, Remote Visual Inspection & Reporting',
+      pageTitleAr: 'أدوات قياس اللحام، Borescope/Videoscope، وتوثيق تقارير VT',
+      pageTitleEn: 'Weld Gauges, Borescope/Videoscope, In-Service VT & Reporting',
+      contentAr:
+        'أهداف التعلم: استخدام أدوات قياس اللحام، والتمييز بين فحص التصنيع والفحص أثناء الخدمة، وإعداد تقارير VT.\n\n' +
+        '• أدوات قياس اللحام: مقياس Bridge Cam، ومقياس Hi-Lo لقياس عدم المحاذاة، ومقياس Fillet Weld Gauge لقياس ساق وحلق اللحام (Leg & Throat)، ومقياس Undercut.\n' +
+        '• الفحص البصري عن بُعد (RVI): باستخدام المناظير الصلبة (Borescope) والمرنة (Fiberscope / Videoscope) لفحص داخل الأنابيب والمبادلات الحرارية وأوعية الضغط.\n' +
+        '• الفرق بين فحص التصنيع وأثناء الخدمة: فحص التصنيع يركز على تجهيز الوصلة ومظهر اللحام وأبعاده، بينما يركز الفحص أثناء الخدمة على التآكل والتشققات والتشوه.\n' +
+        '• إعداد التقرير: توثيق رقم الوصلة، الإضاءة، مسافة وزاوية الرؤية، القياسات الفعلية، الصور المرقمة، والقرار وفق معيار القبول المعتمد.',
+      contentEn:
+        'Learning Objectives: Use standard weld gauges, distinguish manufacturing vs. in-service VT, and prepare complete VT reports.\n\n' +
+        '• Weld Gauging Tools: Bridge Cam gauge, Hi-Lo gauge for root misalignment, Fillet Weld gauge (leg & throat), and undercut gauges.\n' +
+        '• Remote Visual Inspection (RVI): Rigid borescopes and flexible videoscopes for internal inspection of piping, heat exchangers, and pressure vessels.\n' +
+        '• Manufacturing vs. In-Service VT: Manufacturing VT verifies joint prep, weld profile, and dimensions; in-service VT targets corrosion, cracking, and distortion.\n' +
+        '• VT Reporting: Record weld ID, illumination level, viewing distance/angle, measured dimensions, annotated photos, and code disposition.',
+      keyPointsAr: [
+        'الفحص البصري هو خط الدفاع الأول قبل تطبيق أي طريقة NDT أخرى.',
+        'التحقق من حدة الإبصار (Near Vision) ومستوى الإضاءة شرط إلزامي قبل بدء الفحص.',
+        'الصور الموثقة يجب أن تحتوي على مقياس مرجعي (Scale) لتوضيح حجم العيب.'
+      ],
+      keyPointsEn: [
+        'Visual testing is the primary first line of inspection before any other NDT method.',
+        'Verified near-vision acuity and adequate illumination are mandatory prerequisites.',
+        'Defect photographs should include a reference scale for accurate sizing.'
+      ]
+    }
   ]
 };

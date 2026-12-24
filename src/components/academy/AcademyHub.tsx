@@ -21,6 +21,7 @@ import {
   ACADEMY_SECTION_COPY,
   ACADEMY_JOURNEY_SECTIONS,
   academySectionLabel,
+  disciplineHash,
   type AcademySectionId,
 } from '../../utils/portalRoutes';
 

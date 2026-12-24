@@ -51,6 +51,15 @@ export default defineConfig(({ command }) => ({
   },
   build: {
     outDir: 'docs',
+    modulePreload: {
+      // The academy is a lazy portal by design (see App.tsx): its chunks must be
+      // fetched when a visitor opens it, not preloaded on the company homepage.
+      // Measured 2026-12-24: without this filter the homepage <head> preloads
+      // ~7.2 MB of academy JS (curriculum, labs, library) before first paint.
+      resolveDependencies(_filename, deps) {
+        return deps.filter(dep => !dep.includes('academy-'));
+      },
+    },
     emptyOutDir: true,
     rollupOptions: {
       output: {

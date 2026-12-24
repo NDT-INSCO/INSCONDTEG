@@ -172,26 +172,31 @@ export function generateSitemapXml(): string {
   const base = SITE_URL.replace(/\/$/, '');
   const now = new Date().toISOString().split('T')[0];
 
+  // Real URLs only. Hash-fragment locs collapse to the homepage for crawlers,
+  // and language variants beyond ar/en are translated at runtime (their
+  // prerendered HTML is Arabic), so declaring them here would be false.
+  const alternates = [
+    { hreflang: 'ar', href: `${base}/?lang=ar` },
+    { hreflang: 'en', href: `${base}/?lang=en` },
+    { hreflang: 'x-default', href: `${base}/` },
+  ];
+  const alternateTags = alternates
+    .map(a => `    <xhtml:link rel="alternate" hreflang="${a.hreflang}" href="${a.href}" />`)
+    .join('\n');
+
   const routes = [
-    { path: '', priority: '1.0', changefreq: 'weekly' },
-    { path: '#company', priority: '0.9', changefreq: 'weekly' },
-    { path: '#company/services', priority: '0.8', changefreq: 'monthly' },
-    { path: '#company/demo', priority: '0.7', changefreq: 'monthly' },
-    { path: '#academy', priority: '0.9', changefreq: 'weekly' },
-    { path: '#academy/disciplines', priority: '0.8', changefreq: 'monthly' },
-    { path: '#client', priority: '0.7', changefreq: 'weekly' },
-    { path: '#network', priority: '0.7', changefreq: 'weekly' },
+    { loc: `${base}/`, priority: '1.0', changefreq: 'weekly' },
+    { loc: `${base}/?lang=ar`, priority: '0.9', changefreq: 'weekly' },
+    { loc: `${base}/?lang=en`, priority: '0.9', changefreq: 'weekly' },
   ];
 
-  const urls = routes.map(route => {
-    const loc = route.path ? `${base}/${route.path}` : base;
-    return `  <url>
-    <loc>${loc}</loc>
+  const urls = routes.map(route => `  <url>
+    <loc>${route.loc}</loc>
     <lastmod>${now}</lastmod>
     <changefreq>${route.changefreq}</changefreq>
     <priority>${route.priority}</priority>
-  </url>`;
-  }).join('\n');
+${alternateTags}
+  </url>`).join('\n');
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.w3.org/1999/xlink" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

@@ -15,7 +15,7 @@ const textbook: NdtTextbook = {
     titleEn: 'Academic Textbook of Welding Quality & International Acceptance Codes',
     subtitleAr: 'عمليات اللحام، عيوب الصهر والتشكيل، ومعايير القبول والرفض وفق ASME Sec VIII و ASME B31.3 و AWS D1.1',
     subtitleEn: 'Fusion Welding Processes, Defect Morphologies, & Code Acceptance under ASME & AWS',
-    edition: 'الطبعة المعتمدة للمواصفات - 2026',
+    edition: 'الإصدار التعليمي - 2026',
     authorAr: 'المجلس الأكاديمي لهندسة الجودة والتفتيش • إنسكو',
     authorEn: 'INSCO Academic Inspection & Quality Board',
     totalPages: 8,
@@ -30,6 +30,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 1: Arc Welding Processes & Mechanics',
         pageTitleAr: 'ميكانيكا الصهر والغازات الحامية في عمليات SMAW و GTAW و GMAW و SAW',
         pageTitleEn: 'Fusion Metallurgy & Shielding Mechanisms (SMAW, GTAW, GMAW, SAW)',
+        learningObjectivesAr: [
+          'المقارنة بين عمليات اللحام بالقوس الكهربائي الرئيسية (SMAW, GTAW, GMAW, SAW) من حيث الحماية والإنتاجية.',
+          'شرح أثر مدخلات الحرارة (Heat Input) وغاز الحماية على جودة المعدن المنصهر وHAZ.',
+          'ربط كل عملية لحام بأنواع العيوب الأكثر شيوعاً المرتبطة بها.'
+        ],
+        learningObjectivesEn: [
+          'Compare SMAW, GTAW, GMAW, and SAW by shielding mechanism, deposition rate, and typical uses.',
+          'Explain how heat input and shielding gas govern weld-pool stability and HAZ properties.',
+          'Associate characteristic discontinuity risks with each arc welding process.'
+        ],
         contentAr: `تعتبر جودة وصلات اللحام حجر الزاوية في سلامة المنشآت الصناعية وأوعية الضغط. ترتبط كل عملية لحام بأنماط محددة من العيوب الهندسية:
 
 1. اللحام بالقوس المعدني المحجب (SMAW / Stick):
@@ -71,6 +81,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 2: Welding Discontinuity Classification',
         pageTitleAr: 'العيوب المستوية الحادة مقابل العيوب الحجمية المستديرة',
         pageTitleEn: 'Planar Sharp Flaws vs Volumetric Rounded Discontinuities',
+        learningObjectivesAr: [
+          'تصنيف عيوب اللحام إلى مستوية حادة (شروخ، عدم انصهار، نقص تغلغل) وحجمية مدورة (مسامية، خبث).',
+          'توضيح لماذا تتعامل الكودات بصرامة أكبر مع العيوب المستوية مقارنة بالعيوب المدورة.',
+          'ربط موقع العيب واتجاهه بأفضل طريقة NDT للكشف وتحديد المقاسات.'
+        ],
+        learningObjectivesEn: [
+          'Classify welding discontinuities into sharp planar flaws vs. rounded volumetric flaws.',
+          'Explain why codes impose stricter acceptance limits on planar discontinuities.',
+          'Map flaw morphology and orientation to optimal inspection methods.'
+        ],
         contentAr: `يصنف مهندسو الفحص غير الإتلافي عيوب اللحام إلى فئتين رئيسيتين وفق درجة خطورتها الميكانيكية:
 
 1. العيوب المستوية (Planar Discontinuities):
@@ -106,6 +126,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 3: ASME Section VIII Div 1 Acceptance Criteria',
         pageTitleAr: 'اشتراطات الفحص الإشعاعي والموجي وفق الفقرات UW-51 و UW-52',
         pageTitleEn: 'Full Radiography (UW-51) vs Spot Radiography (UW-52) Mandates',
+        learningObjectivesAr: [
+          'المقارنة بين متطلبات التصوير الإشعاعي الكامل (UW-51) والعيني (UW-52) في ASME Section VIII Div 1.',
+          'تطبيق حدود القبول الخاصة بالشوائب المستطيلة والمدورة تبعاً لسماكة الوصلة.',
+          'توضيح قواعد إعادة الفحص الإضافي (Progressive Tracing) عند فشل وصلة ضمن الفحص العيني.'
+        ],
+        learningObjectivesEn: [
+          'Compare full radiography (UW-51) and spot radiography (UW-52) mandates in ASME Sec VIII Div 1.',
+          'Apply elongated-slag and rounded-indication limits relative to weld thickness.',
+          'Explain progressive re-examination rules when a spot radiograph fails acceptance.'
+        ],
         contentAr: `يحدد كود الجمعية الأمريكية للمهندسين الميكانيكيين ASME Section VIII Div 1 قواعد صارمة لتفتيش لحامات أوعية الضغط:
 
 1. الفحص الإشعاعي الكامل (Full Radiography - UW-51):
@@ -151,6 +181,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 4: Process Piping ASME B31.3 Criteria',
         pageTitleAr: 'تصنيف خدمات الموائع: الخدمة العادية مقابل الدورية الشديدة والموائع السامة',
         pageTitleEn: 'Normal Fluid Service vs Severe Cyclic Conditions & Category M Fluid',
+        learningObjectivesAr: [
+          'التمييز بين فئات الخدمة في ASME B31.3 (Normal وSevere Cyclic وCategory M).',
+          'مقارنة حدود القبول البصرية والإشعاعية والحد الأدنى لنسبة الفحص بين الفئات الثلاث.',
+          'التحقق من تطابق فئة الخدمة المعلنة في تصميم المشروع مع خطة التفتيش المعتمدة.'
+        ],
+        learningObjectivesEn: [
+          'Distinguish Normal, Severe Cyclic, and Category M fluid services under ASME B31.3.',
+          'Compare visual/radiographic acceptance limits and examination coverage across service classes.',
+          'Verify project design service classification aligns with inspection planning.'
+        ],
         contentAr: `يصنف كود أنابيب المعالجة البتروكيماوية ASME B31.3 معايير قبول العيوب بناءً على خطورة المائع المنقول والظروف التشغيلية (الجدول 341.3.2):
 
 1. خدمة الموائع العادية (Normal Fluid Service):
@@ -182,6 +222,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 5: AWS D1.1 Structural Welding Standards',
         pageTitleAr: 'معايير الوصلات الإنشائية المحملة استاتيكياً مقابل المحملة ديناميكياً',
         pageTitleEn: 'Statically Loaded vs Cyclically Loaded Nontubular Connections',
+        learningObjectivesAr: [
+          'التمييز بين الوصلات المحملة استاتيكياً والوصلات المحملة دورياً في AWS D1.1.',
+          'تفسير جداول القبول للمسامية، الحز، والعيوب الداخلية في الوصلات غير الأنبوبية.',
+          'فهم مبدأ عامل التقييم (dB Rating) في فحص UT وفق AWS D1.1.'
+        ],
+        learningObjectivesEn: [
+          'Distinguish statically loaded vs. cyclically loaded nontubular connections in AWS D1.1.',
+          'Apply acceptance thresholds for undercut, porosity, and internal discontinuities.',
+          'Explain the AWS D1.1 ultrasonic attenuation/dB rating classification method.'
+        ],
         contentAr: `يغطي كود جمعية اللحام الأمريكية AWS D1.1 المنشآت والجسور والمنصات البحرية الفولاذية (الباب السادس - التفتيش):
 
 1. الوصلات غير الأنبوبية المحملة استاتيكياً (Statically Loaded):
@@ -217,6 +267,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 6: WPS, PQR, & Welder Performance (WPQ)',
         pageTitleAr: 'مواصفة إجراء اللحام (WPS) وسجل التأهيل (PQR) والمتغيرات الجوهرية',
         pageTitleEn: 'Essential vs Non-Essential Variables, PQR Mechanical Testing, & WPQ',
+        learningObjectivesAr: [
+          'شرح العلاقة القانونية والهندسية بين WPS وPQR وWPQ في منظومة تأهيل اللحام (ASME Sec IX).',
+          'التمييز بين المتغيرات الأساسية (Essential) وغير الأساسية (Non-Essential) والتكميلية (Supplementary).',
+          'تحديد الاختبارات الميكانيكية اللازمة لتأهيل سجل PQR ونطاق صلاحية اللحّام (WPQ).'
+        ],
+        learningObjectivesEn: [
+          'Explain the interplay among WPS, PQR, and WPQ under ASME Section IX.',
+          'Distinguish essential, supplementary essential, and non-essential welding variables.',
+          'Identify required mechanical tests for PQR qualification and WPQ continuity limits.'
+        ],
         contentAr: `يشكل نظام الجودة المعتمد وفق ASME Section IX الثلاثية الهندسية لإدارة اللحام:
 
 1. مواصفة إجراء اللحام (Welding Procedure Specification - WPS):
@@ -256,6 +316,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 7: Non-Conformance Reports & Weld Repairs',
         pageTitleAr: 'إدارة تقارير عدم المطابقة (NCR)، هندسة الإصلاح، والتقييم للخدمة (FFS)',
         pageTitleEn: 'NCR Governance, Excavation Protocols, Re-Inspection, & API 579 FFS',
+        learningObjectivesAr: [
+          'إدارة تقرير عدم المطابقة (NCR) منذ رصد العيب وحتى تحليل السبب الجذري وإصدار خطة الإصلاح.',
+          'وصف ضوابط الحفر والإزالة والتسخين المسبق وإعادة الفحص بعد إصلاح اللحام (المحدود بعدد المحاولات).',
+          'تحديد متى يمكن اللجوء إلى تقييم API 579 FFS بدلاً من الإصلاح الميكانيكي.'
+        ],
+        learningObjectivesEn: [
+          'Manage Non-Conformance Reports (NCRs) from flaw identification through root-cause and closure.',
+          'Specify excavation, re-weld, preheat, and re-inspection controls for weld repairs.',
+          'Recognize when engineering assessment via API 579 FFS is appropriate.'
+        ],
         contentAr: `تبدأ معالجة عدم المطابقة بتحديد الجزء المتأثر، وإيقاف انتقاله إلى المرحلة التالية، وتسجيل الدليل والمرجع التعاقدي. يحدد الإجراء المعتمد طريقة إزالة العيب، والتحقق من اكتمال الإزالة، ومتطلبات إعادة اللحام والفحص. أما قبول العيب المتبقي أو إعادة تقييمه للصلاحية للخدمة فهو قرار هندسي منفصل لا يُستنتج من نجاح الإصلاح وحده.`,
         contentEn: `Nonconformance control starts by identifying the affected item, preventing unintended progression, and recording objective evidence against the governing requirement. The approved procedure defines excavation, verification of complete removal, repair welding and re-examination. Acceptance of a remaining flaw or a Fitness-for-Service disposition is a separate engineering decision; it is not implied by successful repair alone.`,
         relatedReferences: [{ bookId: 'book-api-integrity', pageNumber: 5, labelAr: 'مرجع التقييم الكمي للصلاحية للخدمة', labelEn: 'Quantitative Fitness-for-Service reference' }],
@@ -274,6 +344,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في تفتيش اللحام ومعايير القبول الهندسية',
         pageTitleEn: 'Welding Quality & Codes Review Exam',
+        learningObjectivesAr: [
+          'تقييم الإلمام الشامل بعمليات اللحام، تصنيف العيوب، ومقارنة أكواد ASME VIII وB31.3 وAWS D1.1.',
+          'تحليل حالات مراجعة WPS/PQR وقرارات القبول والرفض للوصلات الملحومة.',
+          'تحديد الأكواد أو البنود التي تستلزم دراسة تطبيقية أعمق.'
+        ],
+        learningObjectivesEn: [
+          'Assess mastery of welding processes, flaw classes, and ASME VIII, B31.3, and AWS D1.1 rules.',
+          'Analyze WPS/PQR review scenarios and code-based disposition problems.',
+          'Identify specific code clauses requiring deeper practical study.'
+        ],
         contentAr: `الخلاصة الهندسية المركّزة لتفتيش اللحام ومعايير القبول الدولية ومصفوفة الكودات:
 1. مصفوفة المقارنة المعيارية للعيوب الخطية/المستوية (صفيحة t = 18 mm):
    - ASME VIII Div 1 UW-51 (أوعية الضغط): أي شَقّ أو LOF أو LOP مرفوض؛ الخبث الممدود <= 6.0 mm (و t/3 لـ 19–57 mm، وبحد أقصى 19 mm).

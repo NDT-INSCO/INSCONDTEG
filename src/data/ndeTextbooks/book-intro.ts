@@ -15,7 +15,7 @@ const textbook: NdtTextbook = {
     titleEn: 'Academic Textbook of NDT Scope, Philosophy & Global Standards',
     subtitleAr: 'منظومات التأهيل، الكودات العالمية، ميكانيكا الكسر، وتقييم الصلاحية للخدمة FFS',
     subtitleEn: 'Personnel Qualification, Global Codes, Fracture Mechanics & Fitness-for-Service',
-    edition: 'الطبعة الهندسية المعتمدة - 2026',
+    edition: 'الإصدار التعليمي - 2026',
     authorAr: 'المجلس الأكاديمي لهندسة الجودة والتفتيش • إنسكو',
     authorEn: 'INSCO Academic Inspection & Quality Board',
     totalPages: 8,
@@ -30,6 +30,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 1: Philosophy & Tiers of NDT',
         pageTitleAr: 'الفرق المعياري بين مستويات NDT وNDI وNDE',
         pageTitleEn: 'The Three Progressive Tiers: NDT, NDI & NDE',
+        learningObjectivesAr: [
+          'التمييز الدقيق بين الفحص غير الإتلافي (NDT) والكشف (NDI) والتقييم الهندسي الكمي (NDE).',
+          'توضيح دور كل مستوى في دعم سلامة الأصول وتكلفة الصيانة عبر دورة حياة المعدة.',
+          'بيان حدود المسؤولية المهنية لفرق الفحص والتصميم دون ادعاء اكتشاف كافة العيوب مطلقاً.'
+        ],
+        learningObjectivesEn: [
+          'Distinguish NDT, NDI, and quantitative NDE across the asset-integrity lifecycle.',
+          'Explain how each tier supports operational safety, reliability, and cost control.',
+          'Recognize method boundaries and avoid absolute claims of detecting every possible flaw.'
+        ],
         contentAr: `علم التقييم غير الإتلافي منظومة متكاملة لحماية الأرواح والمنشآت وتمديد العمر التشغيلي للأصول الصناعية دون إتلافها.
 يتدرج هذا العلم في ثلاثة مستويات هندسية:
 1. الاختبار غير الإتلافي (Nondestructive Testing - NDT):
@@ -59,6 +69,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 2: Method Selection Decision Matrix',
         pageTitleAr: 'المزايا والقيود الهندسية لكل طريقة فحص ومناطق تطبيقها',
         pageTitleEn: 'Engineering Capabilities & Boundaries of NDT Methods',
+        learningObjectivesAr: [
+          'استخدام مصفوفة اختيار طريقة الفحص لمطابقة نوع المادة وموضع العيب (سطحي أم داخلي) وهندسة الجزء.',
+          'المقارنة بين الطرق الست التقليدية والطرق المتقدمة من حيث السرعة، الحساسية، والقيود الفيزيائية.',
+          'تبرير اختيار طريقة مفردة أو مدمجة (Complementary Methods) لتعزيز احتمالية الكشف.'
+        ],
+        learningObjectivesEn: [
+          'Apply a decision matrix matching material, flaw orientation/location, and geometry to NDT methods.',
+          'Compare conventional and advanced methods by sensitivity, speed, access, and physical limits.',
+          'Justify complementary method pairings when single-method coverage is insufficient.'
+        ],
         contentAr: `لا توجد طريقة فحص واحدة قادرة على كشف كل العيوب في كل المواد؛ اختيار الطريقة يحكمه موقع العيب ونوع المادة:
 1. الشروخ السطحية المفتوحة:
    - السوائل النافذة (PT) لجميع المواد غير المسامية.
@@ -100,6 +120,16 @@ Complementary Methods: Critical nuclear and offshore assets mandate dual inspect
         chapterTitleEn: 'Chapter 3: Personnel Qualification Frameworks',
         pageTitleAr: 'المقارنة بين منظومة صاحب العمل (ASNT) والمنظومة المركزية (ISO 9712)',
         pageTitleEn: 'Employer-Based (SNT-TC-1A) vs Central Certification (ISO 9712)',
+        learningObjectivesAr: [
+          'المقارنة بين منظومات التأهيل المبنية على صاحب العمل (SNT-TC-1A) والشهادات المركزية (ISO 9712).',
+          'التمييز بين التأهيل (Qualification) والشهادة (Certification) والترخيص (Authorization).',
+          'توضيح مسؤوليات المستويات I وII وIII في التنفيذ والتقييم واعتماد الإجراءات.'
+        ],
+        learningObjectivesEn: [
+          'Contrast employer-based schemes (SNT-TC-1A) with central certification (ISO 9712).',
+          'Differentiate qualification, certification, and employer authorization cleanly.',
+          'Outline responsibilities of Levels I, II, and III for execution, evaluation, and procedure approval.'
+        ],
         contentAr: `تعتمد مصداقية الفحوصات غير الإتلافية على كفاءة المفتشين المؤهلين. وتوجد منظومتان رئيسيتان على مستوى العالم:
 1. منظومة صاحب العمل (Employer-Based System - ASNT SNT-TC-1A / CP-189):
    - تضع الشركة وثيقة ممارسة مكتوبة (Written Practice) تعتمدها إدارة الشركة ومفتش المستوى الثالث (Level III).
@@ -139,6 +169,16 @@ Three Certification Tiers:
         chapterTitleEn: 'Chapter 4: Fracture Mechanics & Fitness-For-Service',
         pageTitleAr: 'معادلات جريفيث، شدة الإجهاد K_I، ومواصفة API 579',
         pageTitleEn: 'Griffith Theory, Stress Intensity K_IC & API 579 Engineering',
+        learningObjectivesAr: [
+          'شرح أساسيات ميكانيكا الكسر (نظرية Griffith ومعامل شدة الإجهاد K_IC) وعلاقتها بحجم العيب الحرج.',
+          'توضيح الهدف من تقييم الصلاحية للخدمة (API 579-1 FFS) كبديل هندسي مدروس للإصلاح الفوري.',
+          'ربط دقة تحديد مقاس العيب بواسطة NDE بمدخلات الأمان في حسابات العمر المتبقي.'
+        ],
+        learningObjectivesEn: [
+          'Explain Griffith fracture theory and stress intensity (K_IC) relative to critical flaw size.',
+          'Outline how API 579-1 FFS evaluates flawed equipment as an engineering alternative to immediate repair.',
+          'Connect quantitative NDE sizing accuracy directly to safe remaining-life inputs.'
+        ],
         contentAr: `تشرح ميكانيكا الكسر كيف يؤثر وجود شق على تركيز الإجهاد واحتمال نموه. معامل شدة الإجهاد K_I ومتانة الكسر K_IC مفهومان أساسيان، لكن المقارنة بينهما لا تكفي وحدها لإصدار قرار تشغيل؛ إذ تتطلب شروط صلاحية النموذج وبيانات المادة والأحمال والهندسة والإجهادات المتبقية. التقييم الكمي للمعدة المتضررة يُنفذ ضمن منهج Fitness-for-Service المعتمد.`,
         contentEn: `Fracture mechanics explains how a crack changes local stress and may grow. Stress intensity K_I and fracture toughness K_IC are foundational concepts, but comparing them alone is not an operating decision. Model validity, material data, loads, geometry and residual stresses must be addressed. Quantitative assessment of damaged equipment belongs in the governing Fitness-for-Service methodology.`,
         relatedReferences: [{ bookId: 'book-api-integrity', pageNumber: 5, labelAr: 'التقييم التفصيلي للصلاحية للخدمة FFS', labelEn: 'Detailed Fitness-for-Service assessment' }],
@@ -164,6 +204,16 @@ Three Certification Tiers:
         chapterTitleEn: 'Chapter 5: International Engineering Codes',
         pageTitleAr: 'خارطة الكودات العالمية: ASME وAPI وAWS وASTM وISO',
         pageTitleEn: 'Global Standards Roadmap: ASME, API, AWS, ASTM & ISO',
+        learningObjectivesAr: [
+          'رسم خريطة العلاقة بين أكواد التصنيع (ASME VIII / B31.3 / AWS) وأكواد الفحص (ASME V / ASTM) والخدمة (API).',
+          'التمييز بين المتطلبات الإلزامية للكود (Mandatory) والممارسات الموصى بها (Recommended Practice).',
+          'التحقق من ضرورة مراجعة أحدث إصدار من الكود ومواصفة المشروع قبل التطبيق الميداني.'
+        ],
+        learningObjectivesEn: [
+          'Map relationships among construction (ASME VIII/B31.3/AWS), testing (ASME V/ASTM), and service (API) codes.',
+          'Distinguish mandatory code requirements from recommended practices and standards.',
+          'Confirm the active code edition and contract specifications before executing field work.'
+        ],
         contentAr: `تخضع أعمال التفتيش غير الإتلافي لمنظومة كودات إلزامية وقانونية دولية:
 1. كود الجمعية الأمريكية للمهندسين الميكانيكيين (ASME Boiler & Pressure Vessel Code):
    - ASME Section V: الكود المرجعي العام لجميع طرق NDT (إجراءات ومعدات ومعايرة).
@@ -205,6 +255,16 @@ Three Certification Tiers:
         chapterTitleEn: 'Chapter 6: Field Best Practices',
         pageTitleAr: 'إرشادات إنسكو لمراجعة واعتماد إجراءات التفتيش المكتوبة',
         pageTitleEn: 'INSCO Best Practices: Writing & Auditing Written Procedures',
+        learningObjectivesAr: [
+          'تحديد العناصر الأساسية لإجراء فحص مكتوب قابل للتدقيق (النطاق، المرجع، الأجهزة، المعايرة، القبول).',
+          'تقييم جودة تقارير الفحص من حيث قابلية التتبع، وضوح النتائج، وخلوها من الغموض.',
+          'تطبيق مبادئ أخلاقيات المهنة وموضوعية القرار الفني عند وجود ضغط إنتاجي.'
+        ],
+        learningObjectivesEn: [
+          'Identify required elements of an auditable written NDT procedure (scope, calibration, scan, acceptance).',
+          'Audit inspection reports for traceability, unambiguous dispositions, and proper sign-off.',
+          'Uphold engineering ethics and technical independence under schedule or commercial pressure.'
+        ],
         contentAr: `إرشادات خبراء إنسكو لاعتماد الإجراءات الفنية المكتوبة (Written NDT Procedures):
 1. المتغيرات الجوهرية (Essential Variables):
    - يجب أن يحدد الإجراء جميع المتغيرات الجوهرية التي يؤثر أي تعديل فيها على نتائج الفحص (مثل نوع الجهاز، نوع المحول، زاوية الفحص، عائلة السوائل النافذة، مسافة المصدر الإشعاعي، أو جهد التشغيل).
@@ -231,6 +291,16 @@ Three Certification Tiers:
         chapterTitleEn: 'Chapter 7: Future of NDT & Digital Transformation',
         pageTitleAr: 'التوأم الرقمي، التصوير الرقمي، والذكاء الاصطناعي في تفسير الإشارات',
         pageTitleEn: 'Digital Twins, Computed Radiography & AI Flaw Recognition',
+        learningObjectivesAr: [
+          'شرح دور التحول الرقمي (التوائم الرقمية، CR/DR، والذكاء الاصطناعي) في دعم موثوقية الفحص.',
+          'تقييم مزايا وتحديات الأتمتة وتحليل البيانات الآلي مقارنة بالتحقق البشري المؤهل.',
+          'بيان متطلبات حوكمة البيانات والأرشفة الرقمية في منصات التفتيش الحديثة.'
+        ],
+        learningObjectivesEn: [
+          'Explain how digital twins, CR/DR, and machine learning augment modern inspection workflows.',
+          'Evaluate benefits and validation limits of automated flaw detection alongside human review.',
+          'Recognize data-integrity, traceability, and archival governance requirements for digital NDT.'
+        ],
         contentAr: `يشهد قطاع التقييم غير الإتلافي ثورة تقنية متسارعة (NDT 4.0):
 1. التصوير الإشعاعي الرقمي (Digital & Computed Radiography - DR / CR):
    - الاستغناء التام عن الأفلام الحساسة والمواد الكيميائية في التحميض؛ واستخدام لواقط رقمية مسطحة (Flat Panel Detectors - DDA) تنقل الصورة الإشعاعية بجودة فائقة في ثوانٍ معدودة.
@@ -260,6 +330,16 @@ Three Certification Tiers:
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في فلسفة NDT والمعايير العالمية',
         pageTitleEn: 'NDT Philosophy & Global Standards Review Exam',
+        learningObjectivesAr: [
+          'تقييم استيعاب فلسفة NDT، مصفوفة اختيار الطرق، منظومات التأهيل، والأكواد الدولية.',
+          'تحليل حالات مهنية تجمع بين معايير القبول وأساسيات ميكانيكا الكسر وأخلاقيات التفتيش.',
+          'تحديد المسار التخصصي الأنسب للدراسة المتقدمة وفق أهداف المتدرب.'
+        ],
+        learningObjectivesEn: [
+          'Assess mastery of NDT tiers, method selection, qualification schemes, and code hierarchy.',
+          'Analyze integrated engineering scenarios spanning FFS, standards, and inspection ethics.',
+          'Identify priority tracks for deeper method-specific study.'
+        ],
         contentAr: `الخلاصة الهندسية المركّزة لفلسفة التقييم غير الإتلافي ومنظومات المعايير الدولية:
 1. مصفوفة المقارنة والتفريق المعياري:
    - التدرج الهندسي: NDT (رصد الإشارة) ← NDI (حكم قبول/رفض وفق الكود) ← NDE / FFS (التقييم الحجمي وميكانيكا الكسر وفق API 579).

@@ -15,7 +15,7 @@ const textbook: NdtTextbook = {
     titleEn: 'Academic Textbook of Materials Science & Flaw Formation',
     subtitleAr: 'البنى البلورية، مخطط Fe-C، عيوب السباكة والتشكيل، وآليات تلف API 571',
     subtitleEn: 'Crystal Lattices, Fe-C Phase Diagram, Manufacturing Flaws & API 571 Damage',
-    edition: 'الطبعة الهندسية المعتمدة - 2026',
+    edition: 'الإصدار التعليمي - 2026',
     authorAr: 'المجلس الأكاديمي لهندسة الجودة والتفتيش • إنسكو',
     authorEn: 'INSCO Academic Inspection & Quality Board',
     totalPages: 8,
@@ -30,6 +30,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 1: Crystal Lattices & Fe-C Diagram',
         pageTitleAr: 'الشبكات البلورية ومراحل تحول الصلب (أوستنيت، فيريت، مارتنسيت)',
         pageTitleEn: 'BCC, FCC, BCT Crystal Structures & Steel Phase Transformations',
+        learningObjectivesAr: [
+          'التمييز بين البنى البلورية (BCC وFCC وBCT) وربطها باللدونة والصلادة وسلوك الكسر في الفولاذ.',
+          'قراءة التحولات الأساسية على مخطط الحديد-كربون (الفريت، الأوستنيت، البرليت، والمارتنزيت).',
+          'تفسير علاقة نسبة الكربون والبنية المجهرية بقابلية اللحام ومخاطر التشقق الهش.'
+        ],
+        learningObjectivesEn: [
+          'Distinguish BCC, FCC, and BCT crystal structures and link them to ductility and hardness.',
+          'Identify key phase regions on the Fe-C diagram (ferrite, austenite, pearlite, martensite).',
+          'Relate carbon content and microstructure to weldability and brittle-fracture susceptibility.'
+        ],
         contentAr: `تتكون المعادن في حالتها الصلبة من ترتيب هندسي ذري منتظم يُسمى الشبكة البلورية (Crystal Lattice):
 1. المكعب ممركز الجسم (Body-Centered Cubic - BCC):
    - بنية ذرات الحديد في درجات الحرارة العادية (طور الفيريت Ferrite / α-iron).
@@ -62,6 +72,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 2: Interactive Virtual Laboratory',
         pageTitleAr: 'معمل استكشاف مخطط طور الحديد والكربون ومراحل المعالجة الحرارية',
         pageTitleEn: 'Iron-Carbon Phase Diagram & Heat Treatment Virtual Lab',
+        learningObjectivesAr: [
+          'تشغيل محاكي مخطط الحديد-كربون لتتبع تحولات الأطوار مع تغير نسبة الكربون ودرجة الحرارة.',
+          'مقارنة تأثير سرعة التبريد على تكوّن البرليت مقابل المارتنزيت الهش.',
+          'تفسير نتائج المعالجة الحرارية (التلدين، التطبيع، التبريد السريع، والمراجعة) عملياً.'
+        ],
+        learningObjectivesEn: [
+          'Operate the Fe-C virtual lab to track phase transitions across carbon content and temperature.',
+          'Compare cooling-rate effects producing soft pearlite vs. hard untempered martensite.',
+          'Predict practical outcomes of annealing, normalizing, quenching, and tempering cycles.'
+        ],
         contentAr: `شغّل المعمل التفاعلي أدناه لدراسة تحولات البنية المجهرية للصلب.
 تحكم في درجة الحرارة ونسبة الكربون (Carbon %) وشاهد تحول الفيريت والبيرلايت إلى أوستنيت ومارتنسيت، وتعرف على نطاقات درجات حرارة التسخين والمعالجة الحرارية بعد اللحام PWHT.`,
         contentEn: `Operate the interactive simulator below to explore steel phase transformations.
@@ -75,6 +95,16 @@ Adjust temperature and carbon content to observe microstructural transitions fro
         chapterTitleEn: 'Chapter 3: Casting, Forging & Rolling Discontinuities',
         pageTitleAr: 'تصنيف العيوب المتأصلة والتشكيلية: الانكماش، الصفائحية، والتطبق',
         pageTitleEn: 'Inherent & Wrought Flaws: Shrinkage Cavities, Seams, Laminations',
+        learningObjectivesAr: [
+          'تصنيف عيوب السباكة والتشكيل والدرفلة (تجاويف الانكماش، الثنيات، والرقائق الطبقية).',
+          'ربط كل عيب بمرحلة التصنيع المسببة له وبموقعه المتوقع داخل القطعة المعدنية.',
+          'اختيار طريقة الفحص غير الإتلافي الأنسب لاكتشاف العيوب الموروثة والمشكّلة.'
+        ],
+        learningObjectivesEn: [
+          'Classify casting, forging, and rolling discontinuities (shrinkage cavities, seams, laminations).',
+          'Trace each discontinuity back to its originating metallurgical or forming process.',
+          'Map suitable NDT methods for detecting inherent vs. wrought manufacturing flaws.'
+        ],
         contentAr: `تنشأ الانقطاعات خلال السباكة أو الدرفلة أو التشكيل أو اللحام، ويجب وصف شكلها وموقعها واتجاهها قبل اختيار طريقة الفحص. هذا الملخص يقدم التصنيف المعدني العام فقط؛ أما مورفولوجيا عيوب اللحام المستوية والحجمية وكيفية ربطها بطرق الفحص فتُشرح في المرجع المتخصص للحام.`,
         contentEn: `Discontinuities originate during casting, rolling, forming or welding. Describe morphology, location and orientation before selecting an examination method. This page provides the materials-science classification; weld-specific planar and volumetric flaw morphology and its NDT interpretation are covered in the dedicated welding reference.`,
         relatedReferences: [{ bookId: 'book-welding-codes', pageNumber: 2, labelAr: 'التصنيف التفصيلي لعيوب اللحام', labelEn: 'Detailed weld discontinuity classification' }],
@@ -93,6 +123,16 @@ Adjust temperature and carbon content to observe microstructural transitions fro
         chapterTitleEn: 'Chapter 4: Comprehensive Welding Flaws Catalog',
         pageTitleAr: 'شروخ الهيدروجين، نقص الانصهار، ونقص التغلغل',
         pageTitleEn: 'Hydrogen Induced Cracking, Lack of Fusion & Lack of Penetration',
+        learningObjectivesAr: [
+          'تشخيص عيوب اللحام الرئيسية (التشقق الهيدروجيني، عدم الانصهار، نقص التغلغل، والخبث).',
+          'شرح الشروط الثلاثة لحدوث التشقق البارد المستحث بالهيدروجين (HIC) وطرق منعه.',
+          'التمييز بين العيوب المستوية عالية الخطورة والعيوب الحجمية لتحديد أولوية الفحص والرفض.'
+        ],
+        learningObjectivesEn: [
+          'Diagnose major weld flaws including HIC, lack of fusion, lack of penetration, and slag.',
+          'Explain the three prerequisites for hydrogen-induced cold cracking and prevention controls.',
+          'Contrast planar vs. volumetric discontinuities in terms of stress concentration and risk.'
+        ],
         contentAr: `قد تتكون في اللحام انقطاعات مستوية أو حجمية، مثل الشروخ الهيدروجينية ونقص الانصهار ونقص التغلغل. يجب وصف موقعها واتجاهها وشكلها، ثم اختيار طريقة فحص قادرة على إظهارها. هذا الملخص يعرّف أمثلة شائعة فقط؛ ويُراجع التصنيف التفصيلي ومورفولوجيا العيوب في مرجع فحص اللحام، بينما يشرح كل كتاب NDT مظهر العيب بالطريقة الخاصة به.`,
         contentEn: `Welds may contain planar or volumetric discontinuities, including hydrogen cracking, lack of fusion and incomplete penetration. Describe their location, orientation and morphology before selecting an examination method capable of revealing them. This is an introductory overview; detailed weld-flaw classification belongs in the welding reference, while each NDT volume explains the method-specific appearance.`,
         relatedReferences: [{ bookId: 'book-welding-codes', pageNumber: 2, labelAr: 'مرجع تصنيف عيوب اللحام', labelEn: 'Weld discontinuity classification reference' }],
@@ -111,6 +151,16 @@ Adjust temperature and carbon content to observe microstructural transitions fro
         chapterTitleEn: 'Chapter 5: In-Service Damage Mechanisms (API 571)',
         pageTitleAr: 'التآكل تحت العزل CUI، التآكل الإجهادي SCC، والهجوم الهيدروجيني HTHA',
         pageTitleEn: 'API 571 Mechanisms: CUI, Stress Corrosion Cracking, HTHA',
+        learningObjectivesAr: [
+          'شرح آليات التلف أثناء الخدمة وفق API RP 571 مثل التآكل تحت العزل (CUI) وSCC وHTHA.',
+          'تحديد نوافذ درجات الحرارة والبيئات الكيميائية التي تنشط فيها كل آلية تلف.',
+          'ربط كل آلية تلف باستراتيجية الفحص والتتبع المناسبة داخل المنشأة الصناعية.'
+        ],
+        learningObjectivesEn: [
+          'Explain in-service damage mechanisms per API RP 571 including CUI, SCC, and HTHA.',
+          'Identify temperature, material, and environmental drivers that accelerate each mechanism.',
+          'Link specific damage mechanisms to targeted NDT screening and monitoring strategies.'
+        ],
         contentAr: `تتعرض المعدات الصناعية لآليات تلف متعددة تعتمد على المادة ودرجة الحرارة والوسط الكيميائي والإجهاد. من أمثلتها CUI وSCC وHTHA. الفكرة الأساسية هنا هي التعرف على عائلة آلية التلف وربطها ببيئة التشغيل؛ أما نطاقات درجات الحرارة وحدود الخطورة ووسائل الكشف فتُراجع في مرجع API 571 والإجراء المعتمد للمعدة. لا تستخدم هذا الملخص وحده لتحديد صلاحية التشغيل أو فترة الفحص.`,
         contentEn: `Industrial equipment is exposed to damage mechanisms governed by material, temperature, environment and stress. Examples include CUI, SCC and HTHA. This page is a recognition-level overview; temperature ranges, susceptibility limits and examination strategies belong in the detailed API 571 reference and the governing equipment procedure. Do not use this summary alone to determine fitness for service or inspection intervals.`,
         relatedReferences: [{ bookId: 'book-api-integrity', pageNumber: 3, labelAr: 'التفصيل المرجعي لآليات التلف API 571', labelEn: 'Detailed API 571 damage-mechanism reference' }],
@@ -131,6 +181,16 @@ Adjust temperature and carbon content to observe microstructural transitions fro
         chapterTitleEn: 'Chapter 6: Post Weld Heat Treatment (PWHT)',
         pageTitleAr: 'أسس PWHT والمتغيرات المؤثرة في دورة المعالجة الحرارية',
         pageTitleEn: 'PWHT Fundamentals and Variables Affecting the Thermal Cycle',
+        learningObjectivesAr: [
+          'توضيح أهداف المعالجة الحرارية بعد اللحام (PWHT) في تخفيف الإجهادات المتبقية وتليين HAZ.',
+          'تحديد المتغيرات الحرجة للدورة الحرارية (معدل التسخين، درجة وزمن النقع، ومعدل التبريد).',
+          'التحقق من عدم تجاوز درجة النقع خط Ac1 لتفادي إعادة تكوين الأوستنيت وتدهور الخواص.'
+        ],
+        learningObjectivesEn: [
+          'State the objectives of PWHT in relaxing residual stress and tempering brittle HAZ structures.',
+          'Control key thermal-cycle parameters: heating rate, soak temperature/time, and cooling rate.',
+          'Verify soak temperature remains safely below Ac1 to prevent unintended re-austenitization.'
+        ],
         contentAr: `المعالجة الحرارية بعد اللحام PWHT دورة حرارية مضبوطة قد تُستخدم لتقليل الإجهادات المتبقية والتحكم في البنية المجهرية والصلادة بحسب المادة والخدمة. لا توجد دورة واحدة صالحة لكل أنواع الفولاذ أو السماكات. درجة حرارة النقع، زمن التثبيت، ومعدلات التسخين والتبريد تتحدد من الكود الحاكم وإصداره، تصنيف المادة ومجموعة P-Number، السماكة، نوع الوصلة، الإعفاءات المسموح بها، ومتطلبات مواصفة المشروع. في الخدمة الحامضية، حدود الصلادة ومتطلبات التأهيل يجب أن تُراجع وفق المادة والبيئة ومواصفة ISO 15156/NACE المنطبقة، ولا يجوز اعتماد نطاق 200–225 HB كحد شامل. يوثق سجل المعالجة منحنى الحرارة ومواقع الثرموكبلات والمعايرة والانحرافات وموافقة الإجراء.`,
         contentEn: `Post-weld heat treatment (PWHT) is a controlled thermal cycle that may reduce residual stress and control microstructure and hardness according to material and service. No single cycle applies to every steel grade or thickness. Soak temperature, holding time, and heating/cooling rates must be taken from the governing code edition, material grouping/P-Number, thickness, joint details, permitted exemptions and project specification. For sour service, hardness limits and qualification requirements depend on material and environment and must follow the applicable ISO 15156/NACE requirements; 200–225 HB must not be presented as a universal limit. The treatment record should document the temperature chart, thermocouple locations, calibration, deviations and procedure approval.`,
         keyPointsAr: [
@@ -150,6 +210,16 @@ Adjust temperature and carbon content to observe microstructural transitions fro
         chapterTitleEn: 'Chapter 7: Field Best Practices',
         pageTitleAr: 'إرشادات مفتشي إنسكو لفحص التآكل وتقدير العمر المتبقي',
         pageTitleEn: 'INSCO Best Practices: Corrosion Rate & Remaining Life',
+        learningObjectivesAr: [
+          'حساب معدل التآكل (Corrosion Rate) وتقدير العمر المتبقي للمعدة بناءً على قياسات السماكة.',
+          'تقييم عدم اليقين في قراءات التآكل الموضعي وتحديد مواعيد إعادة الفحص الدورية.',
+          'ربط نتائج الفحص الميداني بمؤشرات السلامة الميكانيكية وخطة الصيانة الوقائية.'
+        ],
+        learningObjectivesEn: [
+          'Calculate corrosion rates and remaining service life from sequential thickness measurements.',
+          'Account for localized pitting uncertainty when establishing next-inspection intervals.',
+          'Translate field degradation trends into defensible integrity and maintenance actions.'
+        ],
         contentAr: `تربط دراسة المواد بين آلية التلف وموقعها وطريقة القياس المناسبة. عند الانتقال إلى فحص معدات الخدمة، يجب تثبيت نقاط قياس قابلة للتكرار، ومقارنة القراءات السابقة والحالية، وتوثيق عدم اليقين. الحسابات الفعلية لمعدل التآكل والسماكة الدنيا والعمر المتبقي وفترة الفحص تُدار في مرجع سلامة الأصول، وفق الكود والإصدار وظروف الخدمة.`,
         contentEn: `Materials science helps connect a damage mechanism to its location and suitable measurement method. In-service inspection requires repeatable monitoring locations, comparison of historical and current readings, and documented uncertainty. Actual corrosion-rate, minimum-thickness, remaining-life and interval calculations belong in the asset-integrity reference under the applicable code edition and service conditions.`,
         relatedReferences: [{ bookId: 'book-api-integrity', pageNumber: 1, labelAr: 'حساب السماكة الدنيا والعمر المتبقي', labelEn: 'Minimum thickness and remaining-life calculations' }, { bookId: 'book-api-integrity', pageNumber: 2, labelAr: 'اختيار نقاط مراقبة التآكل CML', labelEn: 'Selecting corrosion monitoring locations' }],
@@ -175,6 +245,16 @@ Adjust temperature and carbon content to observe microstructural transitions fro
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في علم المواد وتشكيل العيوب',
         pageTitleEn: 'Materials Science & Flaw Formation Review Exam',
+        learningObjectivesAr: [
+          'تقييم استيعاب علم المواد، مخطط Fe-C، عيوب التصنيع واللحام، وآليات التلف.',
+          'تحليل حالات ربط العيب بالطريقة المناسبة للفحص وإجراءات PWHT.',
+          'تحديد المحاور الميتالورجية المحتاجة إلى تعميق قبل اختبارات التأهيل أو التصميم.'
+        ],
+        learningObjectivesEn: [
+          'Assess mastery of metallurgy, Fe-C transformations, manufacturing flaws, and damage mechanisms.',
+          'Apply flaw-to-NDT mapping and PWHT principles in realistic review questions.',
+          'Identify metallurgical topics requiring deeper study prior to qualification exams.'
+        ],
         contentAr: `الخلاصة الهندسية المركّزة لعلم المواد وهندسة الفلزات ومصفوفة التحول:
 1. مصفوفة البنى المجهرية والتقنيات الميدانية:
    - الفيريت (BCC): مغناطيسي، يقبل فحص MT/UT، معرض للتحول الهش DBTT في البرودة الشديدة.

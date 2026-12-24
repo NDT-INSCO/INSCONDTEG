@@ -15,7 +15,7 @@ const textbook: NdtTextbook = {
     titleEn: 'Academic Textbook of Radiographic Testing (RT)',
     subtitleAr: 'فيزياء الأشعة، النظائر المشعة، جودة الصورة IQI، وتفسير الأفلام الصناعية',
     subtitleEn: 'Radiation Physics, Radioisotopes, Image Quality Indicators & Film Interpretation',
-    edition: 'الطبعة الهندسية المعتمدة - 2026',
+    edition: 'الإصدار التعليمي - 2026',
     authorAr: 'المجلس الأكاديمي لهندسة الجودة والتفتيش • إنسكو',
     authorEn: 'INSCO Academic Inspection & Quality Board',
     totalPages: 8,
@@ -30,6 +30,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 1: Radiation Physics & Generation',
         pageTitleAr: 'الأشعة السينية، أشعة جاما، واضمحلال النظائر المشعة',
         pageTitleEn: 'X-Rays, Gamma Rays & Radioactive Isotope Decay',
+        learningObjectivesAr: [
+          'تفسير طبيعة الأشعة السينية وأشعة جاما وآليات التفاعل مع المادة (التأثير الكهروضوئي وكومبتون).',
+          'مقارنة المصادر المشعة الشائعة (Ir-192, Se-75, Co-60) من حيث الطاقة وعمر النصف ونطاق السماكة.',
+          'استخدام قانون التوهين الأسي (I = I₀ e⁻μx) لربط السمك ومعامل التوهين بنفاذ الإشعاع.'
+        ],
+        learningObjectivesEn: [
+          'Explain X-ray and gamma-ray generation and photon interactions (photoelectric and Compton).',
+          'Compare Ir-192, Se-75, and Co-60 sources by energy, half-life, and steel thickness range.',
+          'Use exponential attenuation (I = I₀ e⁻μx) to analyze thickness sensitivity and contrast.'
+        ],
         contentAr: `التصوير الإشعاعي الصناعي (RT) يستخدم الإشعاع الكهرومغناطيسي عالي الطاقة قصير الطول الموجي لاختراق المواد المعتمة وتكوين صورة دائمة على فيلم فوتوغرافي حساس أو لاقط رقمي.
 مصادر الإشعاع الصناعي:
 1. أنابيب الأشعة السينية (X-Ray Tubes):
@@ -68,6 +78,16 @@ Sources:
         chapterTitleEn: 'Chapter 2: Interactive Virtual Laboratory',
         pageTitleAr: 'معمل محاكاة قانون التربيع العكسي وتدريع الإشعاع (HVL)',
         pageTitleEn: 'Inverse Square Law & Radiation Shielding Virtual Lab',
+        learningObjectivesAr: [
+          'تطبيق قانون التربيع العكسي لحساب شدة الإشعاع وزمن التعرض عند تغير المسافة بين المصدر والفيلم.',
+          'استخدام المحاكاة التفاعلية لتقدير أثر حواجز الرصاص والفولاذ (HVL/TVL) على خفض معدل الجرعة.',
+          'تحديد مسافة الحاجز الآمن لتقييد التعرض المهني والعام ضمن الحدود النظامية.'
+        ],
+        learningObjectivesEn: [
+          'Apply the inverse-square law to calculate dose-rate changes and exposure time adjustments.',
+          'Use the interactive lab to evaluate lead and steel shielding attenuation via HVL/TVL.',
+          'Determine safe controlled-area boundary distances for radiation protection compliance.'
+        ],
         contentAr: `شغّل المعمل التفاعلي أدناه لدراسة حسابات السلامة الإشعاعية وشدة الجرعة.
 تحكم في مسافة المفتش عن المصدر (Distance)، وسماكة حاجز التدريع بالرصاص أو الخرسانة، وشاهد كيف تتناقص الجرعة الإشعاعية المقاسة بجهاز المسح (Survey Meter) لتحديد حزام العزل الأمني للحماية.`,
         contentEn: `Operate the interactive simulator below to analyze radiation safety calculations and shielding factors.
@@ -81,6 +101,16 @@ Adjust distance and shield material thickness (lead/concrete) to calculate Geige
         chapterTitleEn: 'Chapter 3: Image Quality & Geometric Unsharpness',
         pageTitleAr: 'اللاتماثل الهندسي (Ug) ومؤشرات جودة الصورة (IQI / Penetrameters)',
         pageTitleEn: 'Geometric Unsharpness (Ug) & Image Quality Indicators (IQI)',
+        learningObjectivesAr: [
+          'حساب عدم الوضوح الهندسي (Ug = F·d / D) والتحقق من عدم تجاوز الحدود المسموح بها في ASME Sec V Art 2.',
+          'اختيار مؤشر جودة الصورة (IQI: سلكي أم بلوحة مثقوبة) وتحديد السلك/الثقب الأساسي المطلوب ظهوره.',
+          'توضيح العلاقة بين حجم البؤرة والمسافة (SFD) وجودة تفاصيل الفيلم الإشعاعي.'
+        ],
+        learningObjectivesEn: [
+          'Calculate geometric unsharpness (Ug = F·d / D) and compare it against ASME Sec V Art 2 limits.',
+          'Select wire or hole-type IQIs and verify the required essential wire or hole visibility.',
+          'Explain the trade-off between focal spot size, SFD, and radiographic detail sharpness.'
+        ],
         contentAr: `تعتمد قدرة الفيلم الإشعاعي على كشف العيوب على ثلاثة عوامل رئيسية: الكثافة الضوئية (Density)، والتباين (Contrast)، وحدّة الوضوح (Definition).
 1. اللاتماثل الهندسي (Geometric Unsharpness - Ug):
    - ضبابية حواف صورة العيب الناتجة عن أن مصدر الإشعاع ليس نقطة رياضية متناهية الصغر بل له بؤرة فيزيائية ذات أبعاد حقيقية (Focal Spot Size - F).
@@ -121,6 +151,16 @@ Adjust distance and shield material thickness (lead/concrete) to calculate Geige
         chapterTitleEn: 'Chapter 4: Optical Density & Darkroom Processing',
         pageTitleAr: 'قياس الكثافة الضوئية (H&D) وخطوات التحميض والتثبيت',
         pageTitleEn: 'Film Optical Density (H&D) & Darkroom Chemical Processing',
+        learningObjectivesAr: [
+          'تفسير منحنى الكثافة الضوئية (H&D Characteristic Curve) وحساب التباين والتدرج الصوري.',
+          'التحقق من حدود الكثافة الضوئية المقبولة في منطقة اللحام ومؤشر IQI باستخدام Densitometer معاير.',
+          'تشخيص عيوب التحميض في الغرفة المظلمة مثل آثار الأصابع، الشحنة الساكنة، أو عدم كفاية التثبيت.'
+        ],
+        learningObjectivesEn: [
+          'Interpret film H&D characteristic curves and relate film gradient to defect contrast.',
+          'Verify acceptable optical density bounds across weld and IQI zones using a calibrated densitometer.',
+          'Diagnose darkroom processing artifacts such as static marks, fogging, or poor fixation.'
+        ],
         contentAr: `الكثافة الضوئية (Transmitted Optical Density - D):
 مقياس لدرجة اسوداد الفيلم بعد التحميض، وتُقاس بجهاز الدنسيتوميتر (Densitometer): D = log₁₀(I₀ / I_t).
 متطلبات كود ASME Section V Article 2 لكثافة الفيلم الإشعاعي:
@@ -160,6 +200,16 @@ Standard 5-Step Darkroom Processing:
         chapterTitleEn: 'Chapter 5: Weld Discontinuity Interpretation',
         pageTitleAr: 'المظاهر الإشعاعية لعيوب اللحام على الفيلم الصناعي',
         pageTitleEn: 'Radiographic Signatures of Welding Flaws on Film',
+        learningObjectivesAr: [
+          'تمييز البصمات الإشعاعية لعيوب اللحام الشائعة (عدم الانصهار، نقص التغلغل، الشروخ، المسامية، والخبث).',
+          'ربط زاوية الأشعة باتجاه الشقوق لتفسير سبب احتمال اختفاء الشرخ المائل عن محور الشعاع.',
+          'فصل العيوب الحقيقية في المعدن عن عيوب الفيلم أو الشاشة (Artifacts) قبل إصدار الحكم.'
+        ],
+        learningObjectivesEn: [
+          'Recognize radiographic signatures of porosity, slag, lack of fusion, lack of penetration, and cracks.',
+          'Explain how beam orientation relative to planar cracks governs radiographic detectability.',
+          'Separate true weld discontinuities from film or screen artifacts prior to disposition.'
+        ],
         contentAr: `تظهر العيوب على الفيلم الإشعاعي نتيجة اختلاف امتصاص الإشعاع:
 1. الشقوق (Cracks):
    - خطوط داكنة رفيعة جداً، متعرجة وذات نهايات مدببة وحادة.
@@ -198,6 +248,16 @@ Standard 5-Step Darkroom Processing:
         chapterTitleEn: 'Chapter 6: Acceptance & Rejection Codes',
         pageTitleAr: 'حدود القبول والرفض في كودات ASME Sec VIII وAPI 1104',
         pageTitleEn: 'Acceptance Criteria: ASME Section VIII & API 1104',
+        learningObjectivesAr: [
+          'تطبيق معايير القبول في ASME Section VIII (UW-51 / UW-52) وAPI 1104 على الدلالات المستطيلة والمستديرة.',
+          'حساب حدود المسامية المقبولة وتوزيع الشوائب المسموح بها تبعاً لسمك اللحام.',
+          'التحقق من التزام التقرير بإصدار الكود الفعلي ومواصفة التفتيش الخاصة بالمشروع.'
+        ],
+        learningObjectivesEn: [
+          'Apply ASME Section VIII (UW-51 / UW-52) and API 1104 acceptance criteria for planar and volumetric flaws.',
+          'Evaluate elongated slag and porosity distribution limits relative to weld thickness.',
+          'Confirm current code edition mandates and project-specific acceptance overlays before release.'
+        ],
         contentAr: `معايير القبول في كود ASME Section VIII Div 1 (UW-51):
 1. العيوب المرفوضة قطعياً:
    - أي شرخ (Crack) أو منطقة نقص انصهار (Lack of Fusion) أو نقص تغلغل غير كامل في الجذر مرفوضة تماماً بصرف النظر عن طولها.
@@ -232,6 +292,16 @@ Standard 5-Step Darkroom Processing:
         chapterTitleEn: 'Chapter 7: Radiation Protection & ALARA',
         pageTitleAr: 'حدود الجرعات ومسافة الأمان والحسابات الرياضية للحماية',
         pageTitleEn: 'Dose Limits, Safety Perimeters & Shielding Physics',
+        learningObjectivesAr: [
+          'تطبيق مبدأ ALARA عبر محاور الزمن والمسافة والدرع الواقي لتقليل الجرعة الإشعاعية.',
+          'تفسير حدود الجرعات المهنية والبيئية واستخدام أجهزة المسح (Survey Meters) ومقاييس الجرعة الشخصية.',
+          'إعداد خطة الطوارئ الميدانية للتعامل مع انحباس المصدر أو فقدانه وفق اللوائح الرقابية.'
+        ],
+        learningObjectivesEn: [
+          'Apply ALARA controls using time, distance, and shielding to minimize occupational dose.',
+          'Use calibrated survey meters, pocket dosimeters, and barrier posting per regulatory limits.',
+          'Outline emergency response steps for stuck-source or damaged-camera incidents.'
+        ],
         contentAr: `السلامة الإشعاعية هي الركيزة الأخطر في التصوير الإشعاعي الصناعي:
 - مبادئ ALARA (As Low As Reasonably Achievable):
   * تقليل الجرعة الإشعاعية إلى أدنى مستوى ممكن عبر الركائز الثلاث:
@@ -267,6 +337,16 @@ Standard 5-Step Darkroom Processing:
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في فحص التصوير الإشعاعي',
         pageTitleEn: 'Radiographic Testing Review Examination',
+        learningObjectivesAr: [
+          'تقييم استيعاب فيزياء الإشعاع، جودة الصورة، قراءة الأفلام، وحسابات السلامة الإشعاعية.',
+          'حل مسائل حسابية قصيرة حول قانون التربيع العكسي وUg واختيار IQI.',
+          'تحديد نقاط القوة والفجوات التي تحتاج تدريبًا عمليًا قبل اختبار التخصص.'
+        ],
+        learningObjectivesEn: [
+          'Assess mastery of radiation physics, image quality, film interpretation, and ALARA safety.',
+          'Solve practical calculations involving inverse-square law, Ug, and IQI selection.',
+          'Identify topics requiring further study before certification examinations.'
+        ],
         contentAr: `الخلاصة الهندسية المركّزة للتصوير الإشعاعي (RT) ومصفوفة المعايرة:
 1. مصفوفة المصادر والضوابط (ASME Sec V Art 2 & ALARA):
    - Ir-192 (0.31–0.61 MeV، نصف عمر 73.8 يوماً، فولاذ 10–50 mm) مقابل Co-60 (1.17/1.33 MeV، نصف عمر 5.27 سنة، فولاذ 50–150 mm) مقابل Se-75 (الأنابيب الرقيقة والفولاذ المقاوم للصدأ).

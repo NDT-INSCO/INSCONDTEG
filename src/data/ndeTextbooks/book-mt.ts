@@ -15,7 +15,7 @@ const textbook: NdtTextbook = {
     titleEn: 'Academic Textbook of Magnetic Particle Testing (MT)',
     subtitleAr: 'النظرية المغناطيسية، مجالات التسرب، الحواضن، وإزالة المغنطة المتبقية',
     subtitleEn: 'Magnetism, Flux Leakage, Yokes, Coils & Demagnetization',
-    edition: 'الطبعة الهندسية المعتمدة - 2026',
+    edition: 'الإصدار التعليمي - 2026',
     authorAr: 'المجلس الأكاديمي لهندسة الجودة والتفتيش • إنسكو',
     authorEn: 'INSCO Academic Inspection & Quality Board',
     totalPages: 8,
@@ -30,6 +30,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 1: Electromagnetic Theory',
         pageTitleAr: 'النطاقات المغناطيسية ومجالات تسرب الفيض (Flux Leakage)',
         pageTitleEn: 'Magnetic Domains & Magnetic Flux Leakage Mechanics',
+        learningObjectivesAr: [
+          'تفسير المجالات المغناطيسية (Magnetic Domains) والنفوذية المغناطيسية للمواد الفيرومغناطيسية.',
+          'شرح آلية تسرب التدفق المغناطيسي (MFL) عند الشروخ السطحية وشبه السطحية ولماذا تكون الحساسية أعلى عند التعامد.',
+          'ربط منحنى المغنطة (B-H Hysteresis Loop) بالتشبع والمغناطيسية المتبقية والقوة القسرية.'
+        ],
+        learningObjectivesEn: [
+          'Explain magnetic domains and relative permeability in ferromagnetic materials.',
+          'Describe magnetic flux leakage (MFL) formation and the requirement for flux-to-flaw perpendicularity.',
+          'Relate B-H hysteresis loop parameters to saturation, retentivity, and coercive force.'
+        ],
         contentAr: `يعتمد فحص الجسيمات المغناطيسية (MT) على الخواص الفيرومغناطيسية للحديد والصلب الكربوني وسبائك النيكل والكوبالت.
 في الحالة الطبيعية غير الممغنطة، تتجمع الذرات في نطاقات مغناطيسية مجهرية (Magnetic Domains) متجهة عشوائياً فتلغي مجالاتها بعضها بعضاً.
 عند تطبيق مجال مغناطيسي خارجي قوي، تصطف هذه النطاقات في اتجاه واحد موحد لتصبح القطعة ممغنطة بالكامل.
@@ -61,6 +71,16 @@ Fine ferromagnetic particles are attracted and held by the leakage field, formin
         chapterTitleEn: 'Chapter 2: Interactive Virtual Laboratory',
         pageTitleAr: 'معمل محاكاة خطوط تسرب الفيض المغناطيسي وحاضنة الـ Yoke',
         pageTitleEn: 'Magnetic Flux Leakage & Yoke Field Virtual Lab',
+        learningObjectivesAr: [
+          'تشغيل المحاكاة التفاعلية لتوزيع خطوط الفيض حول اليوك الكهرومغناطيسي ومراقبة أثر اتجاه الشق.',
+          'تقييم تغير قوة المجال والتسرب المغناطيسي بتغير زاوية الفحص والفجوة الهوائية.',
+          'توثيق شرط الفحص في اتجاهين متعامدين تقريباً لتحسين احتمالية الكشف عن الشروخ العشوائية.'
+        ],
+        learningObjectivesEn: [
+          'Operate the MFL virtual lab to visualize yoke field lines and crack-orientation sensitivity.',
+          'Evaluate flux density variations caused by leg spacing, lift-off, and defect depth.',
+          'Apply two-directional magnetization strategy to cover arbitrarily oriented discontinuities.'
+        ],
         contentAr: `شغّل المعمل التفاعلي أدناه لدراسة كيفية انحناء خطوط الفيض المغناطيسي وتجمع الجسيمات المغناطيسية فوق الشقوق.
 تحكم في زاوية الشق، ونوع التيار (AC تيار متردد للسطح، أو DC تيار مستمر للأعماق)، وشاهد كيف تنجذب الجسيمات لتشكل مؤشراً واضحاً.`,
         contentEn: `Operate the interactive simulator below to analyze magnetic flux distortion and particle attraction.
@@ -74,6 +94,16 @@ Adjust crack angle and current mode (AC for surface vs DC for subsurface) to vie
         chapterTitleEn: 'Chapter 3: Magnetizing Currents & Equipment',
         pageTitleAr: 'التيار المتردد AC والتيار المستمر ومواصفات الحاضنة Yoke',
         pageTitleEn: 'AC vs DC Currents & Electromagnetic Yoke Standards',
+        learningObjectivesAr: [
+          'المقارنة بين التيار المتردد (AC) والتيار المستمر/المقوّم (HWDC/FWDC) من حيث عمق الاختراق والتأثير السطحي.',
+          'تحديد معدات المغنطة المناسبة (اليوك، القضبان، الملف، والتمرير المركزي) حسب هندسة القطعة.',
+          'تنفيذ اختبارات التحقق من قدرة الرفع لليوك (4.5 kg لـ AC و18 kg لـ DC) ومؤشرات اتجاه المجال.'
+        ],
+        learningObjectivesEn: [
+          'Compare AC, HWDC, and FWDC magnetizing currents regarding skin effect and subsurface reach.',
+          'Select suitable equipment (yoke, prods, coil, central conductor) for part geometry.',
+          'Verify yoke lift capability (4.5 kg AC / 18 kg DC) and field-direction indicators before testing.'
+        ],
         contentAr: `يحدد نوع التيار الكهربائي عمق المغنطة وحساسية الفحص:
 1. التيار المتردد (AC - Alternating Current):
    - يولد ظاهرة الظاهرة السطحية (Skin Effect) التي تحصر الفيض في الطبقة السطحية الرقيقة (عمق نحو 1 إلى 2 ملم).
@@ -108,6 +138,16 @@ Adjust crack angle and current mode (AC for surface vs DC for subsurface) to vie
         chapterTitleEn: 'Chapter 4: Inspection Media & Particles',
         pageTitleAr: 'الجسيمات الجافة والمعلقة الرطبة والجسيمات الفلورية',
         pageTitleEn: 'Dry Powders, Wet Suspensions & Fluorescent Media',
+        learningObjectivesAr: [
+          'التمييز بين المساحيق الجافة والمعلقات الرطبة المرئية والفلورية ومجال استخدام كل وسط.',
+          'تنفيذ اختبار تركيز الوسط الرطب بأنبوب الطرد المركزي (Settling Test) لضبط نسبة الجسيمات.',
+          'تحديد شروط التباين والإضاءة المطلوبة لإظهار التراكمات الدقيقة دون خلفية مشوشة.'
+        ],
+        learningObjectivesEn: [
+          'Differentiate dry powders, visible wet suspensions, and fluorescent particles by application.',
+          'Perform centrifuge settling tests to maintain wet-bath particle concentration within tolerance.',
+          'Maintain proper surface contrast and illumination for clear particle indications.'
+        ],
         contentAr: `تنقسم وسائط الفحص المغناطيسي إلى نوعين رئيسيين:
 1. الجسيمات الجافة (Dry Powder Method):
    - مساحيق دقيقة من برادة الحديد المعالجة كيميائياً بألوان متباينة (رمادي، أسود، أحمر).
@@ -148,6 +188,16 @@ Centrifuge Settling Tube Test (ASTM E709):
         chapterTitleEn: 'Chapter 5: Demagnetization Protocols',
         pageTitleAr: 'طرق تصفير المجال المغناطيسي المتبقي وقياسه',
         pageTitleEn: 'Demagnetization Procedures & Residual Field Gauging',
+        learningObjectivesAr: [
+          'تحديد الحالات التي تستوجب إزالة المغناطيسية المتبقية (مثل اللحام اللاحق، التجميع الدقيق، أو الطيران).',
+          'تطبيق تقنيات إزالة المغنطة بالتيار المتردد المتناقص أو العكسي المتدرج.',
+          'قياس المجال المتبقي باستخدام مقياس Gauss/Field Indicator والتأكد من عدم تجاوز الحد المسموح.'
+        ],
+        learningObjectivesEn: [
+          'Identify situations requiring demagnetization (e.g., arc blow risk, machining, bearing assemblies).',
+          'Apply decaying AC or step-down reversing DC demagnetization procedures effectively.',
+          'Verify residual magnetic field strength using calibrated gaussmeters or field indicators.'
+        ],
         contentAr: `بعد انتهاء الفحص بالجسيمات المغناطيسية، تتبقى في القطعة كمية من المغناطيسية المتبقية (Residual Magnetism).
 متى تكون إزالة المغنطة (Demagnetization) إلزامية؟
 1. إذا كانت القطعة ستخضع لعمليات لحام كهربائي لاحقة؛ لأن المجال المغناطيسي المتبقي يسبب انحراف قوس اللحام (Arc Blow).
@@ -179,6 +229,16 @@ Verification: Calibrated gaussmeter must read <= +/-3 Gauss (+/-2 Gauss for crit
         chapterTitleEn: 'Chapter 6: Acceptance & Rejection Codes',
         pageTitleAr: 'حدود الرفض المعيارية في ASME Sec VIII وAWS D1.1',
         pageTitleEn: 'Code Rejection Thresholds: ASME Sec VIII & AWS D1.1',
+        learningObjectivesAr: [
+          'تطبيق معايير القبول في ASME Sec VIII Appendix 6 وAWS D1.1 للتمييز بين الشروخ والإشارات المقبولة.',
+          'فهم التمييز بين الإشارة الخطية والمدورة والإشارات الناتجة عن تغير النفاذية عند حدود اللحام.',
+          'التحقق من حدود القبول الخاصة بكل مواصفة وتوثيق أبعاد الدلالة بدقة.'
+        ],
+        learningObjectivesEn: [
+          'Apply ASME Sec VIII Appendix 6 and AWS D1.1 acceptance thresholds for linear and rounded indications.',
+          'Separate true discontinuities from metallurgical or permeability-change indications.',
+          'Record accurate flaw dimensions and confirm governing edition clauses prior to release.'
+        ],
         contentAr: `معايير القبول في كود ASME Section VIII Div 1 (Appendix 6):
 تُعتبر الدلالة ذات صلة (Relevant) إذا تجاوز طولها 1.5 ملم (1/16 بوصة).
 تُرفض الحالات الآتية قطعياً:
@@ -210,7 +270,17 @@ AWS D1.1 Structural Welding:
         chapterTitleAr: 'الفصل السابع: أفضل الممارسات الميدانية',
         chapterTitleEn: 'Chapter 7: Field Best Practices',
         pageTitleAr: 'إرشادات مفتشي إنسكو للتحكم في الحاضنة والطلاء الأبيض',
-        pageTitleEn: 'INSCO Certified Field Best Practices for MT Inspection',
+        pageTitleEn: 'INSCO Field Best Practices for MT Inspection',
+        learningObjectivesAr: [
+          'تطبيق ضوابط السلامة الميدانية لتفادي الحرق القوسي (Arc Strikes) عند استخدام القضبان (Prods).',
+          'ضبط تسلسل الفحص (الطريقة المستمرة vs المتبقية) ومراقبة سماكة الطلاء المسموح به.',
+          'توثيق تقارير فحص MT كاملة تشمل نوع التيار، الوسط، الفحص بالاتجاهين، وإزالة المغنطة.'
+        ],
+        learningObjectivesEn: [
+          'Prevent arc strikes and overheating damage when using prod contacts in the field.',
+          'Select continuous vs. residual sequencing and verify coating-thickness limits.',
+          'Document complete MT reports including current waveform, media, dual-direction scan, and demag check.'
+        ],
         contentAr: `إرشادات فنية معتمدة من إنسكو:
 1. استخدام الطلاء التبايني الأبيض (White Contrast Paint): عند فحص الأسطح الداكنة باستخدام الجسيمات المغناطيسية السوداء، ضع طبقة دهان تبايني بيضاء رقيقة جداً (لا تتجاوز 50 ميكرون / 2 mils)؛ لأن الدهان السميك يُضعف تسرب الفيض المغناطيسي ويُخفي العيوب.
 2. تباعد أقطاب الحاضنة: اضبط المسافة بين ساقي الحاضنة بين 100 ملم إلى 150 ملم (4 إلى 6 بوصات) لتحقيق أعلى كثافة فيض ممكنة.
@@ -236,6 +306,16 @@ AWS D1.1 Structural Welding:
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في فحص الجسيمات المغناطيسية',
         pageTitleEn: 'Magnetic Particle Testing Review Examination',
+        learningObjectivesAr: [
+          'تقييم فهم النظرية المغناطيسية، اختيار التيار، فحص الوسائط، وإزالة المغناطيسية.',
+          'تطبيق شروط الفحص ومعايير القبول على سيناريوهات واقعية لفحص اللحامات والمسبوكات.',
+          'تحديد النقاط الفنية المحتاجة إلى مراجعة قبل الاختبار العملي.'
+        ],
+        learningObjectivesEn: [
+          'Evaluate understanding of flux leakage, current selection, media control, and demagnetization.',
+          'Solve practical inspection and acceptance questions grounded in industrial MT standards.',
+          'Identify areas needing reinforcement ahead of qualification testing.'
+        ],
         contentAr: `الخلاصة الهندسية المركّزة لفحص الجسيمات المغناطيسية (MT) ومصفوفة المقارنة:
 1. مقارنة تقنيات التمغنط والأساليب:
    - التيار المتردد AC يركّز المجال عند السطح (Skin Effect) بقدرة رفع 10 lbs (4.5 kg) لالتقاط شقوق السطح والكلال بأعلى حساسية، بينما التيار المستمر/المقوّم نصف موجياً HWDC يصل لأعماق تحت السطح بقدرة رفع 40 lbs (18.1 kg).

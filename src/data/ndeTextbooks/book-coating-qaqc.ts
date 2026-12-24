@@ -15,7 +15,7 @@ const textbook: NdtTextbook = {
     titleEn: 'Industrial Coatings, Corrosion Protection & QA/QC Engineering',
     subtitleAr: 'نقطة الندى ISO 8501-1، سمك الطلاء SSPC-PA 2، فحص NACE SP0188، وخطط الجودة ITP و ISO 17025',
     subtitleEn: 'Dew Point, ISO 8501-1 Blast Grades, SSPC-PA 2 DFT, NACE SP0188 Holiday Testing & ITP / ISO 17025 QA/QC',
-    edition: 'الطبعة الهندسية المعتمدة - 2026',
+    edition: 'الإصدار التعليمي - 2026',
     authorAr: 'المجلس الأكاديمي لهندسة الجودة والتفتيش • إنسكو',
     authorEn: 'INSCO Academic Inspection & Quality Board',
     totalPages: 8,
@@ -30,6 +30,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 1: Corrosion Electrochemistry & Protection Fundamentals',
         pageTitleAr: 'أركان الخلية الجلفانية الأربعة ومنع التآكل بالطلاء والحماية الكاثودية',
         pageTitleEn: 'The Four Corrosion Cell Elements, Barrier Coatings & Cathodic Protection',
+        learningObjectivesAr: [
+          'تحديد العناصر الأربعة لخلية التآكل الكهروكيميائية (الأنود، الكاثود، الإلكتروليت، والمسار المعدني).',
+          'شرح آليات الحماية من التآكل عبر الطلاءات الحاجزة والحماية الكاثودية والتثبيط.',
+          'ربط كسر أي عنصر من الخلية بتصميم استراتيجية الوقاية المناسبة.'
+        ],
+        learningObjectivesEn: [
+          'Identify the four elements of a corrosion cell (anode, cathode, electrolyte, metallic path).',
+          'Explain barrier protection, sacrificial/cathodic protection, and corrosion inhibition.',
+          'Link breaking any cell element directly to practical industrial corrosion-control measures.'
+        ],
         contentAr: `التآكل المعدني هو تفاعل كهروكيميائي تلقائي لا يحدث إلا باكتمال أربعة عناصر في دائرة واحدة: المصعد (Anode حيث يتأكسد المعدن ويفقد إلكترونات)، المهبط (Cathode)، الموصل الإلكتروني المعدني، والإلكتروليت الناقل للأيونات.
 1. تفقد المعادن ذات الجهد الأكثر سالبية في السلسلة الجلفانية (مثل الزنك والمغنيسيوم) إلكتروناتها لحماية الفولاذ عند تلامسهما في وجود رطوبة، وهو مبدأ الأنود المضحي والطلاءات الغنية بالزنك.
 2. تعمل منظومات الطلاء الصناعية عبر ثلاث آليات: العزل الحاجز (Barrier مثل الإيبوكسي)، المنع الكاثودي التضحوي (Sacrificial Zn)، أو التثبيط الكيميائي (Inhibitive Primers).`,
@@ -53,6 +63,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 2: Environmental Monitoring & Surface Preparation',
         pageTitleAr: 'شرط هامش نقطة الندى 3°C، التنظيف السطحي ISO 8501-1، وخشونة السطح',
         pageTitleEn: 'Dew Point Margin (>= 3°C), ISO 8501-1 Blast Grades & Anchor Profile',
+        learningObjectivesAr: [
+          'التحقق من الشروط المناخية قبل الطلاء (حرارة السطح أعلى من نقطة الندى بـ ≥3°C وحدود الرطوبة).',
+          'التمييز بين درجات تنظيف السطح بالرمل وفق ISO 8501-1 (مثل Sa 2.5 وSa 3).',
+          'قياس خشونة السطح (Anchor Profile) ومراقبة الأملاح الذائبة قبل تطبيق طبقة الأساس.'
+        ],
+        learningObjectivesEn: [
+          'Verify ambient conditions prior to coating (surface ≥3°C above dew point, RH controls).',
+          'Distinguish abrasive-blast cleanliness grades per ISO 8501-1 (e.g., Sa 2.5, Sa 3).',
+          'Measure anchor profile and assess soluble-salt contamination before priming.'
+        ],
         contentAr: `تفشل أكثر من 70% من منظومات الطلاء بسبب سوء تحضير السطح أو تطبيق الطلاء في رطوبة مرتفعة، ولذلك يفرض الكود شروطاً بيئية وسطحية صارمة قبل السفع والرش:
 1. يجب أن تكون حرارة سطح الفولاذ أعلى بمقدار لا يقل عن 3°C (5°F) من درجة نقطة الندى (Dew Point)، وألا تتجاوز الرطوبة النسبية عادة 85% لمنع التكثف الخفي قبل جفاف الطلاء.
 2. معيار ISO 8501-1 يحدد درجات السفع الكاشط: Sa 2.5 (سفع شبه أبيض عالي النظافة مقبول لمعظم الأنظمة البحرية) و Sa 3 (سفع لمعدن أبيض ناصع للغمر الكيميائي الشديد).
@@ -78,6 +98,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 3: Wet & Dry Film Thickness Governance',
         pageTitleAr: 'معادلة تحويل WFT إلى DFT وبروتوكول الفحص الإحصائي SSPC-PA 2',
         pageTitleEn: 'Volume Solids WFT-to-DFT Math & SSPC-PA 2 Gauge Protocol',
+        learningObjectivesAr: [
+          'تحويل سماكة الفيلم الرطب إلى الجاف (DFT = WFT × %Volume Solids) بدقة حسابية.',
+          'تطبيق بروتوكول أخذ القراءات والموافقة الإحصائية وفق SSPC-PA 2 / ISO 19840.',
+          'تفسير مخاطر زيادة أو نقص سماكة الفيلم الجاف على الالتصاق والتشقق والعمر التشغيلي.'
+        ],
+        learningObjectivesEn: [
+          'Calculate Wet-to-Dry Film Thickness conversions accurately using percent volume solids.',
+          'Apply spot/area measurement sampling rules per SSPC-PA 2 / ISO 19840.',
+          'Explain failure risks caused by under-film corrosion or over-thickness solvent entrapment.'
+        ],
         contentAr: `تحقيق السماكة التصميمية الجافة (Dry Film Thickness - DFT) يبدأ أثناء الرش مباشرة عبر مشط الفيلم الرطب (Wet Film Comb) ثم يُعتمد نهائياً بجهاز القياس المغناطيسي أو الدوامي المعاير بعد الجفاف:
 1. معادلة الرش الأساسية: WFT = DFT / (% Volume Solids)، وعند إضافة مخفف (Thinner) بنسبة R تزداد نسبة التخفيف بالمقام إلى (VS / (1 + R)) مما يتطلب طبقة رطبة أثخن للوصول لنفس DFT.
 2. معيار SSPC-PA 2: داخل كل 10 أمتار مربعة تُؤخذ 5 قياسات موضعية (Spots)، وكل Spot يتكون من متوسط 3 قراءات مجهرية. القاعدة القياسية (80/20 أو وفق مستويات التقييد المحددة) تسمح بانحراف محكوم للبقعة الواحدة (عادة >= 80% من الحد الأدنى المسموح وأقصى 120% عند المستوى القياسي) مع اشتراط بقاء المتوسط العام في النطاق التصميمي.`,
@@ -104,6 +134,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 4: Mechanical Adhesion Verification',
         pageTitleAr: 'اختبار الشد العمودي Pull-Off (ASTM D4541) واختبار التقاطع Cross-Cut',
         pageTitleEn: 'Pull-Off Adhesion (ASTM D4541) & Cross-Hatch Tape Testing',
+        learningObjectivesAr: [
+          'تنفيذ اختبارات الالتصاق الميكانيكية (Pull-Off ASTM D4541 وCross-Hatch ASTM D3359).',
+          'تفسير نمط الفشل (تماسكي Cohesive أم التصاقي Adhesive) لتحديد سبب ضعف الطلاء بدقة.',
+          'تقييم ما إذا كانت نتيجة الاختبار تحقق متطلبات المواصفة وتحديد نقطة الإصلاح المطلوبة.'
+        ],
+        learningObjectivesEn: [
+          'Perform pull-off (ASTM D4541) and cross-hatch tape adhesion tests properly.',
+          'Diagnose cohesive, adhesive, and substrate failure modes to identify root causes.',
+          'Compare measured adhesion strength against specification thresholds and repair criteria.'
+        ],
         contentAr: `تضمن اختبارات الالتصاق عدم انفصال طبقات الطلاء عن السطح الفولاذي أو عن بعضها البعض تحت الإجهادات الحرارية والميكانيكية:
 1. اختبار الشد الهيدروليكي/الهوائي Pull-Off (ASTM D4541): يُلصق قرص ألومنيوم (Dolly) على الطلاء المتصلب، ثم يُجرح محيطه حتى الركيزة أحياناً ويُسحب عمودياً حتى الانهيار لتوثيق قيمة الضغط (MPa أو psi) ونمط الكسر.
 2. تحليل أنماط الفشل: الفشل التماسكي داخل الطبقة (Cohesive failure in coat) مرغوب عند الضغوط العالية ويثبت جودة الالتصاق البيني؛ أما الفشل اللاصق عند الفولاذ (Adhesive A/B) بقوة منخفضة فيكشف قصور التحضير السطحي.
@@ -127,6 +167,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 5: Continuity & Holiday Detection (NACE SP0188)',
         pageTitleAr: 'فحص الإسفنجة المبللة منخفض الجهد والجهد العالي النبضي للبطانات السميكة',
         pageTitleEn: 'Low-Voltage Wet-Sponge vs. High-Voltage Spark Testing',
+        learningObjectivesAr: [
+          'التمييز بين اختبار الإسفنجة الرطبة منخفض الجهد (للطلاءات الرقيقة) واختبار الشرارة عالي الجهد وفق NACE SP0188.',
+          'حساب الجهد الآمن لتفادي إتلاف الطلاء السليم وضمان كشف الثقوب الدقيقة (Pinholes/Holidays).',
+          'تطبيق احتياطات السلامة الكهربائية والتأريض الصحيح أثناء فحص العزل الكهربائي.'
+        ],
+        learningObjectivesEn: [
+          'Select low-voltage wet-sponge vs. high-voltage spark testing per NACE SP0188.',
+          'Set test voltage safely to detect pinholes without causing dielectric breakdown of sound film.',
+          'Follow grounding and electrical-safety controls during holiday detection.'
+        ],
         contentAr: `في الخزانات المغمورة وخطوط الأنابيب المدفونة، يؤدي ثقب مجهري واحد غير مرئي (Pinhole / Holiday) إلى تآكل سريع مركز، ولذلك يُلزم الكود NACE SP0188 بالكشف الكهربائي الكامل:
 1. كاشف الإسفنجة الرطبة منخفض الجهد (Low-Voltage Wet Sponge): يعمل بجهد مستمر بين 5V و 90V (غالباً 67.5V) مع إضافة عامل ترطيب (Wetting Agent)؛ يقتصر على الطلاءات غير الموصلة ذات DFT <= 500 ميكرون (20 mil).
 2. كاشف الجهد العالي (High-Voltage Spark Detector): يُستخدم للبطانات السميكة فوق 500 ميكرون مع ضبط الجهد بدقة وفق معادلة NACE حسب السماكة (مثلاً 250V × جذر السماكة بالميل أو الجدول المعتمد) حتى لا تحترق الطبقة السليمة بالانهيار العازلي.`,
@@ -150,6 +200,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 6: QA/QC Inspection & Test Plans & Material Traceability',
         pageTitleAr: 'نقاط التوقف والشهود (Hold/Witness Points) وشهادات EN 10204 3.1 و 3.2',
         pageTitleEn: 'ITP Hold vs. Witness Governance & EN 10204 3.1 / 3.2 MTR Verification',
+        learningObjectivesAr: [
+          'إدارة خطط الفحص والاختبار (ITP) والتمييز بين نقاط التوقف (Hold) والمشاهدة (Witness) والمراجعة (Review).',
+          'مراجعة شهادات المواد (EN 10204 3.1 / 3.2 MTRs) والتحقق من تتبع رقم الصبّة (Heat Number).',
+          'ربط كل نشاط جودة بالسجل المرجعي لضمان جاهزية ملف التسليم النهائي (Dossier).'
+        ],
+        learningObjectivesEn: [
+          'Manage Inspection & Test Plans (ITPs) distinguishing Hold, Witness, and Review points.',
+          'Verify material traceability and chemical/mechanical compliance on EN 10204 3.1/3.2 MTRs.',
+          'Link quality records cleanly to compile complete turnover inspection dossiers.'
+        ],
         contentAr: `يمثل نظام الجودة في المشاريع الإنشائية والبتروكيماوية الدرع التنظيمي الذي يضمن تنفيذ كافة مواصفات الهندسة عبر خطة الفحص والاختبار (Inspection & Test Plan - ITP):
 1. نقطة التوقف الإلزامية (Hold Point - H): مرحلة حرجة يُحظر تماماً متابعة التصنيع أو إغلاق اللحام/العزل بعدها دون حضور وموافقة وتوقيع مفتش الجهة المحددة كتابةً.
 2. نقطة الشهود (Witness Point - W): يُخطر العميل مسبقاً بموعد الفحص (مثلاً قبل 48 ساعة)، ويجوز متابعة العمل إذا لم يحضر الممثل بعد الإخطار الرسمي الموثق.
@@ -175,6 +235,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 7: ISO/IEC 17025 Metrology & Probability of Detection',
         pageTitleAr: 'الإسناد القياسي، حساب الارتياب (Uncertainty)، ومنحنيات POD الهندسية',
         pageTitleEn: 'Traceability, Measurement Uncertainty & 90/95 POD Reliability Curves',
+        learningObjectivesAr: [
+          'شرح متطلبات جودة مختبرات المعايرة والفحص وفق ISO/IEC 17025 وقابلية التتبع (Traceability).',
+          'تفسير عدم اليقين في القياس (Measurement Uncertainty) ومفهوم منحنيات احتمال الكشف (POD 90/95).',
+          'ربط دقة المعايرة بموثوقية قرارات القبول والرفض داخل مشاريع الجودة.'
+        ],
+        learningObjectivesEn: [
+          'Outline ISO/IEC 17025 laboratory competence, calibration traceability, and audit controls.',
+          'Interpret measurement uncertainty and 90/95 Probability of Detection (POD) concepts.',
+          'Connect metrological rigor directly to defensible QA/QC acceptance decisions.'
+        ],
         contentAr: `لا تصبح القراءة المخبرية أو الميدانية موثوقة دولياً إلا عبر إطار ISO/IEC 17025 لإدارة كفاءة مختبرات الفحص والمعايرة:
 1. سلسلة الإسناد القياسي (Metrological Traceability): سلسلة متصلة من المعايرات تربط كل جهاز ميداني بمعايير وطنية ودولية (SI Units) مع حساب ميزانية الارتياب الكلي (Combined & Expanded Uncertainty عند معامل تغطية k=2 لثقة 95%).
 2. موثوقية الفحص غير الإتلافي عبر منحنيات احتمالية الكشف (POD Curves): تحدد أصغر حجم عيب (a_90/95) يمكن كشفه باحتمالية 90% وبمستوى ثقة إحصائية 95%؛ وهو مدخل جوهري في تصاميم تحمل الضرر (Damage Tolerance) وبرامج RBI.`,
@@ -203,6 +273,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 8: NCR/CAPA, Rope Access Safety & Review Exam',
         pageTitleAr: 'معالجة عدم المطابقة NCR/CAPA، قواعد IRATA، ومقارنة ISO 9712 مع SNT-TC-1A',
         pageTitleEn: 'NCR Root-Cause CAPA, IRATA Rope Access, ISO 9712 & Final Check',
+        learningObjectivesAr: [
+          'تطبيق دورة إغلاق عدم المطابقة (NCR/CAPA) وإجراءات السلامة الأساسية للعمل بالحبال (IRATA).',
+          'مراجعة المفاهيم الشاملة لتقنيات الطلاء، الجودة، القياس، والتوثيق عبر أسئلة التقييم النهائي.',
+          'تحديد نقاط المراجعة المطلوبة قبل التطبيق الميداني أو اختبارات التأهيل المهني.'
+        ],
+        learningObjectivesEn: [
+          'Execute NCR/CAPA closure workflows and foundational rope-access safety (IRATA) controls.',
+          'Review integrated coating, QA/QC, metrology, and ISO 9712 concepts via the final assessment.',
+          'Identify readiness gaps requiring focused review before field assignment or exams.'
+        ],
         contentAr: `تكتمل منظومة المهندس المحترف بإدارة الحيود عن المواصفات وإجراءات السلامة والتأهيل:
 1. تقرير عدم المطابقة (NCR) والإجراء التصحيحي والوقائي (CAPA): توثيق الحيود الهندسي، تحديد الإجراء الفوري (Repair / Rework / Use-As-Is بموافقة التصميم / Reject)، ثم تحليل السبب الجذري (5-Whys / Fishbone) لمنع التكرار.
 2. الوصول بالحبال (IRATA): يتطلب خطَي حبال مستقلين (Main Working Line + Backup Safety Line)، فحص معدات الوقاية الشخصية PPE يومياً، وخطة إنقاذ موثقة قبل البدء بالعمل.

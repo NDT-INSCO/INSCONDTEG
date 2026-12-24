@@ -15,7 +15,7 @@ const textbook: NdtTextbook = {
     titleEn: 'API 510/570/653 Integrity, Damage Mechanisms & Fitness-For-Service',
     subtitleAr: 'حسابات السماكة الدنيا، العمر المتبقي، آليات التلف API 571، والتفتيش المبني على المخاطر RBI',
     subtitleEn: 'Minimum Wall Thickness, Remaining Life, API 571 Damage Mechanisms, RBI & API 579 FFS',
-    edition: 'الطبعة الهندسية المعتمدة - 2026',
+    edition: 'الإصدار التعليمي - 2026',
     authorAr: 'المجلس الأكاديمي لهندسة الجودة والتفتيش • إنسكو',
     authorEn: 'INSCO Academic Inspection & Quality Board',
     totalPages: 8,
@@ -30,6 +30,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 1: API 510 & API 570 Wall Calculations',
         pageTitleAr: 'حساب السماكة الدنيا t_min والعمر المتبقي وفترة الفحص',
         pageTitleEn: 'Minimum Required Thickness (t_min) & Remaining Life Governance',
+        learningObjectivesAr: [
+          'حساب أقل سمك مطلوب (t_min) لأوعية الضغط والأنابيب وفق معادلات API 510 وAPI 570.',
+          'تقدير معدل التآكل طويل وقصير الأجل وحساب العمر المتبقي (Remaining Life) وتحديد موعد الفحص القادم.',
+          'التحقق من حدود هامش التآكل (CA) وإضافة بدل عدم اليقين عند الحاجة.'
+        ],
+        learningObjectivesEn: [
+          'Calculate minimum required wall thickness (t_min) for pressure equipment per API 510 / API 570.',
+          'Compute short-term vs. long-term corrosion rates, remaining life, and maximum inspection intervals.',
+          'Verify corrosion allowance accounting and thickness-measurement uncertainty.'
+        ],
         contentAr: `يرتكز عمل مفتش أوعية الضغط (API 510) وأنابيب العمليات (API 570) على التحقق الكمي من أن السماكة الفعلية المقاسة لا تزال أعلى من الحد الإنشائي الأدنى الآمن t_min مضافاً إليه هامش التآكل حتى الفحص القادم.
 1. تحسب السماكة الدنيا المقررة للأسطوانة الداخلية وفق معادلة الضغط والتصميم ASME VIII / B31.3 بناءً على الضغط التصميمي P ونصف القطر الداخلي R وإجهاد السماح S وكفاءة اللحام E.
 2. يُحسب معدل التآكل طويل الأمد (LTCR) بقسمة الفارق بين السماكة الأولية والسماكة الحالية على عدد السنوات، بينما يُستخدم معدل التآكل قصير الأمد (STCR) عند تغير ظروف التشغيل لكشف أي تسارع مفاجئ.
@@ -60,6 +70,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 2: Condition Monitoring Locations (CML)',
         pageTitleAr: 'استراتيجيات اختيار CMLs ومعالجة التآكل الموضعي',
         pageTitleEn: 'CML Placement Strategy & Localized Pitting Evaluation',
+        learningObjectivesAr: [
+          'تخطيط توزيع نقاط مراقبة الحالة (CMLs) في مناطق التآكل والتعرية وتغير الاتجاه الحرجة.',
+          'تقييم التآكل الموضعي والنقر (Pitting) مقارنة بالسماكة المتوسطة للجدار.',
+          'إدارة سجلات CML التاريخية لضمان اتساق القياسات عبر الدورات الزمنية.'
+        ],
+        learningObjectivesEn: [
+          'Place Condition Monitoring Locations (CMLs) strategically across high-risk corrosion circuits.',
+          'Evaluate localized pitting and minimum measured thickness vs. average circuit thickness.',
+          'Maintain consistent CML tagging and historical trending across inspection cycles.'
+        ],
         contentAr: `مواقع مراقبة السماكة (Condition Monitoring Locations - CMLs / TMLs) هي النقاط الثابتة المرجعية التي تتيح تتبع الفاقد المعدني عبر السنوات بدقة متسقة دون انحراف موضعي.
 1. تتركز CMLs في المناطق الأكثر عرضة للتآكل والتعرية مثل الأكواع الخارجية، نقاط الحقن (Injection Points) التي تليها منطقة خلط مضطربة بمسافة لا تقل عن 10 أقطار أنبوبية، وفواصل التبريد المكثفة.
 2. لا يُسمح بحذف نقاط CML إلا بمبرر هندسي مكتوب في حالة تغير خدمة الخط أو عدم تعرض الدائرة لأي آلية تلف نشطة.
@@ -83,6 +103,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 3: API RP 571 Damage Mechanisms',
         pageTitleAr: 'التآكل تحت العزل CUI، التشقق الكلوريدي SCC، وهجوم الهيدروجين HTHA',
         pageTitleEn: 'Corrosion Under Insulation (CUI), Chloride SCC & HTHA',
+        learningObjectivesAr: [
+          'تشخيص آليات التلف المذكورة في API RP 571 مثل CUI وتشقق الكلوريد (Cl-SCC) والهجوم الهيدروجيني (HTHA).',
+          'ربط كل آلية تلف بالمواد المعرّضة وظروف التشغيل المحفزة وطرق الكشف الأنسب.',
+          'تحديث سجل المخاطر عند تغير خصائص المائع أو درجات الحرارة التشغيلية.'
+        ],
+        learningObjectivesEn: [
+          'Recognize API RP 571 damage mechanisms including CUI, Cl-SCC, and HTHA.',
+          'Connect material susceptibility, operating drivers, and optimal NDT detection methods.',
+          'Update integrity risk screening whenever process fluids or temperatures shift.'
+        ],
         contentAr: `يصف API RP 571 آليات تلف متعددة في معدات الصناعات التحويلية. قابلية حدوث CUI أو SCC أو HTHA تعتمد على نوع السبيكة، حالة المعدن، درجة الحرارة والضغط الجزئي، تركيب الوسط، الإجهادات، جودة العزل والكسوة، وتاريخ التشغيل. لا يُستخدم نطاق درجة حرارة منفرد كحد عالمي؛ تُراجع خرائط القابلية والقيود في الإصدار المعتمد من API RP 571 وبيانات المادة والخدمة. اختيار وسيلة الفحص يعتمد على شكل التلف المتوقع وإمكانية الوصول وحساسية التقنية؛ وقد يتطلب إزالة العزل أو فحوصاً سطحية أو حجميّة متكاملة. يجب توثيق سبب اختيار التقنية وحدودها واحتمال عدم الكشف.`,
         contentEn: `API RP 571 describes multiple damage mechanisms in process equipment. Susceptibility to CUI, SCC or HTHA depends on alloy, material condition, temperature and hydrogen partial pressure, process chemistry, stress, insulation/cladding condition and operating history. A single temperature range is not a universal limit; consult the adopted API RP 571 edition together with material and service data. Examination selection depends on expected damage morphology, access and method sensitivity, and may require insulation removal or complementary surface and volumetric methods. Document the technical basis, limitations and probability of non-detection.`,
         keyPointsAr: [
@@ -102,6 +132,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 4: API 653 Aboveground Storage Tanks',
         pageTitleAr: 'مسح قاع الخزان بالتدفق المغناطيسي MFL، فحص صندوق التخلخل، والهبوط',
         pageTitleEn: 'Tank Bottom MFL Scanning, Vacuum Box & Settlement Analysis',
+        learningObjectivesAr: [
+          'تطبيق متطلبات فحص وتأهيل الخزانات فوق الأرض وفق API 653 (القاع، الجدار، والأساسات).',
+          'التمييز بين استخدام المسح المغناطيسي للقاع (MFL) واختبار صندوق التفريغ (Vacuum Box).',
+          'تحليل قراءات الهبوط (Settlement) وتقدير مدى صلاحية الخزان للخدمة الآمنة.'
+        ],
+        learningObjectivesEn: [
+          'Outline API 653 inspection requirements for aboveground tank floors, shells, and foundations.',
+          'Contrast tank-bottom MFL screening with vacuum-box weld leak verification.',
+          'Evaluate tank settlement survey measurements against acceptable structural limits.'
+        ],
         contentAr: `تخضع صهاريج التخزين الأسطوانية الملحومة لمعيار API 653 الذي يركز على منع التسرب البيئي من القاع والانهيار الإنشائي للجدار:
 1. مسح ألواح القاع بتقنية تسرب التدفق المغناطيسي (MFL Floor Scanner): يميز التآكل السفلي (Soil-Side Corrosion) السريع عن التآكل العلوي، ثم تُؤكد الإشارات باستخدام فحص UT الدقيق لقياس العمق المتبقي بدقة.
 2. اختبار لحامات التراكب في القاع (Lap Welds): يُنفذ باستخدام صندوق التخلخل والصابون (Vacuum Box Testing) بضغط تخلخل لا يقل عن 3 إلى 5 psi (أو 8-10 psi للمناطق الحرجة) مع وقت تثبيت وتفحص بصري دقيق للفقاعات.
@@ -127,6 +167,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 5: API RP 580 RBI & API 579-1 FFS',
         pageTitleAr: 'مصفوفة المخاطر (PoF × CoF) ومستويات تقييم الصلاحية للخدمة',
         pageTitleEn: 'Risk Matrices (PoF x CoF) & Fitness-For-Service Assessment Levels',
+        learningObjectivesAr: [
+          'شرح بنية التفتيش المبني على المخاطر (API RP 580) وبناء مصفوفة PoF × CoF لترتيب الأولويات.',
+          'التمييز بين مستويات التقييم الثلاثة في API 579-1 FFS (المستوى 1 للمفتش حتى 3 للتحليل التفصيلي).',
+          'ربط نتائج الفحص الموثقة بقرار الاستمرار في الخدمة أو الإصلاح أو التخفيض.'
+        ],
+        learningObjectivesEn: [
+          'Build risk-based inspection (API RP 580) prioritization matrices combining PoF and CoF.',
+          'Distinguish API 579-1 FFS Levels 1, 2, and 3 regarding data needs and conservatism.',
+          'Link defensible NDT sizing data to continue/repair/rerate disposition decisions.'
+        ],
         contentAr: `يستخدم RBI ترتيب أولويات الفحص بناءً على احتمال الفشل وعواقبه، مع مراعاة آلية التلف وفعالية الفحص وجودة البيانات. عند اكتشاف عيب أو فقد موضعي للسماكة، يحدد API 579-1/ASME FFS-1 مسار تقييم الصلاحية للخدمة وفق نوع الضرر والجزء. مستويات التقييم تختلف في متطلبات البيانات والتحليل ودرجة التفصيل؛ المستوى الثالث قد يستخدم تحليلاً عددياً متقدماً مثل FEA عندما تبرر الحالة ذلك، وليس قاعدة إلزامية لكل حالة. عامل القوة المتبقية RSF يُقارن بالقيمة المسموح بها RSFa المحددة لطريقة التقييم والجزء ومتطلبات الكود والإصدار. لا تعتمد 0.90 كحد قبول عام؛ ويجب أن يصدر قرار الاستمرار أو خفض الضغط أو الإصلاح أو الاستبدال عن تقييم موثق ومراجع.`,
         contentEn: `Risk-based inspection prioritizes examination using probability and consequence of failure while accounting for damage mechanism, inspection effectiveness and data quality. When a flaw or local metal loss is found, API 579-1/ASME FFS-1 defines the Fitness-for-Service path according to damage type and component. Assessment levels differ in data and analytical rigor; Level 3 may use advanced numerical analysis such as FEA when justified, but this is not mandatory for every case. The calculated Remaining Strength Factor (RSF) is compared with the allowable RSFa established for the specific assessment method, component and applicable code edition. Do not treat 0.90 as a universal acceptance threshold; continued operation, rerating, repair or replacement requires a documented engineering assessment.`,
         keyPointsAr: [
@@ -151,6 +201,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 6: Integrity Operating Windows & Turnarounds',
         pageTitleAr: 'تحديد حدود التشغيل الآمنة API 584 وتخطيط فحوصات الإيقاف الشامل',
         pageTitleEn: 'Integrity Operating Windows (API RP 584) & Turnaround Execution',
+        learningObjectivesAr: [
+          'تحديد نوافذ سلامة التشغيل (IOWs) وفق API RP 584 ومراقبة التجاوزات الحرجة والمعيارية.',
+          'التنسيق بين فرق العمليات والموثوقية والتفتيش لإعداد خطة إيقافات الصيانة (Turnarounds).',
+          'تحويل إنذارات تجاوز IOW إلى إجراءات فحص وتخفيف مخاطر استباقية.'
+        ],
+        learningObjectivesEn: [
+          'Define Integrity Operating Windows (IOWs) per API RP 584 covering critical and standard limits.',
+          'Coordinate inspection scope planning for scheduled plant turnarounds.',
+          'Translate IOW excursions into timely verification and risk-mitigation responses.'
+        ],
         contentAr: `تحدد نوافذ سلامة التشغيل (Integrity Operating Windows - IOWs) طبقاً لمعيار API RP 584 الحدود التشغيلية الحرجة مثل درجة الحرارة، الرقم الهيدروجيني pH، ومعدل التدفق التي يؤدي تجاوزها إلى تسريع التلف المادي.
 1. عند تجاوز حدود IOW القياسية أو الحرجة، يُفعَّل تنبيه فوري لفريق الفحص (Inspection Trigger) لإجراء مسح مستهدف بتقنيات PAUT أو UT أو Profile RT لتقييم الضرر.
 2. أثناء إيقافات الصيانة الشاملة (Turnarounds - TAR)، تُرتب حزم الفحص (Inspection Work Packages) استناداً إلى نتائج RBI السابقة وسجلات تجاوزات IOW، مما يقلل فتح المعدات غير الضروري.`,
@@ -172,6 +232,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 7: Applied Asset Integrity Case Studies',
         pageTitleAr: 'سيناريو: خط أنابيب بقطر 8 بوصة معرض لتآكل CUI عند 95°C',
         pageTitleEn: 'Case Study: 8-inch Process Piping Exposed to CUI at 95°C',
+        learningObjectivesAr: [
+          'تحليل دراسة حالة عملية لخط أنابيب معرض للتآكل تحت العزل (CUI) من جمع البيانات حتى التوصية.',
+          'حساب معدل التآكل والعمر المتبقي واختيار طريقة المتابعة أو الإصلاح الأنسب.',
+          'إعداد ملخص هندسي تنفيذي واضح يدعم قرار إدارة سلامة الأصول.'
+        ],
+        learningObjectivesEn: [
+          'Analyze an applied 8-inch piping CUI case study from inspection findings to disposition.',
+          'Compute remaining life and compare mitigation, repair, and replacement options.',
+          'Present concise, defensible integrity recommendations to asset stakeholders.'
+        ],
         contentAr: `لنتابع تطبيق المنهج الهندسي المتكامل على خط كربون ستيل Schedule 40 معزول حرارياً يعمل عند 95°C:
 1. السماكة الاسمية الجديدة 8.18 مم، والسماكة الدنيا المحسوبة t_min = 4.50 مم. كشف الفحص الميداني بعد إزالة العزل عن خسف موضعي بلغ عمقه 2.10 مم في أسفل الأنبوب (السماكة المتبقية 6.08 مم).
 2. خلال 6 سنوات من الخدمة بلغ معدل التآكل 2.10 / 6 = 0.35 مم/سنة، لذا يكون العمر المتبقي = (6.08 - 4.50) / 0.35 = 4.51 سنوات، ويصبح الموعد الأقصى للفحص القادم بنصف العمر 2.25 سنة مع استبدال العزل وحمايته بطلاء تبطين مناسب.`,
@@ -193,6 +263,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 8: API Integrity Self-Assessment',
         pageTitleAr: 'أسئلة مراجعة حسابات العمر المتبقي و API 571/579',
         pageTitleEn: 'API Remaining Life, Damage Mechanisms & FFS Assessment',
+        learningObjectivesAr: [
+          'تقييم الإتقان الكمي والنظري لأساسيات API 510 و570 و653 و571 و580 و579.',
+          'حل مسائل حسابية على t_min والعمر المتبقي وتصنيف مصفوفة المخاطر.',
+          'تحديد الجوانب التي تحتاج مراجعة إضافية قبل اختبارات شهادات API.'
+        ],
+        learningObjectivesEn: [
+          'Assess mastery across API 510, 570, 653, 571, 580, and 579-1 concepts.',
+          'Solve practical remaining-life, t_min, and risk-matrix assessment problems.',
+          'Identify specific code areas needing deeper study ahead of API exams.'
+        ],
         contentAr: `الخلاصة الهندسية المركّزة لسلامة المعدات وأكواد API 510/570/653 و FFS ومصفوفة المعايرة:
 1. مصفوفة المعايير والتشخيص المتكامل:
    - API 510 (أوعية الضغط) و API 570 (أنابيب العمليات): مقارنة السماكة المقاسة مع t_min واختيار معدل التآكل الحاكم max(LTCR, STCR)، مع تحديد موعد الفحص عند نصف العمر المتبقي (RL/2).

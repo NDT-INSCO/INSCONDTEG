@@ -10,6 +10,7 @@ import {
   EdbTheme,
 } from './types';
 import { mergeBilingualBlocks } from './paragraphs';
+import { ACADEMIC_BOOK_ENRICHMENTS } from '../data/academicEnrichment';
 
 const LOCAL = (ar: string, en: string): NdeEdText => ({ ar, en });
 
@@ -123,6 +124,18 @@ export function textbookToEdb(book: NdtTextbook, options: EdbBuildOptions = {}):
 
     const pageId = `${book.id}-p${index + 2}`;
     const blocks: EdbBlock[] = [];
+
+    if (page.learningObjectivesAr?.length || page.learningObjectivesEn?.length) {
+      const loCount = Math.max(page.learningObjectivesAr?.length || 0, page.learningObjectivesEn?.length || 0);
+      const loItems = Array.from({ length: loCount }, (_, i) =>
+        LOCAL(page.learningObjectivesAr?.[i] || '', page.learningObjectivesEn?.[i] || '')
+      ).filter(item => item.ar || item.en);
+      if (loItems.length) {
+        blocks.push({ type: 'heading', level: 3, text: LOCAL('أهداف التعلم لهذا الفصل', 'Chapter Learning Objectives') });
+        blocks.push({ type: 'list', ordered: true, items: loItems });
+      }
+    }
+
     blocks.push(...mergeBilingualBlocks(page.contentAr, page.contentEn));
 
     if (page.keyPointsAr?.length || page.keyPointsEn?.length) {
@@ -185,6 +198,92 @@ export function textbookToEdb(book: NdtTextbook, options: EdbBuildOptions = {}):
     };
     channelPage(chapter, edbPage, pages);
   });
+
+  // Append University Companion Equations & Worked Numerical Examples appendix when available.
+  const enrichment = ACADEMIC_BOOK_ENRICHMENTS[book.id];
+  if (enrichment && (enrichment.equations.length || enrichment.workedExamples.length)) {
+    const appendixChapter = {
+      id: `${book.id}-appendix`,
+      title: LOCAL('الملحق الجامعي: المعادلات والأمثلة المحلولة', 'University Appendix: Equations & Worked Examples'),
+      pageIds: [] as string[],
+    };
+    const appendixBlocks: EdbBlock[] = [];
+
+    if (enrichment.equations.length) {
+      appendixBlocks.push({
+        type: 'heading',
+        level: 2,
+        text: LOCAL('المعادلات الحاكمة والافتراضات', 'Governing Equations & Assumptions'),
+      });
+      for (const eq of enrichment.equations) {
+        appendixBlocks.push({ type: 'heading', level: 3, text: LOCAL(eq.titleAr, eq.titleEn) });
+        appendixBlocks.push({
+          type: 'formula',
+          expression: eq.latex,
+          caption: LOCAL(eq.assumptionsAr, eq.assumptionsEn),
+        });
+        if (eq.symbols.length) {
+          appendixBlocks.push({
+            type: 'list',
+            ordered: false,
+            items: eq.symbols.map(sym =>
+              LOCAL(
+                `${sym.symbol}: ${sym.meaningAr} (${sym.unit})`,
+                `${sym.symbol}: ${sym.meaningEn} (${sym.unit})`
+              )
+            ),
+          });
+        }
+      }
+    }
+
+    if (enrichment.workedExamples.length) {
+      appendixBlocks.push({
+        type: 'heading',
+        level: 2,
+        text: LOCAL('الأمثلة الرقمية المحلولة خطوة بخطوة', 'Step-by-Step Worked Examples'),
+      });
+      for (const ex of enrichment.workedExamples) {
+        appendixBlocks.push({ type: 'heading', level: 3, text: LOCAL(ex.titleAr, ex.titleEn) });
+        appendixBlocks.push({ type: 'paragraph', text: LOCAL(ex.problemAr, ex.problemEn) });
+        const stepCount = Math.max(ex.stepsAr.length, ex.stepsEn.length);
+        const stepItems = Array.from({ length: stepCount }, (_, i) =>
+          LOCAL(ex.stepsAr[i] || '', ex.stepsEn[i] || '')
+        ).filter(item => item.ar || item.en);
+        if (stepItems.length) {
+          appendixBlocks.push({ type: 'list', ordered: true, items: stepItems });
+        }
+        appendixBlocks.push({
+          type: 'callout',
+          tone: 'success',
+          title: LOCAL('النتيجة النهائية', 'Final Result'),
+          text: LOCAL(ex.resultAr, ex.resultEn),
+        });
+      }
+    }
+
+    appendixBlocks.push({
+      type: 'callout',
+      tone: 'warning',
+      title: LOCAL('تنبيه المراجعة الفنية', 'Technical Review Notice'),
+      text: LOCAL(enrichment.technicalReviewNoteAr, enrichment.technicalReviewNoteEn),
+    });
+
+    chapters.push(appendixChapter);
+    channelPage(
+      appendixChapter,
+      {
+        id: `${book.id}-appendix-p1`,
+        number: pages.length + 1,
+        chapterId: appendixChapter.id,
+        kind: 'summary',
+        title: LOCAL('المعادلات والأمثلة الرقمية المحلولة', 'Equations & Worked Numerical Examples'),
+        estimatedMinutes: Math.max(10, enrichment.workedExamples.length * 10),
+        blocks: appendixBlocks,
+      },
+      pages
+    );
+  }
 
   // The cover points at a synthetic "front" chapter that must exist.
   chapters.unshift({ id: `${book.id}-front`, title: LOCAL('الغلاف والمقدمة', 'Cover & introduction'), pageIds: [coverId] });

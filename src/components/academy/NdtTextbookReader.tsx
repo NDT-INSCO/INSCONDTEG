@@ -22,6 +22,7 @@ import {
   LayoutGrid,
   List,
   Sparkles,
+  Target,
 } from 'lucide-react';
 import { Language } from '../../types';
 import { NDT_TEXTBOOK_MANIFEST } from '../../data/ndeTextbookManifest';
@@ -30,6 +31,8 @@ import type { NdtTextbook, NdtTextbookManifestEntry, BookPage } from '../../data
 import { searchNdtTextbookPages } from '../../utils/ndtTextbookSearch';
 import { InteractiveBookExperiment } from './InteractiveBookExperiment';
 import { FormulaDisplay } from '../FormulaDisplay';
+import { AcademicAuditShelfBanner, AcademicCompanionPanel } from './AcademicCompanionPanel';
+import { ACADEMIC_BOOK_ENRICHMENTS } from '../../data/academicEnrichment';
 
 export interface NdtTextbookReaderProps {
   language: Language;
@@ -105,12 +108,14 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
   }, [initialBookId, initialPageNumber]);
 
   // Reader appearance & tools
+  const [readerView, setReaderView] = useState<'pages' | 'academic'>('pages');
   const [paperTheme, setPaperTheme] = useState<PaperTheme>('parchment');
   const [spreadMode, setSpreadMode] = useState<'single' | 'spread'>('spread');
   const [isTocOpen, setIsTocOpen] = useState<boolean>(false);
   const [isBookSearchOpen, setIsBookSearchOpen] = useState<boolean>(false);
   const [bookSearchQuery, setBookSearchQuery] = useState<string>('');
   const [isNotesOpen, setIsNotesOpen] = useState<boolean>(false);
+  const [isStudySheetOpen, setIsStudySheetOpen] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [fontSize, setFontSize] = useState<'sm' | 'md' | 'lg'>('md');
 
@@ -207,6 +212,7 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
   const openBookAt = useCallback((book: NdtTextbookManifestEntry, targetPageNum?: number) => {
     setActiveBook(null);
     setIsBookLoading(true);
+    setReaderView('pages');
     setActiveBookId(book.id);
     setIsTocOpen(false);
     setIsBookSearchOpen(false);
@@ -261,7 +267,11 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!activeBook || isTocOpen || isBookSearchOpen) return;
+      if (e.key === 'Escape' && isStudySheetOpen) {
+        setIsStudySheetOpen(false);
+        return;
+      }
+      if (!activeBook || readerView === 'academic' || isStudySheetOpen || isTocOpen || isBookSearchOpen) return;
       const target = e.target as HTMLElement | null;
       if (target && (target.matches('input, textarea, select') || target.isContentEditable)) return;
       if (e.key === 'ArrowRight') {
@@ -274,7 +284,7 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeBook, isAr, isTocOpen, isBookSearchOpen, goToNextPage, goToPrevPage]);
+  }, [activeBook, readerView, isStudySheetOpen, isAr, isTocOpen, isBookSearchOpen, goToNextPage, goToPrevPage]);
 
   const currentPage: BookPage | null = useMemo(() => {
     if (!activeBook) return null;
@@ -511,6 +521,25 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
             </div>
           </div>
 
+          {/* University Academic Expansion Audit Banner */}
+          <AcademicAuditShelfBanner
+            language={language}
+            onOpenBookSyllabus={(bookId) => {
+              const target = NDT_TEXTBOOK_MANIFEST.find((b) => b.id === bookId);
+              if (!target) return;
+              setActiveBook(null);
+              setIsBookLoading(true);
+              setReaderView('academic');
+              setActiveBookId(target.id);
+              setCurrentPageIndex(0);
+              setIsTocOpen(false);
+              setIsBookSearchOpen(false);
+              if (typeof window !== 'undefined' && window.scrollTo) {
+                window.scrollTo({ top: 220, behavior: 'smooth' });
+              }
+            }}
+          />
+
           {/* Shelf Grid or Compact Ledger */}
           {filteredBooks.length === 0 ? (
             <div className="rounded-3xl border border-[#1e265c] bg-[#0a0d24] p-10 text-center space-y-2">
@@ -722,20 +751,22 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
               </div>
 
               {/* 1-Page / 2-Page Spread Toggle */}
-              <button
-                type="button"
-                data-testid="reader-toggle-spread"
-                onClick={() => setSpreadMode((prev) => (prev === 'spread' ? 'single' : 'spread'))}
-                className={`hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
-                  spreadMode === 'spread'
-                    ? 'bg-amber-500/20 text-amber-300 border-amber-400/50'
-                    : 'bg-[#12163b] text-slate-300 border-[#232c66]'
-                }`}
-                title={isAr ? 'تبديل بين صفحة مفردة وصفحتين متقابلتين' : 'Toggle Single Page / 2-Page Book Spread'}
-              >
-                {spreadMode === 'spread' ? <Columns2 className="w-3.5 h-3.5" /> : <FileText className="w-3.5 h-3.5" />}
-                <span>{spreadMode === 'spread' ? (isAr ? 'صفحتان' : '2-Page') : (isAr ? 'صفحة' : '1-Page')}</span>
-              </button>
+              {readerView === 'pages' && (
+                <button
+                  type="button"
+                  data-testid="reader-toggle-spread"
+                  onClick={() => setSpreadMode((prev) => (prev === 'spread' ? 'single' : 'spread'))}
+                  className={`hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                    spreadMode === 'spread'
+                      ? 'bg-amber-500/20 text-amber-300 border-amber-400/50'
+                      : 'bg-[#12163b] text-slate-300 border-[#232c66]'
+                  }`}
+                  title={isAr ? 'تبديل بين صفحة مفردة وصفحتين متقابلتين' : 'Toggle Single Page / 2-Page Book Spread'}
+                >
+                  {spreadMode === 'spread' ? <Columns2 className="w-3.5 h-3.5" /> : <FileText className="w-3.5 h-3.5" />}
+                  <span>{spreadMode === 'spread' ? (isAr ? 'صفحتان' : '2-Page') : (isAr ? 'صفحة' : '1-Page')}</span>
+                </button>
+              )}
 
               {/* In-book Search */}
               <button
@@ -828,6 +859,20 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                 </button>
               </div>
 
+              {/* Printable Chapter Study Sheet */}
+              {currentPage && (
+                <button
+                  type="button"
+                  data-testid="reader-open-study-sheet"
+                  onClick={() => setIsStudySheetOpen(true)}
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#12163b] hover:bg-[#191f52] border border-[#232c66] text-xs font-bold text-sky-300 transition cursor-pointer"
+                  title={isAr ? 'ورقة دراسة قابلة للطباعة لهذا الفصل' : 'Printable Chapter Study Sheet'}
+                >
+                  <FileText className="w-3.5 h-3.5 text-sky-400" />
+                  <span className="hidden xl:inline">{isAr ? 'ورقة دراسة' : 'Study Sheet'}</span>
+                </button>
+              )}
+
               {/* Print Chapter */}
               <button
                 type="button"
@@ -858,6 +903,48 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                 </button>
               )}
             </div>
+          </div>
+
+          {/* Reader Mode Switch: Book Pages vs. University Syllabus & Worked Problems */}
+          <div
+            role="tablist"
+            aria-label={isAr ? 'وضع قراءة المرجع' : 'Textbook study mode'}
+            className="flex flex-wrap items-center gap-2 bg-[#0a0d24] border border-[#1e265c] p-2 rounded-2xl"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={readerView === 'pages'}
+              data-testid="reader-mode-pages"
+              onClick={() => setReaderView('pages')}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                readerView === 'pages'
+                  ? 'bg-amber-500 text-slate-950 font-black shadow-sm'
+                  : 'bg-[#12163b] text-slate-300 hover:text-white border border-[#232c66]'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>{isAr ? `صفحات الكتاب (${activeBook.totalPages})` : `Book Pages (${activeBook.totalPages})`}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={readerView === 'academic'}
+              data-testid="reader-mode-academic"
+              onClick={() => {
+                setReaderView('academic');
+                setIsTocOpen(false);
+                setIsBookSearchOpen(false);
+              }}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                readerView === 'academic'
+                  ? 'bg-amber-500 text-slate-950 font-black shadow-sm'
+                  : 'bg-[#12163b] text-slate-300 hover:text-white border border-[#232c66]'
+              }`}
+            >
+              <GraduationCap className="w-3.5 h-3.5" />
+              <span>{isAr ? 'المنهج الجامعي والمسائل والمعمل' : 'University Syllabus, Math & Lab'}</span>
+            </button>
           </div>
 
           {/* Search Inside Book Panel */}
@@ -999,8 +1086,18 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
             </div>
           )}
 
+          {/* ================= UNIVERSITY ACADEMIC COMPANION VIEW ================= */}
+          {readerView === 'academic' && (
+            <AcademicCompanionPanel
+              bookId={activeBook.id}
+              bookTitle={isAr ? activeBook.titleAr : activeBook.titleEn}
+              language={language}
+              paperTheme={paperTheme}
+            />
+          )}
+
           {/* ================= ARCHIVAL EDITORIAL BOOK SPREAD ================= */}
-          {currentPage && (
+          {readerView === 'pages' && currentPage && (
             <div
               data-testid="archival-book-stage"
               data-paper-theme={paperTheme}
@@ -1044,6 +1141,28 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                           <h3 className={`text-xl font-serif font-bold leading-snug ${paperPalette.heading}`}>
                             {isAr ? facingPage.pageTitleAr : facingPage.pageTitleEn}
                           </h3>
+                          {((isAr ? facingPage.learningObjectivesAr : facingPage.learningObjectivesEn) || facingPage.learningObjectivesAr)?.length ? (
+                            <div
+                              data-testid="facing-chapter-learning-objectives"
+                              className={`p-3.5 rounded-xl border space-y-1.5 ${
+                                paperTheme === 'midnight-ink'
+                                  ? 'bg-sky-950/35 border-sky-500/35 text-slate-200'
+                                  : paperTheme === 'studio-white'
+                                  ? 'bg-sky-50 border-sky-200 text-slate-800'
+                                  : 'bg-[#EDE6D6] border-[#C9B89B] text-[#2C241B]'
+                              }`}
+                            >
+                              <span className={`text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 ${paperTheme === 'midnight-ink' ? 'text-sky-300' : 'text-sky-800'}`}>
+                                <Target className="w-3.5 h-3.5 shrink-0" />
+                                <span>{isAr ? 'أهداف التعلم لهذا الفصل:' : 'Chapter Learning Objectives:'}</span>
+                              </span>
+                              <ul className="space-y-1 text-[11px] leading-relaxed list-disc list-inside">
+                                {((isAr ? facingPage.learningObjectivesAr : facingPage.learningObjectivesEn) || facingPage.learningObjectivesAr || []).map((obj, idx) => (
+                                  <li key={idx}>{obj}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          ) : null}
                           <p className={`text-sm font-serif leading-[1.95] whitespace-pre-line ${paperPalette.body}`}>
                             {isAr ? facingPage.contentAr : facingPage.contentEn}
                           </p>
@@ -1121,6 +1240,41 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                         {isAr ? currentPage.pageTitleAr : currentPage.pageTitleEn}
                       </h2>
                     </div>
+
+                    {/* Chapter Learning Objectives (Start of Chapter) */}
+                    {((isAr ? currentPage.learningObjectivesAr : currentPage.learningObjectivesEn) || currentPage.learningObjectivesAr)?.length ? (
+                      <section
+                        data-testid="chapter-learning-objectives"
+                        aria-label={isAr ? 'أهداف التعلم لهذا الفصل' : 'Chapter Learning Objectives'}
+                        className={`p-4 sm:p-5 rounded-2xl border space-y-2.5 ${
+                          paperTheme === 'midnight-ink'
+                            ? 'bg-sky-950/35 border-sky-500/40 text-slate-100'
+                            : paperTheme === 'studio-white'
+                            ? 'bg-sky-50/90 border-sky-200 text-slate-900'
+                            : 'bg-[#EDE6D6] border-[#C9B89B] text-[#282018]'
+                        }`}
+                      >
+                        <div className={`text-xs font-black uppercase tracking-wider flex items-center gap-2 ${paperTheme === 'midnight-ink' ? 'text-sky-300' : 'text-sky-800'}`}>
+                          <Target className="w-4 h-4 shrink-0" />
+                          <span>{isAr ? 'أهداف التعلم لهذا الفصل' : 'Chapter Learning Objectives'}</span>
+                        </div>
+                        <p className={`text-[11px] ${paperPalette.muted}`}>
+                          {isAr
+                            ? 'بعد دراسة هذا الفصل، يُتوقع أن يكون الطالب قادراً على:'
+                            : 'Upon completing this chapter, you will be able to:'}
+                        </p>
+                        <ul className="space-y-1.5 text-xs sm:text-sm leading-relaxed">
+                          {((isAr ? currentPage.learningObjectivesAr : currentPage.learningObjectivesEn) || currentPage.learningObjectivesAr || []).map((obj, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <span className={`font-mono font-bold text-xs mt-0.5 shrink-0 ${paperTheme === 'midnight-ink' ? 'text-sky-300' : 'text-sky-800'}`}>
+                                {idx + 1}.
+                              </span>
+                              <span>{obj}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    ) : null}
 
                     {/* Editorial Body Typography with First-Letter Drop Cap */}
                     <div className={`space-y-6 ${fontClasses}`}>
@@ -1243,7 +1397,7 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                           {pageQuizAnswers[`${activeBook.id}_${currentPage.pageNumber}`] !== undefined && (
                             <div className={`p-3.5 rounded-xl border text-xs leading-relaxed ${paperPalette.formulaBox}`}>
                               <strong className="block mb-1">
-                                {isAr ? 'التفسير العلمي المعتمد:' : 'Certified Technical Explanation:'}
+                                {isAr ? 'التفسير العلمي:' : 'Technical Explanation:'}
                               </strong>
                               {isAr ? currentPage.quizQuestion.explanationAr : currentPage.quizQuestion.explanationEn}
                             </div>
@@ -1308,6 +1462,131 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
               </div>
             </div>
           )}
+
+          {/* Printable Chapter Study Sheet Modal */}
+          {isStudySheetOpen && currentPage && (() => {
+            const chapterStartPage =
+              activeBook.pages.find((p) => p.chapterTitleEn === currentPage.chapterTitleEn) || currentPage;
+            const objectives =
+              (isAr ? chapterStartPage.learningObjectivesAr : chapterStartPage.learningObjectivesEn) ||
+              chapterStartPage.learningObjectivesAr ||
+              [];
+            const enrichment = ACADEMIC_BOOK_ENRICHMENTS[activeBook.id];
+            const firstExample = enrichment?.workedExamples[0];
+
+            return (
+              <div
+                data-testid="chapter-study-sheet-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-label={isAr ? 'ورقة دراسة الفصل القابلة للطباعة' : 'Printable Chapter Study Sheet'}
+                className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-start justify-center overflow-y-auto p-4 sm:p-8 print:static print:bg-white print:p-0"
+              >
+                <div className="w-full max-w-3xl rounded-3xl bg-white text-slate-900 shadow-2xl border border-slate-200 p-6 sm:p-9 space-y-6 print:shadow-none print:border-0 print:rounded-none">
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
+                    <div className="space-y-1">
+                      <div className="text-[11px] font-mono font-bold text-amber-700 uppercase tracking-wider">
+                        {isAr ? activeBook.titleAr : activeBook.titleEn} · {isAr ? 'الإصدار التعليمي 2026' : 'Educational Edition 2026'}
+                      </div>
+                      <h3 className="text-xl sm:text-2xl font-black text-slate-900">
+                        {isAr ? currentPage.chapterTitleAr : currentPage.chapterTitleEn}
+                      </h3>
+                      <p className="text-xs text-slate-600">
+                        {isAr ? currentPage.pageTitleAr : currentPage.pageTitleEn} · {activeBook.applicableStandards.slice(0, 4).join(' · ')}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 print:hidden">
+                      <button
+                        type="button"
+                        onClick={() => window.print()}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black cursor-pointer"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        <span>{isAr ? 'طباعة / PDF' : 'Print / PDF'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="close-study-sheet-btn"
+                        onClick={() => setIsStudySheetOpen(false)}
+                        className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                        aria-label={isAr ? 'إغلاق ورقة الدراسة' : 'Close study sheet'}
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {objectives.length > 0 && (
+                    <section className="rounded-2xl border border-sky-200 bg-sky-50 p-4 space-y-2">
+                      <h4 className="text-xs font-black uppercase tracking-wider text-sky-900 flex items-center gap-1.5">
+                        <Target className="w-4 h-4" />
+                        <span>{isAr ? 'أهداف التعلم لهذا الفصل' : 'Chapter Learning Objectives'}</span>
+                      </h4>
+                      <ol className="list-decimal list-inside space-y-1 text-xs sm:text-sm text-slate-800 leading-relaxed">
+                        {objectives.map((obj, idx) => (
+                          <li key={idx}>{obj}</li>
+                        ))}
+                      </ol>
+                    </section>
+                  )}
+
+                  {currentPage.keyPointsAr && currentPage.keyPointsAr.length > 0 && (
+                    <section className="space-y-2">
+                      <h4 className="text-xs font-black uppercase tracking-wider text-slate-700">
+                        {isAr ? 'النقاط الهندسية الحاكمة' : 'Governing Engineering Principles'}
+                      </h4>
+                      <ul className="list-disc list-inside space-y-1 text-xs sm:text-sm text-slate-800 leading-relaxed">
+                        {(isAr ? currentPage.keyPointsAr : currentPage.keyPointsEn || currentPage.keyPointsAr).map((kp, idx) => (
+                          <li key={idx}>{kp}</li>
+                        ))}
+                      </ul>
+                    </section>
+                  )}
+
+                  {currentPage.formula && (
+                    <section className="rounded-2xl border border-slate-300 bg-slate-50 p-4 text-center space-y-1.5">
+                      <span className="text-xs font-bold text-slate-600 block">
+                        {isAr ? currentPage.formula.descriptionAr : currentPage.formula.descriptionEn}
+                      </span>
+                      <FormulaDisplay latex={currentPage.formula.latex} />
+                    </section>
+                  )}
+
+                  {firstExample && (
+                    <section className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 space-y-2">
+                      <h4 className="text-xs font-black text-emerald-900">
+                        {isAr ? `مثال محلول: ${firstExample.titleAr}` : `Worked Example: ${firstExample.titleEn}`}
+                      </h4>
+                      <p className="text-xs text-slate-800">{isAr ? firstExample.problemAr : firstExample.problemEn}</p>
+                      <ol className="list-decimal list-inside space-y-1 text-xs text-slate-700">
+                        {(isAr ? firstExample.stepsAr : firstExample.stepsEn).map((st, idx) => (
+                          <li key={idx}>{st}</li>
+                        ))}
+                      </ol>
+                      <p className="text-xs font-bold text-emerald-900 pt-1">
+                        {isAr ? firstExample.resultAr : firstExample.resultEn}
+                      </p>
+                    </section>
+                  )}
+
+                  {currentNoteText && (
+                    <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-1">
+                      <h4 className="text-xs font-black text-amber-900">
+                        {isAr ? 'ملاحظات الطالب الهامشية' : 'Personal Margin Notes'}
+                      </h4>
+                      <p className="text-xs text-slate-800 whitespace-pre-line">{currentNoteText}</p>
+                    </section>
+                  )}
+
+                  <footer className="border-t border-slate-200 pt-3 text-[11px] text-slate-500 leading-relaxed">
+                    {isAr
+                      ? 'ملاحظة أكاديمية: ورقة الدراسة هذه مرجع تعليمي للمذاكرة الذاتية فقط، وليست بديلاً عن أحدث إصدار مرخص من الكود أو مواصفة المشروع أو مراجعة Level III المختص.'
+                      : 'Academic notice: this study sheet is an educational self-study aid only, not a substitute for the licensed current code edition, project specification, or qualified Level III review.'}
+                  </footer>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
     </div>

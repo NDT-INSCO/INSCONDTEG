@@ -15,7 +15,7 @@ const textbook: NdtTextbook = {
     titleEn: 'Academic Textbook of Advanced Ultrasonic Testing (PAUT & TOFD)',
     subtitleAr: 'المصفوفات الطورية، قوانين البؤرة وتأخيرات الإطلاق، حيود قمة الشق، وتقدير الارتفاع الشاقولي',
     subtitleEn: 'Phased Array Architecture, Focal Delay Laws, Tip Diffraction, & Sizing Algorithms',
-    edition: 'الطبعة الهندسية المتقدمة - 2026',
+    edition: 'الإصدار التعليمي - 2026',
     authorAr: 'المجلس الأكاديمي لهندسة الجودة والتفتيش • إنسكو',
     authorEn: 'INSCO Academic Inspection & Quality Board',
     totalPages: 8,
@@ -30,6 +30,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 1: Phased Array Transducer Architecture',
         pageTitleAr: 'المصفوفات البيزوكهربائية متعددة العناصر والتداخل البناء',
         pageTitleEn: 'Multi-Element Piezoelectric Arrays & Constructive Interference',
+        learningObjectivesAr: [
+          'شرح بنية محول المصفوفة الطورية (عدد العناصر، الخطوة Pitch، والفتحة الفعالة Aperture).',
+          'تفسير مبدأ التداخل البنّاء والهدّام لتوليد موجهة صوتية قابلة للتوجيه والتركيز إلكترونياً.',
+          'ربط مواصفات المحول بدقة التباين المكاني وتقليل الفصوص الجانبية (Grating Lobes).'
+        ],
+        learningObjectivesEn: [
+          'Describe phased array transducer architecture (elements, pitch, element width, and active aperture).',
+          'Explain constructive and destructive interference enabling electronic beam steering and focusing.',
+          'Relate array pitch and frequency to lateral resolution and grating-lobe suppression.'
+        ],
         contentAr: `تعتمد تقنية المصفوفات الطورية (Phased Array Ultrasonic Testing - PAUT) على استبدال المحول التقليدي أحادي البلورة بمصفوفة خطية أو مصفوفية تضم ما بين 16 و 128 عنصراً بيزوكهربائياً مستقلاً ومصفوفاً بدقة ميكرونية.
 
 1. تباعد العناصر والخطوة (Pitch & Kerf):
@@ -67,6 +77,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 2: Focal Laws & Delay Timing Synthesis',
         pageTitleAr: 'الحسابات الرياضية لتوجيه وتركيز الحزمة الصوتية',
         pageTitleEn: 'Mathematical Modeling of Beam Steering & Electronic Focusing',
+        learningObjectivesAr: [
+          'فهم مبدأ قوانين البؤرة (Focal Laws) وحساب فروق التأخير الزمني بين العناصر لتوجيه الحزمة.',
+          'مقارنة أثر التركيز الإلكتروني على عمق البؤرة وعرض الحزمة مقارنة بالمجسات التقليدية.',
+          'تحديد أسباب تحديث قوانين البؤرة عند تغيير زاوية الإسفين أو سمك القطعة أو سرعة الصوت.'
+        ],
+        learningObjectivesEn: [
+          'Explain focal-law synthesis and inter-element time-delay scheduling for beam steering.',
+          'Compare electronic focusing depth and beam width against conventional single-element probes.',
+          'Identify when focal laws must be recalculated for wedge, thickness, or velocity changes.'
+        ],
         contentAr: `قانون البؤرة (Focal Law) هو مصفوفة الأزمنة المحسوبة حاسوبياً لكل عنصر من عناصر المصفوفة لتوليد حزمة بالزاوية $\theta$ وتركيزها عند المسافة البؤرية $F$.
 
 1. معادلة التوجيه الزاوي (Steering Delay):
@@ -99,6 +119,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 3: Advanced Volumetric Imaging Scans',
         pageTitleAr: 'المسح القطاعي (S-Scan) والمسح الخطي (E-Scan) والإسقاطات المكانية',
         pageTitleEn: 'Sectorial S-Scan, Electronic Linear E-Scan, & C-Scan Mapping',
+        learningObjectivesAr: [
+          'التمييز بين عروض المسح الحجمي المتقدمة (S-Scan وE-Scan وB-Scan وC-Scan وD-Scan).',
+          'تحديد متى يُفضَّل المسح القطاعي (Sectorial) على المسح الخطي الإلكتروني في فحص اللحام.',
+          'ربط الإشارة داخل العرض ثنائي الأبعاد بالارتفاع والطول والعمق الفعلي داخل الوصلة.'
+        ],
+        learningObjectivesEn: [
+          'Differentiate volumetric imaging views: S-Scan, E-Scan, B-Scan, C-Scan, and D-Scan.',
+          'Select sectorial vs. electronic linear scanning appropriately for weld bevel geometry.',
+          'Correlate 2D/3D encoded indications to true flaw length, depth, and through-wall position.'
+        ],
         contentAr: `توفر أجهزة PAUT الحديثة تمثيلاً بيانياً متزامناً للبيانات عبر محاور فراغية متعددة:
 
 1. المسح القطاعي (Sectorial Scan / S-Scan):
@@ -134,6 +164,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 4: Time of Flight Diffraction (TOFD) Foundations',
         pageTitleAr: 'حيود قمة الشق وظاهرة انعكاس الطور الفيزيائي',
         pageTitleEn: 'Crack Tip Diffraction Phenomena & Phase Inversion Physics',
+        learningObjectivesAr: [
+          'تفسير ظاهرة حيود الموجة عند طرفَي الشرخ (Crack Tip Diffraction) كأساس لتقنية TOFD.',
+          'التمييز بين الموجة الجانبية (Lateral Wave) وإشارتي الطرف العلوي والسفلي والانعكاس الخلفي.',
+          'تطبيق مبدأ انقلاب الطور (Phase Inversion) لتحديد ما إذا كانت الإشارة من طرف علوي أم سفلي.'
+        ],
+        learningObjectivesEn: [
+          'Explain crack-tip diffraction physics forming the basis of TOFD flaw detection.',
+          'Identify lateral wave, upper/lower tip diffractions, and back-wall echo on TOFD D-scans.',
+          'Use phase inversion to distinguish upper-tip from lower-tip flaw boundaries.'
+        ],
         contentAr: `تعتبر تقنية TOFD من أدق الوسائل غير الإتلافية على الإطلاق في تقدير الارتفاع الشاقولي للعيوب وتحديد مقاساتها الحقيقية، حيث لا تعتمد على سعة الإشارة الصوتية المنعكسة بل على زمن طيران الموجات المنحرفة عند نهايات الشروخ.
 
 1. المبدأ الفيزيائي لحيود قمة الشق (Tip Diffraction):
@@ -170,6 +210,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 5: Flaw Height Sizing & Dead Zone Mitigation',
         pageTitleAr: 'حساب الارتفاع الشاقولي ومعالجة المناطق الميتة في TOFD',
         pageTitleEn: 'Through-Wall Height Sizing & Near-Surface Dead Zone Analysis',
+        learningObjectivesAr: [
+          'حساب عمق وارتفاع العيب بدقة عبر هندسة المسار (PCS) وزمن الطيران في TOFD.',
+          'تحديد منطقتي العمى السطحي والقاعي (Lateral/Backwall Dead Zones) وكيفية تقليل أثرهما.',
+          'تبرير الدمج بين TOFD وPAUT لتغطية كامل حجم اللحام بما في ذلك المناطق القريبة من السطح.'
+        ],
+        learningObjectivesEn: [
+          'Calculate flaw depth and through-wall height from measured TOFD flight times and PCS.',
+          'Quantify lateral-wave and back-wall dead zones and select mitigation strategies.',
+          'Justify combining TOFD with PAUT/pulse-echo to cover near-surface blind zones.'
+        ],
         contentAr: `يتميز فحص TOFD بالاستقلالية التامة عن زاوية ميلان الشق، مما يجعله المعيار الذهبي لتقييم الصلاحية للخدمة (Engineering Critical Assessment - ECA).
 
 1. حساب الارتفاع الشاقولي للشرخ ($\Delta d$):
@@ -208,6 +258,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 6: Calibration & Qualification Protocols',
         pageTitleAr: 'تصحيح زمن الإسفين وسرعة الصوت ومخططات الحساسية TCG',
         pageTitleEn: 'Velocity, Wedge Delay, & Time Corrected Gain (TCG) Calibration',
+        learningObjectivesAr: [
+          'تنفيذ خطوات المعايرة الكاملة لأنظمة PAUT (سرعة الصوت، تأخير الإسفين، والحساسية TCG).',
+          'تقييم دقة المعايرة عبر التحقق من خطية الاستجابة وعرض الثقب المرجعي في جميع الزوايا.',
+          'توثيق ملف خطة المسح (Scan Plan) ومتطلبات المشفر (Encoder) قبل بدء الفحص الموقعي.'
+        ],
+        learningObjectivesEn: [
+          'Execute complete PAUT calibration: velocity, wedge delay, sensitivity, and TCG across all angles.',
+          'Verify angle-by-angle amplitude uniformity against reference reflectors prior to scanning.',
+          'Validate scan plans and encoder step calibration to ensure traceable coverage.'
+        ],
         contentAr: `قبل الشروع في فحص وصلات اللحام، يفرض كود ASME Section V Article 4 تنفيذ سلسلة معايرات إلزامية مسجلة:
 
 1. معايرة تأخير الإسفين (Wedge Delay Calibration):
@@ -243,6 +303,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 7: Acceptance Standards & Code Clauses',
         pageTitleAr: 'اشتراطات كود ASME Section VIII و ASME B31.3 لاعتماد الفحص المتقدم',
         pageTitleEn: 'ASME Section VIII Div 1 & 2 Appendix 12 / Code Case 2235 Criteria',
+        learningObjectivesAr: [
+          'فهم بنود القبول لتقنيات الفحص فوق الصوتي المرمّز بدلاً من RT (ASME Sec VIII Appendix 12 / Code Case 2235).',
+          'التمييز بين التقييم المعتمد على الطول والارتفاع الهندسي مقابل التقييم المعتمد على السعة فقط.',
+          'التحقق من متطلبات تأهيل الإجراء والمفتشين في أحدث إصدار من الكود المنطبق.'
+        ],
+        learningObjectivesEn: [
+          'Apply fracture-mechanics-based acceptance concepts under ASME Sec VIII App. 12 / Code Case 2235.',
+          'Contrast height/length sizing acceptance against amplitude-only workmanship criteria.',
+          'Verify procedure demonstration and operator qualification rules in current code editions.'
+        ],
         contentAr: `حلت فحوصات PAUT و TOFD رسمياً محل التصوير الإشعاعي (RT) في كودات أوعية الضغط وخطوط الأنابيب العالمية بموجب ASME Code Case 2235:
 
 1. شروط استبدال الأشعة بالموجات فوق الصوتية المتقدمة:
@@ -277,6 +347,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في تقنيات PAUT و TOFD المتقدمة',
         pageTitleEn: 'PAUT & TOFD Advanced Review Exam',
+        learningObjectivesAr: [
+          'تقييم فهم بنية مصفوفات PAUT، قوانين البؤرة، حيود TOFD، وحساب ارتفاع الشروخ.',
+          'حل مسائل قصيرة على تقدير العمق والمناطق الميتة وتكامل PAUT وTOFD.',
+          'تحديد المهارات التحليلية المطلوب تعزيزها قبل اختبارات التأهيل المتقدمة.'
+        ],
+        learningObjectivesEn: [
+          'Assess mastery of array design, focal laws, TOFD diffraction, and through-wall sizing.',
+          'Solve practical sizing and dead-zone problems across realistic weld geometries.',
+          'Pinpoint analytical skills needing further practice before Level II/III exams.'
+        ],
         contentAr: `الخلاصة الهندسية المركّزة لتقنيات الموجات المتقدمة (PAUT & TOFD) ومصفوفة المقارنة:
 1. مصفوفة المقارنة التقنية والكودية (ISO 13588 / ISO 10863 / ASME CC 2235):
    - تقنية PAUT: تركز على التغطية الحجمية بزوايا متعددة (S-Scan 40°–70°) ومعايرة TCG/ACG لحساسية السعة؛ ممتازة في تغطية الجذر والمنطقة السطحية الميتة.

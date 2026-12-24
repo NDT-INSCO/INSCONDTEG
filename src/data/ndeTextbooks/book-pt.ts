@@ -15,7 +15,7 @@ const textbook: NdtTextbook = {
     titleEn: 'Academic Textbook of Liquid Penetrant Testing (PT)',
     subtitleAr: 'الخاصية الشعرية، تصنيف AMS 2644، خطوات المعالجة الستة، وتفسير الدلالات',
     subtitleEn: 'Capillary Action, AMS 2644 Classification, 6-Step Processing, and Evaluation',
-    edition: 'الطبعة الهندسية المعتمدة - 2026',
+    edition: 'الإصدار التعليمي - 2026',
     authorAr: 'المجلس الأكاديمي لهندسة الجودة والتفتيش • إنسكو',
     authorEn: 'INSCO Academic Inspection & Quality Board',
     totalPages: 8,
@@ -30,6 +30,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 1: Capillary Action Physics',
         pageTitleAr: 'التوتر السطحي وزاوية التلامس وقانون لابلاس',
         pageTitleEn: 'Surface Tension, Contact Angle & Laplace Equation',
+        learningObjectivesAr: [
+          'شرح التوتر السطحي وزاوية التلامس والخاصية الشعرية ودورها في دخول السائل النافذ إلى الشقوق المفتوحة.',
+          'ربط معادلة لابلاس (Laplace) ونصف قطر الشق بقوة السحب الشعري وقابلية البلل (Wettability).',
+          'تفسير لماذا تقتصر طريقة PT على العيوب المفتوحة للسطح فقط ولا تكشف العيوب الداخلية المغلقة.'
+        ],
+        learningObjectivesEn: [
+          'Explain surface tension, contact angle, and capillary action governing penetrant entry into flaws.',
+          'Relate the Laplace pressure equation and flaw radius to wetting behavior and capillary rise.',
+          'State why PT is restricted to surface-breaking discontinuities and cannot detect subsurface flaws.'
+        ],
         contentAr: `يعتمد فحص السوائل النافذة (PT) على ظاهرة الخاصية الشعرية (Capillary Action) التي تُمكّن السائل من التغلغل داخل الشقوق السطحية الضيقة والمجهرية المفتوحة على السطح دون الحاجة لأي ضغط خارجي، حتى لو كان التغلغل ضد اتجاه الجاذبية الأرضية.
 تحكم هذه العملية ثلاثة عوامل فيزيائية رئيسية:
 1. التوتر السطحي (Surface Tension - γ): قوى التماسك بين جزيئات السائل النافذ.
@@ -60,6 +70,16 @@ Governed by three primary physical properties:
         chapterTitleEn: 'Chapter 2: Interactive Virtual Laboratory',
         pageTitleAr: 'معمل محاكاة الخاصية الشعرية وزمن التغلغل في الشقوق المجهرية',
         pageTitleEn: 'Capillary Action & Penetrant Dwell Time Virtual Lab',
+        learningObjectivesAr: [
+          'استخدام المحاكاة التفاعلية لقياس أثر اللزوجة وزمن المكوث (Dwell Time) على عمق تغلغل السائل.',
+          'مقارنة استجابة الشقوق الدقيقة والواسعة تحت ظروف درجة حرارة وزمن معالجة مختلفين.',
+          'تحديد الحد الأدنى لزمن المكوث والتطوير وفق تعليمات المادة والكود المنطبق.'
+        ],
+        learningObjectivesEn: [
+          'Use the interactive lab to analyze how viscosity and dwell time affect capillary penetration depth.',
+          'Compare indication bleed-out across tight cracks and wider openings under varying conditions.',
+          'Verify minimum dwell and development windows against material and code requirements.'
+        ],
         contentAr: `شغّل المعمل التفاعلي أدناه لدراسة ديناميكا تغلغل السائل النافذ داخل شق معدني.
 تحكم في عرض الشق (Crack Width) ولزوجة السائل وزاوية التلامس لمشاهدة سرعة الاختراق الشعري وحساب زمن المكوث الأدنى المطلوب لضمان وصول السائل إلى قاع الشق.`,
         contentEn: `Operate the interactive simulator below to analyze penetrant capillary dynamics.
@@ -73,6 +93,16 @@ Adjust crack aperture width, penetrant viscosity, and contact angle to visualize
         chapterTitleEn: 'Chapter 3: AMS 2644 International Classification',
         pageTitleAr: 'عائلات وأنواع السوائل النافذة وطرق الإزالة وأشكال المظهر',
         pageTitleEn: 'Penetrant Types, Methods, Sensitivity Levels & Forms',
+        learningObjectivesAr: [
+          'تصنيف السوائل النافذة حسب AMS 2644 (النوع Type، الطريقة Method، مستوى الحساسية Level، وشكل المظهر Form).',
+          'اختيار منظومة الفحص المناسبة (فلورية أم مرئية، قابلة للغسل بالماء أم بعد الاستحلاب) وفق خشونة السطح وحرجية الجزء.',
+          'تفسير أثر مستويات الحساسية (من 1/2 إلى 4) على وضوح الشروخ الدقيقة ومعدل الإشارات الخلفية.'
+        ],
+        learningObjectivesEn: [
+          'Classify penetrant systems per AMS 2644 (Type, Method, Sensitivity Level, and Developer Form).',
+          'Select visible or fluorescent systems based on surface roughness, geometry, and criticality.',
+          'Explain how sensitivity levels (1/2 through 4) balance fine-crack detection against background noise.'
+        ],
         contentAr: `تعتمد الصناعة المعيارية تصنيف المواصفة العسكرية الأمريكية القياسية AMS 2644 / ASTM E165:
 1. النوع (Type):
    - Type I: فلوري (Fluorescent) يُفحص تحت الأشعة فوق البنفسجية (UV-A / Black Light) وهو الأعلى حساسية عالمياً.
@@ -112,6 +142,16 @@ Adjust crack aperture width, penetrant viscosity, and contact angle to visualize
         chapterTitleEn: 'Chapter 4: The 6-Step Processing Sequence',
         pageTitleAr: 'دورة الفحص الكاملة من التنظيف الأولي حتى الفحص النهائي',
         pageTitleEn: 'Complete 6-Step Processing Cycle: Clean to Evaluation',
+        learningObjectivesAr: [
+          'تنفيذ التسلسل القياسي للخطوات الست من التنظيف المسبق حتى التقييم والتنظيف النهائي دون إخلال بالترتيب.',
+          'تحديد مخاطر الغسل المفرط (Over-washing) أو التنظيف الميكانيكي القاسي الذي قد يغلق فوهات الشروخ.',
+          'التحقق من زمن التجفيف وزمن التطوير وسماكة طبقة المظهر (Developer) لتحقيق وضوح مثالي للدلالات.'
+        ],
+        learningObjectivesEn: [
+          'Execute the standard 6-step PT cycle sequentially from pre-cleaning through post-cleaning.',
+          'Prevent over-washing and aggressive mechanical cleaning that can smear or mask crack openings.',
+          'Control drying, developer application, and development duration for accurate bleed-out contrast.'
+        ],
         contentAr: `تتطلب الطريقة اتباع 6 خطوات متسلسلة بدقة تامة:
 1. التنظيف والتجفيف الأولي (Pre-cleaning & Drying): إزالة الزيوت والدهانات؛ والانتظار حتى يجف المذيب تماماً (5 دقائق على الأقل).
 2. تطبيق السائل النافذ وزمن المكوث (Penetrant Application & Dwell Time): رش أو دهان السائل مع الالتزام بزمن مكوث يتراوح بين 10 إلى 30 دقيقة حسب المعدن ونوع العيب المحتمل.
@@ -143,6 +183,16 @@ Adjust crack aperture width, penetrant viscosity, and contact angle to visualize
         chapterTitleEn: 'Chapter 5: Illumination & Environmental Constraints',
         pageTitleAr: 'متطلبات الضوء الأبيض وضوء الأشعة فوق البنفسجية UV-A',
         pageTitleEn: 'White Light & Black Light UV-A Requirements per ASME',
+        learningObjectivesAr: [
+          'التحقق من حدود شدة الإضاءة البيضاء (≥1076 lux للفحص المرئي) وإضاءة UV-A (≥1000 μW/cm² للفلوري).',
+          'مراقبة درجة حرارة السطح والتكيف البصري للعين في الغرفة المظلمة وفق ASME Section V Article 6.',
+          'تمييز مخاطر استخدام الكيماويات غير الملائمة على سبائك التيتانيوم أو النيكل أو الستانلس (الهالوجينات والكبريت).'
+        ],
+        learningObjectivesEn: [
+          'Verify illumination limits (≥1076 lux visible; ≥1000 μW/cm² UV-A for fluorescent testing).',
+          'Control surface temperature windows and dark-adaptation time per ASME Section V Article 6.',
+          'Identify halogen and sulfur contamination restrictions for stainless steel, nickel, and titanium alloys.'
+        ],
         contentAr: `يحدد كود ASME Sec V Art 6 وASTM E1417 شروط الإضاءة الواجب توفرها:
 - في فحص الصبغة المرئية (Type II Visible):
   * الحد الأدنى لشدة الضوء الأبيض على السطح المفحوص هو 100 foot-candles (ما يعادل 1076 Lux).
@@ -171,6 +221,16 @@ Adjust crack aperture width, penetrant viscosity, and contact angle to visualize
         chapterTitleEn: 'Chapter 6: Interpretation & Flaw Characterization',
         pageTitleAr: 'التمييز بين الدلالات الحقيقية والزائفة واللا صلة لها',
         pageTitleEn: 'Discriminating True, False & Non-Relevant Indications',
+        learningObjectivesAr: [
+          'التمييز الدقيق بين الدلالات الحقيقية (Relevant) وغير الحقيقية (Non-Relevant) والكاذبة (False).',
+          'ربط شكل الدلالة (خطية متقطعة، مستمرة، أو دائرية) بآلية العيب المحتملة كالشروخ أو المسامية.',
+          'استخدام تقنية المسح الخفيف وإعادة التقييم لتفريق النزيف المتأخر عن التلوث السطحي.'
+        ],
+        learningObjectivesEn: [
+          'Differentiate relevant, non-relevant, and false penetrant indications accurately.',
+          'Correlate linear, aligned, and rounded bleed-out patterns with likely flaw mechanisms.',
+          'Use wipe-and-re-examine discipline to distinguish real openings from surface contamination.'
+        ],
         contentAr: `تصنف الدلالات المرصودة أثناء التفتيش إلى ثلاثة أنواع:
 1. الدلالات الحقيقية (True Indications): ناتجة عن انقطاعات حقيقية في المعدن (شروخ كلال، مسامية، نقص انصهار).
 2. الدلالات الزائفة (False Indications): ناتجة عن سوء تطبيق الفحص أو التلوث (مثل عدم التنظيف الكافي، لمس السطح بأصابع ملوثة بالصبغة، أو تطاير قطرات صبغة بعد وضع المظهر).
@@ -200,6 +260,16 @@ Morphological shapes:
         chapterTitleEn: 'Chapter 7: Acceptance & Rejection Codes',
         pageTitleAr: 'معايير ASME Sec VIII وAWS D1.1 في قبول دلالات PT',
         pageTitleEn: 'ASME Sec VIII & AWS D1.1 Acceptance Criteria for PT',
+        learningObjectivesAr: [
+          'تطبيق معايير القبول في ASME Sec VIII Appendix 8 وAWS D1.1 للتمييز بين الدلالة الخطية والمدورة.',
+          'تحديد حدود الإشارات المتجاورة والمتتابعة (Aligned) بناءً على الأبعاد المقاسة لا على عرض النزيف وحده.',
+          'مراجعة شروط القبول والتعديل الهندسي عند الفحص بعد الإصلاح أو في المناطق الحساسة للكلال.'
+        ],
+        learningObjectivesEn: [
+          'Apply ASME Sec VIII Appendix 8 and AWS D1.1 criteria for linear vs. rounded indications.',
+          'Assess aligned and closely spaced indications using actual measured dimensions.',
+          'Confirm applicable edition limits before dispositioning repaired or fatigue-critical welds.'
+        ],
         contentAr: `معايير القبول في كود ASME Section VIII Div 1 (Appendix 8):
 تُعتبر الدلالة قابلة للتقييم (Relevant) إذا كان أي بعد فيها يتجاوز 1.5 ملم (1/16 بوصة).
 تكون الدلالات مرفوضة قطعياً في الحالات الآتية:
@@ -227,6 +297,16 @@ The following are unconditionally rejectable:
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في فحص السوائل النافذة',
         pageTitleEn: 'Liquid Penetrant Testing Review Examination',
+        learningObjectivesAr: [
+          'تقييم الإلمام الشامل بفيزياء الخاصية الشعرية، تصنيف AMS 2644، وتسلسل خطوات الفحص.',
+          'تشخيص الأخطاء الإجرائية وحساب متطلبات الإضاءة والقبول في أسئلة تطبيقية.',
+          'تحديد الجوانب التي تحتاج تدريبًا عمليًا إضافيًا في ضبط التنظيف والتقييم البصري.'
+        ],
+        learningObjectivesEn: [
+          'Assess mastery of capillary physics, AMS 2644 classification, and the 6-step PT cycle.',
+          'Diagnose procedural errors and verify lighting/acceptance requirements in exam scenarios.',
+          'Pinpoint weak areas for targeted practice prior to Level II practical examination.'
+        ],
         contentAr: `الخلاصة الهندسية المركّزة لفحص السوائل النافذة (PT) ومصفوفة المعايرة:
 1. مصفوفة اختيار عائلة الفحص (AMS 2644 / ASME Sec V Art 6):
    - النوع الفلوري Type I (UV-A >= 1000 uW/cm² تحت إضاءة محيطة <= 21.5 Lux) يمتاز بأعلى حساسية للعيوب الدقيقة مقارنة بالصبغة المرئية Type II (>= 1076 Lux).

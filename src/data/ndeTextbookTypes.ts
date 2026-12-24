@@ -6,6 +6,8 @@ export interface BookPage {
   pageTitleEn: string;
   contentAr: string;
   contentEn: string;
+  learningObjectivesAr?: string[];
+  learningObjectivesEn?: string[];
   keyPointsAr?: string[];
   keyPointsEn?: string[];
   formula?: {

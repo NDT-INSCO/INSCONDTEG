@@ -17,13 +17,13 @@
         "en": "Wave Acoustics, Transducers, Snell’s Law, and DAC/DGS Calibration"
       },
       "discipline": "UT",
-      "pages": 11,
+      "pages": 12,
       "languages": [
         "ar",
         "en"
       ],
-      "bytes": 37074,
-      "checksum": "90fc5fdc147ef747de6757b2b33027aebadd301ce1ff82b686ab49c44197f547",
+      "bytes": 43226,
+      "checksum": "6bea0462dc32fae684cd3bb8e26e86e8c2bb81e07235ecfdcb516f2a63d3ef31",
       "untranslated": 3,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -40,13 +40,13 @@
         "en": "Capillary Action, AMS 2644 Classification, 6-Step Processing, and Evaluation"
       },
       "discipline": "PT",
-      "pages": 9,
+      "pages": 10,
       "languages": [
         "ar",
         "en"
       ],
-      "bytes": 30896,
-      "checksum": "ff8b2cf2e77541cd6f58725a054da7ab99ac7d8ea72d7bbf512f491858c423dd",
+      "bytes": 35780,
+      "checksum": "9013794d1806f1cfd0c55968ecf9a280d8102baa18e75faea3bd7a45bfe4d2e7",
       "untranslated": 5,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -63,13 +63,13 @@
         "en": "Magnetism, Flux Leakage, Yokes, Coils & Demagnetization"
       },
       "discipline": "MT",
-      "pages": 9,
+      "pages": 10,
       "languages": [
         "ar",
         "en"
       ],
-      "bytes": 31538,
-      "checksum": "5462edec134fe40db01716b752c65d53a6c3619d7c1fa37e4377c8a6c932f66d",
+      "bytes": 36280,
+      "checksum": "fb549fd886363a406155fa0beb823586c262ed64af5c8e0fad937e52d8500464",
       "untranslated": 8,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -86,13 +86,13 @@
         "en": "Radiation Physics, Radioisotopes, Image Quality Indicators & Film Interpretation"
       },
       "discipline": "RT",
-      "pages": 9,
+      "pages": 10,
       "languages": [
         "ar",
         "en"
       ],
-      "bytes": 32853,
-      "checksum": "3004b49769d18610a36374c496f3a999ce37b1eef06fcc098032dac64f0e7c69",
+      "bytes": 37942,
+      "checksum": "c86c8d144f139c62092145bddac02012d672f86b040c806cf66333f0aa04a9ec",
       "untranslated": 47,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -109,13 +109,13 @@
         "en": "Electromagnetic Induction, Standard Depth of Penetration & Impedance Plane"
       },
       "discipline": "ET",
-      "pages": 9,
+      "pages": 10,
       "languages": [
         "ar",
         "en"
       ],
-      "bytes": 33036,
-      "checksum": "da3bf4c379792f612e071eb6f2ce26a55fda4eb2c8bf5b7e5b81be8b95218cbb",
+      "bytes": 37743,
+      "checksum": "bac92592cd52970a1af1e98a7f7d126ec95da9b99debeeaf4a2cc879407cf47f",
       "untranslated": 26,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -132,13 +132,13 @@
         "en": "Optics, Vision Acuity, Mechanical Weld Gauges, and Remote Visual Inspection (RVI)"
       },
       "discipline": "VT",
-      "pages": 9,
+      "pages": 10,
       "languages": [
         "ar",
         "en"
       ],
-      "bytes": 31262,
-      "checksum": "46caae19e078bc557d11d4cbc70c2e35ff215f57cb5aeed5917dd035eeea7f95",
+      "bytes": 35547,
+      "checksum": "aa98023ed15ded7cfcb79e45795bd246053e805db17e7bb231a62293f00c9637",
       "untranslated": 33,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -155,13 +155,13 @@
         "en": "Crystal Lattices, Fe-C Phase Diagram, Manufacturing Flaws & API 571 Damage"
       },
       "discipline": "MATERIALS",
-      "pages": 9,
+      "pages": 10,
       "languages": [
         "ar",
         "en"
       ],
-      "bytes": 31533,
-      "checksum": "ef3ba345fa5f8892a658f05ffeedc7c6e5cf3b16622e3a95b394239452758e93",
+      "bytes": 36091,
+      "checksum": "91e0f5fdedb8e3a78fbb215a77d64905158da3fb6cc382c67cd0c914b2054e65",
       "untranslated": 9,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -178,13 +178,13 @@
         "en": "Personnel Qualification, Global Codes, Fracture Mechanics & Fitness-for-Service"
       },
       "discipline": "INTRO",
-      "pages": 9,
+      "pages": 10,
       "languages": [
         "ar",
         "en"
       ],
-      "bytes": 34004,
-      "checksum": "68b81053b3cce23b40889a16e6c23c50048903c5c1daa80d9b5bb2537cd9652f",
+      "bytes": 38614,
+      "checksum": "d6906e104a0babafd1236cc887ff46d3ceb5eb156ba718dbdd8f1ce43e656c5a",
       "untranslated": 37,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -201,13 +201,13 @@
         "en": "Phased Array Architecture, Focal Delay Laws, Tip Diffraction, & Sizing Algorithms"
       },
       "discipline": "PAUT_TOFD",
-      "pages": 9,
+      "pages": 10,
       "languages": [
         "ar",
         "en"
       ],
-      "bytes": 34466,
-      "checksum": "5c19bce72fc4e160c97122f1196423380823019a5b045d7bc73830e2c922b414",
+      "bytes": 39128,
+      "checksum": "4e52444eb26289caf6646184d584913feb0eb0d2d0270d8419a2b04190c11568",
       "untranslated": 8,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -224,13 +224,13 @@
         "en": "Fusion Welding Processes, Defect Morphologies, & Code Acceptance under ASME & AWS"
       },
       "discipline": "WELDING_CODES",
-      "pages": 9,
+      "pages": 10,
       "languages": [
         "ar",
         "en"
       ],
-      "bytes": 34243,
-      "checksum": "75002d4da8e06e9b25ef8c84222c114312b0805a84fc284beb249fa49db98aec",
+      "bytes": 38412,
+      "checksum": "88872b31e19f25c10496d26e7761b37cbac6a0f7ec41c7a55b596a0c7973c356",
       "untranslated": 2,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -247,13 +247,13 @@
         "en": "Transient Stress Waves, Kaiser/Felicity Ratios, TDOA Planar Location, & Helium Mass Spectrometry"
       },
       "discipline": "AE_LT",
-      "pages": 9,
+      "pages": 10,
       "languages": [
         "ar",
         "en"
       ],
-      "bytes": 35878,
-      "checksum": "737aff0432d4370b04a85ebc54bcac004a6421a4213d92428ba012e5995abfd0",
+      "bytes": 40400,
+      "checksum": "2c9ae427938ae1e710fed1020eec1fb0056834bca38157ab02aa39b5c233f458",
       "untranslated": 7,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -270,13 +270,13 @@
         "en": "Minimum Wall Thickness, Remaining Life, API 571 Damage Mechanisms, RBI & API 579 FFS"
       },
       "discipline": "API_INTEGRITY",
-      "pages": 9,
+      "pages": 10,
       "languages": [
         "ar",
         "en"
       ],
-      "bytes": 33325,
-      "checksum": "4aa7f28532208aa4392c5a3f50ab39a034c7a0a6cff6214a4093161f7e13f727",
+      "bytes": 37750,
+      "checksum": "d973fa054688045015fd2bc1bece1349247c16fd09829c984e2e265444e8a58a",
       "untranslated": 0,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -293,13 +293,13 @@
         "en": "Dew Point, ISO 8501-1 Blast Grades, SSPC-PA 2 DFT, NACE SP0188 Holiday Testing & ITP / ISO 17025 QA/QC"
       },
       "discipline": "COATING_QAQC",
-      "pages": 9,
+      "pages": 10,
       "languages": [
         "ar",
         "en"
       ],
-      "bytes": 34842,
-      "checksum": "6d05d9449034c311d3987fd6748cb35479d4589d3b12d610db0c934b0d2e0100",
+      "bytes": 38982,
+      "checksum": "45e4074ab579bf95298aad731362f2014d5569f81faae0ef140b67bbb7eb0355",
       "untranslated": 1,
       "modified": "2026-10-21T00:00:00Z"
     },

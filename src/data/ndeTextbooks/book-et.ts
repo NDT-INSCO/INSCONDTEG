@@ -15,7 +15,7 @@ const textbook: NdtTextbook = {
     titleEn: 'Academic Textbook of Eddy Current Testing (ET)',
     subtitleAr: 'الحث الكهرومغناطيسي، عمق التغلغل القياسي، ومستوى الممانعة المركبة',
     subtitleEn: 'Electromagnetic Induction, Standard Depth of Penetration & Impedance Plane',
-    edition: 'الطبعة الهندسية المعتمدة - 2026',
+    edition: 'الإصدار التعليمي - 2026',
     authorAr: 'المجلس الأكاديمي لهندسة الجودة والتفتيش • إنسكو',
     authorEn: 'INSCO Academic Inspection & Quality Board',
     totalPages: 8,
@@ -30,6 +30,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 1: Electromagnetic Induction & Skin Effect',
         pageTitleAr: 'قانون فاراداي ولينز وتوليد التيارات الدوامية في المعادن',
         pageTitleEn: 'Faraday & Lenz Laws: Generating Induced Eddy Currents',
+        learningObjectivesAr: [
+          'شرح قانونَي فاراداي ولينز وتولد التيارات الدوامية في المواد الموصلة عند تعرضها لمجال متردد.',
+          'توضيح مفهوم الظاهرة السطحية (Skin Effect) وتأثرها بالتردد والموصلية والنفاذية المغناطيسية.',
+          'تحديد نطاق تطبيقات ET ومحدوديتها في المواد غير الموصلة أو العيوب العميقة.'
+        ],
+        learningObjectivesEn: [
+          'Explain Faraday’s and Lenz’s laws governing eddy current generation in conductors.',
+          'Describe the skin effect and its dependence on frequency, conductivity, and permeability.',
+          'State practical capabilities and limitations of ET regarding material conductivity and depth.'
+        ],
         contentAr: `يعتمد فحص التيارات الدوامية (ET) على مبادئ الحث الكهرومغناطيسي:
 1. قانون فاراداي: عند إمرار تيار متردد عالي التردد داخل ملف نحاسي (Coil)، يتولد حول الملف مجال مغناطيسي أولي متغير في الشدة والاتجاه.
 2. توليد التيارات الدوامية: عندما يُوضع هذا الملف بالقرب من مادة موصلة للكهرباء (كالصلب، النحاس، الألومنيوم، التيتانيوم)، يقطع المجال الأولي إلكترونات المادة، مما يحث تيارات كهربائية دائرية مغلقة تشبه الدوامات المائية وتسمى التيارات الدوامية (Eddy Currents).
@@ -60,6 +70,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 2: Interactive Virtual Laboratory',
         pageTitleAr: 'معمل محاكاة عمق التغلغل القياسي (Skin Depth δ) ومستوى الممانعة',
         pageTitleEn: 'Standard Depth of Penetration (δ) & Phasor Plane Virtual Lab',
+        learningObjectivesAr: [
+          'استخدام المحاكاة التفاعلية لمراقبة تغير عمق التغلغل القياسي (δ) وتطور طور الإشارة.',
+          'تحليل مسار النقطة على مستوى الممانعة المركبة (Impedance Plane) عند تغير المسافة أو وجود شرخ.',
+          'مقارنة تأثير الترددات المنخفضة والعالية على التغطية الداخلية والتمييز السطحي.'
+        ],
+        learningObjectivesEn: [
+          'Use the interactive lab to observe standard depth of penetration (δ) and phase rotation.',
+          'Analyze complex impedance-plane trajectories produced by lift-off and simulated cracks.',
+          'Compare low- vs. high-frequency excitation for thickness coverage vs. surface sensitivity.'
+        ],
         contentAr: `شغّل المعمل التفاعلي أدناه لتحليل سلوك التيارات الدوامية داخل المعادن.
 تحكم في تردد الفحص (Frequency) والتوصيلية الكهربائية للمعدن (Conductivity) والنفاذية المغناطيسية لمشاهدة منحنى اضمحلال التيارات الدوامية مع العمق ومسار زاوية الطور على مستوى الممانعة المركبة.`,
         contentEn: `Operate the interactive simulator below to analyze eddy current skin effect and phase analysis.
@@ -73,6 +93,16 @@ Adjust inspection frequency, metal conductivity (% IACS), and permeability to vi
         chapterTitleEn: 'Chapter 3: Standard Depth of Penetration',
         pageTitleAr: 'حساب عمق التغلغل القياسي (δ) وتأثير التردد',
         pageTitleEn: 'Standard Depth of Penetration (δ) Formulation',
+        learningObjectivesAr: [
+          'حساب عمق التغلغل القياسي δ = 503.3 √(ρ / (μr · f)) بالملليمتر ومقارنة المواد الموصلة المختلفة.',
+          'تقدير زاوية فرق الطور (Phase Lag) عند أعماق مختلفة لتقدير عمق العيب بالنسبة لسمك الجدار.',
+          'اختيار التردد التشغيلي الأمثل للفحص السطحي أو لتغطية كامل سمك أنبوب رقيق.'
+        ],
+        learningObjectivesEn: [
+          'Calculate standard depth of penetration (δ) across non-ferromagnetic and alloyed metals.',
+          'Estimate phase lag (θ ≈ x/δ rad) to differentiate surface from subsurface/OD flaws.',
+          'Select operating frequency appropriate for target flaw depth and wall thickness.'
+        ],
         contentAr: `بسبب ظاهرة الظاهرة السطحية (Skin Effect)، تتركز التيارات الدوامية بأعلى كثافة لها على السطح الخارجي للقطعة المفحوصة، ثم تتناقص شدتها أُسياً مع التعمق داخل المعدن.
 عمق التغلغل القياسي (Standard Depth of Penetration - δ):
 هو العمق الذي تنخفض عنده كثافة التيارات الدوامية إلى نحو 37% (أي 1/e) من قيمتها عند السطح الخارجي:
@@ -113,6 +143,16 @@ Engineering Rules:
         chapterTitleEn: 'Chapter 4: Complex Impedance Plane Analysis',
         pageTitleAr: 'فهم زاوية الطور (Phase Lag) والتمييز بين العيوب والتوصيلية',
         pageTitleEn: 'Phase Lag Analysis & Separating Conductivity vs Lift-Off',
+        learningObjectivesAr: [
+          'تحليل مستوى الممانعة المركبة (R vs XL) وفصل إشارات Lift-Off عن تغير الموصلية والشروخ.',
+          'تفسير تأثير الدوران الطوري لضبط اتجاه إشارة الضوضاء السطحية على المحور الأفقي.',
+          'تقييم معامل الامتلاء (Fill Factor) ودوره في استقرار الحساسية داخل المجسات الحلقية.'
+        ],
+        learningObjectivesEn: [
+          'Interpret R vs. XL impedance-plane displays to separate lift-off, conductivity, and crack signals.',
+          'Apply phase rotation to align unwanted surface/lift-off noise along the horizontal axis.',
+          'Evaluate fill factor impacts on signal-to-noise ratio in encircling and bobbin coils.'
+        ],
         contentAr: `تُعرض إشارات أجهزة التيارات الدوامية الحديثة على شاشة مستوى الممانعة المركبة (Impedance Plane Display):
 - المحور الأفقي يمثل المقاومة الأومية (Resistance - R).
 - المحور الرأسي يمثل الممانعة الحثية (Inductive Reactance - X_L).
@@ -145,6 +185,16 @@ Engineering Rules:
         chapterTitleEn: 'Chapter 5: Heat Exchanger Tubing Inspection',
         pageTitleAr: 'مجسات البوبين (Bobbin Probes) وفحص أنابيب الغلايات والمكثفات',
         pageTitleEn: 'Bobbin Probe Testing in Boilers & Shell-and-Tube Exchangers',
+        learningObjectivesAr: [
+          'تنفيذ خطوات فحص أنابيب المبادلات الحرارية والغلايات بمجسات Bobbin من المعايرة حتى التحليل.',
+          'تمييز إشارات ألواح الدعم (Tube Support Plates) والتآكل الخارجي والداخلي والانبعاج.',
+          'فهم دور المجسات الدوارة (MRPC) والمصفوفية (ECA) في توصيف الشقوق المحيطية والطولية.'
+        ],
+        learningObjectivesEn: [
+          'Outline heat-exchanger bobbin-probe inspection workflow from calibration to data review.',
+          'Distinguish tube support plate signals from ID/OD wall loss and pitting indications.',
+          'Explain when rotating (MRPC) or array (ECA) probes supplement bobbin-coil screening.'
+        ],
         contentAr: `يُعد فحص أنابيب المبادلات الحرارية والمكثفات في مصافي النفط ومحطات الطاقة أحد أهم التطبيقات الصناعية لطريقة ET:
 - نوع المجس: يُستخدم مجس داخلي أسطواني (Bobbin Probe / Internal Diameter Probe) يُدفع داخل الأنابيب غير المغناطيسية (كسبائك النحاس، التيتانيوم، والإنكونيل، والصلب الأوستنيتي).
 - المعايرة القياسية (ASME Section V Article 8):
@@ -182,6 +232,16 @@ Engineering Rules:
         chapterTitleEn: 'Chapter 6: Acceptance & Rejection Codes',
         pageTitleAr: 'تقييم أنابيب المبادلات الحرارية وقرار سد الأنابيب',
         pageTitleEn: 'Heat Exchanger Tube Evaluation and Plugging Disposition',
+        learningObjectivesAr: [
+          'تطبيق منحنيات المعايرة لقياس نسبة الفقد في السمك (% Wall Loss) وتصنيف حالة الأنبوب.',
+          'فهم معايير قرار سد الأنبوب (Plugging Criteria) وفق ASME Sec V Art 8 ومواصفة المالك.',
+          'توثيق خرائط الأنابيب (Tube Maps) وربط كل قراءة بموقعها الهندسي داخل المبادل.'
+        ],
+        learningObjectivesEn: [
+          'Apply phase-to-depth calibration curves to size percentage wall loss in heat-exchanger tubes.',
+          'Explain tube plugging disposition criteria under ASME Sec V Art 8 and owner specs.',
+          'Prepare traceable tubesheet maps linking each recorded indication to exact tube coordinates.'
+        ],
         contentAr: `لا توجد نسبة فقد جدار واحدة تصلح كحد قبول عام لكل أنابيب المبادلات. قرار استمرار الخدمة أو سد الأنبوب يعتمد على نوع المبادل، مادة الأنبوب، آلية التلف، ضغط وحرارة التشغيل، خصائص المائع، طريقة الفحص ودقتها، ومواصفة المصنع/المالك والكود الحاكم. يجب أن يحدد التقييم الهندسي الحد الأدنى للسماكة ومعدل التآكل والهوامش المطلوبة، ثم يوثق قرار الإصلاح أو السد أو الاستبدال. أي شق أو تسرب أو تلف موضعي حاد يستلزم تقييماً فورياً وفق إجراء الموقع، ولا يُستنتج قرار السد من عمق العيب وحده.`,
         contentEn: `There is no single wall-loss percentage that serves as a universal acceptance limit for all heat-exchanger tubes. Continued service, plugging or replacement depends on exchanger type, tube material, damage mechanism, operating pressure and temperature, fluid, examination method and sizing uncertainty, manufacturer/owner specification, and governing construction or in-service code. The engineering assessment must establish minimum required thickness, corrosion rate and margins, then document the disposition. Cracking, leakage or severe localized damage requires prompt evaluation under the site procedure; plugging is not decided from depth alone.`,
         keyPointsAr: [
@@ -201,7 +261,17 @@ Engineering Rules:
         chapterTitleEn: 'Chapter 7: Field Best Practices',
         pageTitleAr: 'إرشادات خبراء إنسكو للمعايرة وتقنية المزج متعدد الترددات',
         pageTitleEn: 'INSCO Best Practices: Multi-Frequency Mixing in Tubing',
-        contentAr: `إرشادات خبراء إنسكو المعتمدة في فحص التيارات الدوامية:
+        learningObjectivesAr: [
+          'تطبيق تقنية الدمج متعدد الترددات (Multi-Frequency Mixing) لإزالة إشارة ألواح الدعم والحواجز.',
+          'ضبط التحقق الدوري من المعايرة أثناء الفحص لمراقبة انجراف الإشارة أو تآكل المجس.',
+          'إدارة سجلات الفحص الرقمية لضمان قابلية المراجعة المستقلة من Level III.'
+        ],
+        learningObjectivesEn: [
+          'Apply multi-frequency mixing concepts to suppress support-plate and baffle interference.',
+          'Maintain periodic calibration verification checks to catch probe wear or drift.',
+          'Archive raw digital ET files to enable independent Level III audit and re-evaluation.'
+        ],
+        contentAr: `إرشادات إنسكو الميدانية في فحص التيارات الدوامية:
 1. تقنية المزج متعدد الترددات (Multi-Frequency Mixing):
    - عند فحص الأنابيب بالقرب من ألواح التثبيت (Support Plates)، تُحدث لوحة الدعم الفولاذية إشارة هائلة تُغطي على أي شروخ تحتها.
    - أفضل ممارسة: استخدام قناتين تردديتين ومزجهما برمجياً (Mix Channel) لطرح وإلغاء إشارة صفيحة التثبيت تماماً، مما يكشف الشروخ والتآكل المختبئ تحتها بوضوح ناصع!
@@ -230,6 +300,16 @@ Engineering Rules:
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في فحص التيارات الدوامية',
         pageTitleEn: 'Eddy Current Testing Review Examination',
+        learningObjectivesAr: [
+          'تقييم فهم الحث الكهرومغناطيسي، حساب عمق التغلغل، ومستوى الممانعة المركبة.',
+          'تطبيق مهارات تفسير إشارات المبادلات الحرارية وقرارات الصيانة في أسئلة مراجعة شاملة.',
+          'تحديد المجالات التي تحتاج تمارين إضافية على الدمج متعدد الترددات وتحليل الطور.'
+        ],
+        learningObjectivesEn: [
+          'Assess mastery of induction physics, skin-depth math, and impedance-plane interpretation.',
+          'Apply tubing evaluation and plugging concepts to structured review questions.',
+          'Identify topics requiring further practice on multi-frequency mixing and phase sizing.'
+        ],
         contentAr: `الخلاصة الهندسية المركّزة لفحص التيارات الدوامية (ET) ومصفوفة المقارنة:
 1. مصفوفة اختيار التردد والمجسات (ASME Sec V Art 8 & Art 17):
    - تردد عالٍ (100–500 kHz) لفحص شقوق السطح وقياس سماكة الطلاء غير الموصل.

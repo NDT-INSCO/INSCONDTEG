@@ -82,6 +82,12 @@ export default defineConfig(({ command }) => ({
             return 'academy-curriculum';
           }
           if (
+            normalized.includes('/src/data/academicEnrichment/') ||
+            normalized.includes('/src/components/academy/AcademicCompanionPanel')
+          ) {
+            return 'academy-academic';
+          }
+          if (
             normalized.includes('/src/data/ndeEd/') ||
             normalized.includes('/src/data/ndeTextbooks/') ||
             normalized.includes('/src/data/ndeEncyclopediaData') ||

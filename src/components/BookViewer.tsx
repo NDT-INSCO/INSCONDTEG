@@ -22,7 +22,8 @@ import {
   ChevronDown,
   Award,
   Layers,
-  FileText
+  FileText,
+  Target
 } from 'lucide-react';
 import { Language } from '../types';
 import { NDT_TEXTBOOK_MANIFEST } from '../data/ndeTextbookManifest';
@@ -31,8 +32,6 @@ import type { NdtTextbook, BookPage } from '../data/ndeTextbookTypes';
 import { getPageWindow } from '../utils/bookPagination';
 import { InteractiveBookExperiment } from './academy/InteractiveBookExperiment';
 import { FormulaDisplay } from './FormulaDisplay';
-import { VoiceStudioBar } from './voice/VoiceStudioBar';
-import { speakableText } from '../utils/voiceStudio';
 import { 
   generateKnowledgeCheckQuestions, 
   KnowledgeCheckQuestion 
@@ -815,9 +814,25 @@ export const BookViewer: React.FC<BookViewerProps> = ({
                       {facingPage.pageNumber}
                     </span>
                   </div>
-                  <h3 className={`text-lg sm:text-xl font-black leading-snug mb-5 ${themeStyles.headingColor}`}>
+                  <h3 className={`text-lg sm:text-xl font-black leading-snug mb-4 ${themeStyles.headingColor}`}>
                     {isAr ? facingPage.pageTitleAr : facingPage.pageTitleEn}
                   </h3>
+                  {((isAr ? facingPage.learningObjectivesAr : facingPage.learningObjectivesEn) || facingPage.learningObjectivesAr)?.length ? (
+                    <div
+                      data-testid="book-facing-chapter-learning-objectives"
+                      className={`mb-4 p-3 rounded-xl border space-y-1.5 ${themeStyles.calloutBg}`}
+                    >
+                      <span className="text-[10px] font-black uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+                        <Target className="w-3.5 h-3.5 shrink-0" />
+                        <span>{isAr ? 'أهداف التعلم لهذا الفصل:' : 'Chapter Learning Objectives:'}</span>
+                      </span>
+                      <ul className="space-y-1 text-[11px] leading-5 list-disc list-inside">
+                        {((isAr ? facingPage.learningObjectivesAr : facingPage.learningObjectivesEn) || facingPage.learningObjectivesAr || []).map((obj, idx) => (
+                          <li key={idx}>{obj}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
                   <p className={`text-sm leading-8 whitespace-pre-line text-justify ${themeStyles.textColor}`}>
                     {isAr ? facingPage.contentAr : facingPage.contentEn}
                   </p>
@@ -886,24 +901,31 @@ export const BookViewer: React.FC<BookViewerProps> = ({
                 </div>
 
                 {/* Page Title */}
-                <h2 className="text-xl sm:text-3xl font-black mb-4 leading-tight">
+                <h2 className="text-xl sm:text-3xl font-black mb-5 leading-tight">
                   {isAr ? currentPage.pageTitleAr : currentPage.pageTitleEn}
                 </h2>
 
-                {/* Read this page aloud — browser voice engine, free and offline. */}
-                <VoiceStudioBar
-                  language={language}
-                  resetKey={`${activeBook.id}:${currentPage.pageNumber}`}
-                  className="mb-6"
-                  testId="book-voice-studio"
-                  getText={() => speakableText(
-                    isAr ? currentPage.chapterTitleAr : currentPage.chapterTitleEn,
-                    isAr ? currentPage.pageTitleAr : currentPage.pageTitleEn,
-                    isAr ? currentPage.contentAr : currentPage.contentEn,
-                    (isAr ? currentPage.keyPointsAr : currentPage.keyPointsEn)?.join('. '),
-                    isAr ? currentPage.formula?.descriptionAr : currentPage.formula?.descriptionEn,
-                  )}
-                />
+                {/* Chapter Learning Objectives */}
+                {((isAr ? currentPage.learningObjectivesAr : currentPage.learningObjectivesEn) || currentPage.learningObjectivesAr)?.length ? (
+                  <section
+                    data-testid="book-chapter-learning-objectives"
+                    aria-label={isAr ? 'أهداف التعلم لهذا الفصل' : 'Chapter Learning Objectives'}
+                    className={`mb-5 p-4 rounded-2xl border space-y-2 ${themeStyles.calloutBg}`}
+                  >
+                    <span className="text-xs font-black uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+                      <Target className="w-4 h-4 shrink-0" />
+                      <span>{isAr ? 'أهداف التعلم لهذا الفصل' : 'Chapter Learning Objectives'}</span>
+                    </span>
+                    <ul className="space-y-1.5 text-xs leading-relaxed">
+                      {((isAr ? currentPage.learningObjectivesAr : currentPage.learningObjectivesEn) || currentPage.learningObjectivesAr || []).map((obj, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="font-mono font-bold text-sky-400 shrink-0">{idx + 1}.</span>
+                          <span>{obj}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ) : null}
 
                 {/* Main Technical Content Text */}
                 <div className={`space-y-6 text-xs sm:text-sm leading-relaxed ${themeStyles.textColor}`}>

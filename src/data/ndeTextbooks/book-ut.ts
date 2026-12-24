@@ -15,7 +15,7 @@ const textbook: NdtTextbook = {
     titleEn: 'Academic Textbook of Ultrasonic Testing (UT)',
     subtitleAr: 'الفيزياء الصوتية، محولات الطاقة، قانون سنيل، ومنحنيات المعايرة DAC وDGS',
     subtitleEn: 'Wave Acoustics, Transducers, Snell’s Law, and DAC/DGS Calibration',
-    edition: 'الطبعة الهندسية المعتمدة - 2026',
+    edition: 'الإصدار التعليمي - 2026',
     authorAr: 'المجلس الأكاديمي لهندسة الجودة والتفتيش • إنسكو',
     authorEn: 'INSCO Academic Inspection & Quality Board',
     totalPages: 10,
@@ -30,6 +30,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 1: Acoustic Wave Physics',
         pageTitleAr: 'ميكانيكا انتشار الموجات وسرعة الصوت في المواد',
         pageTitleEn: 'Wave Propagation Mechanics & Acoustic Velocity',
+        learningObjectivesAr: [
+          'التمييز بين الموجات الطولية وموجات القص وموجات ريليه السطحية من حيث اتجاه الاهتزاز وسرعة الانتشار.',
+          'حساب الطول الموجي λ من سرعة الصوت وتردد المحول وتقدير الحد النظري للكشف (≈ λ/2).',
+          'تفسير المقاومة الصوتية النوعية (Z) ومعامل الانعكاس عند الفواصل المعدنية والهوائية ووظيفة سائل التلامس.'
+        ],
+        learningObjectivesEn: [
+          'Distinguish longitudinal, shear, and Rayleigh surface waves by particle motion and propagation velocity.',
+          'Calculate wavelength (λ = V/f) and relate it to theoretical flaw detectability (~λ/2).',
+          'Explain acoustic impedance (Z), boundary reflection coefficients, and the purpose of couplant.'
+        ],
         contentAr: `الموجات فوق الصوتية هي موجات ميكانيكية ذات ترددات تتجاوز حد السمع البشري (أعلى من 20 كيلوهرتز)، ويتراوح نطاق الفحص الصناعي المعتمد عادة بين 0.5 إلى 15 ميجاهرتز.
 تنتشر الموجات في الأوساط الصلبة والسائلة والغازية عبر اهتزاز جسيمات المادة حول مواضع اتزانها دون انتقال دائم للمادة.
 توجد أنماط رئيسية لانتشار الموجات:
@@ -97,6 +107,16 @@ Couplant gel is mandatory to displace trapped air between probe and workpiece.`,
         chapterTitleEn: 'Chapter 2: Angle Beam & Snell’s Law',
         pageTitleAr: 'قانون سنيل والزوايا الحرجة في فحص وصلات اللحام',
         pageTitleEn: 'Snell’s Law & Critical Angles in Weld Testing',
+        learningObjectivesAr: [
+          'تطبيق قانون سنيل لحساب زوايا الانكسار ومجال التغطية الصوتية داخل وصلات اللحام.',
+          'تحديد الزاويتين الحرجتين الأولى والثانية لتوليد موجات القص الصافية وتفادي تداخل الأنماط.',
+          'ربط زاوية الإسفين (Perspex) بسمك الوصلة الهندسية لاختيار المجس الأنسب.'
+        ],
+        learningObjectivesEn: [
+          'Apply Snell’s law to calculate refracted angles and beam paths within weld joints.',
+          'Determine the first and second critical angles to produce pure shear-wave propagation.',
+          'Select an appropriate wedge angle relative to component thickness and joint geometry.'
+        ],
         contentAr: `في فحص وصلات اللحام، تُستخدم مجسات الزاوية (Angle Probes) حيث يتم تثبيت البلورة على إسفين من البلكسيجلاس (Perspex Wedge) بزاوية ميل معينة.
 عند انتقال الموجة الطولية من الإسفين (سرعة الصوت فيه 2700 m/s) إلى الفولاذ (سرعة موجة القص فيه 3240 m/s)، تنكسر الموجة طبقاً لقانون سنيل.
 - الزاوية الحرجة الأولى (First Critical Angle ≈ 27.5°): عندها تنكسر الموجة الطولية بزاوية 90° وتتلاشى، ويتبقى في الفولاذ موجات القص فقط.
@@ -129,6 +149,16 @@ Selecting incident angles between 28° and 56° yields pure refracted shear wave
         chapterTitleEn: 'Chapter 3: Interactive Virtual Laboratory',
         pageTitleAr: 'معمل محاكاة قانون سنيل ومسار الشعاع الصوتي في الفولاذ',
         pageTitleEn: 'Snell’s Law & Sound Beam Refraction Virtual Lab',
+        learningObjectivesAr: [
+          'تشغيل المحاكاة التفاعلية لقانون سنيل وتتبع تغيّر المسار الصوتي بتغيّر زاوية السقوط والوسط.',
+          'مقارنة استجابة الموجة الطولية وموجة القص عند تجاوز الزوايا الحرجة في الفولاذ والألمنيوم.',
+          'توثيق الملاحظات الفيزيائية الخاصة بطول المسار الصوتي (Skip Distance) وموقع العيب المتوقع.'
+        ],
+        learningObjectivesEn: [
+          'Operate the Snell’s law virtual lab to observe beam refraction across varying incident angles.',
+          'Compare longitudinal and shear mode behavior as critical angles are crossed.',
+          'Record calculated skip distances and relate them to expected flaw positions.'
+        ],
         contentAr: `قم بتشغيل المعمل التفاعلي أدناه لاختبار سلوك الشعاع الصوتي المنكسر داخل إسفين الأكريليك (PMMA) وعينة اختبار الفولاذ.
 يمكنك تحريك شريط زاوية السقوط داخل الإسفين (Incident Angle) ومشاهدة تغير زاوية انكسار موجة القص وموجة الضغط لحظياً، مع تحديد الزوايا الحرجة الأولى والثانية ومسار ارتداد الصوت من السطح السفلي (Skip Distance / V-Path).`,
         contentEn: `Operate the virtual laboratory below to analyze acoustic refraction and sound path geometry.
@@ -142,6 +172,16 @@ Adjust the incident wedge angle slider to watch real-time refracted shear and lo
         chapterTitleEn: 'Chapter 4: Transducer Beam Profile',
         pageTitleAr: 'منطقة الحقل القريب (Near Field) والتباعد الصوتي (Beam Divergence)',
         pageTitleEn: 'Near Field Fresnel Zone & Far Field Beam Divergence',
+        learningObjectivesAr: [
+          'حساب طول المنطقة القريبة (Near Field / Fresnel Zone) وزاوية تشتت الحزمة في المنطقة البعيدة.',
+          'تقييم أثر قطر البلورة وتردد المحول على التباين المكاني والحساسية للعيوب الصغيرة.',
+          'تحديد مواضع الفحص التي يجب فيها مراعاة تذبذب الشدة الصوتية داخل المنطقة القريبة.'
+        ],
+        learningObjectivesEn: [
+          'Calculate near-field length (N) and far-field beam divergence angle for circular transducers.',
+          'Evaluate how crystal diameter and frequency affect lateral resolution and sensitivity.',
+          'Account for constructive/destructive pressure fluctuations when inspecting inside the near zone.'
+        ],
         contentAr: `ينقسم الشعاع الصوتي الصادر من محول الموجات فوق الصوتية إلى منطقتين رئيسيتين:
 1. الحقل القريب (Near Field / Fresnel Zone):
 المنطقة الملاصقة مباشرة لوجه البلورة. تحدث فيها تداخلات بناءة وهدامة ناتجة عن وصول موجات من حواف البلورة ومركزها بأطوار مختلفة، مما يسبب تذبذباً حاداً في الضغط الصوتي.
@@ -176,6 +216,16 @@ Extends beyond the near field. Sound pressure attenuates predictably and smoothl
         chapterTitleEn: 'Chapter 5: Calibration & DAC / DGS',
         pageTitleAr: 'منحنى تصحيح السعة مع المسافة (DAC) وتقنية DGS / AVG',
         pageTitleEn: 'Distance Amplitude Correction (DAC) & DGS / AVG Sizing',
+        learningObjectivesAr: [
+          'بناء منحنى تصحيح المسافة والسعة (DAC) باستخدام ثقوب جانبية مرجعية وتوضيح حدود استخدامه.',
+          'التمييز بين طريقتَي DAC وDGS/AVG في تقييم سعة الإشارة ومقارنة العيب بالمكافئ القرصي.',
+          'تنفيذ معايرة المدى وسرعة الصوت والتحقق من خطية الجهاز قبل بدء الفحص الميداني.'
+        ],
+        learningObjectivesEn: [
+          'Construct a Distance Amplitude Correction (DAC) curve from reference side-drilled holes.',
+          'Contrast DAC and DGS/AVG sizing approaches for evaluating echo amplitude equivalence.',
+          'Perform velocity, range, and linearity checks before initiating weld examinations.'
+        ],
         contentAr: `عندما يبتعد العيب عن المحول، تقل سعة الصدى المنعكس منه طبيعياً بسبب التباعد الهندسي والتوهين الداخلي للخامة، حتى لو كان العيب بنفس الحجم.
 لتعويض هذا الفقد، يفرض كود ASME Sec V Art 4 إنشاء منحنى تصحيح السعة مع المسافة (Distance Amplitude Correction - DAC):
 - يتم إعداد بلوك معايرة قياسي (Basic Calibration Block) بنفس سماكة ومعدن القطعة المفحوصة ويحتوي على ثقوب حفر جانبي (Side-Drilled Holes - SDH) على أعماق ¼ و½ و¾ السماكة.
@@ -205,6 +255,16 @@ DGS / AVG systems compare echoes against theoretical flat-bottom hole (FBH) disk
         chapterTitleEn: 'Chapter 6: Weld Inspection Procedures',
         pageTitleAr: 'المسح العرضي والمتقاطع لحزام اللحام وتحديد أبعاد العيوب',
         pageTitleEn: 'Raster Scanning & Flaw Sizing Technique (6 dB Drop)',
+        learningObjectivesAr: [
+          'تخطيط مسار المسح الشبكي (Raster Scanning) ونسبة التراكب المطلوبة لضمان تغطية حجم اللحام.',
+          'تطبيق تقنية الهبوط بمقدار 6 dB (6 dB Drop) لتقدير طول العيب وعرضه على الشاشة.',
+          'تحديد عمق العيب ومسافته السطحية باستخدام حسابات المثلث القائم للمسار الصوتي (Half/Full Skip).'
+        ],
+        learningObjectivesEn: [
+          'Plan a raster scan pattern with appropriate overlap to cover the full weld and HAZ volume.',
+          'Apply the 6 dB drop technique to estimate discontinuity length and extent.',
+          'Calculate flaw depth and surface distance from measured sound path using half-skip/full-skip geometry.'
+        ],
         contentAr: `تتطلب عملية فحص وصلات اللحام بالموجات فوق الصوتية إجراءات محددة وصارمة:
 1. فحص المعدن الأساسي (Base Metal Laminar Scan): بمحول طولي مستقيم 0° على جانبي اللحام للتأكد من خلو الصفيحة من الانفصالات الصفائحية (Laminations) التي قد تعترض شعاع الزاوية.
 2. المسح العرضي لحزام اللحام (Raster Scanning): تحريك محول الزاوية ذهاباً وإياباً بزاوية 90° مع محور اللحام مع تداخل لا يقل عن 10% إلى 20% بين كل شوط.
@@ -230,6 +290,16 @@ DGS / AVG systems compare echoes against theoretical flat-bottom hole (FBH) disk
         chapterTitleEn: 'Chapter 7: Acceptance & Rejection Codes',
         pageTitleAr: 'حدود الرفض المعيارية طبقاً لـ ASME وAWS وAPI',
         pageTitleEn: 'Code Acceptance Criteria: ASME Sec VIII, AWS D1.1, API 1104',
+        learningObjectivesAr: [
+          'مقارنة أسس القبول والرفض للعيوب المستوية والحجمية في ASME Sec VIII وAWS D1.1 وAPI 1104.',
+          'تحديد البيانات الإلزامية للتحقق من أحدث إصدار للكود ومواصفة المشروع قبل إصدار القرار.',
+          'التمييز بين الإشارات الهندسية (Geometric) والإشارات الناتجة عن عيوب حقيقية داخل اللحام.'
+        ],
+        learningObjectivesEn: [
+          'Compare acceptance and rejection frameworks across ASME Sec VIII, AWS D1.1, and API 1104.',
+          'Verify applicable code editions and project specifications prior to issuing dispositions.',
+          'Differentiate geometric reflectors from genuine internal weld discontinuities.'
+        ],
         contentAr: `تنص الكودات العالمية على حدود حاسمة لرفض العيوب في فحص الموجات فوق الصوتية:
 - كود ASME Section VIII Div 1 (App. 12) وASME B31.3:
   * تُرفض جميع الشقوق (Cracks) ونقص الانصهار (Lack of Fusion) ونقص التغلغل (Lack of Penetration) مهما كان طولها.
@@ -265,7 +335,17 @@ DGS / AVG systems compare echoes against theoretical flat-bottom hole (FBH) disk
         chapterTitleEn: 'Chapter 8: Field Best Practices',
         pageTitleAr: 'إرشادات خبراء إنسكو للسلامة والدقة في الفحص بالموجات',
         pageTitleEn: 'INSCO Engineering Best Practices for UT Accuracy',
-        contentAr: `إرشادات خبراء التفتيش المعتمدة لدى إنسكو لضمان أقصى دقة وجودة:
+        learningObjectivesAr: [
+          'تطبيق إجراءات ضبط الجودة الميدانية لتحضير السطح، اختيار سائل التلامس، والتحقق من درجة الحرارة.',
+          'تشخيص مصادر الخطأ الشائعة مثل الانجراف الحراري أو ضعف الاقتران أو إشارات التحويل النمطي.',
+          'إعداد سجل فحص UT قابل للتتبع يتضمن بيانات المعايرة والمجسات وموقع العيب.'
+        ],
+        learningObjectivesEn: [
+          'Apply field controls for surface preparation, couplant selection, and part temperature limits.',
+          'Diagnose common error sources including couplant loss, drift, and mode-converted echoes.',
+          'Compile a traceable UT inspection record documenting equipment, calibration, and indication plots.'
+        ],
+        contentAr: `إرشادات التفتيش الميدانية لدى إنسكو لضمان الدقة والجودة:
 1. نظافة وخشونة السطح: يجب تنظيف سطح المسح من الصدأ والخبث المتطاير والدهان المفكك حتى الوصول للسطح المعدني اللامع (Ra <= 6.3 µm) لتجنب توهين شعاع الصوت أو تشتته.
 2. قياس السماكة الفعلية: لا تعتمد أبداً على السماكة الاسمية في المخططات؛ قِس السماكة الفعلية للقطعة في عدة نقاط قبل ضبط زوايا الارتداد (V-Path) على الجهاز.
 3. تعويض فقد النقل (Transfer Correction): قارن سعة صدى القاع بين بلوك المعايرة والقطعة الفعلية؛ وأضف فرق الديسيبل كتعويض للنقل (Transfer Loss dB).
@@ -290,6 +370,16 @@ DGS / AVG systems compare echoes against theoretical flat-bottom hole (FBH) disk
         chapterTitleEn: 'Chapter 9: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في فحص الموجات فوق الصوتية',
         pageTitleEn: 'Ultrasonic Testing Comprehensive Review Exam',
+        learningObjectivesAr: [
+          'تقييم استيعاب المبادئ الفيزيائية والحسابية الأساسية لفحص الموجات فوق الصوتية عبر أسئلة شاملة.',
+          'تطبيق معادلات الطول الموجي والانكسار والمنطقة القريبة في سيناريوهات فحص عملية.',
+          'تحديد الموضوعات التي تتطلب مراجعة إضافية قبل التقدم لاختبارات التأهيل العملي.'
+        ],
+        learningObjectivesEn: [
+          'Evaluate mastery of core UT physics, refraction, and sizing concepts through review questions.',
+          'Apply wavelength, Snell’s law, and beam-profile formulas to realistic inspection prompts.',
+          'Identify knowledge gaps needing focused review prior to formal qualification exams.'
+        ],
         contentAr: `الخلاصة الهندسية المركّزة لفحص الموجات فوق الصوتية (UT) ومصفوفة المعايرة:
 1. معادلات ومقارنات رئيسية:
    - الطول الموجي λ = V/f، والحقل القريب N = D²·f/(4V)، وقفزة الشعاع الكاملة Full Skip = 2·t·tan(θ).

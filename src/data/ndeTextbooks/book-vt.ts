@@ -15,7 +15,7 @@ const textbook: NdtTextbook = {
     titleEn: 'Academic Textbook of Visual & Optical Testing (VT)',
     subtitleAr: 'البصريات، حدّة الإبصار، أجهزة القياس الميكانيكية، والفحص عن بعد RVI',
     subtitleEn: 'Optics, Vision Acuity, Mechanical Weld Gauges, and Remote Visual Inspection (RVI)',
-    edition: 'الطبعة الهندسية المعتمدة - 2026',
+    edition: 'الإصدار التعليمي - 2026',
     authorAr: 'المجلس الأكاديمي لهندسة الجودة والتفتيش • إنسكو',
     authorEn: 'INSCO Academic Inspection & Quality Board',
     totalPages: 8,
@@ -30,6 +30,16 @@ const textbook: NdtTextbook = {
         chapterTitleEn: 'Chapter 1: Optics & Human Vision Physics',
         pageTitleAr: 'متطلبات الإضاءة (Lux) واختبارات الرؤية Jaeger J1 وSnellen',
         pageTitleEn: 'Illumination Limits (1076 Lux) & Vision Acuity Tests',
+        learningObjectivesAr: [
+          'شرح أساسيات البصريات وحدّة الإبصار (Jaeger J1/J2) واختبار تمييز الألوان للمفتش البصري.',
+          'التحقق من حدود شدة الإضاءة الدنيا (≥1076 lux للفحص الدقيق) وزاوية ومسافة النظر القياسية.',
+          'تفسير العوامل البشرية والبيئية (الإرهاق، الوهج، الظلال) المؤثرة في موثوقية الكشف البصري.'
+        ],
+        learningObjectivesEn: [
+          'Explain optical principles, near-vision acuity (Jaeger J1/J2), and color-perception checks.',
+          'Verify minimum illumination (≥1076 lux), viewing angle (≥30°), and working distance (≤600 mm).',
+          'Assess human factors such as fatigue, glare, and shadowing that degrade visual reliability.'
+        ],
         contentAr: `يُعد الفحص البصري (Visual Testing - VT) الطريقة الأساسية والأولى في منظومة مراقبة الجودة الهندسية؛ حيث تسبق وترافق جميع طرق الفحص الأخرى.
 المتطلبات الفيزيائية والمعيارية (ASME Section V Article 9):
 1. شروط الفحص البصري المباشر (Direct Visual Examination):
@@ -73,6 +83,16 @@ ASME Section V Article 9 parameters:
         chapterTitleEn: 'Chapter 2: Interactive Virtual Laboratory',
         pageTitleAr: 'معمل محاكاة زاوية الرؤية وشدة الإضاءة في الفحص البصري',
         pageTitleEn: 'Visual Testing Angle & Illumination Compliance Virtual Lab',
+        learningObjectivesAr: [
+          'تشغيل المحاكاة التفاعلية لاختبار توافق زاوية الرؤية وشدة الإضاءة مع متطلبات ASME Sec V Art 9.',
+          'مقارنة قدرة تمييز العيوب السطحية الدقيقة عند مستويات إضاءة وزوايا ميل مختلفة.',
+          'توثيق نتائج التحقق قبل اعتماد الفحص البصري المباشر.'
+        ],
+        learningObjectivesEn: [
+          'Use the interactive lab to check viewing-angle and illumination compliance per ASME Sec V Art 9.',
+          'Compare surface flaw visibility across varying lighting intensities and incidence angles.',
+          'Record verification checks prior to performing direct visual examination.'
+        ],
         contentAr: `شغّل المعمل التفاعلي أدناه لتحديد مدى مطابقة ظروف الفحص البصري لكود ASME Sec V Art 9.
 تحكم في مسافة عين المفتش، وزاوية الرؤية، وشدة الإضاءة باللوكس لمشاهدة التنبيه الفوري بالامتثال للمعايير أو مخالفة شروط التفتيش.`,
         contentEn: `Operate the interactive simulator below to evaluate ASME Sec V Art 9 visual compliance.
@@ -86,6 +106,16 @@ Adjust viewing distance, line-of-sight angle, and surface illumination lux to in
         chapterTitleEn: 'Chapter 3: Mechanical Weld Inspection Gauges',
         pageTitleAr: 'محددات ومقاييس اللحام: Bridge Cam وHi-Lo وFillet Gauges',
         pageTitleEn: 'Precision Weld Gauges: Bridge Cam, Hi-Lo & Fillet Gauges',
+        learningObjectivesAr: [
+          'استخدام مقاييس اللحام الميكانيكية (Bridge Cam، Hi-Lo، Fillet Weld Gauge) لقياس الأبعاد الهندسية.',
+          'قياس عمق الحز (Undercut)، ارتفاع التقوية (Reinforcement)، وعدم المحاذاة بدقة وقابلية تكرار.',
+          'تمييز الفروق الهندسية بين طول الساق (Leg Length) والحلق الفعلي (Effective Throat) في اللحام الزاوي.'
+        ],
+        learningObjectivesEn: [
+          'Use Bridge Cam, Hi-Lo, and fillet weld gauges to measure weld geometry accurately.',
+          'Quantify undercut depth, reinforcement height, and internal/external misalignment repeatably.',
+          'Distinguish fillet leg length from actual and effective throat dimensions.'
+        ],
         contentAr: `تعتمد دقة الفحص البصري لوصلات اللحام على استخدام مقاييس ميكانيكية دقيقة ومعايرة:
 1. مقياس كامبريدج / بريدج كام (Bridge Cam Gauge):
    - أداة متعددة الاستخدامات تقيس:
@@ -119,6 +149,16 @@ Adjust viewing distance, line-of-sight angle, and surface illumination lux to in
         chapterTitleEn: 'Chapter 4: Remote Visual Inspection (RVI)',
         pageTitleAr: 'البوروسكوب والفيديوسكوب وكاميرات الفحص الزاحفة في الأنابيب',
         pageTitleEn: 'Borescopes, Fiberscopes, Videoscopes & Pipe Crawlers',
+        learningObjectivesAr: [
+          'المقارنة بين أدوات الفحص البصري عن بُعد (Borescopes، Fiberscopes، Videoscopes، وCrawlers).',
+          'اختيار أداة RVI المناسبة حسب قطر الفتحة وطول المسار وحالة البيئة الداخلية.',
+          'تقييم دقة التصوير ونظام المعايرة المرجعية لقياس أبعاد العيب عن بُعد.'
+        ],
+        learningObjectivesEn: [
+          'Compare rigid borescopes, fiberscopes, videoscopes, and pipe crawlers by inspection access.',
+          'Select suitable RVI equipment based on entry diameter, reach, and internal environment.',
+          'Evaluate image resolution and reference-scale calibration for remote flaw sizing.'
+        ],
         contentAr: `يُطبق الفحص البصري عن بعد (RVI) عندما تكون المنطقة المراد فحصها داخلية أو محصورة أو خطرة على حياة الإنسان:
 1. البوروسكوب الصلب (Rigid Borescope):
    - أنبوب معدني يحتوي على عدسات بصرية زجاجية متتالية وألياف ضوئية لنقل الإضاءة. يعطي أعلى درجات النقاء البصري والوضوح، ولكنه يتطلب مساراً مستقيماً تماماً.
@@ -146,6 +186,16 @@ Adjust viewing distance, line-of-sight angle, and surface illumination lux to in
         chapterTitleEn: 'Chapter 5: Three Stages of Weld Visual Inspection',
         pageTitleAr: 'الفحص البصري قبل وأثناء وبعد عملية اللحام',
         pageTitleEn: 'Visual Quality Control: Prior, During & Post Welding',
+        learningObjectivesAr: [
+          'تطبيق قائمة التحقق البصري في المراحل الثلاث: قبل اللحام، أثناء اللحام، وبعد اللحام.',
+          'التحقق من تجهيز الوصلة ونظافتها ومواد اللحام والتسخين المسبق قبل بدء القوس.',
+          'رصد التشوهات السطحية والتشققات الناتجة بعد التبريد ومطابقتها مع متطلبات WPS.'
+        ],
+        learningObjectivesEn: [
+          'Execute structured visual inspection checklists prior to, during, and after welding.',
+          'Verify joint fit-up, cleanliness, consumables, and preheat compliance before welding begins.',
+          'Inspect completed welds for surface cracks, undercut, spatter, and WPS conformance.'
+        ],
         contentAr: `الفحص البصري عملية مستمرة تبدأ قبل إشعال قوس اللحام وتنتهي بعد اكتمال الوصلة:
 1. قبل اللحام (Prior to Welding):
    - مراجعة مواصفة إجراءات اللحام المعتمدة (WPS) وشهادة تأهيل اللحام (WPQ).
@@ -177,6 +227,16 @@ Adjust viewing distance, line-of-sight angle, and surface illumination lux to in
         chapterTitleEn: 'Chapter 6: Acceptance & Rejection Codes',
         pageTitleAr: 'حدود القبول البصري في ASME B31.3 وAWS D1.1 وAPI 1104',
         pageTitleEn: 'Visual Acceptance Thresholds: ASME B31.3 & AWS D1.1',
+        learningObjectivesAr: [
+          'مقارنة حدود القبول البصرية للحامات الأنابيب والهياكل وفق ASME B31.3 وAWS D1.1.',
+          'تطبيق حدود صفر-تساهل للشروخ السطحية وعدم الانصهار الظاهري مقابل سماحيات التقوية والحز.',
+          'التأكد من مطابقة قرار القبول مع فئة الخدمة (عادية، دورية شديدة، أو إنشائية ديناميكية).'
+        ],
+        learningObjectivesEn: [
+          'Compare visual acceptance limits across ASME B31.3 and AWS D1.1 weld classes.',
+          'Apply zero-tolerance rules for surface cracks and visible lack of fusion vs. undercut allowances.',
+          'Match acceptance criteria correctly to normal, severe cyclic, or cyclically loaded service.'
+        ],
         contentAr: `يُستخدم الفحص البصري لتحديد شكل الدلالة وقياس أبعادها وتوثيقها، لكن قرار القبول لا يُستمد من قاعدة موحدة لكل الأكواد. يجب اختيار معيار القبول الصحيح بحسب كود الإنشاء وإصداره، نوع الوصلة، سماكة المادة، فئة الخدمة، اتجاه التحميل، وموقع الفحص. الشروخ تُعامل كدلالات عالية الخطورة وتُراجع وفق بند القبول المنطبق؛ أما حدود التقويض وتقوية اللحام ونقص الانصهار فتختلف بين ASME B31.3 وAWS D1.1 وAPI 1104 وبين فئات الخدمة. لا تستخدم الأرقام في ملخص تدريبي كبديل عن نص الكود الحالي ومواصفة المشروع.`,
         contentEn: `Visual examination identifies, measures and documents surface conditions, but acceptance cannot be reduced to one rule for every code. Select the correct criteria using the construction code and edition, joint type, material thickness, service category, loading condition and examination location. Cracks are high-concern indications and must be evaluated against the applicable acceptance clause. Limits for undercut, reinforcement and lack of fusion vary across ASME B31.3, AWS D1.1 and API 1104 and by service category. Do not use training-summary numbers in place of the current code text and project specification.`,
         keyPointsAr: [
@@ -194,6 +254,16 @@ Adjust viewing distance, line-of-sight angle, and surface illumination lux to in
         chapterTitleEn: 'Chapter 7: Field Best Practices',
         pageTitleAr: 'إرشادات مفتشي إنسكو لتوثيق تقارير الفحص البصري',
         pageTitleEn: 'INSCO Best Practices: Documentation & Visual Verification',
+        learningObjectivesAr: [
+          'تطبيق معايير التوثيق البصري والصور الفوتوغرافية عالية الدقة مع مقياس أبعاد مرجعي.',
+          'ربط كل ملاحظة بموقعها على الرسم التنفيذي ورقم اللحام واسم المفتش المؤهل.',
+          'التحقق من معايرة مقاييس اللحام وأجهزة قياس الضوء (Lux Meter) قبل الاستخدام.'
+        ],
+        learningObjectivesEn: [
+          'Capture defensible visual inspection photos including metric reference scales and orientation markers.',
+          'Cross-reference every recorded indication to exact weld IDs, drawings, and inspector records.',
+          'Verify calibration status of weld gauges and lux meters before initiating field inspections.'
+        ],
         contentAr: `إرشادات خبراء إنسكو للتفتيش البصري الاحترافي:
 1. استخدام مقاييس مرجعية بجوار العيوب: عند تصوير أي عيب أو شرخ بالفيديوسكوب أو الكاميرا، ضع مسطرة قياس معدنية معتمدة بجوار العيب لإثبات أبعاده الحقيقية في التقرير.
 2. فحص الزوايا المخفية بالمرايا التلسكوبية: استخدم مرآة فحص تلسكوبية قابلة للإمالة لفحص الوجه الخلفي للأنابيب والمناطق صعبة الوصول.
@@ -217,6 +287,16 @@ Adjust viewing distance, line-of-sight angle, and surface illumination lux to in
         chapterTitleEn: 'Chapter 8: Self-Assessment Examination',
         pageTitleAr: 'أسئلة مراجعة الباب في الفحص البصري والهندسي',
         pageTitleEn: 'Visual Testing Review Examination',
+        learningObjectivesAr: [
+          'تقييم استيعاب متطلبات الإضاءة، أدوات القياس، الفحص عن بُعد، ومراحل اللحام الثلاث.',
+          'تحليل سيناريوهات قبول ورفض بصرية مبنية على ASME B31.3 وAWS D1.1.',
+          'تحديد نقاط التطوير المطلوبة لتعزيز دقة التقييم البصري والتوثيق.'
+        ],
+        learningObjectivesEn: [
+          'Evaluate mastery of lighting rules, weld gauges, RVI systems, and 3-stage inspection.',
+          'Analyze practical visual acceptance scenarios referenced to ASME B31.3 and AWS D1.1.',
+          'Identify areas needing reinforcement before formal VT qualification assessments.'
+        ],
         contentAr: `الخلاصة الهندسية المركّزة للفحص البصري والهندسي (VT) ومصفوفة المعايرة:
 1. حدود الظروف الهندسية وقياس اللحام:
    - شروط الفحص المباشر (ASME Sec V Art 9): مسافة عين <= 24 بوصة (600 mm)، زاوية نظر >= 30°، شدة إضاءة >= 100 fc (1076 Lux)، واختبار حدة رؤية Jaeger J1/J2 سنوياً.

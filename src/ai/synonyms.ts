@@ -42,6 +42,8 @@ export const TERM_GROUPS: TermGroup[] = [
   { id: 'wavelength', ar: ['طول موجي', 'الطول الموجي'], en: ['wavelength', 'lambda'] },
   { id: 'attenuation', ar: ['تخميد', 'انخفاض السعة'], en: ['attenuation', 'attenuate', 'attenuated'] },
   { id: 'calibration', ar: ['معايرة', 'معايرة الجهاز', 'ضبط'], en: ['calibration', 'calibrate', 'calibrated', 'standardisation', 'standardization'] },
+  { id: 'surface-flaw', ar: ['عيب سطحي', 'شق سطحي', 'شروخ سطحية مفتوحة'], en: ['surface breaking crack', 'surface flaw', 'surface flaws', 'surface crack', 'surface cracks'] },
+  { id: 'code', ar: ['كود', 'الكود', 'أكواد', 'المواصفات'], en: ['code', 'codes'] },
   { id: 'reference-block', ar: ['كتلة مرجعية', 'قطعة معايرة', 'بلوك معايرة'], en: ['reference block', 'calibration block', 'iiw', 'step wedge'] },
   { id: 'sensitivity', ar: ['حساسية'], en: ['sensitivity', 'gain'] },
   { id: 'resolution', ar: ['تمييز', 'دقة التحليل', 'قدرة التمييز'], en: ['resolution', 'resolving power'] },

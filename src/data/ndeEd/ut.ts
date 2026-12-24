@@ -520,6 +520,13 @@ export const utCourse: NdeEdCourse = {
             'Scanning includes movement along and across the weld with opposing directions and suitable angles. Sufficient overlap between passes is needed for volumetric coverage. Oriented flaws may appear in only one direction. Geometry echoes (root, cap, Hi-Lo, backing) must be distinguished from flaws using drawing, position, movement and confirmation from other directions.'
           ),
         },
+        {
+          heading: t('القبول والرفض حسب الكود', 'Acceptance and rejection per code'),
+          body: t(
+            'تحديد موقع العيب وتقدير حجمه ليس قرار قبول أو رفض. هل كل عيب مرفوض؟ لا. تُرفض الشقوق ونقص الانصهار ونقص التغلغل دون شرط حسب ASME Section VIII ‏Div 1 وB31.3، بينما تُرفض الدلالات الخطية فقط إذا تجاوزت خط المرجع (100% DAC) وحدود الطول في الكود (6 مم للسماكات حتى 19 مم، وثلث السماكة حتى 57 مم، و19 مم للسماكات الأكبر). في AWS D1.1 تُصنَّف الدلالات A–D حسب التقييم بالديسيبل، والفئة A مرفوضة دون شرط. الحكم يأتي دائمًا من الكود أو الإجراء المعتمد ونوع العيب وحجمه وموقعه، لا من السعة وحدها.',
+            'Locating and sizing a flaw is not the accept/reject decision. Is every flaw rejected? No. Cracks, lack of fusion and incomplete penetration are rejectable unconditionally under ASME Sec VIII Div 1 and B31.3, while linear indications are rejected only when they exceed the reference level (100% DAC) and the code length limits (6 mm for t up to 19 mm, t/3 up to 57 mm, 19 mm above). In AWS D1.1 indications are classified A–D by decibel rating, Class A being unconditionally rejected. The verdict always comes from the approved code/procedure and the flaw type, size and location — never from amplitude alone.'
+          ),
+        },
       ],
       workedExample: {
         prompt: t('سماكة 20 mm، زاوية 45°. احسب مسار نصف القفزة والمسافة السطحية.', 'Thickness 20 mm, angle 45°. Calculate half-skip path and surface distance.'),

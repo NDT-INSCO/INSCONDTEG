@@ -605,7 +605,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
         </section>}
 
         {/* Persistent Curriculum Level & Per-User Course Progress Dashboard */}
-        {(!section || section === 'progress' || section === 'learn') && (
+        {(!section || section === 'progress') && (
         <div className="mb-8 space-y-4">
           <CurriculumLevelProgressTracker
             language={language}

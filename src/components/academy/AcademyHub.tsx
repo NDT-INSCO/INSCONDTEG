@@ -13,7 +13,6 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import type { Language } from '../../types';
-import { ENGINEERING_DISCIPLINES } from '../../data/academyCurriculum';
 import { useUserCourseProgress } from '../../utils/userCourseProgressStore';
 import { useDriveAcademyLibrary } from '../../utils/driveAcademyStore';
 import { AcademyPageHeader } from './AcademyShell';
@@ -22,7 +21,6 @@ import {
   ACADEMY_SECTION_COPY,
   ACADEMY_JOURNEY_SECTIONS,
   academySectionLabel,
-  disciplineHash,
   type AcademySectionId,
 } from '../../utils/portalRoutes';
 
@@ -54,9 +52,6 @@ export const AcademyHub: React.FC<AcademyHubProps> = ({ language, onOpenHash }) 
   const { activeUser, activeSummary } = useUserCourseProgress();
   const driveLibrary = useDriveAcademyLibrary();
   const next = activeSummary.nextRecommendedModule;
-  const byDiscipline = new Map(
-    activeSummary.byDiscipline.map(stat => [stat.disciplineId, stat])
-  );
 
   return (
     <div data-testid="academy-hub" className="space-y-6">
@@ -75,6 +70,7 @@ export const AcademyHub: React.FC<AcademyHubProps> = ({ language, onOpenHash }) 
         actions={
           <button
             type="button"
+            data-testid="academy-hub-choose-discipline"
             onClick={() => onOpenHash('#academy/disciplines')}
             className="inline-flex items-center gap-2 rounded-lg bg-amber-500 hover:bg-amber-400 px-3.5 py-2 text-xs font-black text-slate-950 transition cursor-pointer whitespace-nowrap"
           >
@@ -186,45 +182,6 @@ export const AcademyHub: React.FC<AcademyHubProps> = ({ language, onOpenHash }) 
                 : 'The academy issues a non-accredited self-study statement. Professional qualification is handled by the awarding body or employer under the applicable scheme.'}
             </p>
           </div>
-        </div>
-      </div>
-
-      {/* The eight disciplines */}
-      <div className="rounded-2xl border border-[#29315b] bg-[#10132b] p-5 space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-bold text-white">
-            {isAr ? 'التخصصات الهندسية الثمانية' : 'The eight engineering disciplines'}
-          </h3>
-          <button
-            type="button"
-            onClick={() => onOpenHash('#academy/disciplines')}
-            className="text-[11px] font-bold text-cyan-300 hover:text-cyan-200 underline underline-offset-4 cursor-pointer"
-          >
-            {isAr ? 'كل التخصصات' : 'All disciplines'}
-          </button>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-          {ENGINEERING_DISCIPLINES.map(discipline => {
-            const stat = byDiscipline.get(discipline.id);
-            return (
-              <button
-                key={discipline.id}
-                type="button"
-                onClick={() => onOpenHash(disciplineHash(discipline.id))}
-                className="min-w-0 rounded-xl border border-[#252d58] bg-[#0b0d1e] hover:border-amber-400/50 p-3 text-start transition cursor-pointer"
-              >
-                <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-amber-300 mb-1">
-                  <span className="truncate">{discipline.keyTechniques.slice(0, 3).join(' / ')}</span>
-                  <span className="tabular-nums text-slate-400">
-                    {stat ? `${stat.completed}/${stat.total}` : `0/${discipline.levels.reduce((sum, level) => sum + level.modules.length, 0)}`}
-                  </span>
-                </div>
-                <div className="text-xs font-bold text-white line-clamp-2">
-                  {isAr ? discipline.titleAr : discipline.titleEn}
-                </div>
-              </button>
-            );
-          })}
         </div>
       </div>
 

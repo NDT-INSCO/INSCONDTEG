@@ -94,7 +94,11 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
   };
   const [showCompareIsotopes, setShowCompareIsotopes] = useState<boolean>(false);
   const [hoverDayOffset, setHoverDayOffset] = useState<number | null>(null);
+  const [isScrubberHovered, setIsScrubberHovered] = useState<boolean>(false);
+  const [isScrubberFocused, setIsScrubberFocused] = useState<boolean>(false);
+  const [isScrubberDragging, setIsScrubberDragging] = useState<boolean>(false);
   const [chartSavedConfirmed, setChartSavedConfirmed] = useState<boolean>(false);
+  const isScrubberDraggingRef = useRef<boolean>(false);
   const decaySvgRef = useRef<SVGSVGElement | null>(null);
   const linePathRef = useRef<SVGPathElement | null>(null);
   const haloPathRef = useRef<SVGPathElement | null>(null);
@@ -140,6 +144,7 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
     isGamma: boolean;
     domainMaxDays: number;
     initialCalibrationDate: string;
+    clampedShotDays: number;
   } | null>(null);
   const saveChartTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -150,6 +155,20 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!isScrubberDragging) return;
+    const handlePointerEnd = () => {
+      isScrubberDraggingRef.current = false;
+      setIsScrubberDragging(false);
+    };
+    window.addEventListener('pointerup', handlePointerEnd);
+    window.addEventListener('pointercancel', handlePointerEnd);
+    return () => {
+      window.removeEventListener('pointerup', handlePointerEnd);
+      window.removeEventListener('pointercancel', handlePointerEnd);
+    };
+  }, [isScrubberDragging]);
 
   const safeInitialCi = Math.max(1, Number.isFinite(initialActivityCi) ? initialActivityCi : 45);
   const isGamma = isotope.category === 'gamma' && isotope.halfLifeDays > 0;
@@ -527,12 +546,12 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
       areaEl.setAttribute('d', areaGenerator(initialStepPts) || areaPath);
     }
 
-    const durationMs = isIsotopeSwitch ? 480 : 420;
+    const durationMs = isIsotopeSwitch ? 560 : 460;
 
     d3.select(lineEl)
       .transition('decay-ci-transition')
       .duration(durationMs)
-      .ease(d3.easeCubicOut)
+      .ease(d3.easeCubicInOut)
       .attrTween('d', () => {
         return (t: number) => {
           const progress = initialProgress + (1 - initialProgress) * t;
@@ -564,7 +583,7 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
       d3.select(haloEl)
         .transition('decay-ci-transition')
         .duration(durationMs)
-        .ease(d3.easeCubicOut)
+        .ease(d3.easeCubicInOut)
         .attrTween('d', () => {
           return (t: number) => {
             const progress = initialProgress + (1 - initialProgress) * t;
@@ -595,7 +614,7 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
       d3.select(areaEl)
         .transition('decay-ci-transition')
         .duration(durationMs)
-        .ease(d3.easeCubicOut)
+        .ease(d3.easeCubicInOut)
         .attrTween('d', () => {
           return (t: number) => {
             const progress = initialProgress + (1 - initialProgress) * t;
@@ -612,7 +631,7 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
       d3.select(a0El)
         .transition('decay-ci-transition')
         .duration(durationMs)
-        .ease(d3.easeCubicOut)
+        .ease(d3.easeCubicInOut)
         .attrTween('y1', () => (t: number) => {
           const progress = initialProgress + (1 - initialProgress) * t;
           return String(fromA0Y + (a0Y - fromA0Y) * progress);
@@ -633,7 +652,7 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
       d3.select(stopTopEl)
         .transition('decay-ci-transition')
         .duration(durationMs)
-        .ease(d3.easeCubicOut)
+        .ease(d3.easeCubicInOut)
         .attrTween('stop-color', () => (t: number) => colorInterp(initialProgress + (1 - initialProgress) * t))
         .on('end', () => {
           stopTopEl.setAttribute('stop-color', activeColor);
@@ -644,7 +663,7 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
       d3.select(stopBottomEl)
         .transition('decay-ci-transition')
         .duration(durationMs)
-        .ease(d3.easeCubicOut)
+        .ease(d3.easeCubicInOut)
         .attrTween('stop-color', () => (t: number) => colorInterp(initialProgress + (1 - initialProgress) * t))
         .on('end', () => {
           stopBottomEl.setAttribute('stop-color', activeColor);
@@ -774,14 +793,14 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
 
     const fromMap = new Map(renderedMilestonesRef.current);
     const initialProgress = 0.04;
-    const durationMs = isIsotopeSwitch ? 480 : 420;
+    const durationMs = isIsotopeSwitch ? 560 : 460;
     groupEl.setAttribute('data-transitioning', 'true');
     applySnapshot(initialProgress, fromMap);
 
     d3.select(groupEl)
       .transition('decay-milestone-transition')
       .duration(durationMs)
-      .ease(d3.easeCubicOut)
+      .ease(d3.easeCubicInOut)
       .tween('milestones', () => (t: number) => {
         const progress = initialProgress + (1 - initialProgress) * t;
         applySnapshot(progress, fromMap);
@@ -823,7 +842,8 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
       isotopeId: isotope.id,
       isGamma,
       domainMaxDays,
-      initialCalibrationDate
+      initialCalibrationDate,
+      clampedShotDays
     };
     const prevMeta = prevShotMetaRef.current;
     prevShotMetaRef.current = nextMeta;
@@ -850,9 +870,17 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
         prevMeta.initialCalibrationDate !== nextMeta.initialCalibrationDate);
 
     const isInitialCiUpdate = prevMeta !== null && prevMeta.initialCi !== nextMeta.initialCi;
+    const isShotDateJump =
+      prevMeta !== null &&
+      !isIsotopeSwitch &&
+      !isHorizonOrCalibUpdate &&
+      !isInitialCiUpdate &&
+      prevMeta.clampedShotDays !== nextMeta.clampedShotDays;
+
     const shouldAnimateShot =
-      (isIsotopeSwitch || isHorizonOrCalibUpdate || isInitialCiUpdate) &&
+      (isIsotopeSwitch || isHorizonOrCalibUpdate || isInitialCiUpdate || isShotDateJump) &&
       !isPlaybackActive &&
+      !(isShotDateJump && isScrubberDraggingRef.current) &&
       !prefersReducedMotion;
 
     const applyShotCoords = (curX: number, curY: number, dotRadius = 5.5) => {
@@ -891,25 +919,47 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
     }
 
     const fromShot = renderedShotRef.current;
+    const fromDay = isShotDateJump
+      ? Math.max(0, Math.min(domainMaxDays, xDayScale.invert(fromShot.x)))
+      : clampedShotDays;
+    const resolvePointAtProgress = (progress: number) => {
+      if (isShotDateJump && isGamma && isotope.halfLifeDays > 0) {
+        const curDay = fromDay + (clampedShotDays - fromDay) * progress;
+        const curActivity = safeInitialCi * Math.pow(0.5, curDay / isotope.halfLifeDays);
+        return {
+          x: xDayScale(curDay),
+          y: yScale(curActivity)
+        };
+      }
+      return {
+        x: fromShot.x + (shotX - fromShot.x) * progress,
+        y: fromShot.y + (shotY - fromShot.y) * progress
+      };
+    };
+
     const initialProgress = 0.04;
-    const durationMs = isIsotopeSwitch ? 480 : 420;
+    const durationMs = isIsotopeSwitch ? 560 : isShotDateJump ? 420 : 460;
+    const firstPt = resolvePointAtProgress(initialProgress);
     shotLineEl.setAttribute('data-transitioning', 'true');
     applyShotCoords(
-      fromShot.x + (shotX - fromShot.x) * initialProgress,
-      fromShot.y + (shotY - fromShot.y) * initialProgress,
-      isIsotopeSwitch ? 5.7 : 5.5
+      firstPt.x,
+      firstPt.y,
+      isIsotopeSwitch ? 5.7 : isShotDateJump ? 5.65 : 5.5
     );
 
     d3.select(shotLineEl)
       .transition('decay-shot-transition')
       .duration(durationMs)
-      .ease(d3.easeCubicOut)
+      .ease(d3.easeCubicInOut)
       .tween('shot-marker', () => (t: number) => {
         const progress = initialProgress + (1 - initialProgress) * t;
-        const curX = fromShot.x + (shotX - fromShot.x) * progress;
-        const curY = fromShot.y + (shotY - fromShot.y) * progress;
-        const dotRadius = isIsotopeSwitch ? Number((5.5 + 1.4 * Math.sin(Math.PI * t)).toFixed(2)) : 5.5;
-        applyShotCoords(curX, curY, dotRadius);
+        const pt = resolvePointAtProgress(progress);
+        const dotRadius = isIsotopeSwitch
+          ? Number((5.5 + 1.4 * Math.sin(Math.PI * t)).toFixed(2))
+          : isShotDateJump
+          ? Number((5.5 + 1.0 * Math.sin(Math.PI * t)).toFixed(2))
+          : 5.5;
+        applyShotCoords(pt.x, pt.y, dotRadius);
       })
       .on('end', () => {
         applyShotCoords(shotX, shotY, 5.5);
@@ -931,12 +981,16 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
     shotX,
     shotY,
     shotLabelAnchor,
+    clampedShotDays,
     isotope.id,
+    isotope.halfLifeDays,
     isGamma,
     domainMaxDays,
     safeInitialCi,
     initialCalibrationDate,
     isPlaybackActive,
+    xDayScale,
+    yScale,
     svgWidth,
     margin.left,
     margin.right
@@ -995,8 +1049,8 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
       groupEl.setAttribute('opacity', '0.18');
       d3.select(groupEl)
         .transition('decay-compare-transition')
-        .duration(360)
-        .ease(d3.easeCubicOut)
+        .duration(420)
+        .ease(d3.easeCubicInOut)
         .attr('opacity', 1);
     } else {
       groupEl.setAttribute('opacity', '1');
@@ -1029,8 +1083,8 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
 
         d3.select(pathEl)
           .transition('decay-compare-path')
-          .duration(480)
-          .ease(d3.easeCubicOut)
+          .duration(560)
+          .ease(d3.easeCubicInOut)
           .attrTween('d', () => (t: number) => {
             const progress = initialProgress + (1 - initialProgress) * t;
             const pts = interpolateCmp(progress);
@@ -1056,8 +1110,8 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
           cmpGroup.setAttribute('opacity', '0.08');
           d3.select(cmpGroup)
             .transition('decay-compare-fade')
-            .duration(420)
-            .ease(d3.easeCubicOut)
+            .duration(460)
+            .ease(d3.easeCubicInOut)
             .attr('opacity', 0.55);
         }
       }
@@ -1150,6 +1204,47 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
     xDayScale,
     yScale,
     clampedShotDays
+  ]);
+
+  // Interactive date scrubber tooltip telemetry (thumb-anchored above range slider)
+  const isScrubberTooltipVisible =
+    isGamma && (isScrubberHovered || isScrubberFocused || isScrubberDragging || isPlaybackActive);
+  const scrubberTelemetry = useMemo(() => {
+    const sliderDay = Math.min(domainMaxDays, clampedShotDays);
+    const thumbPercent = domainMaxDays > 0 ? Math.max(0, Math.min(100, (sliderDay / domainMaxDays) * 100)) : 0;
+    const isoDate =
+      rawSignedDays >= 0 ? formatUtcDateIso(shotDateUtc) : formatUtcDateIso(calibDateUtc);
+    const halfLivesElapsed =
+      isGamma && isotope.halfLifeDays > 0
+        ? Number((clampedShotDays / isotope.halfLifeDays).toFixed(2))
+        : 0;
+    const nearestMilestone = isGamma
+      ? halfLifeMilestones.find(
+          (m) =>
+            Math.abs(m.dayOffset - clampedShotDays) <=
+            Math.max(1, Math.round(domainMaxDays * 0.02))
+        ) ?? null
+      : null;
+    return {
+      sliderDay,
+      thumbPercent,
+      isoDate,
+      activityCi: liveDecay.currentCi,
+      percentRemaining: shotPercentRemaining,
+      halfLivesElapsed,
+      nearestMilestone
+    };
+  }, [
+    domainMaxDays,
+    clampedShotDays,
+    rawSignedDays,
+    shotDateUtc,
+    calibDateUtc,
+    isGamma,
+    isotope.halfLifeDays,
+    halfLifeMilestones,
+    liveDecay.currentCi,
+    shotPercentRemaining
   ]);
 
   // Compute day offset from pointer X event (supports both live browser rects and JSDOM fallback)
@@ -2059,17 +2154,129 @@ export const IsotopeDecayCurveChart: React.FC<IsotopeDecayCurveChartProps> = ({
             <span className="text-[11px] text-slate-500">
               {isAr ? 'تحريك تاريخ التصوير:' : 'Scrub Shot Day:'}
             </span>
-            <input
-              type="range"
-              data-testid="isotope-decay-day-scrubber"
-              min={0}
-              max={domainMaxDays}
-              step={1}
-              value={Math.min(domainMaxDays, clampedShotDays)}
-              onChange={(e) => jumpToDaysOffset(Number(e.target.value))}
-              className="w-full accent-amber-500 cursor-pointer"
-              aria-label={isAr ? 'شريط تحريك يوم التصوير' : 'Shot date day offset scrubber'}
-            />
+            <div
+              dir="ltr"
+              className="relative flex-1 min-w-[140px] flex items-center"
+              onMouseEnter={() => setIsScrubberHovered(true)}
+              onMouseLeave={() => {
+                if (!isScrubberDraggingRef.current) {
+                  setIsScrubberHovered(false);
+                }
+              }}
+            >
+              {isScrubberTooltipVisible && (
+                <>
+                  <div
+                    id="isotope-decay-scrubber-tooltip"
+                    data-testid="isotope-decay-scrubber-tooltip"
+                    role="tooltip"
+                    dir={isAr ? 'rtl' : 'ltr'}
+                    style={{
+                      left: `${scrubberTelemetry.thumbPercent.toFixed(2)}%`,
+                      transform: `translateX(-${scrubberTelemetry.thumbPercent.toFixed(2)}%)`,
+                      bottom: 'calc(100% + 12px)'
+                    }}
+                    className="pointer-events-none absolute z-30 w-52 rounded-xl border border-slate-700/90 bg-slate-950/95 px-3 py-2 text-[11px] font-mono text-slate-100 shadow-lg tabular-nums transition-[left,transform] duration-100 ease-out"
+                  >
+                    <div className="flex items-center justify-between gap-2 pb-1 border-b border-slate-800">
+                      <span className="inline-flex items-center gap-1.5 font-bold text-slate-100">
+                        {isPlaybackActive && (
+                          <span
+                            aria-hidden="true"
+                            className="inline-block w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shrink-0"
+                          />
+                        )}
+                        <span>{scrubberTelemetry.isoDate}</span>
+                      </span>
+                      <span className="text-slate-400">+{clampedShotDays}d</span>
+                    </div>
+
+                    <div className="pt-1.5 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-slate-300">
+                          <span
+                            aria-hidden="true"
+                            className="inline-block w-2 h-2 rounded-full shrink-0"
+                            style={{ backgroundColor: activeColor }}
+                          />
+                          <span className="font-semibold">{isotope.id.toUpperCase()}</span>
+                        </span>
+                        <span className="font-bold text-white">
+                          {scrubberTelemetry.activityCi} Ci · {scrubberTelemetry.percentRemaining}%
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+                        <span>{isAr ? 'أنصاف العمر:' : 'Elapsed:'}</span>
+                        <span className="text-slate-200 font-semibold">
+                          {scrubberTelemetry.halfLivesElapsed}×T½
+                        </span>
+                      </div>
+
+                      <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${
+                            isScrubberDragging || isPlaybackActive
+                              ? ''
+                              : 'transition-[width] duration-150 ease-out'
+                          }`}
+                          style={{
+                            width: `${Math.max(0, Math.min(100, scrubberTelemetry.percentRemaining))}%`,
+                            backgroundColor: activeColor
+                          }}
+                        />
+                      </div>
+
+                      {scrubberTelemetry.nearestMilestone && (
+                        <div
+                          data-testid="isotope-decay-scrubber-milestone"
+                          className="text-[10px] text-amber-300 font-semibold pt-0.5"
+                        >
+                          {isAr
+                            ? `معلم ${scrubberTelemetry.nearestMilestone.index}×T½ (${scrubberTelemetry.nearestMilestone.percent}%)`
+                            : `${scrubberTelemetry.nearestMilestone.index}×T½ Milestone (${scrubberTelemetry.nearestMilestone.percent}%)`}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      left: `${scrubberTelemetry.thumbPercent.toFixed(2)}%`,
+                      bottom: 'calc(100% + 7px)'
+                    }}
+                    className="pointer-events-none absolute z-20 w-2.5 h-2.5 -translate-x-1/2 rotate-45 border-r border-b border-slate-700/90 bg-slate-950/95 transition-[left] duration-100 ease-out"
+                  />
+                </>
+              )}
+              <input
+                type="range"
+                data-testid="isotope-decay-day-scrubber"
+                min={0}
+                max={domainMaxDays}
+                step={1}
+                value={scrubberTelemetry.sliderDay}
+                onChange={(e) => jumpToDaysOffset(Number(e.target.value))}
+                onFocus={() => setIsScrubberFocused(true)}
+                onBlur={() => {
+                  setIsScrubberFocused(false);
+                  if (!isScrubberDraggingRef.current) {
+                    setIsScrubberHovered(false);
+                  }
+                }}
+                onPointerDown={() => {
+                  isScrubberDraggingRef.current = true;
+                  setIsScrubberDragging(true);
+                }}
+                onPointerUp={() => {
+                  isScrubberDraggingRef.current = false;
+                  setIsScrubberDragging(false);
+                }}
+                aria-describedby={isScrubberTooltipVisible ? 'isotope-decay-scrubber-tooltip' : undefined}
+                className="w-full accent-amber-500 cursor-pointer"
+                aria-label={isAr ? 'شريط تحريك يوم التصوير' : 'Shot date day offset scrubber'}
+              />
+            </div>
             <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums">
               +{clampedShotDays}d
             </span>

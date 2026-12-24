@@ -474,18 +474,40 @@ const ProbesAndLiftOffLab: React.FC<{ isAr: boolean; topicFocus?: string }> = ({
                 <rect x={20} y={118} width={280} height={18} fill="#1e293b" stroke="#475569" />
                 <rect x={20} y={36} width={280} height={82} fill="#090d1f" />
                 {/* Bobbin cylinder inside bore */}
-                <rect
-                  x={118}
-                  y={77 - bobbinHeight}
-                  width={84}
-                  height={bobbinHeight * 2}
-                  rx={4}
-                  fill="#0f172a"
-                  stroke="#38bdf8"
-                  strokeWidth={1.5}
-                />
-                <rect x={128} y={77 - bobbinHeight + 4} width={26} height={bobbinHeight * 2 - 8} fill="#f59e0b" opacity={0.75} />
-                <rect x={166} y={77 - bobbinHeight + 4} width={26} height={bobbinHeight * 2 - 8} fill="#fbbf24" opacity={0.75} />
+                <g className="sim-probe-glide">
+                  <rect
+                    x={118}
+                    y={77 - bobbinHeight}
+                    width={84}
+                    height={bobbinHeight * 2}
+                    rx={4}
+                    fill="#0f172a"
+                    stroke="#38bdf8"
+                    strokeWidth={1.5}
+                  />
+                  <rect x={128} y={77 - bobbinHeight + 4} width={26} height={bobbinHeight * 2 - 8} fill="#f59e0b" opacity={0.75} className="sim-pulse-glow" />
+                  <rect x={166} y={77 - bobbinHeight + 4} width={26} height={bobbinHeight * 2 - 8} fill="#fbbf24" opacity={0.75} className="sim-pulse-glow" />
+                  <ellipse
+                    cx={141}
+                    cy={32}
+                    rx={20}
+                    ry={9}
+                    fill="none"
+                    stroke="#38bdf8"
+                    strokeWidth={1.4}
+                    className="sim-dash-flow-fast"
+                  />
+                  <ellipse
+                    cx={179}
+                    cy={122}
+                    rx={20}
+                    ry={9}
+                    fill="none"
+                    stroke="#22d3ee"
+                    strokeWidth={1.4}
+                    className="sim-dash-flow-fast"
+                  />
+                </g>
                 <text x={160} y={148} textAnchor="middle" fill="#94a3b8" fontSize="9">
                   {isAr ? `معامل الامتلاء ${fillFactorPct}%` : `Tube Bore Fill Factor ${fillFactorPct}%`}
                 </text>
@@ -514,10 +536,10 @@ const ProbesAndLiftOffLab: React.FC<{ isAr: boolean; topicFocus?: string }> = ({
                 />
                 {/* Feature geometry */}
                 {feature === 'local_crack' && (
-                  <path d="M 160 88 L 164 114 L 157 114 Z" fill="#f43f5e" />
+                  <path d="M 160 88 L 164 114 L 157 114 Z" fill="#f43f5e" className="sim-pulse-glow" />
                 )}
                 {feature === 'gradual_thinning' && (
-                  <path d="M 90 136 Q 175 104 260 136 Z" fill="#050714" stroke="#f59e0b" strokeDasharray="3 2" />
+                  <path d="M 90 136 Q 175 104 260 136 Z" fill="#050714" stroke="#f59e0b" strokeDasharray="3 2" className="sim-dash-flow" />
                 )}
                 {/* Shielding sleeve for shielded_pancake */}
                 {probeType === 'shielded_pancake' && (
@@ -526,8 +548,8 @@ const ProbesAndLiftOffLab: React.FC<{ isAr: boolean; topicFocus?: string }> = ({
                 {/* Coils */}
                 {probeType === 'differential' ? (
                   <>
-                    <rect x={135} y={40 - gapPx} width={20} height={42} rx={2} fill="#f59e0b" opacity={0.85} />
-                    <rect x={165} y={40 - gapPx} width={20} height={42} rx={2} fill="#22d3ee" opacity={0.85} />
+                    <rect x={135} y={40 - gapPx} width={20} height={42} rx={2} fill="#f59e0b" opacity={0.85} className="sim-pulse-glow" />
+                    <rect x={165} y={40 - gapPx} width={20} height={42} rx={2} fill="#22d3ee" opacity={0.85} className="sim-pulse-glow" />
                   </>
                 ) : probeType === 'eca_array' ? (
                   <g>
@@ -542,6 +564,8 @@ const ProbesAndLiftOffLab: React.FC<{ isAr: boolean; topicFocus?: string }> = ({
                         rx={2}
                         fill={idx % 2 === 0 ? '#f59e0b' : '#22d3ee'}
                         opacity={0.9}
+                        className="sim-pulse-glow"
+                        style={{ animationDelay: `${idx * 0.16}s` }}
                       />
                     ))}
                   </g>
@@ -549,11 +573,11 @@ const ProbesAndLiftOffLab: React.FC<{ isAr: boolean; topicFocus?: string }> = ({
                   <g>
                     <rect x={126} y={36 - gapPx} width={68} height={46} rx={4} fill="#0f172a" stroke="#34d399" strokeWidth={1.6} />
                     {/* Horizontal tangential drive & sensing windings */}
-                    <rect x={132} y={56 - gapPx} width={56} height={10} rx={2} fill="#f59e0b" opacity={0.9} />
-                    <rect x={138} y={69 - gapPx} width={44} height={9} rx={2} fill="#34d399" opacity={0.9} />
+                    <rect x={132} y={56 - gapPx} width={56} height={10} rx={2} fill="#f59e0b" opacity={0.9} className="sim-pulse-glow" />
+                    <rect x={138} y={69 - gapPx} width={44} height={9} rx={2} fill="#34d399" opacity={0.9} className="sim-pulse-glow" />
                   </g>
                 ) : (
-                  <rect x={144} y={40 - gapPx} width={32} height={42} rx={2} fill="#f59e0b" opacity={0.85} />
+                  <rect x={144} y={40 - gapPx} width={32} height={42} rx={2} fill="#f59e0b" opacity={0.85} className="sim-pulse-glow" />
                 )}
                 {/* Eddy flux arcs */}
                 <ellipse
@@ -567,6 +591,17 @@ const ProbesAndLiftOffLab: React.FC<{ isAr: boolean; topicFocus?: string }> = ({
                   strokeDasharray="4 2"
                   opacity={Math.max(0.2, 1 - liftOffMm / 2.4)}
                   className="sim-dash-flow"
+                />
+                <ellipse
+                  cx={160}
+                  cy={106}
+                  rx={probeType === 'shielded_pancake' ? 14 : 30}
+                  ry={7}
+                  fill="none"
+                  stroke="#22d3ee"
+                  strokeWidth={1.2}
+                  opacity={Math.max(0.18, 0.85 - liftOffMm / 2.8)}
+                  className="sim-dash-flow-fast"
                 />
               </>
             )}
@@ -587,7 +622,8 @@ const ProbesAndLiftOffLab: React.FC<{ isAr: boolean; topicFocus?: string }> = ({
           >
             <line x1={16} y1={78} x2={284} y2={78} stroke="#1e293b" strokeDasharray="3 3" />
             <line x1={16} y1={24} x2={16} y2={132} stroke="#334155" />
-            <path d={metrics.waveformPath} fill="none" stroke="#22d3ee" strokeWidth={2.3} className="sim-dash-flow" />
+            <line x1={22} y1={24} x2={22} y2={132} stroke="#22d3ee" strokeOpacity={0.35} strokeWidth={1.5} strokeDasharray="3 3" className="sim-scan-sweep-x" />
+            <path d={metrics.waveformPath} fill="none" stroke="#22d3ee" strokeWidth={2.3} className="sim-dash-flow sim-smooth-geom" />
             <text x={24} y={20} fill="#94a3b8" fontSize="9" fontFamily="monospace">
               V_out ({probeType})
             </text>
@@ -843,10 +879,13 @@ const ImpedanceAndFilteringLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
             <text x={196} y={95} fill="#64748b" fontSize="9" fontFamily="monospace">R</text>
             <text x={115} y={24} fill="#64748b" fontSize="9" fontFamily="monospace">XL</text>
             {/* Reference Lift-Off vector */}
-            <line x1={110} y1={100} x2={sim.liftTipX} y2={sim.liftTipY} stroke="#64748b" strokeWidth={1.6} strokeDasharray="4 2" />
+            <line x1={110} y1={100} x2={sim.liftTipX} y2={sim.liftTipY} stroke="#64748b" strokeWidth={1.6} className="sim-dash-flow sim-smooth-geom" />
+            {/* Phase sweep arc */}
+            <circle cx={110} cy={100} r={46} fill="none" stroke="#1e293b" strokeWidth={1} strokeDasharray="4 4" className="sim-spin-slow" />
             {/* Active Signal Loop */}
-            <line x1={110} y1={100} x2={sim.tipX} y2={sim.tipY} stroke="#22d3ee" strokeWidth={2.5} />
-            <circle cx={sim.tipX} cy={sim.tipY} r={4.5} fill="#fbbf24" />
+            <line x1={110} y1={100} x2={sim.tipX} y2={sim.tipY} stroke="#22d3ee" strokeWidth={2.5} className="sim-smooth-geom" />
+            <circle cx={sim.tipX} cy={sim.tipY} r={10} fill="none" stroke="#fbbf24" strokeOpacity={0.5} strokeWidth={1.5} className="sim-heat-ripple sim-smooth-geom" />
+            <circle cx={sim.tipX} cy={sim.tipY} r={4.5} fill="#fbbf24" className="sim-pulse-glow sim-smooth-geom" />
             <circle cx={110} cy={100} r={3.5} fill="#e2e8f0" />
             <text x={14} y={188} fill="#94a3b8" fontSize="9" fontFamily="monospace">
               Phase: {sim.displayedDeg}° | Depth lag ~45°/δ
@@ -867,8 +906,10 @@ const ImpedanceAndFilteringLab: React.FC<{ isAr: boolean }> = ({ isAr }) => {
             aria-label={isAr ? 'تأثير المرشحات على إشارة العيب' : 'Unfiltered vs filtered eddy current flaw pulse'}
           >
             <line x1={14} y1={74} x2={274} y2={74} stroke="#1e293b" />
-            <path d={sim.rawPath} fill="none" stroke="#64748b" strokeWidth={1.8} strokeDasharray="4 3" />
-            <path d={sim.filtPath} fill="none" stroke="#fbbf24" strokeWidth={2.5} />
+            <line x1={18} y1={24} x2={18} y2={132} stroke="#fbbf24" strokeOpacity={0.28} strokeWidth={1.4} strokeDasharray="3 3" className="sim-scan-sweep-x" />
+            <path d={sim.rawPath} fill="none" stroke="#64748b" strokeWidth={1.8} className="sim-dash-flow sim-smooth-geom" />
+            <path d={sim.filtPath} fill="none" stroke="#fbbf24" strokeWidth={2.5} className="sim-smooth-geom" />
+            <path d={sim.filtPath} fill="none" stroke="#fde68a" strokeOpacity={0.45} strokeWidth={3.5} className="sim-dash-flow-fast sim-smooth-geom" />
             <text x={18} y={20} fill="#94a3b8" fontSize="9" fontFamily="monospace">
               Dashed: Raw | Gold: Filtered ({sim.retentionPct}%)
             </text>
@@ -1072,13 +1113,13 @@ const ApplicationsCrackTubeLab: React.FC<{ isAr: boolean; topicFocus?: string }>
               role="img"
               aria-label={isAr ? 'اتجاه الشق مقابل حلقات التيارات الدوامية' : 'Crack angle vs circular eddy loops'}
             >
-              <circle cx={110} cy={75} r={54} fill="none" stroke="#38bdf8" strokeWidth={1.6} strokeDasharray="5 3" />
-              <circle cx={110} cy={75} r={34} fill="none" stroke="#22d3ee" strokeWidth={1.4} />
+              <circle cx={110} cy={75} r={54} fill="none" stroke="#38bdf8" strokeWidth={1.6} strokeDasharray="5 3" className="sim-spin-slow" />
+              <circle cx={110} cy={75} r={34} fill="none" stroke="#22d3ee" strokeWidth={1.4} strokeDasharray="6 4" className="sim-spin-reverse" />
               {twoPassScan && (
-                <ellipse cx={110} cy={75} rx={58} ry={22} fill="none" stroke="#34d399" strokeWidth={1.2} strokeDasharray="3 3" />
+                <ellipse cx={110} cy={75} rx={58} ry={22} fill="none" stroke="#34d399" strokeWidth={1.2} className="sim-dash-flow" />
               )}
-              <g transform={`translate(110 75) rotate(${90 - crackAngleDeg})`}>
-                <line x1={0} y1={-40} x2={0} y2={40} stroke="#f43f5e" strokeWidth={4} strokeLinecap="round" />
+              <g transform={`translate(110 75) rotate(${90 - crackAngleDeg})`} style={{ transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)' }}>
+                <line x1={0} y1={-40} x2={0} y2={40} stroke="#f43f5e" strokeWidth={4} strokeLinecap="round" className={crackSim.missedRisk ? '' : 'sim-pulse-glow'} />
               </g>
             </svg>
             <div className="space-y-2 text-xs">
@@ -1160,13 +1201,27 @@ const ApplicationsCrackTubeLab: React.FC<{ isAr: boolean; topicFocus?: string }>
               >
                 <rect x={10} y={14} width={160} height={14} fill="#334155" />
                 <rect x={10} y={62} width={160} height={14} fill="#334155" />
+                <line x1={14} y1={45} x2={166} y2={45} stroke="#22d3ee" strokeOpacity={0.35} strokeWidth={1.5} className="sim-dash-flow-fast" />
                 {tubeIndication !== 'support_baffle' && (
-                  <circle
-                    cx={90}
-                    cy={tubeIndication === 'id_32' ? 62 : 14}
-                    r={tubeIndication === 'od_18' ? 4 : 7}
-                    fill={tubeSim.verdict === 'PLUG' ? '#f43f5e' : '#fbbf24'}
-                  />
+                  <>
+                    <circle
+                      cx={90}
+                      cy={tubeIndication === 'id_32' ? 62 : 14}
+                      r={tubeIndication === 'od_18' ? 8 : 12}
+                      fill="none"
+                      stroke={tubeSim.verdict === 'PLUG' ? '#f43f5e' : '#fbbf24'}
+                      strokeOpacity={0.6}
+                      strokeWidth={1.4}
+                      className="sim-heat-ripple sim-smooth-geom"
+                    />
+                    <circle
+                      cx={90}
+                      cy={tubeIndication === 'id_32' ? 62 : 14}
+                      r={tubeIndication === 'od_18' ? 4 : 7}
+                      fill={tubeSim.verdict === 'PLUG' ? '#f43f5e' : '#fbbf24'}
+                      className="sim-pulse-glow sim-smooth-geom"
+                    />
+                  </>
                 )}
                 <text x={90} y={48} textAnchor="middle" fill="#22d3ee" fontSize="10" fontFamily="monospace">
                   Phase {tubeSim.phaseDeg}° · {tubeSim.wallPct}% WL
@@ -1648,16 +1703,25 @@ const AdvancedMultiFreqPecRftLab: React.FC<{ isAr: boolean; topicFocus?: string 
               <rect x={16} y={32} width={268} height={12} fill="#334155" />
               <rect x={16} y={86} width={268} height={12} fill="#334155" />
               {/* Exciter & Receiver */}
-              <rect x={44} y={48} width={26} height={34} rx={3} fill="#f59e0b" opacity={0.85} />
-              <rect x={70 + rftSpacingD * 50} y={48} width={26} height={34} rx={3} fill="#22d3ee" opacity={0.85} />
-              {/* External 2-delta energy path */}
+              <rect x={44} y={48} width={26} height={34} rx={3} fill="#f59e0b" opacity={0.85} className="sim-pulse-glow" />
+              <rect x={70 + rftSpacingD * 50} y={48} width={26} height={34} rx={3} fill="#22d3ee" opacity={0.85} className="sim-pulse-glow" />
+              {/* External 2-delta energy paths (top & bottom symmetry) */}
               <path
                 d={`M 57 48 C 68 12, ${62 + rftSpacingD * 50} 12, ${83 + rftSpacingD * 50} 48`}
                 fill="none"
                 stroke="#34d399"
                 strokeWidth={2.2}
                 strokeDasharray="5 3"
-                className="sim-dash-flow-fast"
+                className="sim-dash-flow-fast sim-smooth-geom"
+              />
+              <path
+                d={`M 57 82 C 68 118, ${62 + rftSpacingD * 50} 118, ${83 + rftSpacingD * 50} 82`}
+                fill="none"
+                stroke="#34d399"
+                strokeOpacity={0.65}
+                strokeWidth={1.8}
+                strokeDasharray="5 3"
+                className="sim-dash-flow-fast sim-smooth-geom"
               />
               <text x={150} y={118} textAnchor="middle" fill="#cbd5e1" fontSize="9.5" fontFamily="monospace">
                 {rftSim.isRemoteFieldZone

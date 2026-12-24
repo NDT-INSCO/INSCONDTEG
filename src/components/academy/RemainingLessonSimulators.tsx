@@ -703,13 +703,14 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
                 const activeShotIdx = Math.min(4, Math.floor((simPhasePct / 100) * 5));
                 return (
                   <>
-                    <path d={bellPath} fill="#a855f7" fillOpacity="0.16" stroke="#c084fc" strokeWidth="1.5" />
-                    <rect x={xMin} y={32} width={Math.max(4, xGuard - xMin)} height={46} fill="#f59e0b" fillOpacity="0.22" />
-                    <line x1={xMin} y1={18} x2={xMin} y2={88} stroke="#ef4444" strokeWidth="2" strokeDasharray="4 2" />
+                    <path d={bellPath} fill="#a855f7" fillOpacity="0.16" stroke="#c084fc" strokeWidth="1.5" className="sim-smooth-geom" />
+                    <path d={bellPath} fill="none" stroke="#e9d5ff" strokeOpacity="0.55" strokeWidth="1.8" className="sim-dash-flow sim-smooth-geom" />
+                    <rect x={xMin} y={32} width={Math.max(4, xGuard - xMin)} height={46} fill="#f59e0b" fillOpacity="0.22" className="sim-pulse-glow" />
+                    <line x1={xMin} y1={18} x2={xMin} y2={88} stroke="#ef4444" strokeWidth="2" className="sim-dash-flow" />
                     <text x={xMin} y={13} fill="#fca5a5" fontSize="10" textAnchor="middle">t_min {minAcceptMm.toFixed(2)}</text>
-                    <line x1={xGuard} y1={24} x2={xGuard} y2={88} stroke="#f59e0b" strokeWidth="2" />
+                    <line x1={xGuard} y1={24} x2={xGuard} y2={88} stroke="#f59e0b" strokeWidth="2" className="sim-smooth-geom" />
                     <text x={xGuard} y={100} fill="#fcd34d" fontSize="10" textAnchor="middle">Guard {measurementMetrics.guardLimitMm.toFixed(2)}</text>
-                    <line x1={xTrue} y1={24} x2={xTrue} y2={82} stroke="#38bdf8" strokeWidth="2" />
+                    <line x1={xTrue} y1={24} x2={xTrue} y2={82} stroke="#38bdf8" strokeWidth="2" className="sim-smooth-geom" />
                     <text x={xTrue} y={20} fill="#7dd3fc" fontSize="9" textAnchor="middle">True</text>
                     {measurementMetrics.readings.map((r, i) => {
                       const revealed = simPhasePct >= i * 18;
@@ -848,15 +849,17 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
                 fillOpacity="0.45"
                 stroke={vtGeoMetrics.allPass ? '#34d399' : '#f43f5e'}
                 strokeWidth="2"
+                className="sim-smooth-geom"
               />
               {/* Animated sliding Bridge Cam / Hi-Lo Gauge */}
               {(() => {
                 const gaugeX = 205 + (simPhasePct / 100) * 190;
                 const capPeakY = 74 - vtCapMm * 8;
                 return (
-                  <g transform={`translate(${gaugeX - 30}, 0)`}>
+                  <g transform={`translate(${gaugeX - 30}, 0)`} style={{ transition: 'transform 160ms ease-out' }}>
                     <rect x="0" y="24" width="60" height="16" rx="3" fill="#0f172a" stroke="#f59e0b" strokeWidth="1.5" />
-                    <line x1="30" y1="40" x2="30" y2={Math.max(44, capPeakY)} stroke="#fbbf24" strokeWidth="2.5" />
+                    <line x1="30" y1="40" x2="30" y2={Math.max(44, capPeakY)} stroke="#fbbf24" strokeWidth="2.5" className="sim-dash-flow-fast" />
+                    <circle cx="30" cy={Math.max(44, capPeakY)} r="8" fill="none" stroke="#38bdf8" strokeOpacity="0.55" strokeWidth="1.2" className="sim-heat-ripple" />
                     <circle cx="30" cy={Math.max(44, capPeakY)} r="3.5" fill="#38bdf8" className="sim-pulse-glow" />
                     <text x="30" y="35" fill="#fde68a" fontSize="8" fontFamily="monospace" textAnchor="middle">CAM GAUGE</text>
                   </g>
@@ -1275,7 +1278,7 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
                     <>
                       {/* Ac1 Danger Ceiling */}
                       <rect x="46" y="10" width="565" height={Math.max(4, yAc1 - 10)} fill="#ef4444" fillOpacity="0.14" />
-                      <line x1="46" y1={yAc1} x2="611" y2={yAc1} stroke="#f87171" strokeWidth="1.3" strokeDasharray="5 3" />
+                      <line x1="46" y1={yAc1} x2="611" y2={yAc1} stroke="#f87171" strokeWidth="1.3" className="sim-dash-flow" />
                       <text x="606" y={Math.max(20, yAc1 - 4)} fill="#fca5a5" fontSize="9.5" textAnchor="end">
                         Ac1 Danger ({ac1Temp}°C)
                       </text>
@@ -1291,15 +1294,17 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
                       <line x1="46" y1="14" x2="46" y2="132" stroke="#334155" strokeWidth="1.5" />
 
                       {/* TC Spread Envelopes */}
-                      <polyline points={upperLine} fill="none" stroke="#a855f7" strokeWidth="1.2" strokeDasharray="3 3" opacity="0.85" />
-                      <polyline points={lowerLine} fill="none" stroke="#38bdf8" strokeWidth="1.2" strokeDasharray="3 3" opacity="0.85" />
+                      <polyline points={upperLine} fill="none" stroke="#a855f7" strokeWidth="1.2" opacity="0.85" className="sim-dash-flow" />
+                      <polyline points={lowerLine} fill="none" stroke="#38bdf8" strokeWidth="1.2" opacity="0.85" className="sim-dash-flow" />
 
                       {/* Main Mean Thermal Curve */}
                       <polyline points={`${p0} ${p1} ${p2} ${p3} ${p4}`} fill="none" stroke="#f59e0b" strokeWidth="2.8" strokeLinejoin="round" />
+                      <polyline points={`${p0} ${p1} ${p2} ${p3} ${p4}`} fill="none" stroke="#fef08a" strokeOpacity="0.55" strokeWidth="2" strokeLinejoin="round" className="sim-dash-flow-fast" />
 
                       {/* Live Scrubber Marker */}
-                      <line x1={curX} y1="14" x2={curX} y2="132" stroke="#fbbf24" strokeWidth="1.2" strokeDasharray="3 2" />
-                      <circle cx={curX} cy={curY} r="5.5" fill="#f97316" stroke="#fff7ed" strokeWidth="2" />
+                      <line x1={curX} y1="14" x2={curX} y2="132" stroke="#fbbf24" strokeWidth="1.2" className="sim-dash-flow sim-smooth-geom" />
+                      <circle cx={curX} cy={curY} r="10.5" fill="none" stroke="#f97316" strokeOpacity="0.65" strokeWidth="1.5" className="sim-heat-ripple sim-smooth-geom" />
+                      <circle cx={curX} cy={curY} r="5.5" fill="#f97316" stroke="#fff7ed" strokeWidth="2" className="sim-pulse-glow sim-smooth-geom" />
                       <text x={Math.min(570, Math.max(85, curX))} y={Math.max(24, curY - 10)} fill="#fde68a" fontSize="10" fontWeight="bold" textAnchor="middle">
                         {pwhtMetrics.liveTempC}°C
                       </text>
@@ -1708,8 +1713,24 @@ export const RemainingLessonSimulators: React.FC<RemainingLessonSimulatorsProps>
                 <div className="rounded-xl border border-[#1e2759] bg-[#070a1c] p-3 space-y-2" dir="ltr">
                   <svg viewBox="0 0 280 86" className="w-full h-24" role="img" aria-label={isAr ? 'مؤشر متانة API 579 RSF' : 'API 579 Remaining Strength Factor gauge'}>
                     <path d="M 35 72 A 95 95 0 0 1 245 72" fill="none" stroke="#1e293b" strokeWidth="14" strokeLinecap="round" />
-                    <path d="M 35 72 A 95 95 0 0 1 245 72" fill="none" stroke={rbiMetrics.ffsPass ? '#10b981' : '#f59e0b'} strokeWidth="14" strokeDasharray={`${Math.max(12, ((ffsRsf - 0.5) / 0.5) * 298)} 300`} strokeLinecap="round" />
-                    <line x1="215" y1="22" x2="225" y2="38" stroke="#ef4444" strokeWidth="2.5" />
+                    <path
+                      d="M 35 72 A 95 95 0 0 1 245 72"
+                      fill="none"
+                      stroke={rbiMetrics.ffsPass ? '#10b981' : '#f59e0b'}
+                      strokeWidth="14"
+                      strokeDasharray={`${Math.max(12, ((ffsRsf - 0.5) / 0.5) * 298)} 300`}
+                      strokeLinecap="round"
+                      className="sim-smooth-geom"
+                    />
+                    <path
+                      d="M 35 72 A 95 95 0 0 1 245 72"
+                      fill="none"
+                      stroke={rbiMetrics.ffsPass ? '#6ee7b7' : '#fde68a'}
+                      strokeOpacity="0.45"
+                      strokeWidth="3"
+                      className="sim-dash-flow"
+                    />
+                    <line x1="215" y1="22" x2="225" y2="38" stroke="#ef4444" strokeWidth="2.5" className="sim-pulse-glow" />
                     <text x="140" y="64" fill="#ffffff" fontSize="14" fontWeight="bold" textAnchor="middle" fontFamily="monospace">RSF = {ffsRsf.toFixed(2)}</text>
                     <text x="140" y="79" fill="#94a3b8" fontSize="9" textAnchor="middle" fontFamily="monospace">RSFa = {ffsRsfAllow.toFixed(2)} · MAWP {rbiMetrics.mawwpReductionPct}%</text>
                   </svg>

@@ -43,6 +43,8 @@ import {
 import { AcademyHeader, AcademyFooter } from './components/academy/AcademyShell';
 import { COMPANY_DETAILS, isCompanyDemoAnchor } from './utils/companyRoutes';
 import { CompanyAnchor } from './components/company/CompanyAnchor';
+import { PortalErrorBoundary } from './components/PortalErrorBoundary';
+import { lazyWithRetry } from './utils/lazyWithRetry';
 import { useTheme } from './utils/themeStore';
 import { useDefaultUnitSystem } from './utils/unitSystemStore';
 import {
@@ -60,7 +62,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 
-const CompanyDestination = React.lazy(() =>
+const CompanyDestination = lazyWithRetry(() =>
   import('./components/company/CompanyDestination').then(module => ({ default: module.CompanyDestination }))
 );
 
@@ -68,32 +70,32 @@ const CompanyDestination = React.lazy(() =>
 // appendices, quizzes, the AI index, fourteen simulators). Visitors landing on the company
 // profile must not download any of it, so the four academy pages share one
 // code-split boundary that is fetched when the academy is actually opened.
-const AcademyContent = React.lazy(() =>
+const AcademyContent = lazyWithRetry(() =>
   import('./components/academy/AcademyContent').then(module => ({ default: module.AcademyContent }))
 );
 
 // The demonstrations page carries four interactive simulators. It is its own
 // route, so it is fetched on demand instead of shipping with the profile.
-const CompanyDemoPortal = React.lazy(() =>
+const CompanyDemoPortal = lazyWithRetry(() =>
   import('./components/company/CompanyDemoPortal').then(module => ({ default: module.CompanyDemoPortal }))
 );
 
 // The client portal manages authentication, client requests, coded companies,
 // and inspection report dossiers in its own code-split chunk.
-const ClientPortal = React.lazy(() =>
+const ClientPortal = lazyWithRetry(() =>
   import('./components/client/ClientPortal').then(module => ({ default: module.ClientPortal }))
 );
 
 // The engineering network is the fourth portal. It is a community, so it keeps
 // its own header, footer and data — and its own chunk: a visitor reading about
 // PWHT services never downloads a feed.
-const NetworkPortal = React.lazy(() =>
+const NetworkPortal = lazyWithRetry(() =>
   import('./components/network/NetworkPortal').then(module => ({ default: module.NetworkPortal }))
 );
 
 // The admin portal (password + passkeys) is a stand-alone page: it replaces the
 // site chrome instead of floating inside a corporate or academy page.
-const AdminPortal = React.lazy(() => import('./components/admin/AdminPortal'));
+const AdminPortal = lazyWithRetry(() => import('./components/admin/AdminPortal'));
 
 function AcademyLoading({ isAr }: { isAr: boolean }) {
   return (
@@ -610,19 +612,21 @@ export const App: React.FC = () => {
         data-portal="admin"
         className={`min-h-screen font-sans ${isLight ? 'bg-slate-50 text-slate-900' : 'bg-slate-950 text-slate-100'}`}
       >
-        <Suspense
-          fallback={
-            <div role="status" aria-live="polite" className="p-8 text-sm text-slate-400">
-              {isAr ? 'جارٍ فتح بوابة الإدارة…' : 'Opening the admin portal…'}
-            </div>
-          }
-        >
-          <AdminPortal
-            language={language}
-            onBack={closeAdmin}
-            onToggleLanguage={() => switchLanguage(isAr ? 'en' : 'ar')}
-          />
-        </Suspense>
+        <PortalErrorBoundary key="admin" language={language}>
+          <Suspense
+            fallback={
+              <div role="status" aria-live="polite" className="p-8 text-sm text-slate-400">
+                {isAr ? 'جارٍ فتح بوابة الإدارة…' : 'Opening the admin portal…'}
+              </div>
+            }
+          >
+            <AdminPortal
+              language={language}
+              onBack={closeAdmin}
+              onToggleLanguage={() => switchLanguage(isAr ? 'en' : 'ar')}
+            />
+          </Suspense>
+        </PortalErrorBoundary>
       </div>
     );
   }
@@ -655,23 +659,25 @@ export const App: React.FC = () => {
             </div>
           </header>
         </div>
-        <Suspense
-          fallback={
-            <div role="status" aria-live="polite" className="p-8 text-sm text-slate-400">
-              {isAr ? 'جارٍ فتح الشبكة الهندسية…' : 'Opening the Engineering Network…'}
-            </div>
-          }
-        >
-          <NetworkPortal
-            language={language}
-            section={route.page === 'section' ? route.section : 'feed'}
-            entryId={route.page === 'section' ? route.entryId : undefined}
-            onOpenSection={openNetwork}
-            onOpenCompany={() => openCompany()}
-            onOpenAcademy={() => openAcademyHash('#academy')}
-            onOpenPrivateProfile={() => openClient('register')}
-          />
-        </Suspense>
+        <PortalErrorBoundary key="network" language={language}>
+          <Suspense
+            fallback={
+              <div role="status" aria-live="polite" className="p-8 text-sm text-slate-400">
+                {isAr ? 'جارٍ فتح الشبكة الهندسية…' : 'Opening the Engineering Network…'}
+              </div>
+            }
+          >
+            <NetworkPortal
+              language={language}
+              section={route.page === 'section' ? route.section : 'feed'}
+              entryId={route.page === 'section' ? route.entryId : undefined}
+              onOpenSection={openNetwork}
+              onOpenCompany={() => openCompany()}
+              onOpenAcademy={() => openAcademyHash('#academy')}
+              onOpenPrivateProfile={() => openClient('register')}
+            />
+          </Suspense>
+        </PortalErrorBoundary>
       </div>
     ) : (
     <div
@@ -906,21 +912,23 @@ export const App: React.FC = () => {
         {route.portal === 'company' && route.page === 'home' && <CompanyAnchor id={route.anchor} />}
 
         {route.portal === 'company' && route.page === 'detail' && (
-          <Suspense fallback={<CompanyLoading language={language} />}>
-            <CompanyDestination
-              key={route.detail}
-              language={language}
-              detail={route.detail}
-              anchor={route.anchor}
-              quoteService={quoteService}
-              onOpen={openCompany}
-              onOpenService={openService}
-              onOpenDemo={openDemo}
-              onOpenClient={openClient}
-              onOpenDossier={id => openClient('companies', id)}
-              onOpenAcademy={tab => openAcademy(tab as AcademyTab | undefined)}
-            />
-          </Suspense>
+          <PortalErrorBoundary key={`detail:${route.detail}`} language={language}>
+            <Suspense fallback={<CompanyLoading language={language} />}>
+              <CompanyDestination
+                key={route.detail}
+                language={language}
+                detail={route.detail}
+                anchor={route.anchor}
+                quoteService={quoteService}
+                onOpen={openCompany}
+                onOpenService={openService}
+                onOpenDemo={openDemo}
+                onOpenClient={openClient}
+                onOpenDossier={id => openClient('companies', id)}
+                onOpenAcademy={tab => openAcademy(tab as AcademyTab | undefined)}
+              />
+            </Suspense>
+          </PortalErrorBoundary>
         )}
 
         {route.portal === 'company' && route.page === 'service' && (
@@ -940,29 +948,33 @@ export const App: React.FC = () => {
         )}
 
         {route.portal === 'company' && route.page === 'demo' && (
-          <Suspense fallback={<CompanyLoading language={language} />}>
-            <CompanyDemoPortal
-              language={language}
-              anchor={route.anchor}
-              onBack={() => openCompany()}
-              onRequestQuote={() => openCompany('rfq')}
-              onOpenAcademy={tab => openAcademy(tab as AcademyTab | undefined)}
-            />
-            <CompanyAnchor id={route.anchor} />
-          </Suspense>
+          <PortalErrorBoundary key="demo" language={language}>
+            <Suspense fallback={<CompanyLoading language={language} />}>
+              <CompanyDemoPortal
+                language={language}
+                anchor={route.anchor}
+                onBack={() => openCompany()}
+                onRequestQuote={() => openCompany('rfq')}
+                onOpenAcademy={tab => openAcademy(tab as AcademyTab | undefined)}
+              />
+              <CompanyAnchor id={route.anchor} />
+            </Suspense>
+          </PortalErrorBoundary>
         )}
 
         {clientRoute && (
           <div data-portal="client" className="min-h-full">
-            <Suspense fallback={<ClientLoading isAr={isAr} />}>
-              <ClientPortal
-                language={language}
-                section={clientRoute.section}
-                companyId={clientRoute.companyId}
-                onNavigateSection={(sec, compId) => openClient(sec, compId)}
-                onOpenCompanyPortal={() => openCompany()}
-              />
-            </Suspense>
+            <PortalErrorBoundary key="client" language={language}>
+              <Suspense fallback={<ClientLoading isAr={isAr} />}>
+                <ClientPortal
+                  language={language}
+                  section={clientRoute.section}
+                  companyId={clientRoute.companyId}
+                  onNavigateSection={(sec, compId) => openClient(sec, compId)}
+                  onOpenCompanyPortal={() => openCompany()}
+                />
+              </Suspense>
+            </PortalErrorBoundary>
           </div>
         )}
 
@@ -978,14 +990,16 @@ export const App: React.FC = () => {
             />
 
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-              <Suspense fallback={<AcademyLoading isAr={isAr} />}>
-                <AcademyContent
-                  language={language}
-                  route={academyRoute}
-                  onOpenHash={openAcademyHash}
-                  onTabChange={handleAcademyTabChange}
-                />
-              </Suspense>
+              <PortalErrorBoundary key="academy" language={language}>
+                <Suspense fallback={<AcademyLoading isAr={isAr} />}>
+                  <AcademyContent
+                    language={language}
+                    route={academyRoute}
+                    onOpenHash={openAcademyHash}
+                    onTabChange={handleAcademyTabChange}
+                  />
+                </Suspense>
+              </PortalErrorBoundary>
             </div>
 
             <AcademyFooter

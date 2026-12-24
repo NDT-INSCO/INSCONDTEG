@@ -412,12 +412,13 @@ export const MultiFilmLoadingVisualizer: React.FC<MultiFilmLoadingVisualizerProp
                     x2={beamEndX}
                     y2={ry}
                     stroke="#f59e0b"
-                    strokeWidth="1.4"
-                    strokeDasharray="5 3"
+                    strokeWidth="1.6"
+                    className="sim-dash-flow-fast sim-smooth-geom"
                   />
                   <polygon
                     points={`${beamEndX},${ry} ${beamEndX - 6},${ry - 3.5} ${beamEndX - 6},${ry + 3.5}`}
                     fill="#f59e0b"
+                    className="sim-pulse-glow"
                   />
                 </g>
               ))}
@@ -793,7 +794,8 @@ export const MultiFilmLoadingVisualizer: React.FC<MultiFilmLoadingVisualizerProp
                 fill="#10b981"
                 fillOpacity="0.22"
                 stroke="#10b981"
-                strokeWidth="0.8"
+                strokeWidth="0.9"
+                className="sim-dash-flow"
               />
 
               {/* Axis ticks */}
@@ -817,7 +819,8 @@ export const MultiFilmLoadingVisualizer: React.FC<MultiFilmLoadingVisualizerProp
               })}
 
               {/* F1 Marker */}
-              <circle cx={hdToX(film1Density)} cy="32" r="5" fill="#10b981" stroke="#ffffff" strokeWidth="1.2" />
+              <circle cx={hdToX(film1Density)} cy="32" r="9" fill="none" stroke="#10b981" strokeOpacity="0.6" strokeWidth="1.4" className="sim-heat-ripple sim-smooth-geom" />
+              <circle cx={hdToX(film1Density)} cy="32" r="5" fill="#10b981" stroke="#ffffff" strokeWidth="1.2" className="sim-pulse-glow sim-smooth-geom" />
               <text
                 x={hdToX(film1Density)}
                 y="15"
@@ -833,7 +836,8 @@ export const MultiFilmLoadingVisualizer: React.FC<MultiFilmLoadingVisualizerProp
               {/* F2 Marker */}
               {isDual && film2Density !== undefined && (
                 <>
-                  <circle cx={hdToX(film2Density)} cy="32" r="5" fill="#38bdf8" stroke="#ffffff" strokeWidth="1.2" />
+                  <circle cx={hdToX(film2Density)} cy="32" r="9" fill="none" stroke="#38bdf8" strokeOpacity="0.55" strokeWidth="1.4" className="sim-heat-ripple sim-smooth-geom" />
+                  <circle cx={hdToX(film2Density)} cy="32" r="5" fill="#38bdf8" stroke="#ffffff" strokeWidth="1.2" className="sim-pulse-glow sim-smooth-geom" />
                   <text
                     x={hdToX(film2Density)}
                     y="72"
@@ -851,7 +855,8 @@ export const MultiFilmLoadingVisualizer: React.FC<MultiFilmLoadingVisualizerProp
               {/* Superimposed Composite Marker */}
               {filmLoadingMode === 'dual_composite' && (
                 <>
-                  <circle cx={hdToX(compositeDensity)} cy="32" r="5.5" fill="#f59e0b" stroke="#ffffff" strokeWidth="1.4" />
+                  <circle cx={hdToX(compositeDensity)} cy="32" r="9.5" fill="none" stroke="#f59e0b" strokeOpacity="0.6" strokeWidth="1.4" className="sim-heat-ripple sim-smooth-geom" />
+                  <circle cx={hdToX(compositeDensity)} cy="32" r="5.5" fill="#f59e0b" stroke="#ffffff" strokeWidth="1.4" className="sim-pulse-glow sim-smooth-geom" />
                   <text
                     x={hdToX(compositeDensity)}
                     y="15"

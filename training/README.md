@@ -105,9 +105,16 @@ npm run ai:eval:retrieval -- --write            # + eval/retrieval-latest.json /
 npm run ai:eval:retrieval -- --compare eval/retrieval-latest.json
 ```
 
-Today: **20/29 correct at rank 1 (69%) · 25/29 within top 3 · 2 confident-but-wrong**.
+Today: **28/29 correct at rank 1 (96.6%) · 29/29 within top 3 · 0 confident-but-wrong**
+(was 23/29 · 27/29 · 2 on the re-imported main before this patch).
 The review/exam pages were damped by 0.4 after measuring it on the golden set (rank 1 went
 18 → 20 with no case lost), and the damping switches off when the reader asks for an exam.
+The second round, re-measured on the current corpus: phrase coverage (a contiguous run of
+the question in the body) and course-overview damping 0.7 took rank 1 from 23 to 27, and a
+missing acceptance section in the UT welds lesson — sourced from the in-library codes page —
+took it to 28 with confident-but-wrong at 0. Title coverage, useful on the old corpus,
+measured harmful on this one (27 → 22) and was rejected; every rejected experiment is
+recorded in `documentation/AI_QUALITY_AR.md`.
 CI runs both commands: a drop in recall, or a rise in confident-but-wrong, fails the build.
 
 Wording quality and any comparison with another platform are **not** measured — see

@@ -17,10 +17,10 @@
         "en": "Wave Acoustics, Transducers, Snell’s Law, and DAC/DGS Calibration"
       },
       "discipline": "UT",
-      "pages": 11,
+      "pages": 12,
       "estimatedMinutes": 480,
       "accent": "#22d3ee",
-      "edition": "الطبعة الهندسية المعتمدة - 2026",
+      "edition": "الإصدار التعليمي - 2026",
       "standards": [
         "ASME Sec V Art 4",
         "ASME Sec VIII Div 1",
@@ -28,8 +28,8 @@
         "ISO 17640",
         "API 1104"
       ],
-      "checksum": "066685ddfc18620890eccd55e3677e123716eb36efda1ed9e1e78badd88c91b9",
-      "bytes": 44501
+      "checksum": "541a4af31ec87ae183160297012b4909f591d42dd92136213e2088eedaf8cf3c",
+      "bytes": 59349
     },
     {
       "id": "edb-book-pt",
@@ -44,10 +44,10 @@
         "en": "Capillary Action, AMS 2644 Classification, 6-Step Processing, and Evaluation"
       },
       "discipline": "PT",
-      "pages": 9,
+      "pages": 10,
       "estimatedMinutes": 360,
       "accent": "#f472b6",
-      "edition": "الطبعة الهندسية المعتمدة - 2026",
+      "edition": "الإصدار التعليمي - 2026",
       "standards": [
         "ASME Sec V Art 6",
         "ASTM E165",
@@ -55,8 +55,8 @@
         "ISO 3452",
         "AWS D1.1"
       ],
-      "checksum": "35443aec61f6449f9c2bfe59431e6a13f1d012fadcab5a29713b9467de49bb62",
-      "bytes": 35331
+      "checksum": "0dec638149be1880dcb45994c60f24b89f73b97379628ccedbe8056991f360a6",
+      "bytes": 46471
     },
     {
       "id": "edb-book-mt",
@@ -71,10 +71,10 @@
         "en": "Magnetism, Flux Leakage, Yokes, Coils & Demagnetization"
       },
       "discipline": "MT",
-      "pages": 9,
+      "pages": 10,
       "estimatedMinutes": 360,
       "accent": "#f59e0b",
-      "edition": "الطبعة الهندسية المعتمدة - 2026",
+      "edition": "الإصدار التعليمي - 2026",
       "standards": [
         "ASME Sec V Art 7",
         "ASTM E709",
@@ -82,8 +82,8 @@
         "AWS D1.1",
         "API 1104"
       ],
-      "checksum": "45faf9413a13aad5b812a3170df99d70773e07df6192b05a4d33fb87dd126f64",
-      "bytes": 36824
+      "checksum": "ae4e7c326768c5dabefce96da8179d056a45eb802f544936906a33703b2cfc01",
+      "bytes": 47445
     },
     {
       "id": "edb-book-rt",
@@ -98,10 +98,10 @@
         "en": "Radiation Physics, Radioisotopes, Image Quality Indicators & Film Interpretation"
       },
       "discipline": "RT",
-      "pages": 9,
+      "pages": 10,
       "estimatedMinutes": 480,
       "accent": "#a78bfa",
-      "edition": "الطبعة الهندسية المعتمدة - 2026",
+      "edition": "الإصدار التعليمي - 2026",
       "standards": [
         "ASME Sec V Art 2",
         "ASME Sec VIII",
@@ -109,8 +109,8 @@
         "ISO 17636",
         "ASTM E1032"
       ],
-      "checksum": "89b6508a9382af775a96364989225f45ff7f6faf19e879ee6dc68413b3150ee3",
-      "bytes": 39952
+      "checksum": "d01b51138dfb54ef6250822ebaed680334a3b9b4f114b0a73b9398cda7270142",
+      "bytes": 51590
     },
     {
       "id": "edb-book-et",
@@ -125,10 +125,10 @@
         "en": "Electromagnetic Induction, Standard Depth of Penetration & Impedance Plane"
       },
       "discipline": "ET",
-      "pages": 9,
+      "pages": 10,
       "estimatedMinutes": 360,
       "accent": "#34d399",
-      "edition": "الطبعة الهندسية المعتمدة - 2026",
+      "edition": "الإصدار التعليمي - 2026",
       "standards": [
         "ASME Sec V Art 8",
         "ASTM E243",
@@ -136,8 +136,8 @@
         "ISO 15549",
         "ASME Sec XI"
       ],
-      "checksum": "57a7dd15bf7f6c462ebe6c453e886d1a7e07f0febd2060f6ca0e0050de84b7aa",
-      "bytes": 39092
+      "checksum": "a91632ae556fd8195a3cebcb93e81cef396b1d58f754cfa15317e53326f34881",
+      "bytes": 49887
     },
     {
       "id": "edb-book-vt",
@@ -152,10 +152,10 @@
         "en": "Optics, Vision Acuity, Mechanical Weld Gauges, and Remote Visual Inspection (RVI)"
       },
       "discipline": "VT",
-      "pages": 9,
+      "pages": 10,
       "estimatedMinutes": 360,
       "accent": "#38bdf8",
-      "edition": "الطبعة الهندسية المعتمدة - 2026",
+      "edition": "الإصدار التعليمي - 2026",
       "standards": [
         "ASME Sec V Art 9",
         "AWS B1.11",
@@ -163,8 +163,8 @@
         "API 570",
         "AWS D1.1"
       ],
-      "checksum": "961e4726c2669e13106807154337f9cab6f7dd67b751794a774cf9ba90954c51",
-      "bytes": 36303
+      "checksum": "ca1f795a7790f871e1a6e1258b9d030c11c612b1413d94aee3f82c20949dcf16",
+      "bytes": 46157
     },
     {
       "id": "edb-book-materials",
@@ -179,10 +179,10 @@
         "en": "Crystal Lattices, Fe-C Phase Diagram, Manufacturing Flaws & API 571 Damage"
       },
       "discipline": "MATERIALS",
-      "pages": 9,
+      "pages": 10,
       "estimatedMinutes": 480,
       "accent": "#fb923c",
-      "edition": "الطبعة الهندسية المعتمدة - 2026",
+      "edition": "الإصدار التعليمي - 2026",
       "standards": [
         "API 571",
         "ASME Sec IX",
@@ -190,8 +190,8 @@
         "API 579 FFS",
         "NACE MR0175"
       ],
-      "checksum": "c410765566fffae42fbdf9d684c02720a027e2fa6c60abf2e0387723dfef8463",
-      "bytes": 34620
+      "checksum": "910cc93f8c66844035615ed46380da6a8bd06bfc22f38525c07bf65ea57bbc1b",
+      "bytes": 44933
     },
     {
       "id": "edb-book-intro",
@@ -206,10 +206,10 @@
         "en": "Personnel Qualification, Global Codes, Fracture Mechanics & Fitness-for-Service"
       },
       "discipline": "INTRO",
-      "pages": 9,
+      "pages": 10,
       "estimatedMinutes": 360,
       "accent": "#e2c275",
-      "edition": "الطبعة الهندسية المعتمدة - 2026",
+      "edition": "الإصدار التعليمي - 2026",
       "standards": [
         "ASNT SNT-TC-1A",
         "ASNT CP-189",
@@ -217,8 +217,8 @@
         "ASME Sec V",
         "API 579 FFS"
       ],
-      "checksum": "31153083ecabf1a2169600e62bbabf6e116d9382805af67191b88bef4502d3e6",
-      "bytes": 42416
+      "checksum": "e16efcece7aa4c8cf15f1a3af3d86b9b796233f2fe5f4fe3a34e502c5127c62c",
+      "bytes": 52726
     },
     {
       "id": "edb-book-paut-tofd",
@@ -233,10 +233,10 @@
         "en": "Phased Array Architecture, Focal Delay Laws, Tip Diffraction, & Sizing Algorithms"
       },
       "discipline": "PAUT_TOFD",
-      "pages": 9,
+      "pages": 10,
       "estimatedMinutes": 720,
       "accent": "#60a5fa",
-      "edition": "الطبعة الهندسية المتقدمة - 2026",
+      "edition": "الإصدار التعليمي - 2026",
       "standards": [
         "ASME Sec V Art 4",
         "ASME Code Case 2235",
@@ -244,8 +244,8 @@
         "ISO 10863",
         "API 1104 App A"
       ],
-      "checksum": "5d5ba54d86072688f3cbc38d09a7b9eab7f1bea2bcea79ec949ef3242d2d201c",
-      "bytes": 42405
+      "checksum": "0a2a98e605a6af4af4146fd016a80ed4e9fc9bfb6b0924371b7a529bebd8ec3c",
+      "bytes": 52893
     },
     {
       "id": "edb-book-welding-codes",
@@ -260,10 +260,10 @@
         "en": "Fusion Welding Processes, Defect Morphologies, & Code Acceptance under ASME & AWS"
       },
       "discipline": "WELDING_CODES",
-      "pages": 9,
+      "pages": 10,
       "estimatedMinutes": 600,
       "accent": "#f87171",
-      "edition": "الطبعة المعتمدة للمواصفات - 2026",
+      "edition": "الإصدار التعليمي - 2026",
       "standards": [
         "ASME Sec VIII Div 1 UW-51",
         "ASME B31.3 Table 341.3.2",
@@ -271,8 +271,8 @@
         "ASME Sec IX",
         "API 579-1/ASME FFS-1"
       ],
-      "checksum": "14e09c1e1e73de48e297b4e5c7c5ab219493d033e4019c06c74e11e53a70360f",
-      "bytes": 42186
+      "checksum": "20a8142e8c8e3b78ec4127ff0ceac0f6e25deb088f2cbef6a0b24e5cfe1a1279",
+      "bytes": 51835
     },
     {
       "id": "edb-book-ae-lt",
@@ -287,10 +287,10 @@
         "en": "Transient Stress Waves, Kaiser/Felicity Ratios, TDOA Planar Location, & Helium Mass Spectrometry"
       },
       "discipline": "AE_LT",
-      "pages": 9,
+      "pages": 10,
       "estimatedMinutes": 600,
       "accent": "#2dd4bf",
-      "edition": "الطبعة الهندسية التخصصية - 2026",
+      "edition": "الإصدار التعليمي - 2026",
       "standards": [
         "ASME Sec V Art 10 (LT)",
         "ASME Sec V Art 11 & 12 (AE)",
@@ -298,8 +298,8 @@
         "ASTM E1316",
         "ASTM E499"
       ],
-      "checksum": "243887cf4fba476930afad3c5eee752da28f8273d08ee0fd38c1ec66783ff3b9",
-      "bytes": 45372
+      "checksum": "6fa93d2922e951c3d3822a5ffc308dee94a41963c739dd0cd2047ebb68f7b614",
+      "bytes": 55652
     },
     {
       "id": "edb-book-api-integrity",
@@ -314,10 +314,10 @@
         "en": "Minimum Wall Thickness, Remaining Life, API 571 Damage Mechanisms, RBI & API 579 FFS"
       },
       "discipline": "API_INTEGRITY",
-      "pages": 9,
+      "pages": 10,
       "estimatedMinutes": 420,
       "accent": "#fb7185",
-      "edition": "الطبعة الهندسية المعتمدة - 2026",
+      "edition": "الإصدار التعليمي - 2026",
       "standards": [
         "API 510",
         "API 570",
@@ -326,8 +326,8 @@
         "API RP 580",
         "API 579-1"
       ],
-      "checksum": "b3b3e9b67da38c0e6abcf02e271011e17c3a347cdfbfe4f0dded74c9f194f504",
-      "bytes": 38675
+      "checksum": "4d768dd13b08f0cd2df6da48cc8e1807220383203d4738dc94be60325827bb8d",
+      "bytes": 49101
     },
     {
       "id": "edb-book-coating-qaqc",
@@ -342,10 +342,10 @@
         "en": "Dew Point, ISO 8501-1 Blast Grades, SSPC-PA 2 DFT, NACE SP0188 Holiday Testing & ITP / ISO 17025 QA/QC"
       },
       "discipline": "COATING_QAQC",
-      "pages": 9,
+      "pages": 10,
       "estimatedMinutes": 360,
       "accent": "#10b981",
-      "edition": "الطبعة الهندسية المعتمدة - 2026",
+      "edition": "الإصدار التعليمي - 2026",
       "standards": [
         "ISO 8501-1",
         "SSPC-PA 2",
@@ -355,8 +355,8 @@
         "ISO/IEC 17025",
         "ISO 9712"
       ],
-      "checksum": "4cef51b3a233245acea495c071aa735bbc43e65ad7274fb01d7a1ac38a2f7f44",
-      "bytes": 38866
+      "checksum": "f6aceda580eadb9ec6703a31230a7d60f3d6f74ab8f5a2c6844eb1d42b4fef19",
+      "bytes": 48783
     },
     {
       "id": "edb-course-nde-physics",
@@ -481,8 +481,8 @@
         "AWS D1.1",
         "ISO 17640"
       ],
-      "checksum": "a876cc836b642c1ec0a302624939e5da2a4b93c9e81117f3426b6ccee0fabbaa",
-      "bytes": 61865
+      "checksum": "eb07723844fa65c106ae6432fb97f72d52df88d5b8ef049eee71047b2e2a5536",
+      "bytes": 63483
     },
     {
       "id": "edb-course-nde-rt",

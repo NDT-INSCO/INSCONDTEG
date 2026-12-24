@@ -90,10 +90,10 @@ test('the eval is deterministic and its totals agree with its rows', () => {
 test('the scoreboard is above the floor we committed today, and says what it does not measure', () => {
   const report = runEval();
   // Floors, not targets: they pin today's measured behaviour so a regression fails.
-  assert.ok(report.totals.recallAt1 >= 20, `rank-1 recall dropped to ${report.totals.recallAt1}`);
-  assert.ok(report.totals.recallAt3 >= 25, `top-3 recall dropped to ${report.totals.recallAt3}`);
-  assert.ok(report.totals.confidentWrong <= 2, 'confident-and-wrong grew');
-  assert.ok(report.rates.calibration >= 90);
+  assert.ok(report.totals.recallAt1 >= 28, `rank-1 recall dropped to ${report.totals.recallAt1}`);
+  assert.ok(report.totals.recallAt3 >= 29, `top-3 recall dropped to ${report.totals.recallAt3}`);
+  assert.ok(report.totals.confidentWrong <= 0, 'confident-and-wrong grew');
+  assert.ok(report.rates.calibration >= 99);
   assert.match(report.note, /not measured here/i);
 
   const markdown = toEvalMarkdown(report);
@@ -145,6 +145,26 @@ test('the committed baseline is valid, and a regression against it fails the run
   assert.notEqual(comparison.verdict, 'regressed', comparison.lines.map(line => line.en).join(' | '));
   // The baseline is not stale: it is the same golden set.
   assert.deepEqual(baseline.results.map(result => result.id).sort(), current.results.map(result => result.id).sort());
+});
+
+test('phrase coverage and overview damping rank the answering page, not the listing one', () => {
+  // A course overview repeats every keyword of its lessons; a specific question must
+  // reach the lesson, and with the signals off the overview wins again — proving the
+  // weights are live code, not decoration.
+  const specific = searchLibrary('How deep do eddy currents actually reach and what sets that depth', { limit: 5 });
+  assert.ok(['book-et#p3', 'nde-et#et-principles'].includes(specific.hits[0].document.id),
+    `the depth-of-penetration page must win, got ${specific.hits[0].document.id}`);
+  assert.notEqual(specific.hits[0].document.id, 'nde-et#overview');
+
+  const plain = searchLibrary('How deep do eddy currents actually reach and what sets that depth', {
+    limit: 5, phraseCoverage: 0, overviewDamping: 0,
+  });
+  assert.equal(plain.hits[0].document.id, 'nde-et#overview', 'without the signals the overview must win again');
+  assert.notDeepEqual(plain.hits.map(hit => hit.document.id), specific.hits.map(hit => hit.document.id));
+
+  // Asking for the whole course keeps its overview first: damping is a demotion, not a ban.
+  const broad = searchLibrary('Give me an overview of the eddy current course', { limit: 5 });
+  assert.equal(broad.hits[0].document.id, 'nde-et#overview');
 });
 
 test('the review-page damping helps study questions and is off for revision', () => {

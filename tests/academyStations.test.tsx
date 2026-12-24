@@ -101,15 +101,18 @@ test('clicking a station opens its default tab', () => {
 });
 
 
-test('the academy hub presents six sequential learner steps and the university separately', () => {
+test('the academy hub links to the single discipline index without repeating its eight cards', () => {
   const opened: string[] = [];
   const ui = render(<AcademyHub language="ar" onOpenHash={hash => opened.push(hash)} />);
 
   const journey = ui.container.querySelector('section[aria-label="رحلة التعلم الأساسية"]');
   assert.ok(journey, 'the core learning journey must be visible');
   assert.equal(journey.querySelectorAll('button').length, 6, 'the learner journey must contain six sequential steps');
+  assert.equal(ui.queryByRole('heading', { name: 'التخصصات الهندسية الثمانية' }), null,
+    'the home page must not duplicate the dedicated eight-discipline index');
 
+  fireEvent.click(ui.getByTestId('academy-hub-choose-discipline'));
   fireEvent.click(ui.getByTestId('academy-university-destination'));
-  assert.deepEqual(opened, ['#academy/university']);
+  assert.deepEqual(opened, ['#academy/disciplines', '#academy/university']);
   cleanup();
 });

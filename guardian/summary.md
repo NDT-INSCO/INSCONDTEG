@@ -1,10 +1,10 @@
 ## guardian cycle — warn
 
-- run: `2026-12-24T21:33:40.697Z` (1s)
-- entry bundle: **844 KB** (`assets/index-DmfeF2Df.js`)
+- run: `2026-12-24T21:51:27.417Z` (1s)
+- entry bundle: **843 KB** (`assets/index-DmfeF2Df.js`)
 - largest chunk: **1784 KB** (`assets/AcademyContent-CPN_8tKr.js`)
-- total JS: **12973 KB** · published site: **31670 KB** in 209 files
-- previous cycle: `2026-12-24T21:25:20.632Z`
+- total JS: **12967 KB** · published site: **31669 KB** in 210 files
+- previous cycle: `2026-12-24T21:33:39.495Z`
 
 ### Steps
 
@@ -14,16 +14,16 @@
 
 ### Budgets
 
-| entry bundle | 844 KB | 844 KB | 0% | ok |
+| entry bundle | 843 KB | 844 KB | -0.1% | ok |
 | largest chunk | 1784 KB | 1784 KB | 0% | ok |
-| total JavaScript | 12973 KB | 12973 KB | 0% | warn |
-| total published site | 31670 KB | 31668 KB | 0% | warn |
-| published file count | 209 | 209 | 0% | ok |
+| total JavaScript | 12967 KB | 12973 KB | 0% | warn |
+| total published site | 31669 KB | 31670 KB | 0% | warn |
+| published file count | 210 | 209 | +0.5% | ok |
 
 ### Needs attention (a breach fails the cycle; a warning does not)
 
-- total JavaScript: 12973 KB — Over the warning limit 12600
-- total published site: 31670 KB — Over the warning limit 31600
+- total JavaScript: 12967 KB — Over the warning limit 12600
+- total published site: 31669 KB — Over the warning limit 31600
 
 ### Training corpus backlog
 

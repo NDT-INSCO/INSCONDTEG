@@ -1,10 +1,10 @@
 ## guardian cycle — warn
 
-- run: `2026-12-24T04:48:24.810Z` (40s)
+- run: `2026-12-24T18:17:01.586Z` (37s)
 - entry bundle: **844 KB** (`assets/index-KdersY3X.js`)
 - largest chunk: **1792 KB** (`assets/AcademyContent-BTag-bF9.js`)
 - total JS: **12641 KB** · published site: **31138 KB** in 209 files
-- previous cycle: `2026-12-23T18:38:23.786Z`
+- previous cycle: `2026-12-24T04:47:44.732Z`
 
 ### Steps
 
@@ -17,9 +17,9 @@
 ### Budgets
 
 | entry bundle | 844 KB | 844 KB | 0% | ok |
-| largest chunk | 1792 KB | 1782 KB | +0.6% | ok |
-| total JavaScript | 12641 KB | 12631 KB | +0.1% | warn |
-| total published site | 31138 KB | 31128 KB | 0% | ok |
+| largest chunk | 1792 KB | 1792 KB | 0% | ok |
+| total JavaScript | 12641 KB | 12641 KB | 0% | warn |
+| total published site | 31138 KB | 31138 KB | 0% | ok |
 | published file count | 209 | 209 | 0% | ok |
 
 ### Needs attention (a breach fails the cycle; a warning does not)

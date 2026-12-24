@@ -2440,8 +2440,9 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
                 <div className="rounded-2xl border border-[#1e2759] bg-[#06091a] p-3" dir="ltr">
                   <svg viewBox="0 0 600 96" className="w-full h-24" role="img" aria-label={isAr ? 'مخطط WRC-1992 للرقم الفريتي FN' : 'WRC-1992 Cr_eq vs Ni_eq Ferrite Number gauge'}>
                     <rect x="40" y="34" width="520" height="24" rx="6" fill="#0f172a" stroke="#334155" />
-                    <rect x={40 + (3 / 25) * 520} y="34" width={((10 - 3) / 25) * 520} height="24" fill="#10b981" fillOpacity="0.28" stroke="#34d399" />
-                    <circle cx={Math.min(550, 40 + (Math.min(25, estFn) / 25) * 520)} cy="46" r="7" fill={fnSafe ? '#34d399' : '#fbbf24'} stroke="#fff" strokeWidth="1.5" className="sim-pulse-glow" />
+                    <rect x={40 + (3 / 25) * 520} y="34" width={((10 - 3) / 25) * 520} height="24" fill="#10b981" fillOpacity="0.28" stroke="#34d399" className="sim-dash-flow" />
+                    <circle cx={Math.min(550, 40 + (Math.min(25, estFn) / 25) * 520)} cy="46" r="12" fill="none" stroke={fnSafe ? '#34d399' : '#fbbf24'} strokeOpacity="0.6" strokeWidth="1.5" className="sim-heat-ripple sim-smooth-geom" />
+                    <circle cx={Math.min(550, 40 + (Math.min(25, estFn) / 25) * 520)} cy="46" r="7" fill={fnSafe ? '#34d399' : '#fbbf24'} stroke="#fff" strokeWidth="1.5" className="sim-pulse-glow sim-smooth-geom" />
                     <text x="300" y="22" fill="#cbd5e1" fontSize="10" textAnchor="middle" fontFamily="monospace">
                       WRC-1992 Safe Band: 3–10 FN · Current: {estFn} FN (Cr_eq/Ni_eq={(matCrEq / matNiEq).toFixed(2)})
                     </text>
@@ -3424,8 +3425,25 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
                 <rect x="200" y="52" width="14" height="24" fill="#475569" />
                 {/* Helium atom stream */}
                 <line x1="214" y1="47" x2="390" y2="47" stroke={ltTracerGas === 'helium' ? '#fbbf24' : '#94a3b8'} strokeWidth={Math.max(1.5, ltOrificeDiameterUm * 0.45)} className="sim-dash-flow-fast" />
+                {[0, 1, 2].map((idx) => (
+                  <circle
+                    key={`he-${idx}`}
+                    cx="214"
+                    cy={47 + (idx - 1) * 2.5}
+                    r={ltTracerGas === 'helium' ? 3.2 : 2.4}
+                    fill={ltTracerGas === 'helium' ? '#fde047' : '#cbd5e1'}
+                    className="sim-particle-stream"
+                    style={{
+                      animationDelay: `${idx * 0.5}s`,
+                      animationDuration: ltTracerGas === 'helium' ? '1.15s' : '2.0s',
+                    }}
+                  />
+                ))}
+                {!ltCalculations.isAcceptable && (
+                  <circle cx="214" cy="47" r="10" fill="none" stroke="#f43f5e" strokeOpacity="0.7" strokeWidth="1.5" className="sim-heat-ripple" />
+                )}
                 {/* Mass spec chamber */}
-                <rect x="390" y="18" width="170" height="58" rx="6" fill="#1e1b4b" stroke={ltCalculations.isAcceptable ? '#34d399' : '#f43f5e'} strokeWidth="2" />
+                <rect x="390" y="18" width="170" height="58" rx="6" fill="#1e1b4b" stroke={ltCalculations.isAcceptable ? '#34d399' : '#f43f5e'} strokeWidth="2" className={ltCalculations.isAcceptable ? '' : 'sim-pulse-glow'} />
                 <text x="475" y="42" fill="#fde68a" fontSize="9.5" textAnchor="middle" fontFamily="monospace">HMSLD 10^{ltVacuumLevelExponent} mbar</text>
                 <text x="475" y="58" fill={ltCalculations.isAcceptable ? '#6ee7b7' : '#fda4af'} fontSize="9.5" fontWeight="bold" textAnchor="middle" fontFamily="monospace">
                   Q = {ltCalculations.actualLeakRate.toExponential(1)}
@@ -3660,14 +3678,20 @@ const CoreInteractiveBookExperiment: React.FC<InteractiveBookExperimentProps> = 
 
           <div className="rounded-2xl border border-[#1e2759] bg-[#06091a] p-3" dir="ltr">
             <svg viewBox="0 0 600 94" className="w-full h-24" role="img" aria-label={isAr ? 'خريطة حرارية ثلاثية الطور لقضبان التوزيع' : 'Three-phase electrical busbar thermogram'}>
+              <line x1="160" y1="46" x2="430" y2="46" stroke="#38bdf8" strokeOpacity="0.45" strokeWidth="2" className="sim-dash-flow-fast" />
               {[
                 { label: 'L1 (Ref)', x: 110, temp: irtReferenceTempC, hot: false },
                 { label: 'L2 (Hotspot)', x: 295, temp: irtComponentTempC, hot: true },
                 { label: 'L3 (Ref)', x: 480, temp: irtReferenceTempC, hot: false },
               ].map((p) => (
                 <g key={p.label}>
-                  <rect x={p.x - 50} y="24" width="100" height="44" rx="6" fill={p.hot ? '#7f1d1d' : '#0f172a'} stroke={p.hot ? '#fbbf24' : '#38bdf8'} strokeWidth="1.8" />
-                  {p.hot && <circle cx={p.x} cy="46" r={Math.min(20, 8 + irtHotspotSeverity.deltaTC * 0.25)} fill="#f97316" fillOpacity="0.65" className="sim-pulse-glow" />}
+                  <rect x={p.x - 50} y="24" width="100" height="44" rx="6" fill={p.hot ? '#7f1d1d' : '#0f172a'} stroke={p.hot ? '#fbbf24' : '#38bdf8'} strokeWidth="1.8" className={p.hot ? 'sim-pulse-glow' : ''} />
+                  {p.hot && (
+                    <>
+                      <circle cx={p.x} cy="46" r={Math.min(24, 10 + irtHotspotSeverity.deltaTC * 0.28)} fill="none" stroke="#fb923c" strokeOpacity="0.7" strokeWidth="1.5" className="sim-heat-ripple" />
+                      <circle cx={p.x} cy="46" r={Math.min(20, 8 + irtHotspotSeverity.deltaTC * 0.25)} fill="#f97316" fillOpacity="0.65" className="sim-pulse-glow" />
+                    </>
+                  )}
                   <text x={p.x} y="49" fill="#ffffff" fontSize="10" fontWeight="bold" textAnchor="middle" fontFamily="monospace">{p.label} · {p.temp}°C</text>
                 </g>
               ))}

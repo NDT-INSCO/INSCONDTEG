@@ -6002,4 +6002,115 @@ test('IsotopeDecayCurveChart synchronizes halo, shot marker, half-life milestone
   }
 });
 
+test('IsotopeDecayCurveChart glides the shot marker along the exponential curve on quick-jump transitions and respects reduced motion', async () => {
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  const shotLine = ui.getByTestId('isotope-decay-shot-line');
+  const shotDot = ui.getByTestId('isotope-decay-shot-dot');
+
+  const initialX = Number(shotLine.getAttribute('x1'));
+  const initialY = Number(shotDot.getAttribute('cy'));
+
+  // Click 1×T½ quick-jump -> starts curve-following easeCubicInOut glide immediately
+  fireEvent.click(ui.getByTestId('isotope-decay-jump-half1'));
+  assert.equal(shotLine.getAttribute('data-transitioning'), 'true');
+  const midStartX = Number(shotLine.getAttribute('x1'));
+  assert.equal(midStartX, Number(shotLine.getAttribute('x2')));
+  assert.ok(midStartX > initialX, 'Expected shot marker X to begin gliding right toward 1×T½');
+
+  await waitFor(
+    () => {
+      assert.equal(shotLine.getAttribute('data-transitioning'), 'false');
+    },
+    { timeout: 2500 }
+  );
+
+  const settledX = Number(shotLine.getAttribute('x1'));
+  const settledY = Number(shotDot.getAttribute('cy'));
+  assert.ok(settledX > midStartX, 'Expected settled 1×T½ X further right than first morph frame');
+  assert.ok(settledY > initialY, 'Expected settled 1×T½ Y lower on the chart (higher SVG y)');
+  // Confirm decay curve midpoint check against 50% of 45 Ci = 22.5 Ci (baseline y=252, top y=32, yAxisMax=200 -> ~227.25)
+  assert.ok(Math.abs(settledY - 227.25) < 1.5, `Expected ~227.25 SVG y at 50% remaining activity, got ${settledY}`);
+  cleanup();
+
+  // Verify prefers-reduced-motion: reduce snaps shot-date quick jumps immediately
+  const origMatchMedia = window.matchMedia;
+  window.matchMedia = ((query: string) => ({
+    matches: query.includes('prefers-reduced-motion'),
+    media: query,
+    onchange: null,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    dispatchEvent: () => false
+  })) as typeof window.matchMedia;
+
+  try {
+    const uiReduced = render(<GeRadiographicExposureTimeApp language="en" />);
+    const reducedShotLine = uiReduced.getByTestId('isotope-decay-shot-line');
+    fireEvent.click(uiReduced.getByTestId('isotope-decay-jump-half2'));
+    assert.equal(reducedShotLine.getAttribute('data-transitioning'), 'false');
+    cleanup();
+  } finally {
+    window.matchMedia = origMatchMedia;
+  }
+});
+
+test('IsotopeDecayCurveChart shows an interactive thumb-anchored date scrubber tooltip on hover, focus, scrub, milestone, and 4D playback', () => {
+  const ui = render(<GeRadiographicExposureTimeApp language="en" />);
+  const scrubber = ui.getByTestId('isotope-decay-day-scrubber') as HTMLInputElement;
+  const scrubberWrapper = scrubber.parentElement as HTMLElement;
+
+  // Hidden by default and SVG hover tooltip remains completely independent
+  assert.equal(ui.queryByTestId('isotope-decay-scrubber-tooltip'), null);
+  assert.equal(ui.queryByTestId('isotope-decay-tooltip'), null);
+
+  // Hovering the scrubber shows tooltip with date, day offset, Ci, %, and ×T½
+  fireEvent.mouseEnter(scrubberWrapper);
+  const tooltip = ui.getByTestId('isotope-decay-scrubber-tooltip');
+  assert.ok((tooltip.textContent || '').includes('IR192'));
+  assert.ok((tooltip.textContent || '').includes('Ci'));
+  assert.ok((tooltip.textContent || '').includes('%'));
+  assert.ok((tooltip.textContent || '').includes('×T½'));
+  assert.equal(scrubber.getAttribute('aria-describedby'), 'isotope-decay-scrubber-tooltip');
+
+  // Scrubbing to 1×T½ (74 days for Ir-192) updates tooltip telemetry and shows milestone badge
+  const initialLeft = tooltip.style.left;
+  fireEvent.change(scrubber, { target: { value: '74' } });
+  const updatedTooltip = ui.getByTestId('isotope-decay-scrubber-tooltip');
+  assert.ok((updatedTooltip.textContent || '').includes('+74d'));
+  assert.notEqual(updatedTooltip.style.left, initialLeft);
+  const milestoneBadge = ui.getByTestId('isotope-decay-scrubber-milestone');
+  assert.ok((milestoneBadge.textContent || '').includes('1×T½ Milestone (50%)'));
+
+  // Leaving the scrubber hides tooltip when not focused or playing
+  fireEvent.mouseLeave(scrubberWrapper);
+  assert.equal(ui.queryByTestId('isotope-decay-scrubber-tooltip'), null);
+
+  // Focusing the scrubber re-displays tooltip; blurring hides it
+  fireEvent.focus(scrubber);
+  assert.ok(ui.getByTestId('isotope-decay-scrubber-tooltip'));
+  fireEvent.blur(scrubber);
+  assert.equal(ui.queryByTestId('isotope-decay-scrubber-tooltip'), null);
+
+  // Active 4D playback keeps scrubber tooltip visible; pausing hides it
+  const playBtn = ui.getByTestId('isotope-decay-play-btn');
+  fireEvent.click(playBtn);
+  assert.ok(ui.getByTestId('isotope-decay-scrubber-tooltip'));
+  fireEvent.click(playBtn);
+  assert.equal(ui.queryByTestId('isotope-decay-scrubber-tooltip'), null);
+  cleanup();
+
+  // Arabic RTL renders bilingual labels and physical LTR thumb tracking
+  const uiAr = render(<GeRadiographicExposureTimeApp language="ar" />);
+  const scrubberAr = uiAr.getByTestId('isotope-decay-day-scrubber') as HTMLInputElement;
+  assert.equal(scrubberAr.parentElement?.getAttribute('dir'), 'ltr');
+  fireEvent.focus(scrubberAr);
+  const tooltipAr = uiAr.getByTestId('isotope-decay-scrubber-tooltip');
+  assert.equal(tooltipAr.getAttribute('dir'), 'rtl');
+  assert.ok((tooltipAr.textContent || '').includes('أنصاف العمر'));
+  cleanup();
+});
+
+
 

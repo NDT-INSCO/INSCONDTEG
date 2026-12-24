@@ -496,7 +496,7 @@ export const PwhtInsideWeldInspectorPanel: React.FC<PwhtInsideWeldInput> = ({
             />
 
             {/* Live Thermal Heat Glow Overlay */}
-            <rect x="24" y="42" width="592" height="140" fill="url(#pwhtHeatCoreGlow)" />
+            <rect x="24" y="42" width="592" height="140" fill="url(#pwhtHeatCoreGlow)" className="sim-pulse-glow" />
 
             {/* Residual Tensile Stress Arrows (shrink as stress relaxes!) */}
             <g opacity={physics.currentStressMpa > 75 ? 0.95 : 0.45}>
@@ -508,6 +508,7 @@ export const PwhtInsideWeldInspectorPanel: React.FC<PwhtInsideWeldInput> = ({
                 y2={115}
                 stroke={physics.currentStressMpa > 200 ? '#f43f5e' : '#34d399'}
                 strokeWidth="3"
+                className="sim-smooth-geom"
               />
               <polygon
                 points={`${305 - stressArrowLen - 7},115 ${305 - stressArrowLen + 2},110 ${305 - stressArrowLen + 2},120`}
@@ -521,6 +522,7 @@ export const PwhtInsideWeldInspectorPanel: React.FC<PwhtInsideWeldInput> = ({
                 y2={115}
                 stroke={physics.currentStressMpa > 200 ? '#f43f5e' : '#34d399'}
                 strokeWidth="3"
+                className="sim-smooth-geom"
               />
               <polygon
                 points={`${335 + stressArrowLen + 7},115 ${335 + stressArrowLen - 2},110 ${335 + stressArrowLen - 2},120`}
@@ -532,7 +534,7 @@ export const PwhtInsideWeldInspectorPanel: React.FC<PwhtInsideWeldInput> = ({
             {liveTempC >= 100 && physics.hydrogenEscapedPct < 96 && (
               <g>
                 {[275, 305, 335, 365].map((hx, idx) => (
-                  <g key={hx}>
+                  <g key={hx} className="sim-drift-float" style={{ animationDelay: `${idx * 0.35}s` }}>
                     <line
                       x1={hx}
                       y1={64}
@@ -540,9 +542,9 @@ export const PwhtInsideWeldInspectorPanel: React.FC<PwhtInsideWeldInput> = ({
                       y2={30 - (idx % 2) * 8}
                       stroke="#38bdf8"
                       strokeWidth="1.6"
-                      strokeDasharray="3 2"
+                      className="sim-dash-flow-fast"
                     />
-                    <circle cx={hx} cy={22 - (idx % 2) * 6} r="4.5" fill="#0ea5e9" />
+                    <circle cx={hx} cy={22 - (idx % 2) * 6} r="4.5" fill="#0ea5e9" className="sim-pulse-glow" />
                     <text x={hx} y={14 - (idx % 2) * 6} fill="#bae6fd" fontSize="8" textAnchor="middle" fontWeight="bold">
                       H₂
                     </text>
@@ -596,7 +598,7 @@ export const PwhtInsideWeldInspectorPanel: React.FC<PwhtInsideWeldInput> = ({
             <path d="M 195 10 Q 178 72 210 130" fill="none" stroke="#334155" strokeWidth="1.5" />
 
             {physics.latticeState === 'BCT_MARTENSITE' && (
-              <g stroke="#fb7185" strokeWidth="2.2" strokeLinecap="round">
+              <g stroke="#fb7185" strokeWidth="2.2" strokeLinecap="round" className="sim-pulse-glow">
                 <line x1="32" y1="24" x2="72" y2="54" />
                 <line x1="55" y1="20" x2="36" y2="58" />
                 <line x1="130" y1="22" x2="178" y2="52" />
@@ -610,14 +612,14 @@ export const PwhtInsideWeldInspectorPanel: React.FC<PwhtInsideWeldInput> = ({
 
             {physics.latticeState === 'TRANSITION_CARBIDES' && (
               <g>
-                <g stroke="#fbbf24" strokeWidth="1.7" strokeDasharray="5 3">
+                <g stroke="#fbbf24" strokeWidth="1.7" className="sim-dash-flow">
                   <line x1="36" y1="28" x2="74" y2="52" />
                   <line x1="132" y1="26" x2="174" y2="54" />
                   <line x1="46" y1="88" x2="84" y2="112" />
                   <line x1="132" y1="88" x2="170" y2="114" />
                 </g>
                 {[48, 86, 148, 168, 224, 242, 62, 152, 226].map((cx, idx) => (
-                  <circle key={idx} cx={cx} cy={idx < 6 ? 38 + (idx % 3) * 8 : 102 + (idx % 2) * 10} r="2.8" fill="#f59e0b" />
+                  <circle key={idx} cx={cx} cy={idx < 6 ? 38 + (idx % 3) * 8 : 102 + (idx % 2) * 10} r="2.8" fill="#f59e0b" className="sim-pulse-glow" />
                 ))}
               </g>
             )}
@@ -633,6 +635,8 @@ export const PwhtInsideWeldInspectorPanel: React.FC<PwhtInsideWeldInput> = ({
                     fill="#34d399"
                     stroke="#065f46"
                     strokeWidth="0.9"
+                    className="sim-pulse-glow"
+                    style={{ animationDelay: `${(idx % 5) * 0.25}s` }}
                   />
                 ))}
               </g>

@@ -5,6 +5,7 @@ import { VirtualSignaturePad } from './VirtualSignaturePad';
 import { DacCalibrationBuilder } from './DacCalibrationBuilder';
 import { V1V2CalibrationLab } from './V1V2CalibrationLab';
 import { BeamConeAndDefectExplorer } from './BeamConeAndDefectExplorer';
+import { WeldFlaw3DOrientationViewer } from './WeldFlaw3DOrientationViewer';
 import { NdtAudioControlChip } from './NdtAudioControlChip';
 import {
   playCalibrationClick,
@@ -633,33 +634,96 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
     let rafId = 0;
     const startMs = Date.now();
 
+    const drawWavePacketDots = (
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number,
+      phase: number,
+      count: number,
+      color: string,
+      radius = 2.6,
+      reverse = false
+    ) => {
+      for (let i = 0; i < count; i++) {
+        const rawT = (phase + i / count) % 1;
+        const t = reverse ? 1 - rawT : rawT;
+        const px = x1 + (x2 - x1) * t;
+        const py = y1 + (y2 - y1) * t;
+        const alpha = Math.sin(t * Math.PI);
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.globalAlpha = Math.max(0.18, alpha);
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = Math.max(0.08, alpha * 0.35);
+        ctx.beginPath();
+        ctx.arc(px, py, radius * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    };
+
     const renderWeldFrame = (phaseSec: number) => {
       const width = canvas.width;
       const height = canvas.height;
 
-      ctx.fillStyle = '#050814';
+      // Deep precision CAD background with subtle radial vignette
+      const bgGrad = ctx.createRadialGradient(width * 0.5, height * 0.42, 30, width * 0.5, height * 0.5, width * 0.65);
+      bgGrad.addColorStop(0, '#0a1228');
+      bgGrad.addColorStop(0.6, '#050a18');
+      bgGrad.addColorStop(1, '#02040b');
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, width, height);
+
+      // Subtle precision millimeter background grid
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.055)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx <= width; gx += 34) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, height);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy <= height; gy += 34) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(width, gy);
+        ctx.stroke();
+      }
 
       const originX = width / 2;
       const scale = Math.min((width * 0.82) / 150, (height * 0.68) / 38);
+      const packetSpeed = waveMode === 'longitudinal' ? 0.95 : 0.62;
+      const packetPhase = phaseSec * packetSpeed;
 
       if (specimenGeometry === 'flat') {
         // ==================== FLAT PLATE BUTT WELD GEOMETRY ====================
-        const originY = 58;
+        const originY = 60;
         const plateThicknessPx = plateThicknessMm * scale;
         const bottomY = originY + plateThicknessPx;
-        const halfPlateWidthPx = 70 * scale;
+        const halfPlateWidthPx = 72 * scale;
+        const capHalfPx = (capWidthMm / 2) * scale;
+        const rootHalfPx = 1.6 * scale;
+        const hazPx = 5.5 * scale;
 
-        // Base Metal Plates
-        ctx.fillStyle = '#131a33';
-        ctx.strokeStyle = '#2b3b6b';
-        ctx.lineWidth = 1.5;
+        // Brushed metallic base plate gradient
+        const metalGrad = ctx.createLinearGradient(0, originY, 0, bottomY);
+        metalGrad.addColorStop(0, '#1e2c4a');
+        metalGrad.addColorStop(0.18, '#141e36');
+        metalGrad.addColorStop(0.5, '#192644');
+        metalGrad.addColorStop(0.84, '#111a2f');
+        metalGrad.addColorStop(1, '#1d2b48');
 
         // Left Plate
+        ctx.fillStyle = metalGrad;
+        ctx.strokeStyle = '#3b5387';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(originX - halfPlateWidthPx, originY);
-        ctx.lineTo(originX - (capWidthMm / 2) * scale, originY);
-        ctx.lineTo(originX - 1.5 * scale, bottomY);
+        ctx.lineTo(originX - capHalfPx, originY);
+        ctx.lineTo(originX - rootHalfPx, bottomY);
         ctx.lineTo(originX - halfPlateWidthPx, bottomY);
         ctx.closePath();
         ctx.fill();
@@ -668,41 +732,114 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
         // Right Plate
         ctx.beginPath();
         ctx.moveTo(originX + halfPlateWidthPx, originY);
-        ctx.lineTo(originX + (capWidthMm / 2) * scale, originY);
-        ctx.lineTo(originX + 1.5 * scale, bottomY);
+        ctx.lineTo(originX + capHalfPx, originY);
+        ctx.lineTo(originX + rootHalfPx, bottomY);
         ctx.lineTo(originX + halfPlateWidthPx, bottomY);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Weld Metal V-Groove
-        ctx.fillStyle = '#1f2b52';
+        // Subtle metallic surface sheen bars
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+        ctx.lineWidth = 1;
+        for (let r = 1; r < 5; r++) {
+          const ly = originY + (plateThicknessPx * r) / 5;
+          ctx.beginPath();
+          ctx.moveTo(originX - halfPlateWidthPx + 4, ly);
+          ctx.lineTo(originX - capHalfPx - hazPx * 0.4, ly);
+          ctx.moveTo(originX + capHalfPx + hazPx * 0.4, ly);
+          ctx.lineTo(originX + halfPlateWidthPx - 4, ly);
+          ctx.stroke();
+        }
+
+        // Heat-Affected Zone (HAZ) thermal gradient bands along both bevels
+        const drawHaz = (sign: -1 | 1) => {
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.10)';
+          ctx.beginPath();
+          ctx.moveTo(originX + sign * capHalfPx, originY);
+          ctx.lineTo(originX + sign * (capHalfPx + hazPx), originY);
+          ctx.lineTo(originX + sign * (rootHalfPx + hazPx * 0.72), bottomY);
+          ctx.lineTo(originX + sign * rootHalfPx, bottomY);
+          ctx.closePath();
+          ctx.fill();
+        };
+        drawHaz(-1);
+        drawHaz(1);
+
+        // Weld Metal V-Groove with layered pass shading
+        const weldGrad = ctx.createLinearGradient(0, originY - 4 * scale, 0, bottomY + 3 * scale);
+        weldGrad.addColorStop(0, '#33487d');
+        weldGrad.addColorStop(0.45, '#22325f');
+        weldGrad.addColorStop(1, '#2b3e73');
+        ctx.fillStyle = weldGrad;
         ctx.beginPath();
-        ctx.moveTo(originX - (capWidthMm / 2) * scale, originY);
-        ctx.quadraticCurveTo(originX, originY - 3.5 * scale, originX + (capWidthMm / 2) * scale, originY);
-        ctx.lineTo(originX + 1.5 * scale, bottomY);
-        ctx.quadraticCurveTo(originX, bottomY + 2.5 * scale, originX - 1.5 * scale, bottomY);
+        ctx.moveTo(originX - capHalfPx, originY);
+        ctx.quadraticCurveTo(originX, originY - 4 * scale, originX + capHalfPx, originY);
+        ctx.lineTo(originX + rootHalfPx, bottomY);
+        ctx.quadraticCurveTo(originX, bottomY + 2.8 * scale, originX - rootHalfPx, bottomY);
         ctx.closePath();
         ctx.fill();
-        ctx.strokeStyle = '#435894';
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = '#6080c4';
+        ctx.lineWidth = 1.2;
         ctx.stroke();
 
-        // Centerline
+        // Weld pass layer beads (root / hot / fill / cap)
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.18)';
+        ctx.lineWidth = 1;
+        for (const frac of [0.22, 0.48, 0.74]) {
+          const py = originY + plateThicknessPx * frac;
+          const halfW = capHalfPx * (1 - frac) + rootHalfPx * frac;
+          ctx.beginPath();
+          ctx.moveTo(originX - halfW + 1, py);
+          ctx.quadraticCurveTo(originX, py - 2.6, originX + halfW - 1, py);
+          ctx.stroke();
+        }
+
+        // Top Surface Millimeter Ruler Ticks (Relative to Weld Centerline)
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+        ctx.font = '8px monospace';
+        ctx.textAlign = 'center';
+        for (let mm = -60; mm <= 60; mm += 10) {
+          const rx = originX + mm * scale;
+          ctx.beginPath();
+          ctx.moveTo(rx, originY);
+          ctx.lineTo(rx, originY - (mm % 20 === 0 ? 6 : 3.5));
+          ctx.stroke();
+          if (mm !== 0 && mm % 20 === 0) {
+            ctx.fillText(`${mm > 0 ? '+' : ''}${mm}`, rx, originY - 9);
+          }
+        }
+
+        // Left Depth Scale (0, 1/2T, T)
+        const rulerLeftX = originX - halfPlateWidthPx - 6;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.32)';
+        ctx.beginPath();
+        ctx.moveTo(rulerLeftX, originY);
+        ctx.lineTo(rulerLeftX, bottomY);
+        ctx.stroke();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.textAlign = 'right';
+        ctx.font = '8.5px monospace';
+        ctx.fillText('0', rulerLeftX - 4, originY + 3);
+        ctx.fillText(`½T`, rulerLeftX - 4, originY + plateThicknessPx * 0.5 + 3);
+        ctx.fillText(`T=${plateThicknessMm}`, rulerLeftX - 4, bottomY + 3);
+
+        // Centerline
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.42)';
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
         ctx.moveTo(originX, originY - 22);
-        ctx.lineTo(originX, bottomY + 18);
+        ctx.lineTo(originX, bottomY + 20);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '10px monospace';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 9.5px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(`FLAT PLATE WELD ℄ (t = ${plateThicknessMm}mm)`, originX, originY - 26);
+        ctx.fillText(`FLAT PLATE BUTT WELD ℄  ·  t = ${plateThicknessMm}mm  ·  HAZ`, originX, originY - 36);
 
-        // Draw Target Flaw (All 16 Morphologies)
+        // Target Flaw (All 16 Morphologies)
         const effectiveFlawXmm =
           currentFlaw.id === 'base_lamination'
             ? Math.abs(currentFlaw.distanceFromWeldCenterMm)
@@ -720,13 +857,44 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
           isHit
         );
 
+        // Pulsing acoustic target ring when flaw is hit
+        if (isHit) {
+          const pulseR = 6 + ((phaseSec * 18) % 16);
+          const pulseA = Math.max(0, 1 - pulseR / 22) * 0.75;
+          ctx.save();
+          ctx.strokeStyle = `rgba(244, 63, 94, ${pulseA.toFixed(2)})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(flawCanvasX, flawCanvasY, pulseR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
         // Draw Probe & Wedge at probeIndexXmm
         const probeX = originX + probeIndexXmm * scale;
         const wedgeW = (instrumentMode === 'paut' ? 22 : 17) * scale;
-        const wedgeH = 13 * scale;
+        const wedgeH = 13.5 * scale;
 
-        ctx.fillStyle = instrumentMode === 'paut' ? 'rgba(245, 158, 11, 0.22)' : 'rgba(56, 189, 248, 0.22)';
-        ctx.strokeStyle = instrumentMode === 'paut' ? '#f59e0b' : '#38bdf8';
+        // Dynamic shimmering couplant gel film under wedge
+        const couplantAlpha = 0.4 + 0.25 * Math.sin(phaseSec * 5.2);
+        const couplantGrad = ctx.createLinearGradient(probeX - 2, originY, probeX + wedgeW + 3, originY);
+        couplantGrad.addColorStop(0, 'rgba(34, 211, 238, 0.0)');
+        couplantGrad.addColorStop(0.5, `rgba(34, 211, 238, ${couplantAlpha.toFixed(2)})`);
+        couplantGrad.addColorStop(1, 'rgba(34, 211, 238, 0.0)');
+        ctx.fillStyle = couplantGrad;
+        ctx.fillRect(probeX - 2, originY - 1.5, wedgeW + 4, 3.5);
+
+        // Perspex wedge body with translucent glass gradient
+        const wedgeGrad = ctx.createLinearGradient(probeX, originY - wedgeH, probeX + wedgeW, originY);
+        if (instrumentMode === 'paut') {
+          wedgeGrad.addColorStop(0, 'rgba(245, 158, 11, 0.36)');
+          wedgeGrad.addColorStop(1, 'rgba(180, 83, 9, 0.16)');
+        } else {
+          wedgeGrad.addColorStop(0, 'rgba(56, 189, 248, 0.36)');
+          wedgeGrad.addColorStop(1, 'rgba(14, 116, 144, 0.16)');
+        }
+        ctx.fillStyle = wedgeGrad;
+        ctx.strokeStyle = instrumentMode === 'paut' ? '#fbbf24' : '#38bdf8';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(probeX, originY);
@@ -737,42 +905,61 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
         ctx.fill();
         ctx.stroke();
 
-        // PAUT multi-element array ticks vs single UT crystal + refracted wedge ray
+        // Coaxial cable pigtail hint rising off wedge
+        ctx.strokeStyle = instrumentMode === 'paut' ? 'rgba(245, 158, 11, 0.55)' : 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(probeX + wedgeW * 0.78, originY - wedgeH);
+        ctx.quadraticCurveTo(probeX + wedgeW * 0.92, originY - wedgeH - 12, probeX + wedgeW * 1.15, originY - wedgeH - 10);
+        ctx.stroke();
+
+        // PAUT staggered piezo array firing animation vs pulsing UT crystal
         if (instrumentMode === 'paut') {
           for (let el = 0; el < 8; el++) {
-            ctx.fillStyle = '#fbbf24';
-            ctx.fillRect(probeX + (4 + el * 1.9) * scale, originY - wedgeH * 0.85, 1.3 * scale, 3.2 * scale);
+            const fireWave = 0.5 + 0.5 * Math.sin(phaseSec * 9.5 - el * 0.58);
+            ctx.fillStyle = fireWave > 0.72 ? '#fef08a' : `rgba(251, 191, 36, ${(0.35 + fireWave * 0.55).toFixed(2)})`;
+            ctx.fillRect(probeX + (4 + el * 1.9) * scale, originY - wedgeH * 0.85, 1.35 * scale, 3.4 * scale);
           }
         } else {
-          ctx.fillStyle = '#38bdf8';
-          ctx.fillRect(probeX + 4 * scale, originY - wedgeH * 0.82, 8 * scale, 3.5 * scale);
+          const crystalPulse = 0.55 + 0.45 * Math.sin(phaseSec * 8.5);
+          ctx.fillStyle = `rgba(56, 189, 248, ${crystalPulse.toFixed(2)})`;
+          ctx.fillRect(probeX + 4 * scale, originY - wedgeH * 0.82, 8 * scale, 3.6 * scale);
+          ctx.fillStyle = '#e0f2fe';
+          ctx.fillRect(probeX + 4 * scale, originY - wedgeH * 0.82, 8 * scale, 1.1 * scale);
         }
 
         if (showNearFieldAndWavefronts) {
-          ctx.strokeStyle = instrumentMode === 'paut' ? 'rgba(253, 224, 71, 0.75)' : 'rgba(186, 230, 253, 0.75)';
-          ctx.lineWidth = 1.3;
+          ctx.strokeStyle = instrumentMode === 'paut' ? 'rgba(253, 224, 71, 0.8)' : 'rgba(186, 230, 253, 0.8)';
+          ctx.lineWidth = 1.4;
           ctx.beginPath();
           ctx.moveTo(probeX + 7.5 * scale, originY - wedgeH * 0.72);
           ctx.lineTo(probeX, originY);
           ctx.stroke();
+          drawWavePacketDots(probeX + 7.5 * scale, originY - wedgeH * 0.72, probeX, originY, phaseSec * 1.8, 2, '#fef08a', 1.6);
         }
 
-        // Beam Index Red Dot
+        // Beam Index Point Red Laser Marker + Subtle vertical hair
         ctx.fillStyle = '#f43f5e';
         ctx.beginPath();
-        ctx.arc(probeX, originY, 3.2, 0, Math.PI * 2);
+        ctx.arc(probeX, originY, 3.4, 0, Math.PI * 2);
         ctx.fill();
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.5)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(probeX, originY - 8);
+        ctx.lineTo(probeX, originY + 5);
+        ctx.stroke();
 
-        ctx.fillStyle = '#e2e8f0';
+        ctx.fillStyle = '#f8fafc';
         ctx.font = 'bold 9px monospace';
         ctx.textAlign = 'center';
         ctx.fillText(
-          `${instrumentMode === 'paut' ? `${pautApertureElements}E PAUT` : 'UT'} ${effectiveBeamAngleDeg}° (X=${probeIndexXmm}mm)`,
+          `${instrumentMode === 'paut' ? `${pautApertureElements}E PAUT` : 'UT'} ${effectiveBeamAngleDeg}°  (X=${probeIndexXmm}mm)`,
           probeX + wedgeW / 2,
           originY - wedgeH - 6
         );
 
-        // Ray Tracing: Animated Beam Cone ("كوم الأشعة المتحرك") + PAUT Fan + Central Leg 1 & Leg 2
+        // Ray Tracing: Animated Beam Cone + Sweeping PAUT Fan + Central Leg 1 & Leg 2
         const leg1EndX = isStraightZeroBeam ? probeX : probeX - halfSkipSurfaceMm * scale;
         const leg1EndY =
           currentFlaw.id === 'base_lamination' && isHit ? flawCanvasY : bottomY;
@@ -808,55 +995,98 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
           });
         }
 
+        // Animated PAUT Sectorial Sweep Fan & Focal Waist Ring
         if (instrumentMode === 'paut') {
-          for (let fanDeg = 40; fanDeg <= 70; fanDeg += 5) {
+          const sweepDeg = pautMinAngleDeg + ((phaseSec * 22) % Math.max(10, pautMaxAngleDeg - pautMinAngleDeg));
+          for (let fanDeg = pautMinAngleDeg; fanDeg <= pautMaxAngleDeg; fanDeg += 4) {
             const fRad = (fanDeg * Math.PI) / 180;
             const fEndX = probeX - plateThicknessMm * Math.tan(fRad) * scale;
-            const fanPulse = 0.14 + 0.12 * Math.sin(phaseSec * 4.5 - fanDeg * 0.25);
-            ctx.strokeStyle = `rgba(245, 158, 11, ${fanPulse.toFixed(2)})`;
-            ctx.lineWidth = 1.05;
+            const distToSweep = Math.abs(fanDeg - sweepDeg);
+            const isSweepRay = distToSweep < 4;
+            const fanPulse = isSweepRay ? 0.58 : 0.11 + 0.08 * Math.sin(phaseSec * 4.5 - fanDeg * 0.25);
+            ctx.strokeStyle = isSweepRay
+              ? `rgba(253, 224, 71, ${fanPulse.toFixed(2)})`
+              : `rgba(245, 158, 11, ${fanPulse.toFixed(2)})`;
+            ctx.lineWidth = isSweepRay ? 1.8 : 0.95;
             ctx.beginPath();
             ctx.moveTo(probeX, originY);
             ctx.lineTo(fEndX, bottomY);
             ctx.stroke();
           }
+
+          // Focal depth marker ring along active cursor angle
+          const curRad = (effectiveBeamAngleDeg * Math.PI) / 180;
+          const clampedFocus = Math.min(plateThicknessMm, Math.max(4, pautFocalDepthMm));
+          const focX = probeX - clampedFocus * Math.tan(curRad) * scale;
+          const focY = originY + clampedFocus * scale;
+          ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([2, 2]);
+          ctx.beginPath();
+          ctx.arc(focX, focY, 7 + Math.sin(phaseSec * 5) * 1.4, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
         }
 
-        // Central Leg 1 Incident Ray
-        ctx.strokeStyle = activeLeg === 1 && isHit ? 'rgba(239, 68, 68, 0.85)' : 'rgba(56, 189, 248, 0.85)';
-        ctx.lineWidth = 2.0;
+        // Half-Skip (½S) & Full-Skip (FS) Bracket Labels under Backwall
+        if (!isStraightZeroBeam && leg2EndX !== undefined) {
+          const brkY = bottomY + 12;
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(leg1EndX, brkY - 4);
+          ctx.lineTo(leg1EndX, brkY + 4);
+          ctx.stroke();
+          ctx.fillStyle = '#7dd3fc';
+          ctx.font = 'bold 8px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`½S=${halfSkipSurfaceMm.toFixed(1)}`, leg1EndX, brkY + 12);
+
+          ctx.fillStyle = '#fbbf24';
+          ctx.fillText(`FS=${fullSkipSurfaceMm.toFixed(1)}`, leg2EndX, originY + 11);
+        }
+
+        // Central Leg 1 Incident Ray + Traveling Wave Packets
+        ctx.strokeStyle = activeLeg === 1 && isHit ? 'rgba(244, 63, 94, 0.9)' : 'rgba(56, 189, 248, 0.9)';
+        ctx.lineWidth = 2.1;
         ctx.beginPath();
         ctx.moveTo(probeX, originY);
         ctx.lineTo(leg1EndX, leg1EndY);
         ctx.stroke();
+        if (shouldAnimate) {
+          drawWavePacketDots(probeX, originY, leg1EndX, leg1EndY, packetPhase, 3, '#7dd3fc', 2.4);
+        }
 
         // Central Leg 2 Ray (Full Skip or Partial Bypass; shadowed when Full Flaw Reflection on Leg 1)
         if (!isStraightZeroBeam && leg2EndX !== undefined && leg2EndY !== undefined) {
           if (isHit && activeLeg === 1 && reflectionBreakdown.shadowZoneActive) {
-            ctx.strokeStyle = 'rgba(100, 116, 139, 0.26)';
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.28)';
             ctx.setLineDash([3, 4]);
             ctx.lineWidth = 1.1;
           } else {
-            const bypassAlpha = isHit && activeLeg === 1 ? Math.max(0.28, reflectionBreakdown.transmittedBypassPct / 100) : 0.85;
+            const bypassAlpha = isHit && activeLeg === 1 ? Math.max(0.28, reflectionBreakdown.transmittedBypassPct / 100) : 0.88;
             ctx.strokeStyle =
               activeLeg === 2 && isHit
-                ? `rgba(239, 68, 68, ${bypassAlpha.toFixed(2)})`
+                ? `rgba(244, 63, 94, ${bypassAlpha.toFixed(2)})`
                 : `rgba(245, 158, 11, ${bypassAlpha.toFixed(2)})`;
-            ctx.lineWidth = 1.8;
+            ctx.lineWidth = 1.9;
           }
           ctx.beginPath();
           ctx.moveTo(leg1EndX, leg1EndY);
           ctx.lineTo(leg2EndX, leg2EndY);
           ctx.stroke();
           ctx.setLineDash([]);
+          if (shouldAnimate && !(isHit && activeLeg === 1 && reflectionBreakdown.shadowZoneActive)) {
+            drawWavePacketDots(leg1EndX, leg1EndY, leg2EndX, leg2EndY, packetPhase + 0.35, 3, '#fde047', 2.1);
+          }
         }
 
-        // Return Echo Bounce Ray when Flaw is Hit
+        // Return Echo Bounce Ray + Racing Emerald Echo Packets when Flaw is Hit
         if (isHit) {
-          const echoAlpha = Math.max(0.45, Math.min(0.95, reflectionBreakdown.reflectedToProbePct / 100));
-          ctx.strokeStyle = `rgba(34, 197, 94, ${echoAlpha.toFixed(2)})`;
+          const echoAlpha = Math.max(0.5, Math.min(0.96, reflectionBreakdown.reflectedToProbePct / 100));
+          ctx.strokeStyle = `rgba(52, 211, 153, ${echoAlpha.toFixed(2)})`;
           ctx.setLineDash([4, 3]);
-          ctx.lineWidth = reflectionBreakdown.shadowZoneActive ? 2.4 : 1.9;
+          ctx.lineWidth = reflectionBreakdown.shadowZoneActive ? 2.5 : 2.0;
           ctx.beginPath();
           if (activeLeg === 1) {
             ctx.moveTo(flawCanvasX, flawCanvasY);
@@ -868,22 +1098,45 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
           }
           ctx.stroke();
           ctx.setLineDash([]);
+          if (shouldAnimate) {
+            if (activeLeg === 1) {
+              drawWavePacketDots(flawCanvasX, flawCanvasY, probeX, originY, packetPhase * 1.15, 3, '#34d399', 2.5);
+            } else {
+              drawWavePacketDots(flawCanvasX, flawCanvasY, leg1EndX, leg1EndY, packetPhase * 1.15, 2, '#34d399', 2.2);
+              drawWavePacketDots(leg1EndX, leg1EndY, probeX, originY, packetPhase * 1.15 + 0.45, 2, '#34d399', 2.3);
+            }
+          }
         }
       } else {
         // ==================== CURVED PIPE WELD GEOMETRY ====================
-        // Visual Pipe Arc Center below the canvas
         const visualOuterR = Math.max(150, Math.min(360, outerRadiusMm * scale * 0.72));
         const plateThicknessPx = plateThicknessMm * scale * 0.9;
         const visualInnerR = Math.max(60, visualOuterR - plateThicknessPx);
         const pipeCenterX = originX;
-        const pipeCenterY = 58 + visualOuterR;
+        const pipeCenterY = 60 + visualOuterR;
 
-        const maxSpanAngle = Math.min(0.68, (68 * scale) / visualOuterR);
+        const maxSpanAngle = Math.min(0.68, (70 * scale) / visualOuterR);
 
-        // Draw Curved Pipe Wall Sector
-        ctx.fillStyle = '#131a33';
-        ctx.strokeStyle = '#2b3b6b';
-        ctx.lineWidth = 1.6;
+        // Curvature radial guide rays (subtle engineering construction lines)
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+        ctx.setLineDash([3, 5]);
+        for (const aOff of [-maxSpanAngle * 0.85, 0, maxSpanAngle * 0.85]) {
+          const ang = -Math.PI / 2 + aOff;
+          ctx.beginPath();
+          ctx.moveTo(pipeCenterX + (visualInnerR - 22) * Math.cos(ang), pipeCenterY + (visualInnerR - 22) * Math.sin(ang));
+          ctx.lineTo(pipeCenterX + (visualOuterR + 14) * Math.cos(ang), pipeCenterY + (visualOuterR + 14) * Math.sin(ang));
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+
+        // Curved Pipe Wall Sector with metallic radial shading
+        const pipeGrad = ctx.createRadialGradient(pipeCenterX, pipeCenterY, visualInnerR, pipeCenterX, pipeCenterY, visualOuterR);
+        pipeGrad.addColorStop(0, '#1e2c4a');
+        pipeGrad.addColorStop(0.5, '#131d36');
+        pipeGrad.addColorStop(1, '#223359');
+        ctx.fillStyle = pipeGrad;
+        ctx.strokeStyle = '#3b5387';
+        ctx.lineWidth = 1.7;
         ctx.beginPath();
         ctx.arc(pipeCenterX, pipeCenterY, visualOuterR, -Math.PI / 2 - maxSpanAngle, -Math.PI / 2 + maxSpanAngle);
         ctx.arc(pipeCenterX, pipeCenterY, visualInnerR, -Math.PI / 2 + maxSpanAngle, -Math.PI / 2 - maxSpanAngle, true);
@@ -891,12 +1144,41 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
         ctx.fill();
         ctx.stroke();
 
-        // Draw Curved V-Groove Weld at Top Crown (-PI/2)
+        // Subtle curved grain arc inside wall
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.09)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(pipeCenterX, pipeCenterY, (visualOuterR + visualInnerR) / 2, -Math.PI / 2 - maxSpanAngle + 0.03, -Math.PI / 2 + maxSpanAngle - 0.03);
+        ctx.stroke();
+
+        // Curved V-Groove Weld at Top Crown (-PI/2) + HAZ
         const capHalfAngle = ((capWidthMm / 2) * scale) / visualOuterR;
         const rootHalfAngle = (1.6 * scale) / visualInnerR;
+        const hazHalfAngle = (5.2 * scale) / visualOuterR;
 
-        ctx.fillStyle = '#1f2b52';
-        ctx.strokeStyle = '#435894';
+        // Curved HAZ bevel washes
+        for (const side of [-1, 1] as const) {
+          const cInner = -Math.PI / 2 + side * capHalfAngle;
+          const cOuter = -Math.PI / 2 + side * (capHalfAngle + hazHalfAngle);
+          const rInner = -Math.PI / 2 + side * rootHalfAngle;
+          const rOuter = -Math.PI / 2 + side * (rootHalfAngle + hazHalfAngle * 0.72);
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.11)';
+          ctx.beginPath();
+          ctx.moveTo(pipeCenterX + visualOuterR * Math.cos(cInner), pipeCenterY + visualOuterR * Math.sin(cInner));
+          ctx.lineTo(pipeCenterX + visualOuterR * Math.cos(cOuter), pipeCenterY + visualOuterR * Math.sin(cOuter));
+          ctx.lineTo(pipeCenterX + visualInnerR * Math.cos(rOuter), pipeCenterY + visualInnerR * Math.sin(rOuter));
+          ctx.lineTo(pipeCenterX + visualInnerR * Math.cos(rInner), pipeCenterY + visualInnerR * Math.sin(rInner));
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        const cWeldGrad = ctx.createLinearGradient(0, pipeCenterY - visualOuterR - 10, 0, pipeCenterY - visualInnerR + 8);
+        cWeldGrad.addColorStop(0, '#33487d');
+        cWeldGrad.addColorStop(0.5, '#22325f');
+        cWeldGrad.addColorStop(1, '#2b3e73');
+        ctx.fillStyle = cWeldGrad;
+        ctx.strokeStyle = '#6080c4';
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
         const capLeftX = pipeCenterX + visualOuterR * Math.cos(-Math.PI / 2 - capHalfAngle);
         const capLeftY = pipeCenterY + visualOuterR * Math.sin(-Math.PI / 2 - capHalfAngle);
@@ -915,17 +1197,28 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
         ctx.fill();
         ctx.stroke();
 
+        // Outer Arc Ruler Ticks
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        for (let mm = -50; mm <= 50; mm += 10) {
+          const ang = -Math.PI / 2 + (mm * scale) / visualOuterR;
+          if (Math.abs(ang + Math.PI / 2) > maxSpanAngle - 0.02) continue;
+          ctx.beginPath();
+          ctx.moveTo(pipeCenterX + visualOuterR * Math.cos(ang), pipeCenterY + visualOuterR * Math.sin(ang));
+          ctx.lineTo(pipeCenterX + (visualOuterR + (mm % 20 === 0 ? 7 : 4)) * Math.cos(ang), pipeCenterY + (visualOuterR + (mm % 20 === 0 ? 7 : 4)) * Math.sin(ang));
+          ctx.stroke();
+        }
+
         // Header Label for Curved Pipe
         ctx.fillStyle = '#38bdf8';
-        ctx.font = 'bold 10px monospace';
+        ctx.font = 'bold 9.5px monospace';
         ctx.textAlign = 'center';
         ctx.fillText(
-          `CURVED PIPE SPECIMEN (OD = ${pipeOuterDiameterMm}mm · ID = ${pipeOuterDiameterMm - 2 * plateThicknessMm}mm · t = ${plateThicknessMm}mm)`,
+          `CURVED PIPE SPECIMEN  ·  OD = ${pipeOuterDiameterMm}mm  ·  ID = ${pipeOuterDiameterMm - 2 * plateThicknessMm}mm  ·  t = ${plateThicknessMm}mm`,
           originX,
-          24
+          20
         );
 
-        // Draw Defect inside Curved Pipe Weld (All 16 Morphologies)
+        // Defect inside Curved Pipe Weld (All 16 Morphologies)
         const effectiveCurvedFlawX =
           currentFlaw.id === 'base_lamination'
             ? Math.abs(currentFlaw.distanceFromWeldCenterMm)
@@ -946,7 +1239,19 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
           isHit
         );
 
-        // Draw Tangential Contoured Probe on Curved Outer Surface
+        if (isHit) {
+          const pulseR = 6 + ((phaseSec * 18) % 16);
+          const pulseA = Math.max(0, 1 - pulseR / 22) * 0.75;
+          ctx.save();
+          ctx.strokeStyle = `rgba(244, 63, 94, ${pulseA.toFixed(2)})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(flawCanvasX, flawCanvasY, pulseR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Tangential Contoured Probe on Curved Outer Surface
         const probeGamma = Math.min(maxSpanAngle * 0.92, (probeIndexXmm * scale) / visualOuterR);
         const probePolarAngle = -Math.PI / 2 + probeGamma;
         const probeX = pipeCenterX + visualOuterR * Math.cos(probePolarAngle);
@@ -955,10 +1260,12 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
         ctx.save();
         ctx.translate(probeX, probeY);
         ctx.rotate(probeGamma);
-        const wedgeW = 16 * scale;
-        const wedgeH = 12 * scale;
-        ctx.fillStyle = instrumentMode === 'paut' ? 'rgba(245, 158, 11, 0.26)' : 'rgba(56, 189, 248, 0.26)';
-        ctx.strokeStyle = instrumentMode === 'paut' ? '#f59e0b' : '#38bdf8';
+        const wedgeW = 16.5 * scale;
+        const wedgeH = 12.5 * scale;
+        ctx.fillStyle = `rgba(34, 211, 238, ${(0.35 + 0.25 * Math.sin(phaseSec * 5)).toFixed(2)})`;
+        ctx.fillRect(-1, -1.5, wedgeW + 2, 3.2);
+        ctx.fillStyle = instrumentMode === 'paut' ? 'rgba(245, 158, 11, 0.30)' : 'rgba(56, 189, 248, 0.30)';
+        ctx.strokeStyle = instrumentMode === 'paut' ? '#fbbf24' : '#38bdf8';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(0, 0);
@@ -969,12 +1276,24 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
         ctx.fill();
         ctx.stroke();
 
+        // Contoured array firing ticks
+        if (instrumentMode === 'paut') {
+          for (let el = 0; el < 6; el++) {
+            const fw = 0.5 + 0.5 * Math.sin(phaseSec * 9.5 - el * 0.65);
+            ctx.fillStyle = fw > 0.7 ? '#fef08a' : '#f59e0b';
+            ctx.fillRect((3 + el * 2) * scale, -wedgeH * 0.85, 1.3 * scale, 2.8 * scale);
+          }
+        } else {
+          ctx.fillStyle = `rgba(125, 211, 252, ${(0.6 + 0.4 * Math.sin(phaseSec * 8)).toFixed(2)})`;
+          ctx.fillRect(3.5 * scale, -wedgeH * 0.82, 7.5 * scale, 3 * scale);
+        }
+
         ctx.fillStyle = '#f43f5e';
         ctx.beginPath();
-        ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+        ctx.arc(0, 0, 3.4, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = '#e2e8f0';
+        ctx.fillStyle = '#f8fafc';
         ctx.font = 'bold 8.5px monospace';
         ctx.textAlign = 'center';
         ctx.fillText(`${effectiveBeamAngleDeg}° CONTOURED`, wedgeW / 2, -wedgeH - 5);
@@ -1021,12 +1340,14 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
         }
 
         if (instrumentMode === 'paut') {
+          const sweepIdx = Math.floor(phaseSec * 7) % 7 - 3;
           for (let fan = -3; fan <= 3; fan++) {
-            const fanAngle = leg1IdAngle + fan * 0.035;
+            const fanAngle = leg1IdAngle + fan * 0.036;
             const fx = pipeCenterX + visualInnerR * Math.cos(fanAngle);
             const fy = pipeCenterY + visualInnerR * Math.sin(fanAngle);
-            ctx.strokeStyle = 'rgba(245, 158, 11, 0.18)';
-            ctx.lineWidth = 1;
+            const isSweep = fan === sweepIdx;
+            ctx.strokeStyle = isSweep ? 'rgba(253, 224, 71, 0.56)' : 'rgba(245, 158, 11, 0.16)';
+            ctx.lineWidth = isSweep ? 1.8 : 1;
             ctx.beginPath();
             ctx.moveTo(probeX, probeY);
             ctx.lineTo(fx, fy);
@@ -1034,40 +1355,46 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
           }
         }
 
-        // Leg 1 Ray
-        ctx.strokeStyle = activeLeg === 1 && isHit ? 'rgba(239, 68, 68, 0.85)' : 'rgba(56, 189, 248, 0.85)';
-        ctx.lineWidth = 2.0;
+        // Leg 1 Ray + Traveling Wave Packets
+        ctx.strokeStyle = activeLeg === 1 && isHit ? 'rgba(244, 63, 94, 0.9)' : 'rgba(56, 189, 248, 0.9)';
+        ctx.lineWidth = 2.1;
         ctx.beginPath();
         ctx.moveTo(probeX, probeY);
         ctx.lineTo(idBounceX, idBounceY);
         ctx.stroke();
+        if (shouldAnimate) {
+          drawWavePacketDots(probeX, probeY, idBounceX, idBounceY, packetPhase, 3, '#7dd3fc', 2.4);
+        }
 
         // Leg 2 Ray off Curved Inner Wall
         if (!isStraightZeroBeam) {
           if (isHit && activeLeg === 1 && reflectionBreakdown.shadowZoneActive) {
-            ctx.strokeStyle = 'rgba(100, 116, 139, 0.26)';
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.28)';
             ctx.setLineDash([3, 4]);
             ctx.lineWidth = 1.1;
           } else {
-            const bypassAlpha = isHit && activeLeg === 1 ? Math.max(0.28, reflectionBreakdown.transmittedBypassPct / 100) : 0.85;
+            const bypassAlpha = isHit && activeLeg === 1 ? Math.max(0.28, reflectionBreakdown.transmittedBypassPct / 100) : 0.88;
             ctx.strokeStyle =
               activeLeg === 2 && isHit
-                ? `rgba(239, 68, 68, ${bypassAlpha.toFixed(2)})`
+                ? `rgba(244, 63, 94, ${bypassAlpha.toFixed(2)})`
                 : `rgba(245, 158, 11, ${bypassAlpha.toFixed(2)})`;
-            ctx.lineWidth = 1.8;
+            ctx.lineWidth = 1.9;
           }
           ctx.beginPath();
           ctx.moveTo(idBounceX, idBounceY);
           ctx.lineTo(odBounceX, odBounceY);
           ctx.stroke();
           ctx.setLineDash([]);
+          if (shouldAnimate && !(isHit && activeLeg === 1 && reflectionBreakdown.shadowZoneActive)) {
+            drawWavePacketDots(idBounceX, idBounceY, odBounceX, odBounceY, packetPhase + 0.35, 3, '#fde047', 2.1);
+          }
         }
 
         if (isHit) {
-          const echoAlpha = Math.max(0.45, Math.min(0.95, reflectionBreakdown.reflectedToProbePct / 100));
-          ctx.strokeStyle = `rgba(34, 197, 94, ${echoAlpha.toFixed(2)})`;
+          const echoAlpha = Math.max(0.5, Math.min(0.96, reflectionBreakdown.reflectedToProbePct / 100));
+          ctx.strokeStyle = `rgba(52, 211, 153, ${echoAlpha.toFixed(2)})`;
           ctx.setLineDash([4, 3]);
-          ctx.lineWidth = reflectionBreakdown.shadowZoneActive ? 2.4 : 1.9;
+          ctx.lineWidth = reflectionBreakdown.shadowZoneActive ? 2.5 : 2.0;
           ctx.beginPath();
           if (activeLeg === 1) {
             ctx.moveTo(flawCanvasX, flawCanvasY);
@@ -1079,14 +1406,39 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
           }
           ctx.stroke();
           ctx.setLineDash([]);
+          if (shouldAnimate) {
+            if (activeLeg === 1) {
+              drawWavePacketDots(flawCanvasX, flawCanvasY, probeX, probeY, packetPhase * 1.15, 3, '#34d399', 2.5);
+            } else {
+              drawWavePacketDots(flawCanvasX, flawCanvasY, idBounceX, idBounceY, packetPhase * 1.15, 2, '#34d399', 2.2);
+              drawWavePacketDots(idBounceX, idBounceY, probeX, probeY, packetPhase * 1.15 + 0.45, 2, '#34d399', 2.3);
+            }
+          }
         }
       }
 
-      // Bottom HUD Strip inside Weld Canvas showing Beam Cone, Wave Mode & Reflection Info
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-      ctx.fillRect(10, height - 26, width - 20, 20);
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '10px monospace';
+      // Top-Right Live Corner Badge inside Canvas
+      ctx.fillStyle = isHit ? 'rgba(136, 19, 55, 0.85)' : 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(width - 178, 8, 170, 22);
+      ctx.strokeStyle = isHit ? 'rgba(244, 63, 94, 0.7)' : 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(width - 178, 8, 170, 22);
+      ctx.fillStyle = isHit ? '#fda4af' : '#7dd3fc';
+      ctx.font = 'bold 9.5px monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(
+        isHit ? `● ECHO LOCK · LEG ${activeLeg} · ${echoAmplitudePct}%` : `○ CLEAR · ${gainDb.toFixed(1)} dB`,
+        width - 14,
+        22
+      );
+
+      // Bottom High-Density HUD Strip inside Weld Canvas
+      ctx.fillStyle = 'rgba(7, 12, 26, 0.90)';
+      ctx.fillRect(10, height - 28, width - 20, 22);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.strokeRect(10, height - 28, width - 20, 22);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '9.5px monospace';
       ctx.textAlign = 'left';
       const waveTag = waveMode === 'longitudinal' ? 'L-WAVE ⇄' : 'S-WAVE ⇅';
       const reflTag = reflectionBreakdown.shadowZoneActive
@@ -1095,9 +1447,9 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
         ? `PARTIAL ${reflectionBreakdown.reflectedToProbePct}% / PASS ${reflectionBreakdown.transmittedBypassPct}%`
         : 'BACKWALL 100%';
       ctx.fillText(
-        `${waveTag} · ${reflTag} · N_eff=${beamConeMetrics.effectiveNearFieldInSpecimenMm.toFixed(1)}mm · -6dB=±${beamConeMetrics.halfAngleMinus6dBDeg.toFixed(1)}°`,
+        `${waveTag} · ${reflTag} · λ=${beamConeMetrics.wavelengthMm.toFixed(2)}mm · N_eff=${beamConeMetrics.effectiveNearFieldInSpecimenMm.toFixed(1)}mm · S=${calculatedSoundPathMm.toFixed(1)} · D=${calculatedDepthMm.toFixed(1)} · -6dB=±${beamConeMetrics.halfAngleMinus6dBDeg.toFixed(1)}°`,
         18,
-        height - 13
+        height - 14
       );
     };
 
@@ -1143,10 +1495,16 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
     reflectionBreakdown.reflectedOffAxisPct,
     reflectionBreakdown.transmittedBypassPct,
     reflectionBreakdown.shadowZoneActive,
+    calculatedSoundPathMm,
+    calculatedDepthMm,
+    echoAmplitudePct,
+    gainDb,
+    pautMinAngleDeg,
+    pautMaxAngleDeg,
   ]);
 
   // ---------------------------------------------------------------------------
-  // 2. Render Digital A-Scan Oscilloscope (UT & PAUT Synchronized A-Scan)
+  // 2. Render Digital A-Scan Oscilloscope (60fps Glowing Phosphor Trace)
   // ---------------------------------------------------------------------------
   useEffect(() => {
     const canvas = aScanCanvasRef.current;
@@ -1154,248 +1512,406 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const width = canvas.width;
-    const height = canvas.height;
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let rafId = 0;
+    const startMs = Date.now();
+    let peakSynced = false;
 
-    ctx.fillStyle = '#020617';
-    ctx.fillRect(0, 0, width, height);
+    const drawAScanFrame = (phaseSec: number) => {
+      const width = canvas.width;
+      const height = canvas.height;
 
-    // 10x10 Graticule Grid
-    ctx.strokeStyle = 'rgba(30, 41, 59, 0.85)';
-    ctx.lineWidth = 1;
-    for (let i = 0; i <= 10; i++) {
-      const y = (i / 10) * height;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
-      ctx.stroke();
-      if (i > 0 && i < 10 && i % 2 === 0) {
-        ctx.fillStyle = '#475569';
-        ctx.font = '8px monospace';
-        ctx.fillText(`${100 - i * 10}%`, 4, y - 2);
+      // Subtle CRT phosphor background vignette
+      const crtBg = ctx.createRadialGradient(width * 0.5, height * 0.45, 25, width * 0.5, height * 0.5, width * 0.65);
+      crtBg.addColorStop(0, '#071326');
+      crtBg.addColorStop(0.65, '#030816');
+      crtBg.addColorStop(1, '#01030a');
+      ctx.fillStyle = crtBg;
+      ctx.fillRect(0, 0, width, height);
+
+      // Leg 1 (0 -> ½S) & Leg 2 (½S -> FS) Sound-Path Zone Shading
+      const halfSkipSoundPathMm = isStraightZeroBeam ? plateThicknessMm : plateThicknessMm / Math.max(0.25, cosTheta);
+      const fullSkipSoundPathMm = halfSkipSoundPathMm * 2;
+      const xHalfSkip = ((halfSkipSoundPathMm - displayDelayMm) / rangeMm) * width;
+      const xFullSkip = ((fullSkipSoundPathMm - displayDelayMm) / rangeMm) * width;
+
+      if (!isStraightZeroBeam) {
+        if (xHalfSkip > 0) {
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.045)';
+          ctx.fillRect(0, 0, Math.min(width, xHalfSkip), height);
+        }
+        if (xFullSkip > xHalfSkip && xFullSkip > 0 && xHalfSkip < width) {
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.045)';
+          ctx.fillRect(Math.max(0, xHalfSkip), 0, Math.min(width, xFullSkip) - Math.max(0, xHalfSkip), height);
+        }
       }
-    }
-    for (let i = 0; i <= 10; i++) {
-      const x = (i / 10) * width;
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, height);
-      ctx.stroke();
-      if (i > 0) {
-        ctx.fillStyle = '#475569';
-        ctx.font = '8px monospace';
-        ctx.fillText(`${Math.round(displayDelayMm + (i / 10) * rangeMm)}`, x - 8, height - 3);
-      }
-    }
 
-    // Near-Field (Fresnel Interference Zone: 0 -> N_eff) Shaded Overlay on A-Scan Timebase
-    if (showNearFieldAndWavefronts && beamConeMetrics.effectiveNearFieldInSpecimenMm > displayDelayMm) {
-      const nfEndPx = Math.min(
-        width,
-        Math.max(0, ((beamConeMetrics.effectiveNearFieldInSpecimenMm - displayDelayMm) / rangeMm) * width)
-      );
-      if (nfEndPx > 2) {
-        ctx.fillStyle = 'rgba(168, 85, 247, 0.14)';
-        ctx.fillRect(0, 0, nfEndPx, height);
-        ctx.strokeStyle = '#c084fc';
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([4, 3]);
+      // 10x10 Major/Minor Graticule Grid
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 10; i++) {
+        const y = (i / 10) * height;
+        ctx.strokeStyle = i === 5 && rectification === 'rf' ? 'rgba(148, 163, 184, 0.55)' : i % 2 === 0 ? 'rgba(51, 65, 85, 0.72)' : 'rgba(30, 41, 59, 0.45)';
         ctx.beginPath();
-        ctx.moveTo(nfEndPx, 0);
-        ctx.lineTo(nfEndPx, height);
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
         ctx.stroke();
+        if (i > 0 && i < 10 && i % 2 === 0) {
+          ctx.fillStyle = '#64748b';
+          ctx.font = '8px monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(rectification === 'rf' ? `${100 - i * 20}%` : `${100 - i * 10}%`, 4, y - 2);
+        }
+      }
+      for (let i = 0; i <= 10; i++) {
+        const x = (i / 10) * width;
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(51, 65, 85, 0.72)' : 'rgba(30, 41, 59, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+        if (i > 0 && i < 10) {
+          ctx.fillStyle = '#64748b';
+          ctx.font = '8px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${Math.round(displayDelayMm + (i / 10) * rangeMm)}`, x, height - 3);
+        }
+      }
+
+      // Draw ½S and FS Leg Boundary Lines
+      if (!isStraightZeroBeam) {
+        ctx.setLineDash([3, 4]);
+        ctx.lineWidth = 1.1;
+        if (xHalfSkip > 10 && xHalfSkip < width - 10) {
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.48)';
+          ctx.beginPath();
+          ctx.moveTo(xHalfSkip, 0);
+          ctx.lineTo(xHalfSkip, height);
+          ctx.stroke();
+          ctx.fillStyle = '#7dd3fc';
+          ctx.font = 'bold 8px monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`½S (${halfSkipSoundPathMm.toFixed(0)})`, xHalfSkip + 3, height - 13);
+        }
+        if (xFullSkip > 10 && xFullSkip < width - 10) {
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.48)';
+          ctx.beginPath();
+          ctx.moveTo(xFullSkip, 0);
+          ctx.lineTo(xFullSkip, height);
+          ctx.stroke();
+          ctx.fillStyle = '#fcd34d';
+          ctx.font = 'bold 8px monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`FS (${fullSkipSoundPathMm.toFixed(0)})`, xFullSkip + 3, height - 13);
+        }
         ctx.setLineDash([]);
-        ctx.fillStyle = '#e9d5ff';
-        ctx.font = 'bold 8.5px monospace';
-        ctx.fillText(
-          `NEAR FIELD (N_eff=${beamConeMetrics.effectiveNearFieldInSpecimenMm.toFixed(1)}mm)`,
-          Math.max(4, Math.min(nfEndPx + 4, width - 175)),
-          13
+      }
+
+      // Near-Field (Fresnel Interference Zone: 0 -> N_eff) Shaded Overlay
+      if (showNearFieldAndWavefronts && beamConeMetrics.effectiveNearFieldInSpecimenMm > displayDelayMm) {
+        const nfEndPx = Math.min(
+          width,
+          Math.max(0, ((beamConeMetrics.effectiveNearFieldInSpecimenMm - displayDelayMm) / rangeMm) * width)
         );
+        if (nfEndPx > 2) {
+          ctx.fillStyle = 'rgba(168, 85, 247, 0.14)';
+          ctx.fillRect(0, 0, nfEndPx, height);
+          ctx.strokeStyle = '#c084fc';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(nfEndPx, 0);
+          ctx.lineTo(nfEndPx, height);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#e9d5ff';
+          ctx.font = 'bold 8.5px monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(
+            `NEAR FIELD (N_eff=${beamConeMetrics.effectiveNearFieldInSpecimenMm.toFixed(1)}mm)`,
+            Math.max(4, Math.min(nfEndPx + 4, width - 185)),
+            12
+          );
+        }
       }
-    }
 
-    // 80% FSH Reference Line
-    const y80 = 0.2 * height;
-    ctx.strokeStyle = 'rgba(245, 158, 11, 0.28)';
-    ctx.setLineDash([3, 3]);
-    ctx.beginPath();
-    ctx.moveTo(0, y80);
-    ctx.lineTo(width, y80);
-    ctx.stroke();
-    ctx.setLineDash([]);
+      // Traveling Timebase Phosphor Sync Sweep Bar
+      if (!prefersReducedMotion) {
+        const sweepX = ((phaseSec * 190) % (width + 60)) - 30;
+        const sweepGrad = ctx.createLinearGradient(sweepX - 36, 0, sweepX + 4, 0);
+        sweepGrad.addColorStop(0, 'rgba(34, 211, 238, 0)');
+        sweepGrad.addColorStop(1, isAlarmTriggered ? 'rgba(244, 63, 94, 0.14)' : 'rgba(34, 211, 238, 0.14)');
+        ctx.fillStyle = sweepGrad;
+        ctx.fillRect(sweepX - 36, 0, 40, height);
+      }
 
-    // Draw DAC Curves (100% DAC, -6dB, -14dB)
-    if (isDacEnabled && dacPoints.length >= 2 && rectification !== 'rf') {
-      const drawDacMultiplier = (mult: number, color: string, dashed: boolean) => {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.4;
-        if (dashed) ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        dacPoints.forEach((pt, idx) => {
-          const x = ((pt.soundPathMm - displayDelayMm) / rangeMm) * width;
-          const y = (1 - Math.min(100, pt.amplitudePct * mult) / 100) * height;
-          if (idx === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
-        ctx.setLineDash([]);
-      };
-      drawDacMultiplier(1.0, '#f59e0b', false); // Primary 100% DAC
-      drawDacMultiplier(0.5, 'rgba(234, 179, 8, 0.65)', true); // -6 dB (50% DAC)
-      drawDacMultiplier(0.2, 'rgba(56, 189, 248, 0.5)', true); // -14 dB (20% Evaluation)
-    }
-
-    // Gate A & Gate B Bars
-    const drawGate = (start: number, gw: number, thresh: number, color: string, label: string) => {
-      const gx = ((start - displayDelayMm) / rangeMm) * width;
-      const gWidthPx = (gw / rangeMm) * width;
-      const gy = rectification === 'rf' ? height / 2 - (thresh / 200) * height : (1 - thresh / 100) * height;
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 2;
+      // 80% FSH Reference Line
+      const y80 = 0.2 * height;
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.28)';
+      ctx.setLineDash([3, 3]);
       ctx.beginPath();
-      ctx.moveTo(gx, gy);
-      ctx.lineTo(gx + gWidthPx, gy);
-      ctx.moveTo(gx, gy - 4);
-      ctx.lineTo(gx, gy + 4);
-      ctx.moveTo(gx + gWidthPx, gy - 4);
-      ctx.lineTo(gx + gWidthPx, gy + 4);
+      ctx.moveTo(0, y80);
+      ctx.lineTo(width, y80);
       ctx.stroke();
-      ctx.fillStyle = color;
-      ctx.font = 'bold 9px monospace';
-      ctx.fillText(label, gx + 3, gy - 6);
-    };
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.65)';
+      ctx.font = '7.5px monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('80% REF', width - 4, y80 - 3);
 
-    drawGate(gateAStartMm, gateAWidthMm, gateAThresholdPct, isAlarmTriggered ? '#ef4444' : '#06b6d4', `GATE A (${gateAThresholdPct}%)`);
-    drawGate(gateBStartMm, gateBWidthMm, gateBThresholdPct, '#f59e0b', `GATE B (${gateBThresholdPct}%)`);
-
-    // Synthesize Waveform Samples
-    const numPoints = 360;
-    const waveSamples = new Array<number>(numPoints).fill(0);
-
-    const filterNoiseScale = bandpassFilter === 'broadband' ? 1.8 : 0.75;
-    for (let i = 0; i < numPoints; i++) {
-      const rawGrass = (Math.sin(i * 0.7) * 1.1 + (Math.random() - 0.5) * 1.8) * filterNoiseScale;
-      waveSamples[i] = Math.abs(rawGrass) < rejectPct * 0.15 ? 0 : rawGrass;
-    }
-
-    // Initial Main Bang at S = 0
-    if (displayDelayMm < 8) {
-      for (let i = 0; i < 18; i++) {
-        const env = Math.exp(-Math.pow((i - 2) / 3.8, 2));
-        waveSamples[i] += 95 * env * (rectification === 'rf' ? Math.cos(i * 1.5) : 1);
+      // Draw DAC Curves (100% DAC, -6dB, -14dB) with End Labels
+      if (isDacEnabled && dacPoints.length >= 2 && rectification !== 'rf') {
+        const drawDacMultiplier = (mult: number, color: string, dashed: boolean, tag: string) => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = mult === 1.0 ? 1.8 : 1.3;
+          if (dashed) ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          let lastX = 0;
+          let lastY = 0;
+          dacPoints.forEach((pt, idx) => {
+            const x = ((pt.soundPathMm - displayDelayMm) / rangeMm) * width;
+            const y = (1 - Math.min(100, pt.amplitudePct * mult) / 100) * height;
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+            lastX = x;
+            lastY = y;
+          });
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = color;
+          ctx.font = 'bold 7.5px monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(tag, Math.min(width - 42, lastX + 4), Math.max(10, lastY + 2));
+        };
+        drawDacMultiplier(1.0, '#f59e0b', false, '100%');
+        drawDacMultiplier(0.5, 'rgba(234, 179, 8, 0.78)', true, '-6dB');
+        drawDacMultiplier(0.2, 'rgba(56, 189, 248, 0.65)', true, '-14dB');
       }
-    }
 
-    // Defect Echo Envelope across all 5 distinct acoustic waveform signatures
-    if (isHit && echoAmplitudePct > 0) {
-      const peakIdx = Math.round(((calculatedSoundPathMm - displayDelayMm) / rangeMm) * numPoints);
-      const pulseWidth = damping === '50_ohm' ? 10 : 16;
+      // Gate A & Gate B Bars with Flashing Alarm Aura
+      const drawGate = (start: number, gw: number, thresh: number, color: string, label: string, alarm: boolean) => {
+        const gx = ((start - displayDelayMm) / rangeMm) * width;
+        const gWidthPx = (gw / rangeMm) * width;
+        const gy = rectification === 'rf' ? height / 2 - (thresh / 200) * height : (1 - thresh / 100) * height;
+        if (alarm) {
+          const glow = 0.08 + 0.1 * Math.abs(Math.sin(phaseSec * 7.5));
+          ctx.fillStyle = `rgba(244, 63, 94, ${glow.toFixed(2)})`;
+          ctx.fillRect(gx, gy - 14, gWidthPx, 14);
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = alarm ? 2.4 : 2;
+        ctx.beginPath();
+        ctx.moveTo(gx, gy);
+        ctx.lineTo(gx + gWidthPx, gy);
+        ctx.moveTo(gx, gy - 5);
+        ctx.lineTo(gx, gy + 5);
+        ctx.moveTo(gx + gWidthPx, gy - 5);
+        ctx.lineTo(gx + gWidthPx, gy + 5);
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.font = 'bold 8.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, gx + 3, gy - 6);
+      };
 
-      for (let i = -pulseWidth; i <= pulseWidth; i++) {
-        const idx = peakIdx + i;
-        if (idx >= 0 && idx < numPoints) {
-          let env = Math.exp(-Math.pow(i / (pulseWidth / 2.4), 2));
-          if (currentFlaw.echoWaveformType === 'jagged_multipeak') {
-            env *= 0.72 + 0.35 * Math.abs(Math.sin(i * 0.9));
-          } else if (currentFlaw.echoWaveformType === 'dense_cluster') {
-            env *= 0.55 + 0.45 * Math.abs(Math.cos(i * 1.45));
-          }
-          const osc = Math.cos(i * (probeFrequencyMhz * 0.35));
-          let sampleVal = 0;
-          if (rectification === 'full') sampleVal = echoAmplitudePct * env * Math.abs(osc);
-          else if (rectification === 'positive') sampleVal = echoAmplitudePct * env * Math.max(0, osc);
-          else if (rectification === 'negative') sampleVal = echoAmplitudePct * env * Math.max(0, -osc);
-          else sampleVal = echoAmplitudePct * env * osc;
-          waveSamples[idx] += sampleVal;
+      drawGate(gateAStartMm, gateAWidthMm, gateAThresholdPct, isAlarmTriggered ? '#f43f5e' : '#22d3ee', `GATE A (${gateAThresholdPct}%)`, isAlarmTriggered);
+      drawGate(gateBStartMm, gateBWidthMm, gateBThresholdPct, '#f59e0b', `GATE B (${gateBThresholdPct}%)`, false);
+
+      // Synthesize Live Shimmering Waveform Samples
+      const numPoints = 360;
+      const waveSamples = new Array<number>(numPoints).fill(0);
+
+      const filterNoiseScale = bandpassFilter === 'broadband' ? 1.85 : 0.78;
+      for (let i = 0; i < numPoints; i++) {
+        const rawGrass =
+          (Math.sin(i * 0.7 + phaseSec * 14) * 0.95 + Math.cos(i * 1.9 - phaseSec * 21) * 0.65) * filterNoiseScale;
+        waveSamples[i] = Math.abs(rawGrass) < rejectPct * 0.15 ? 0 : rawGrass;
+      }
+
+      // Initial Main Bang at S = 0 with subtle jitter
+      const jitter = 0.97 + 0.03 * Math.sin(phaseSec * 18);
+      if (displayDelayMm < 8) {
+        for (let i = 0; i < 18; i++) {
+          const env = Math.exp(-Math.pow((i - 2) / 3.8, 2));
+          waveSamples[i] += 94 * jitter * env * (rectification === 'rf' ? Math.cos(i * 1.5) : 1);
         }
       }
 
-      // Upper Crack Tip Diffraction Echo for sharp_spike_tip flaws
-      if (currentFlaw.echoWaveformType === 'sharp_spike_tip') {
-        const tipPathMm = Math.max(2, calculatedSoundPathMm - currentFlaw.heightMm / cosTheta);
-        const tipIdx = Math.round(((tipPathMm - displayDelayMm) / rangeMm) * numPoints);
-        for (let i = -6; i <= 6; i++) {
-          const idx = tipIdx + i;
+      // Defect Echo Envelope across all 5 acoustic waveform signatures
+      if (isHit && echoAmplitudePct > 0) {
+        const peakIdx = Math.round(((calculatedSoundPathMm - displayDelayMm) / rangeMm) * numPoints);
+        const pulseWidth = damping === '50_ohm' ? 10 : 16;
+        const echoBreath = 0.96 + 0.04 * Math.sin(phaseSec * 9.5);
+
+        for (let i = -pulseWidth; i <= pulseWidth; i++) {
+          const idx = peakIdx + i;
           if (idx >= 0 && idx < numPoints) {
-            const env = Math.exp(-Math.pow(i / 2.5, 2));
-            waveSamples[idx] += echoAmplitudePct * 0.28 * env * Math.abs(Math.cos(i * 1.3));
+            let env = Math.exp(-Math.pow(i / (pulseWidth / 2.4), 2));
+            if (currentFlaw.echoWaveformType === 'jagged_multipeak') {
+              env *= 0.72 + 0.35 * Math.abs(Math.sin(i * 0.9));
+            } else if (currentFlaw.echoWaveformType === 'dense_cluster') {
+              env *= 0.55 + 0.45 * Math.abs(Math.cos(i * 1.45));
+            }
+            const osc = Math.cos(i * (probeFrequencyMhz * 0.35));
+            let sampleVal = 0;
+            if (rectification === 'full') sampleVal = echoAmplitudePct * echoBreath * env * Math.abs(osc);
+            else if (rectification === 'positive') sampleVal = echoAmplitudePct * echoBreath * env * Math.max(0, osc);
+            else if (rectification === 'negative') sampleVal = echoAmplitudePct * echoBreath * env * Math.max(0, -osc);
+            else sampleVal = echoAmplitudePct * echoBreath * env * osc;
+            waveSamples[idx] += sampleVal;
+          }
+        }
+
+        // Upper Crack Tip Diffraction Echo for sharp_spike_tip flaws
+        if (currentFlaw.echoWaveformType === 'sharp_spike_tip') {
+          const tipPathMm = Math.max(2, calculatedSoundPathMm - currentFlaw.heightMm / cosTheta);
+          const tipIdx = Math.round(((tipPathMm - displayDelayMm) / rangeMm) * numPoints);
+          for (let i = -6; i <= 6; i++) {
+            const idx = tipIdx + i;
+            if (idx >= 0 && idx < numPoints) {
+              const env = Math.exp(-Math.pow(i / 2.5, 2));
+              waveSamples[idx] += echoAmplitudePct * 0.28 * echoBreath * env * Math.abs(Math.cos(i * 1.3));
+            }
+          }
+        }
+
+        // Multiple echo train for base_lamination
+        if (currentFlaw.echoWaveformType === 'backwall_loss') {
+          const secondMultIdx = Math.round(((calculatedSoundPathMm * 2 - displayDelayMm) / rangeMm) * numPoints);
+          for (let i = -7; i <= 7; i++) {
+            const idx = secondMultIdx + i;
+            if (idx >= 0 && idx < numPoints) {
+              const env = Math.exp(-Math.pow(i / 3.0, 2));
+              waveSamples[idx] += echoAmplitudePct * 0.52 * echoBreath * env * Math.abs(Math.cos(i * 1.2));
+            }
           }
         }
       }
 
-      // Multiple echo train for base_lamination
-      if (currentFlaw.echoWaveformType === 'backwall_loss') {
-        const secondMultIdx = Math.round(((calculatedSoundPathMm * 2 - displayDelayMm) / rangeMm) * numPoints);
-        for (let i = -7; i <= 7; i++) {
-          const idx = secondMultIdx + i;
-          if (idx >= 0 && idx < numPoints) {
-            const env = Math.exp(-Math.pow(i / 3.0, 2));
-            waveSamples[idx] += echoAmplitudePct * 0.52 * env * Math.abs(Math.cos(i * 1.2));
-          }
+      // Peak Envelope Hold Memory (sync React state once per change to avoid 60fps re-renders)
+      if (isPeakHoldActive && rectification !== 'rf') {
+        const nextEnv =
+          peakEnvelope.length === numPoints
+            ? peakEnvelope.map((prev, i) => Math.max(prev, Math.max(0, waveSamples[i])))
+            : waveSamples.map((v) => Math.max(0, v));
+
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (let i = 0; i < numPoints; i++) {
+          const x = (i / (numPoints - 1)) * width;
+          const y = height - (Math.min(100, nextEnv[i]) / 100) * height;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        if (!peakSynced && nextEnv.some((val, i) => val > (peakEnvelope[i] ?? -1))) {
+          peakSynced = true;
+          setPeakEnvelope(nextEnv);
         }
       }
-    }
 
-    // Peak Envelope Hold Memory
-    if (isPeakHoldActive && rectification !== 'rf') {
-      const nextEnv =
-        peakEnvelope.length === numPoints
-          ? peakEnvelope.map((prev, i) => Math.max(prev, Math.max(0, waveSamples[i])))
-          : waveSamples.map((v) => Math.max(0, v));
+      // Translucent Area Fill Under Rectified Waveform
+      const traceColor = isAlarmTriggered ? '#fb7185' : '#34d399';
+      if (rectification !== 'rf') {
+        const areaGrad = ctx.createLinearGradient(0, 0, 0, height);
+        areaGrad.addColorStop(0, isAlarmTriggered ? 'rgba(244, 63, 94, 0.28)' : 'rgba(52, 211, 153, 0.24)');
+        areaGrad.addColorStop(1, 'rgba(2, 6, 23, 0.02)');
+        ctx.fillStyle = areaGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, height);
+        for (let i = 0; i < numPoints; i++) {
+          const x = (i / (numPoints - 1)) * width;
+          const amp = Math.min(100, Math.max(0, waveSamples[i]));
+          ctx.lineTo(x, height - (amp / 100) * height);
+        }
+        ctx.lineTo(width, height);
+        ctx.closePath();
+        ctx.fill();
+      }
 
-      ctx.strokeStyle = 'rgba(244, 63, 94, 0.55)';
-      ctx.lineWidth = 1.2;
+      // Soft Phosphor Outer Bloom Pass
+      ctx.strokeStyle = isAlarmTriggered ? 'rgba(244, 63, 94, 0.32)' : 'rgba(52, 211, 153, 0.28)';
+      ctx.lineWidth = 4.2;
       ctx.beginPath();
       for (let i = 0; i < numPoints; i++) {
         const x = (i / (numPoints - 1)) * width;
-        const y = height - (Math.min(100, nextEnv[i]) / 100) * height;
+        const y =
+          rectification === 'rf'
+            ? height / 2 - (Math.max(-100, Math.min(100, waveSamples[i])) / 100) * (height * 0.46)
+            : height - (Math.min(100, Math.max(0, waveSamples[i])) / 100) * height;
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
 
-      if (nextEnv.some((val, i) => val > (peakEnvelope[i] ?? -1))) {
-        setPeakEnvelope(nextEnv);
-      }
-    }
-
-    // Main Live A-Scan Waveform Trace
-    ctx.strokeStyle = isAlarmTriggered ? '#f87171' : '#22c55e';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    for (let i = 0; i < numPoints; i++) {
-      const x = (i / (numPoints - 1)) * width;
-      let y = height - 2;
-      if (rectification === 'rf') {
-        const clamped = Math.max(-100, Math.min(100, waveSamples[i]));
-        y = height / 2 - (clamped / 100) * (height * 0.46);
-      } else {
-        const amp = Math.min(100, Math.max(0, waveSamples[i]));
-        y = height - (amp / 100) * height;
-      }
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-
-    // Digital Peak Callout HUD on A-Scan
-    if (isHit && echoAmplitudePct > 0) {
-      const peakX = ((calculatedSoundPathMm - displayDelayMm) / rangeMm) * width;
-      const peakY = rectification === 'rf' ? height / 2 - (echoAmplitudePct / 100) * (height * 0.45) : (1 - echoAmplitudePct / 100) * height;
-      ctx.fillStyle = '#ef4444';
+      // Sharp Core A-Scan Waveform Trace
+      ctx.strokeStyle = traceColor;
+      ctx.lineWidth = 1.75;
       ctx.beginPath();
-      ctx.arc(peakX, peakY, 3.8, 0, Math.PI * 2);
-      ctx.fill();
+      for (let i = 0; i < numPoints; i++) {
+        const x = (i / (numPoints - 1)) * width;
+        const y =
+          rectification === 'rf'
+            ? height / 2 - (Math.max(-100, Math.min(100, waveSamples[i])) / 100) * (height * 0.46)
+            : height - (Math.min(100, Math.max(0, waveSamples[i])) / 100) * height;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
 
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = 'bold 10px monospace';
-      ctx.fillText(
-        `S=${calculatedSoundPathMm.toFixed(1)}mm · D=${calculatedDepthMm.toFixed(1)}mm · ${echoAmplitudePct}% FSH (${pctOfDac}% DAC)`,
-        Math.max(8, Math.min(width - 310, peakX - 60)),
-        Math.max(16, peakY - 10)
-      );
-    }
+      // Digital Peak Callout Framed HUD + Pulsing Target Ring
+      if (isHit && echoAmplitudePct > 0) {
+        const peakX = ((calculatedSoundPathMm - displayDelayMm) / rangeMm) * width;
+        const peakY =
+          rectification === 'rf'
+            ? height / 2 - (echoAmplitudePct / 100) * (height * 0.45)
+            : (1 - echoAmplitudePct / 100) * height;
+        const ringR = 5 + ((phaseSec * 14) % 9);
+        ctx.strokeStyle = `rgba(251, 113, 133, ${Math.max(0, 1 - ringR / 14).toFixed(2)})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(peakX, peakY, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(peakX, peakY, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        const boxW = 304;
+        const boxX = Math.max(8, Math.min(width - boxW - 8, peakX - boxW / 2));
+        const boxY = Math.max(6, peakY - 26);
+        ctx.fillStyle = 'rgba(7, 13, 28, 0.90)';
+        ctx.fillRect(boxX, boxY, boxW, 18);
+        ctx.strokeStyle = isAlarmTriggered ? 'rgba(244, 63, 94, 0.7)' : 'rgba(34, 211, 238, 0.55)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(boxX, boxY, boxW, 18);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 9.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          `S=${calculatedSoundPathMm.toFixed(1)} · D=${calculatedDepthMm.toFixed(1)} · ${echoAmplitudePct}% FSH (${pctOfDac}% DAC)`,
+          boxX + 6,
+          boxY + 12
+        );
+      }
+    };
+
+    const tick = () => {
+      drawAScanFrame((Date.now() - startMs) / 1000);
+      if (!prefersReducedMotion) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+    tick();
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, [
     rangeMm,
     displayDelayMm,
@@ -1420,6 +1936,8 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
     probeFrequencyMhz,
     currentFlaw,
     cosTheta,
+    isStraightZeroBeam,
+    plateThicknessMm,
     isFrozen,
     isPeakHoldActive,
     showNearFieldAndWavefronts,
@@ -1479,71 +1997,165 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
       }
     }
 
-    // B) Encoded Top C-Scan Strip (Y = 0..100mm along weld length)
+    // B) Animated Encoded Top C-Scan Thermal Strip (Y = 0..100mm along weld length)
     const cCanvas = pautCScanCanvasRef.current;
-    if (cCanvas) {
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let cRafId = 0;
+    const cStartMs = Date.now();
+
+    const drawCScanFrame = (phaseSec: number) => {
+      if (!cCanvas) return;
       const ctx = cCanvas.getContext('2d');
-      if (ctx) {
-        const w = cCanvas.width;
-        const h = cCanvas.height;
-        ctx.fillStyle = '#040a18';
-        ctx.fillRect(0, 0, w, h);
+      if (!ctx) return;
+      const w = cCanvas.width;
+      const h = cCanvas.height;
 
-        // Background healthy weld C-Scan blue noise
-        ctx.fillStyle = 'rgba(14, 116, 144, 0.18)';
-        ctx.fillRect(0, 8, w, h - 16);
+      ctx.fillStyle = '#030816';
+      ctx.fillRect(0, 0, w, h);
 
-        // Weld centerline horizontal guide
-        ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
-        ctx.setLineDash([4, 3]);
+      // Healthy weld matrix acoustic background band
+      const bandGrad = ctx.createLinearGradient(0, 8, 0, h - 10);
+      bandGrad.addColorStop(0, 'rgba(8, 47, 73, 0.25)');
+      bandGrad.addColorStop(0.5, 'rgba(14, 116, 144, 0.30)');
+      bandGrad.addColorStop(1, 'rgba(8, 47, 73, 0.25)');
+      ctx.fillStyle = bandGrad;
+      ctx.fillRect(0, 8, w, h - 18);
+
+      // Millimeter ruler grid ticks (every 10mm)
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+      ctx.font = '7.5px monospace';
+      ctx.textAlign = 'center';
+      for (let yMm = 0; yMm <= 100; yMm += 10) {
+        const tx = (yMm / 100) * w;
         ctx.beginPath();
-        ctx.moveTo(0, h / 2);
-        ctx.lineTo(w, h / 2);
+        ctx.moveTo(tx, 8);
+        ctx.lineTo(tx, h - 10);
         ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Defect C-Scan Footprint from (centerY - L/2) to (centerY + L/2)
-        const startX = ((currentFlaw.centerYmm - currentFlaw.lengthMm / 2) / 100) * w;
-        const flawWidthPx = Math.max(8, (currentFlaw.lengthMm / 100) * w);
-        const flawY = h / 2 + (currentFlaw.distanceFromWeldCenterMm / 20) * (h * 0.35);
-
-        const cGrad = ctx.createLinearGradient(startX, flawY, startX + flawWidthPx, flawY);
-        cGrad.addColorStop(0, 'rgba(34, 197, 94, 0.65)');
-        cGrad.addColorStop(0.2, 'rgba(245, 158, 11, 0.9)');
-        cGrad.addColorStop(0.5, 'rgba(239, 68, 68, 0.98)');
-        cGrad.addColorStop(0.8, 'rgba(245, 158, 11, 0.9)');
-        cGrad.addColorStop(1, 'rgba(34, 197, 94, 0.65)');
-        ctx.fillStyle = cGrad;
-        ctx.fillRect(startX, flawY - 6, flawWidthPx, 12);
-
-        // Current Encoder Y Cursor Line
-        const curEncoderPx = (probeSeamYmm / 100) * w;
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(curEncoderPx, 0);
-        ctx.lineTo(curEncoderPx, h);
-        ctx.stroke();
-
-        // -6 dB Markers if recorded
-        if (drop6dBY1 !== null) {
-          const y1Px = (drop6dBY1 / 100) * w;
-          ctx.strokeStyle = '#22d3ee';
-          ctx.beginPath();
-          ctx.moveTo(y1Px, 0);
-          ctx.lineTo(y1Px, h);
-          ctx.stroke();
-        }
-        if (drop6dBY2 !== null) {
-          const y2Px = (drop6dBY2 / 100) * w;
-          ctx.strokeStyle = '#22d3ee';
-          ctx.beginPath();
-          ctx.moveTo(y2Px, 0);
-          ctx.lineTo(y2Px, h);
-          ctx.stroke();
+        if (yMm % 20 === 0 && yMm > 0 && yMm < 100) {
+          ctx.fillText(`${yMm}mm`, tx, h - 1);
         }
       }
-    }
+
+      // Weld bevel edges + centerline
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.setLineDash([2, 4]);
+      ctx.beginPath();
+      ctx.moveTo(0, 14);
+      ctx.lineTo(w, 14);
+      ctx.moveTo(0, h - 16);
+      ctx.lineTo(w, h - 16);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(0, (h - 2) / 2);
+      ctx.lineTo(w, (h - 2) / 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Defect C-Scan Thermal Footprint with Subtle Breathing Hot Core
+      const startX = ((currentFlaw.centerYmm - currentFlaw.lengthMm / 2) / 100) * w;
+      const flawWidthPx = Math.max(10, (currentFlaw.lengthMm / 100) * w);
+      const flawY = (h - 2) / 2 + (currentFlaw.distanceFromWeldCenterMm / 20) * (h * 0.28);
+      const hotPulse = 0.86 + 0.14 * Math.sin(phaseSec * 5.2);
+
+      // Soft outer thermal halo
+      ctx.save();
+      ctx.globalAlpha = 0.35 * hotPulse;
+      ctx.fillStyle = '#0ea5e9';
+      ctx.fillRect(startX - 5, flawY - 9, flawWidthPx + 10, 18);
+      ctx.restore();
+
+      const cGrad = ctx.createLinearGradient(startX, flawY, startX + flawWidthPx, flawY);
+      cGrad.addColorStop(0, 'rgba(34, 197, 94, 0.7)');
+      cGrad.addColorStop(0.22, 'rgba(245, 158, 11, 0.92)');
+      cGrad.addColorStop(0.5, `rgba(244, 63, 94, ${hotPulse.toFixed(2)})`);
+      cGrad.addColorStop(0.78, 'rgba(245, 158, 11, 0.92)');
+      cGrad.addColorStop(1, 'rgba(34, 197, 94, 0.7)');
+      ctx.fillStyle = cGrad;
+      ctx.fillRect(startX, flawY - 5.5, flawWidthPx, 11);
+
+      // Bright defect center ridge
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.75)';
+      ctx.fillRect(startX + flawWidthPx * 0.34, flawY - 1.5, flawWidthPx * 0.32, 3);
+
+      // Live Encoder Y Scanline + Top Caret Triangle
+      const curEncoderPx = (probeSeamYmm / 100) * w;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(curEncoderPx, 0);
+      ctx.lineTo(curEncoderPx, h - 9);
+      ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.moveTo(curEncoderPx, 8);
+      ctx.lineTo(curEncoderPx - 4, 1);
+      ctx.lineTo(curEncoderPx + 4, 1);
+      ctx.closePath();
+      ctx.fill();
+
+      // -6 dB Y1 / Y2 Markers & Measured ΔL Span Bracket
+      if (drop6dBY1 !== null) {
+        const y1Px = (drop6dBY1 / 100) * w;
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(y1Px, 0);
+        ctx.lineTo(y1Px, h - 9);
+        ctx.stroke();
+      }
+      if (drop6dBY2 !== null) {
+        const y2Px = (drop6dBY2 / 100) * w;
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(y2Px, 0);
+        ctx.lineTo(y2Px, h - 9);
+        ctx.stroke();
+      }
+      if (drop6dBY1 !== null && drop6dBY2 !== null) {
+        const xMin = (Math.min(drop6dBY1, drop6dBY2) / 100) * w;
+        const xMax = (Math.max(drop6dBY1, drop6dBY2) / 100) * w;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(xMin, 6);
+        ctx.lineTo(xMax, 6);
+        ctx.stroke();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = 'bold 7.5px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`ΔL=${Math.abs(drop6dBY2 - drop6dBY1).toFixed(1)}mm`, (xMin + xMax) / 2, 12);
+      }
+
+      // Color scale legend hint
+      ctx.fillStyle = 'rgba(7, 13, 28, 0.85)';
+      ctx.fillRect(w - 76, 1, 74, 8);
+      const palGrad = ctx.createLinearGradient(w - 74, 0, w - 4, 0);
+      palGrad.addColorStop(0, '#0284c7');
+      palGrad.addColorStop(0.45, '#22c55e');
+      palGrad.addColorStop(0.75, '#f59e0b');
+      palGrad.addColorStop(1, '#f43f5e');
+      ctx.fillStyle = palGrad;
+      ctx.fillRect(w - 74, 2.5, 70, 5);
+    };
+
+    const cTick = () => {
+      drawCScanFrame((Date.now() - cStartMs) / 1000);
+      if (!prefersReducedMotion) {
+        cRafId = requestAnimationFrame(cTick);
+      }
+    };
+    cTick();
+    return () => {
+      if (cRafId) cancelAnimationFrame(cRafId);
+    };
   }, [
     instrumentMode,
     activeStep,
@@ -1576,7 +2188,7 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
   ]);
 
   // ---------------------------------------------------------------------------
-  // 4. Render Interactive Calibration Block Canvas in Step 2 (Calibration Lab)
+  // 4. Render Animated Interactive Calibration Block Canvas in Step 2
   // ---------------------------------------------------------------------------
   useEffect(() => {
     if (activeStep !== 'calibration') return;
@@ -1585,160 +2197,320 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx.fillStyle = '#040814';
-    ctx.fillRect(0, 0, w, h);
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let rafId = 0;
+    const startMs = Date.now();
 
-    if (activeCalBlock === 'iiw_v1' || activeCalBlock === 'iiw_v2') {
-      // Draw IIW V1 / V2 Steel Block with R100 Arc & Ø1.5mm SDH
-      const bx = 60;
-      const by = 45;
-      const bw = w - 120;
-      const bh = h - 75;
-
-      ctx.fillStyle = '#16213e';
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.moveTo(bx, by);
-      ctx.lineTo(bx + bw * 0.72, by);
-      ctx.arc(bx + bw * 0.35, by, bw * 0.37, 0, Math.PI * 0.42);
-      ctx.lineTo(bx, by + bh);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Perspex insert circle & Ø1.5mm SDH hole
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
-      ctx.beginPath();
-      ctx.arc(bx + bw * 0.35, by + bh * 0.52, 16, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#f59e0b';
-      ctx.beginPath();
-      ctx.arc(bx + bw * 0.58, by + 24, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Probe Position & Ray on Calibration Block
-      const probePosX =
-        calTargetSpot === 'thk_25' ? bx + 45 : calTargetSpot === 'sdh_angle' ? bx + bw * 0.42 : bx + bw * 0.35;
-      ctx.fillStyle = '#0284c7';
-      ctx.fillRect(probePosX - 16, by - 16, 32, 16);
-      ctx.strokeStyle = '#22c55e';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(probePosX, by);
-      if (calTargetSpot === 'thk_25') {
-        ctx.lineTo(probePosX, by + bh);
-      } else if (calTargetSpot === 'sdh_angle') {
-        ctx.lineTo(bx + bw * 0.58, by + 24);
-      } else {
-        ctx.lineTo(bx + bw * 0.68, by + bh * 0.55);
-      }
-      ctx.stroke();
-
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = 'bold 10px monospace';
-      ctx.fillText(
-        activeCalBlock === 'iiw_v1'
-          ? 'IIW TYPE 1 (V1 - ISO 2400): R100mm Arc · 25mm Thickness · Ø1.5mm SDH'
-          : 'IIW TYPE 2 (V2 - ISO 7963): R25 / R50mm Arcs · Ø5mm Angle Hole',
-        20,
-        24
-      );
-    } else if (activeCalBlock === 'curved_pipe_block') {
-      // Draw Curved Pipe ASME Reference Ring with ID/OD Notches & SDHs
-      const cx = w / 2;
-      const cy = h + 85;
-      const rOut = 165;
-      const rIn = 125;
-      ctx.fillStyle = '#16213e';
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 1.8;
-      ctx.beginPath();
-      ctx.arc(cx, cy, rOut, -Math.PI * 0.72, -Math.PI * 0.28);
-      ctx.arc(cx, cy, rIn, -Math.PI * 0.28, -Math.PI * 0.72, true);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // 3 Reference SDHs at 1/4T, 1/2T, 3/4T in Curved Wall
-      const holes = [0.25, 0.5, 0.75];
-      holes.forEach((frac, idx) => {
-        const ang = -Math.PI / 2 + (idx - 1) * 0.16;
-        const rr = rOut - frac * (rOut - rIn);
-        ctx.fillStyle = '#22d3ee';
+    const drawCalPacket = (x1: number, y1: number, x2: number, y2: number, phase: number, color: string) => {
+      for (let i = 0; i < 3; i++) {
+        const t = (phase + i / 3) % 1;
+        const px = x1 + (x2 - x1) * t;
+        const py = y1 + (y2 - y1) * t;
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.globalAlpha = Math.max(0.2, Math.sin(t * Math.PI));
         ctx.beginPath();
-        ctx.arc(cx + rr * Math.cos(ang), cy + rr * Math.sin(ang), 4, 0, Math.PI * 2);
+        ctx.arc(px, py, 2.5, 0, Math.PI * 2);
         ctx.fill();
-      });
+        ctx.restore();
+      }
+    };
 
-      // Contoured Probe on Curved Reference Block
-      const pAng = -Math.PI / 2 + 0.28;
-      const px = cx + rOut * Math.cos(pAng);
-      const py = cy + rOut * Math.sin(pAng);
-      ctx.fillStyle = '#f59e0b';
+    const drawEchoRipple = (x: number, y: number, phase: number, color: string) => {
+      const r = 5 + ((phase * 18) % 16);
+      const a = Math.max(0, 1 - r / 21) * 0.72;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = a;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(px, py, 7, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.strokeStyle = '#22c55e';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(px, py);
-      ctx.lineTo(cx, cy - (rOut + rIn) / 2);
+      ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
+    };
 
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = 'bold 10px monospace';
-      ctx.fillText(`ASME CURVED PIPE REFERENCE BLOCK (OD = ${pipeOuterDiameterMm}mm · 10% ID/OD Notches + SDH)`, 18, 24);
-    } else {
-      // ASME Sec V Basic Calibration Block (1/4T, 1/2T, 3/4T Side-Drilled Holes for DAC / TCG)
-      const bx = 55;
-      const by = 48;
-      const bw = w - 110;
-      const bh = h - 80;
-      ctx.fillStyle = '#16213e';
-      ctx.strokeStyle = '#10b981';
-      ctx.lineWidth = 1.8;
-      ctx.strokeRect(bx, by, bw, bh);
-      ctx.fillRect(bx, by, bw, bh);
+    const renderCalFrame = (phaseSec: number) => {
+      const w = canvas.width;
+      const h = canvas.height;
 
-      const sdhCoords = [
-        { label: '1/4 T', x: bx + bw * 0.32, y: by + bh * 0.25 },
-        { label: '1/2 T', x: bx + bw * 0.55, y: by + bh * 0.5 },
-        { label: '3/4 T', x: bx + bw * 0.78, y: by + bh * 0.75 },
-      ];
+      const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.5, w * 0.6);
+      bgGrad.addColorStop(0, '#0a132a');
+      bgGrad.addColorStop(1, '#030712');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, w, h);
 
-      sdhCoords.forEach((hPt) => {
+      // Subtle CAD grid
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.05)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx <= w; gx += 30) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, h);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy <= h; gy += 30) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(w, gy);
+        ctx.stroke();
+      }
+
+      const steelGrad = ctx.createLinearGradient(0, 42, 0, h - 30);
+      steelGrad.addColorStop(0, '#223359');
+      steelGrad.addColorStop(0.5, '#162340');
+      steelGrad.addColorStop(1, '#1e2f52');
+
+      if (activeCalBlock === 'iiw_v1' || activeCalBlock === 'iiw_v2') {
+        const bx = 60;
+        const by = 48;
+        const bw = w - 120;
+        const bh = h - 82;
+
+        ctx.fillStyle = steelGrad;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + bw * 0.72, by);
+        ctx.arc(bx + bw * 0.35, by, bw * 0.37, 0, Math.PI * 0.42);
+        ctx.lineTo(bx, by + bh);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Perspex insert circle
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+        ctx.beginPath();
+        ctx.arc(bx + bw * 0.35, by + bh * 0.52, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Engraved arc label
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = '8.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(activeCalBlock === 'iiw_v1' ? 'R100' : 'R50', bx + bw * 0.64, by + bh * 0.46);
+        ctx.fillText('25mm', bx + 8, by + bh * 0.52);
+
+        // Ø1.5mm SDH hole
+        const sdhX = bx + bw * 0.58;
+        const sdhY = by + 26;
         ctx.fillStyle = '#f59e0b';
         ctx.beginPath();
-        ctx.arc(hPt.x, hPt.y, 4.5, 0, Math.PI * 2);
+        ctx.arc(sdhX, sdhY, 4.6, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = '#cbd5e1';
-        ctx.font = '9px monospace';
-        ctx.fillText(hPt.label, hPt.x + 8, hPt.y + 3);
-      });
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '8px monospace';
+        ctx.fillText('Ø1.5', sdhX + 8, sdhY + 3);
 
-      const targetIdx = calTargetSpot === 'sdh_dac_2' ? 1 : calTargetSpot === 'sdh_dac_3' ? 2 : 0;
-      const targetHole = sdhCoords[targetIdx];
-      const probeX = Math.max(bx + 18, targetHole.x - 45);
-      ctx.fillStyle = '#0284c7';
-      ctx.fillRect(probeX - 14, by - 14, 28, 14);
-      ctx.strokeStyle = '#22c55e';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(probeX, by);
-      ctx.lineTo(targetHole.x, targetHole.y);
-      ctx.stroke();
+        // Probe & Shimmering Couplant
+        const probePosX =
+          calTargetSpot === 'thk_25' ? bx + 48 : calTargetSpot === 'sdh_angle' ? bx + bw * 0.42 : bx + bw * 0.35;
+        ctx.fillStyle = `rgba(34, 211, 238, ${(0.35 + 0.25 * Math.sin(phaseSec * 5)).toFixed(2)})`;
+        ctx.fillRect(probePosX - 18, by - 1.5, 36, 3);
+        ctx.fillStyle = '#0284c7';
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(probePosX - 16, by - 17, 32, 16);
+        ctx.strokeRect(probePosX - 16, by - 17, 32, 16);
 
-      ctx.fillStyle = '#e2e8f0';
-      ctx.font = 'bold 10px monospace';
-      ctx.fillText('ASME SEC V ARTICLE 4 BASIC BLOCK: 3-Point DAC / PAUT TCG Side-Drilled Holes', 18, 24);
-    }
-  }, [activeStep, activeCalBlock, calTargetSpot, pipeOuterDiameterMm]);
+        const targetX = calTargetSpot === 'thk_25' ? probePosX : calTargetSpot === 'sdh_angle' ? sdhX : bx + bw * 0.68;
+        const targetY = calTargetSpot === 'thk_25' ? by + bh : calTargetSpot === 'sdh_angle' ? sdhY : by + bh * 0.55;
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(probePosX, by);
+        ctx.lineTo(targetX, targetY);
+        ctx.stroke();
+
+        // Return echo dashed highlight
+        ctx.strokeStyle = 'rgba(52, 211, 153, 0.72)';
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(targetX, targetY);
+        ctx.lineTo(probePosX, by);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (!prefersReducedMotion) {
+          drawCalPacket(probePosX, by, targetX, targetY, phaseSec * 0.85, '#7dd3fc');
+          drawCalPacket(targetX, targetY, probePosX, by, phaseSec * 0.85 + 0.5, '#34d399');
+          drawEchoRipple(targetX, targetY, phaseSec, '#34d399');
+        }
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 9.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          activeCalBlock === 'iiw_v1'
+            ? 'IIW TYPE 1 (V1 - ISO 2400): R100mm Arc · 25mm Thickness · Ø1.5mm SDH'
+            : 'IIW TYPE 2 (V2 - ISO 7963): R25 / R50mm Arcs · Ø5mm Angle Hole',
+          18,
+          20
+        );
+      } else if (activeCalBlock === 'curved_pipe_block') {
+        const cx = w / 2;
+        const cy = h + 85;
+        const rOut = 165;
+        const rIn = 125;
+        ctx.fillStyle = steelGrad;
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rOut, -Math.PI * 0.72, -Math.PI * 0.28);
+        ctx.arc(cx, cy, rIn, -Math.PI * 0.28, -Math.PI * 0.72, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 3 Reference SDHs at 1/4T, 1/2T, 3/4T in Curved Wall
+        const holes = [
+          { frac: 0.25, label: '¼T' },
+          { frac: 0.5, label: '½T' },
+          { frac: 0.75, label: '¾T' },
+        ];
+        holes.forEach((hObj, idx) => {
+          const ang = -Math.PI / 2 + (idx - 1) * 0.16;
+          const rr = rOut - hObj.frac * (rOut - rIn);
+          const hx = cx + rr * Math.cos(ang);
+          const hy = cy + rr * Math.sin(ang);
+          ctx.fillStyle = '#22d3ee';
+          ctx.beginPath();
+          ctx.arc(hx, hy, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#bae6fd';
+          ctx.font = '8px monospace';
+          ctx.fillText(hObj.label, hx + 6, hy + 3);
+        });
+
+        const pAng = -Math.PI / 2 + 0.28;
+        const px = cx + rOut * Math.cos(pAng);
+        const py = cy + rOut * Math.sin(pAng);
+        const tx = cx;
+        const ty = cy - (rOut + rIn) / 2;
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(px, py, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+
+        if (!prefersReducedMotion) {
+          drawCalPacket(px, py, tx, ty, phaseSec * 0.85, '#fde047');
+          drawCalPacket(tx, ty, px, py, phaseSec * 0.85 + 0.5, '#34d399');
+          drawEchoRipple(tx, ty, phaseSec, '#f59e0b');
+        }
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 9.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(`ASME CURVED PIPE REFERENCE BLOCK (OD = ${pipeOuterDiameterMm}mm · 10% ID/OD Notches + SDH)`, 18, 20);
+      } else {
+        // ASME Sec V Basic Calibration Block (1/4T, 1/2T, 3/4T SDH)
+        const bx = 55;
+        const by = 48;
+        const bw = w - 110;
+        const bh = h - 84;
+        ctx.fillStyle = steelGrad;
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 1.8;
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeRect(bx, by, bw, bh);
+
+        const sdhCoords = [
+          { label: '1/4 T', x: bx + bw * 0.32, y: by + bh * 0.25 },
+          { label: '1/2 T', x: bx + bw * 0.55, y: by + bh * 0.5 },
+          { label: '3/4 T', x: bx + bw * 0.78, y: by + bh * 0.75 },
+        ];
+
+        const targetIdx = calTargetSpot === 'sdh_dac_2' ? 1 : calTargetSpot === 'sdh_dac_3' ? 2 : 0;
+        const targetHole = sdhCoords[targetIdx];
+
+        sdhCoords.forEach((hPt, idx) => {
+          ctx.fillStyle = idx === targetIdx ? '#fbbf24' : '#64748b';
+          ctx.beginPath();
+          ctx.arc(hPt.x, hPt.y, idx === targetIdx ? 5.2 : 4.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = idx === targetIdx ? '#fef08a' : '#cbd5e1';
+          ctx.font = idx === targetIdx ? 'bold 9px monospace' : '9px monospace';
+          ctx.fillText(hPt.label, hPt.x + 8, hPt.y + 3);
+        });
+
+        const probeX = Math.max(bx + 18, targetHole.x - 45);
+        ctx.fillStyle = `rgba(34, 211, 238, ${(0.35 + 0.25 * Math.sin(phaseSec * 5)).toFixed(2)})`;
+        ctx.fillRect(probeX - 16, by - 1.5, 32, 3);
+        ctx.fillStyle = '#0284c7';
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.fillRect(probeX - 14, by - 15, 28, 14);
+        ctx.strokeRect(probeX - 14, by - 15, 28, 14);
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(probeX, by);
+        ctx.lineTo(targetHole.x, targetHole.y);
+        ctx.stroke();
+
+        if (!prefersReducedMotion) {
+          drawCalPacket(probeX, by, targetHole.x, targetHole.y, phaseSec * 0.85, '#7dd3fc');
+          drawCalPacket(targetHole.x, targetHole.y, probeX, by, phaseSec * 0.85 + 0.5, '#34d399');
+          drawEchoRipple(targetHole.x, targetHole.y, phaseSec, '#34d399');
+        }
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 9.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('ASME SEC V ARTICLE 4 BASIC BLOCK: 3-Point DAC / PAUT TCG Side-Drilled Holes', 18, 20);
+      }
+
+      // Bottom Live Calibration Readout Strip
+      ctx.fillStyle = 'rgba(7, 12, 26, 0.90)';
+      ctx.fillRect(10, h - 24, w - 20, 18);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.strokeRect(10, h - 24, w - 20, 18);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '8.5px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(
+        `V=${velocityMs} m/s · Delay=${zeroDelayUs.toFixed(2)} µs · Range=${rangeMm}mm · θ=${effectiveBeamAngleDeg}° · Gain=${gainDb.toFixed(1)} dB · Steps=${calCompletedSteps.length}/5`,
+        16,
+        h - 12
+      );
+    };
+
+    const calTick = () => {
+      renderCalFrame((Date.now() - startMs) / 1000);
+      if (!prefersReducedMotion) {
+        rafId = requestAnimationFrame(calTick);
+      }
+    };
+    calTick();
+    return () => {
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [
+    activeStep,
+    activeCalBlock,
+    calTargetSpot,
+    pipeOuterDiameterMm,
+    velocityMs,
+    zeroDelayUs,
+    rangeMm,
+    effectiveBeamAngleDeg,
+    gainDb,
+    calCompletedSteps.length,
+  ]);
 
   const toggleCalStepDone = (stepNum: number) => {
     setCalCompletedSteps((prev) =>
@@ -1749,20 +2521,20 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
   return (
     <div className="space-y-6">
       {/* Top Workshop Header & Workflow Navigation */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-950 p-6 shadow-xl">
+      <div className="ut-console-sheen rounded-2xl border border-slate-700/80 bg-[radial-gradient(ellipse_at_top,_rgba(14,116,144,0.22),_rgba(2,6,23,0.98)_58%)] p-6 shadow-2xl">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-3xl">
-            <div className="text-xs font-mono text-cyan-400 mb-2">
+            <div className="text-xs font-mono text-cyan-300/95 mb-2 tracking-wide">
               {isAr
                 ? 'ورشة UT و PAUT المتكاملة · عينات مسطحة ومنحنية · كالبريشن وتقييم الكود'
                 : 'UT & PAUT Master Workshop · Flat & Curved Specimens · Calibration & Code Sizing'}
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight text-balance">
               {isAr
                 ? 'محاكي فحص اللحامات بالموجات فوق الصوتية والمصفوفات الطورية (UT & PAUT)'
                 : 'Comprehensive Ultrasonic Weld Inspection & Phased Array (UT & PAUT) Lab'}
             </h2>
-            <p className="mt-2 text-sm text-slate-300 leading-relaxed">
+            <p className="mt-2 text-sm text-slate-300 leading-relaxed max-w-2xl">
               {isAr
                 ? 'بيئة ورشة عملية كاملة تجمع جهاز UT التقليدي بكامل مفاتيحه وجهاز PAUT متعدد القنوات، مع محاكاة العينات المسطحة (Flat) والأنابيب المنحنية (Curved Pipe)، وتدريب الكالبريشن خطوة بخطوة، وحركة المجس لتحديد أبعاد العيوب ومطابقتها بالأكواد وإصدار تقرير PDF بتوقيع إلكتروني.'
                 : 'Complete hands-on UT & PAUT workshop featuring full hardware consoles, Flat Plate & Curved Pipe ray tracing, guided step-by-step block calibration, probe scanning & -6 dB flaw sizing, multi-code acceptance evaluation, and signed PDF reporting.'}
@@ -1817,6 +2589,55 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
                 </button>
               );
             })}
+          </div>
+        </div>
+
+        {/* Live Workshop Physics Telemetry Strip (100% Real-Time Computed Values, Zero-Pill Discipline) */}
+        <div
+          data-testid="ut-live-telemetry-strip"
+          className="mt-5 pt-4 border-t border-slate-800/80 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-x-4 gap-y-2 font-mono text-[11px] tabular-nums"
+        >
+          <div>
+            <span className="text-[10px] text-slate-500 block">{isAr ? 'الزاوية / الموجة' : 'Angle / Mode'}</span>
+            <span className="text-cyan-300 font-bold">
+              {effectiveBeamAngleDeg}° {waveMode === 'longitudinal' ? 'L⇄' : 'S⇅'}
+            </span>
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-500 block">{isAr ? 'السرعة / التردد' : 'Velocity / Freq'}</span>
+            <span className="text-slate-200 font-bold">
+              {velocityMs} · {probeFrequencyMhz.toFixed(1)}MHz
+            </span>
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-500 block">{isAr ? 'الطول الموجي λ' : 'Wavelength λ'}</span>
+            <span className="text-sky-300 font-bold">{beamConeMetrics.wavelengthMm.toFixed(2)} mm</span>
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-500 block">{isAr ? 'المجال القريب N_eff' : 'Near-Field N_eff'}</span>
+            <span className="text-purple-300 font-bold">{beamConeMetrics.effectiveNearFieldInSpecimenMm.toFixed(1)} mm</span>
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-500 block">{isAr ? 'المسار الصوتي S' : 'Sound Path S'}</span>
+            <span className="text-amber-300 font-bold">{calculatedSoundPathMm.toFixed(1)} mm</span>
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-500 block">{isAr ? 'العمق D / X' : 'Depth D / X'}</span>
+            <span className="text-slate-100 font-bold">
+              {calculatedDepthMm.toFixed(1)} / {calculatedSurfaceDistMm.toFixed(1)}
+            </span>
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-500 block">{isAr ? 'السعة / DAC' : 'Echo / %DAC'}</span>
+            <span className={`font-bold ${isAlarmTriggered ? 'text-rose-400' : 'text-emerald-300'}`}>
+              {echoAmplitudePct}% · {pctOfDac}%
+            </span>
+          </div>
+          <div>
+            <span className="text-[10px] text-slate-500 block">{isAr ? 'قرار الكود' : 'Code Status'}</span>
+            <span className={`font-bold ${isCodeReject ? 'text-rose-400' : 'text-emerald-400'}`}>
+              {isCodeReject ? (isAr ? '✖ مرفوض' : '✖ REJECT') : (isAr ? '● مقبول' : '● ACCEPT')}
+            </span>
           </div>
         </div>
 
@@ -2470,6 +3291,27 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
               )}
             </div>
 
+            {/* 1A-3D. Interactive 3D Flaw Orientation Cross-Section & Volumetric Defect Sizing Overlay */}
+            <WeldFlaw3DOrientationViewer
+              language={language}
+              specimenGeometry={specimenGeometry}
+              pipeOuterDiameterMm={pipeOuterDiameterMm}
+              plateThicknessMm={plateThicknessMm}
+              capWidthMm={capWidthMm}
+              flaw={currentFlaw}
+              flawDepthMm={flawNominalDepthMm}
+              flawLengthMm={measuredFlawLengthMm}
+              flawHeightMm={effectiveMeasuredHeightMm}
+              probeIndexXmm={probeIndexXmm}
+              probeSeamYmm={probeSeamYmm}
+              beamAngleDeg={effectiveBeamAngleDeg}
+              waveMode={waveMode}
+              isHit={isHit}
+              activeLeg={activeLeg}
+              codeLabel={activeCodeMeta.shortLabel}
+              isCodeReject={isCodeReject}
+            />
+
             {/* 1A-NF. Interactive Near-Field (Fresnel Zone) Live Equations & Axial Acoustic Pressure Curve */}
             <div className="rounded-2xl border border-purple-500/40 bg-slate-950 p-4 shadow-xl space-y-3.5 font-mono text-xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
@@ -2691,6 +3533,14 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
                     </div>
 
                     <svg viewBox={`0 0 ${svgW} ${svgH}`} className="w-full h-28 block select-none">
+                      {/* Gradients for Fresnel Area Fill */}
+                      <defs>
+                        <linearGradient id="utFresnelCurveFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.34" />
+                          <stop offset="100%" stopColor="#0284c7" stopOpacity="0.02" />
+                        </linearGradient>
+                      </defs>
+
                       {/* Shaded Fresnel Near-Field Zone */}
                       {nfEff > 0 && (
                         <rect
@@ -2699,6 +3549,7 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
                           width={Math.max(2, nfX - padL)}
                           height={plotH}
                           fill="rgba(168, 85, 247, 0.18)"
+                          className="sim-smooth-geom"
                         />
                       )}
                       {/* Safe Fraunhofer Far-Field Zone */}
@@ -2708,6 +3559,7 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
                         width={Math.max(2, padL + plotW - nfX)}
                         height={plotH}
                         fill="rgba(16, 185, 129, 0.06)"
+                        className="sim-smooth-geom"
                       />
                       {/* Axes */}
                       <line x1={padL} y1={padT + plotH} x2={padL + plotW} y2={padT + plotH} stroke="#334155" strokeWidth="1" />
@@ -2723,18 +3575,34 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
                             y2={padT + plotH}
                             stroke="#c084fc"
                             strokeWidth="1.6"
-                            strokeDasharray="4 3"
+                            className="sim-dash-flow sim-smooth-geom"
                           />
+                          <circle cx={nfX} cy={padT + 2} r="3" fill="#d8b4fe" className="sim-pulse-glow sim-smooth-geom" />
                           <text x={Math.min(svgW - 140, nfX + 4)} y={padT + 10} fill="#e9d5ff" fontSize="9" fontFamily="monospace">
                             {`Y₀⁺ Peak (N_eff=${nfEff.toFixed(1)}mm)`}
                           </text>
                         </>
                       )}
 
-                      {/* Pressure Curve Polyline */}
-                      <polyline fill="none" stroke="#38bdf8" strokeWidth="1.8" points={pts.join(' ')} />
+                      {/* Filled Area Under Pressure Curve + Live Line */}
+                      <polygon
+                        fill="url(#utFresnelCurveFill)"
+                        points={`${padL},${padT + plotH} ${pts.join(' ')} ${padL + plotW},${padT + plotH}`}
+                      />
+                      <polyline fill="none" stroke="#38bdf8" strokeWidth="1.9" points={pts.join(' ')} className="sim-smooth-geom" />
 
-                      {/* Current Reflector Sound Path Marker Pin */}
+                      {/* Animated Acoustic Path Scan Sweep */}
+                      <line
+                        x1={padL}
+                        y1={padT}
+                        x2={padL}
+                        y2={padT + plotH}
+                        stroke="rgba(56, 189, 248, 0.52)"
+                        strokeWidth="1.5"
+                        className="ut-fresnel-sweep"
+                      />
+
+                      {/* Current Reflector Sound Path Marker Pin with Pulsing Ripple */}
                       <line
                         x1={flawPinX}
                         y1={padT}
@@ -2742,12 +3610,26 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
                         y2={padT + plotH}
                         stroke={nearFieldAssessment.isUnreliableAmplitudeZone ? '#f43f5e' : '#22c55e'}
                         strokeWidth="1.5"
+                        className="sim-smooth-geom"
                       />
                       <circle
                         cx={flawPinX}
                         cy={flawPinY}
-                        r="4"
+                        r="8"
+                        fill="none"
+                        stroke={nearFieldAssessment.isUnreliableAmplitudeZone ? '#f43f5e' : '#22c55e'}
+                        strokeOpacity="0.65"
+                        strokeWidth="1.3"
+                        className="sim-heat-ripple sim-smooth-geom"
+                      />
+                      <circle
+                        cx={flawPinX}
+                        cy={flawPinY}
+                        r="4.2"
                         fill={nearFieldAssessment.isUnreliableAmplitudeZone ? '#f43f5e' : '#22c55e'}
+                        stroke="#ffffff"
+                        strokeWidth="1.1"
+                        className="sim-pulse-glow sim-smooth-geom"
                       />
 
                       {/* Axis Labels */}
@@ -3204,12 +4086,15 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
                       <span>FOCAL LAW DELAYS (EL #{pautStartElement}..#{pautStartElement + pautApertureElements - 1})</span>
                       <span className="text-amber-400">{maxDelayNs} ns</span>
                     </div>
-                    <div className="h-8 flex items-end gap-0.5">
+                    <div className="h-9 flex items-end gap-0.5">
                       {elementDelaysNs.slice(0, 32).map((ns, i) => (
                         <div
                           key={i}
-                          className="flex-1 bg-amber-400/85 rounded-t"
-                          style={{ height: `${Math.max(12, Math.round((ns / maxDelayNs) * 100))}%` }}
+                          className="ut-delay-pulse flex-1 bg-gradient-to-t from-amber-600 via-amber-400 to-yellow-200 rounded-t transition-all duration-200"
+                          style={{
+                            height: `${Math.max(12, Math.round((ns / maxDelayNs) * 100))}%`,
+                            animationDelay: `${(i * 45) % 900}ms`,
+                          }}
                         />
                       ))}
                     </div>

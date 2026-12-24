@@ -440,6 +440,7 @@ export const PtInsideCrackInspectorPanel: React.FC<PtInsideCrackInput> = ({
                       d={`M ${xL + 2} 76 Q 240 ${76 + meniscusCurve} ${xR - 2} 76 L ${240 + 5} ${76 + crackPixelDepth} L ${240 - 5} ${76 + crackPixelDepth} Z`}
                       fill={dyeColor}
                       fillOpacity="0.88"
+                      className="sim-smooth-geom"
                     />
                   )}
 
@@ -455,10 +456,11 @@ export const PtInsideCrackInspectorPanel: React.FC<PtInsideCrackInput> = ({
                         fillOpacity="0.85"
                         stroke={physics.isFluorescent ? '#ecfccb' : '#ffe4e6'}
                         strokeWidth="1.5"
+                        className="sim-pulse-glow sim-smooth-geom"
                       />
                       {/* Upward reverse capillary arrows */}
-                      <line x1="240" y1="98" x2="240" y2="54" stroke="#ffffff" strokeWidth="1.6" strokeDasharray="3 2" />
-                      <polygon points="240,50 236,57 244,57" fill="#ffffff" />
+                      <line x1="240" y1="98" x2="240" y2="54" stroke="#ffffff" strokeWidth="1.6" className="sim-dash-flow-fast" />
+                      <polygon points="240,50 236,57 244,57" fill="#ffffff" className="sim-drift-float" />
                     </>
                   )}
 
@@ -508,6 +510,7 @@ export const PtInsideCrackInspectorPanel: React.FC<PtInsideCrackInput> = ({
                   fillOpacity="0.82"
                   stroke="#f8fafc"
                   strokeWidth="1.4"
+                  className="sim-smooth-geom sim-pulse-glow"
                 />
               );
             })()}

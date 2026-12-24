@@ -375,26 +375,34 @@ export const MtInsidePartInspectorPanel: React.FC<MtInsidePartInput> = ({
               {/* Surface flux line: bends upward out of metal proportional to leakScale */}
               <path
                 d={`M 95 88 L 288 88 Q 320 ${88 - leakScale * 48} 352 88 L 545 88`}
-                strokeDasharray={mode === 'ac_yoke' ? '7 3' : undefined}
+                className={
+                  physics.domainAlignmentPct > 25
+                    ? mode === 'ac_yoke'
+                      ? 'sim-dash-flow-fast sim-smooth-geom'
+                      : 'sim-dash-flow sim-smooth-geom'
+                    : 'sim-smooth-geom'
+                }
               />
               {/* Second flux line */}
               <path
                 d={`M 95 106 L 292 106 Q 320 ${106 - leakScale * 38} 348 106 L 545 106`}
+                className={physics.domainAlignmentPct > 25 ? 'sim-dash-flow sim-smooth-geom' : 'sim-smooth-geom'}
               />
               {/* Deep flux line (active in DC) */}
               <path
                 d={`M 95 142 L 372 142 Q 395 ${physics.isSubsurfaceMode ? 105 : 142} 418 142 L 545 142`}
                 stroke={physics.isSubsurfaceMode ? '#38bdf8' : '#334155'}
                 opacity={physics.isSubsurfaceMode ? 0.9 : 0.4}
+                className={physics.isSubsurfaceMode && physics.domainAlignmentPct > 25 ? 'sim-dash-flow sim-smooth-geom' : 'sim-smooth-geom'}
               />
             </g>
 
             {/* Local North/South Poles formed at Crack Lips when MFL active */}
             {leakScale > 0.25 && physics.domainAlignmentPct > 25 && (
               <g>
-                <circle cx="305" cy="74" r="7" fill="#ec4899" />
+                <circle cx="305" cy="74" r="7" fill="#ec4899" className="sim-pulse-glow" />
                 <text x="305" y="77" fill="#fff" fontSize="8" textAnchor="middle" fontWeight="bold">N</text>
-                <circle cx="335" cy="74" r="7" fill="#38bdf8" />
+                <circle cx="335" cy="74" r="7" fill="#38bdf8" className="sim-pulse-glow" />
                 <text x="335" y="77" fill="#0f172a" fontSize="8" textAnchor="middle" fontWeight="bold">S</text>
               </g>
             )}
@@ -410,6 +418,7 @@ export const MtInsidePartInspectorPanel: React.FC<MtInsidePartInput> = ({
                   fill={isFluorescent ? '#a3e635' : '#f43f5e'}
                   stroke={isFluorescent ? '#ecfccb' : '#ffe4e6'}
                   strokeWidth="1.5"
+                  className="sim-pulse-glow"
                 />
                 <text x="320" y="45" fill={isFluorescent ? '#bef264' : '#fda4af'} fontSize="9.5" textAnchor="middle" fontWeight="bold">
                   {isFluorescent ? 'UV-A Particle Bridge' : 'Visible Particle Pile'}
@@ -421,7 +430,11 @@ export const MtInsidePartInspectorPanel: React.FC<MtInsidePartInput> = ({
             {[160, 210, 260, 445, 490].map((dx, idx) => {
               const rot = physics.domainAlignmentPct > 40 ? 0 : (idx % 2 === 0 ? 45 : -65);
               return (
-                <g key={dx} transform={`translate(${dx}, 168) rotate(${rot})`}>
+                <g
+                  key={dx}
+                  transform={`translate(${dx}, 168) rotate(${rot})`}
+                  style={{ transition: 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+                >
                   <line x1="-10" y1="0" x2="10" y2="0" stroke="#94a3b8" strokeWidth="1.6" />
                   <polygon points="10,0 5,-3 5,3" fill="#ec4899" />
                 </g>
@@ -452,8 +465,8 @@ export const MtInsidePartInspectorPanel: React.FC<MtInsidePartInput> = ({
             <rect x="8" y="8" width="264" height="129" rx="10" fill="#0b1124" stroke="#1e293b" />
             {/* Flux arrows horizontal */}
             {[36, 56, 76, 96, 114].map((fy) => (
-              <g key={fy} opacity="0.45">
-                <line x1="26" y1={fy} x2="246" y2={fy} stroke="#38bdf8" strokeWidth="1.4" strokeDasharray="6 4" />
+              <g key={fy} opacity="0.55">
+                <line x1="26" y1={fy} x2="246" y2={fy} stroke="#38bdf8" strokeWidth="1.4" className="sim-dash-flow" />
                 <polygon points={`252,${fy} 244,${fy - 3} 244,${fy + 3}`} fill="#38bdf8" />
               </g>
             ))}
@@ -461,7 +474,10 @@ export const MtInsidePartInspectorPanel: React.FC<MtInsidePartInput> = ({
             {/* Crack rotated at (90 - crackAngleDeg) relative to horizontal flux:
                 When crackAngleDeg = 90 -> vertical crack -> 90° intersection with horizontal flux!
                 When crackAngleDeg = 0  -> horizontal crack -> parallel to flux! */}
-            <g transform={`translate(140, 74) rotate(${90 - crackAngleDeg})`}>
+            <g
+              transform={`translate(140, 74) rotate(${90 - crackAngleDeg})`}
+              style={{ transition: 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+            >
               <rect
                 x="-36"
                 y="-3"
@@ -469,6 +485,7 @@ export const MtInsidePartInspectorPanel: React.FC<MtInsidePartInput> = ({
                 height="6"
                 rx="3"
                 fill={leakScale >= 0.6 ? (isFluorescent ? '#a3e635' : '#fb7185') : '#64748b'}
+                className={leakScale >= 0.6 ? 'sim-pulse-glow' : ''}
               />
             </g>
 

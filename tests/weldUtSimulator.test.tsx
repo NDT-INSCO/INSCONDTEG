@@ -774,3 +774,73 @@ test('UT simulators expose Longitudinal/Shear wave toggles, Full/Partial reflect
   fireEvent.click(explorerUi.getByRole('button', { name: 'Partial' }));
   assert.ok(explorerUi.getByText(/TX ▶ 100%/i));
 });
+
+test('3D flaw orientation cross-section viewer & volumetric defect sizing overlay sync with flat/curved pipe modes and interactive dock controls', () => {
+  const ui = render(<ComprehensiveWeldUtSimulator language="en" />);
+  const viewer = ui.getByTestId('weld-flaw-3d-orientation-viewer');
+  const readout = ui.getByTestId('volumetric-sizing-readout');
+
+  assert.ok(viewer.textContent?.includes('FLAT PLATE'));
+  assert.ok(readout.textContent?.includes('mm³'));
+  assert.ok(readout.textContent?.includes('Remaining Ligament'));
+
+  const initialVolumeText = readout.textContent || '';
+
+  // Toggle Volumetric Overlay button
+  const overlayToggle = ui.getByRole('button', { name: /Volumetric Overlay/i });
+  assert.equal(overlayToggle.getAttribute('aria-pressed'), 'true');
+  fireEvent.click(overlayToggle);
+  assert.equal(overlayToggle.getAttribute('aria-pressed'), 'false');
+  fireEvent.click(overlayToggle);
+  assert.equal(overlayToggle.getAttribute('aria-pressed'), 'true');
+
+  // Switch specimen geometry to Curved Pipe and confirm 3D viewer syncs OD
+  fireEvent.click(ui.getByRole('button', { name: /Curved Pipe/i }));
+  assert.ok(viewer.textContent?.includes('CURVED PIPE OD='));
+
+  // Open collapsible bottom control dock
+  const dockToggle = ui.getByRole('button', { name: /Show Orientation & Section Controls/i });
+  fireEvent.click(dockToggle);
+  assert.ok(ui.getByRole('button', { name: /Cross-Section/i }));
+  assert.ok(ui.getByRole('button', { name: /X-Ray/i }));
+
+  // Update tilt, yaw, width, and cutaway sliders
+  const tiltSlider = ui.getByLabelText('Flaw Through-Wall Tilt Angle') as HTMLInputElement;
+  const yawSlider = ui.getByLabelText('Flaw Weld-Axis Yaw Angle') as HTMLInputElement;
+  const widthSlider = ui.getByLabelText('Defect Volumetric Width') as HTMLInputElement;
+  const cutawaySlider = ui.getByLabelText('Cross-Section Cutaway Slice Position') as HTMLInputElement;
+
+  fireEvent.change(tiltSlider, { target: { value: '45' } });
+  fireEvent.change(yawSlider, { target: { value: '30' } });
+  fireEvent.change(widthSlider, { target: { value: '4.5' } });
+  fireEvent.change(cutawaySlider, { target: { value: '75' } });
+
+  assert.notEqual(readout.textContent, initialVolumeText);
+  assert.ok(viewer.textContent?.includes('α=45°'));
+  assert.ok(viewer.textContent?.includes('β=30°'));
+
+  // Smooth orientation gimbal animates to the updated tilt/yaw angles
+  const gimbal = ui.getByTestId('weld-3d-gimbal-flaw');
+  assert.ok(gimbal.style.transform.includes('rotateY(-30deg)'));
+  assert.ok(gimbal.style.transform.includes('rotateZ(45deg)'));
+  assert.ok(gimbal.className.includes('transition-transform'));
+
+  // Switch section mode to X-Ray (disables cutaway slider)
+  const xrayBtn = ui.getByRole('button', { name: /X-Ray/i });
+  fireEvent.click(xrayBtn);
+  assert.equal(xrayBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(cutawaySlider.disabled, true);
+
+  // Reset restores defaults
+  fireEvent.click(ui.getByRole('button', { name: /^Reset$/i }));
+  assert.equal(cutawaySlider.disabled, false);
+  cleanup();
+
+  // Arabic RTL rendering parity
+  const arUi = render(<ComprehensiveWeldUtSimulator language="ar" />);
+  const arViewer = arUi.getByTestId('weld-flaw-3d-orientation-viewer');
+  assert.equal(arViewer.getAttribute('dir'), 'rtl');
+  assert.ok(arViewer.textContent?.includes('عارض المقطع العرضي والتوجيه ثلاثي الأبعاد'));
+  assert.ok(arViewer.textContent?.includes('حجم العيب'));
+});
+

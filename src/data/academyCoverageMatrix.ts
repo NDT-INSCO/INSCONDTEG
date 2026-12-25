@@ -39,7 +39,8 @@ export type CoverageResourceKind =
   | 'seed'
   | 'case-file'
   | 'dataset'
-  | 'exam';
+  | 'exam'
+  | 'path';
 
 export interface CoverageSource {
   /** اسم الكود/المرجع العلمي كما يُستشهد به. */
@@ -155,9 +156,9 @@ const FOUNDATION_ROWS: CoverageRow[] = [
     priority: 'critical',
     phase: 'phase2',
     gapAr:
-      'موجود موزّعاً بين كتاب المواد ودروس مكتبة المعرفة ومقرر PWHT؛ ينقصه مسار تأسيسي متدرج (بنية ← خواص ← سبائك ← معالجة ← اختيار مواد) يسبق كل التخصصات بدل إعادة شرحه في كل منهج.',
+      'المسار المتدرج (بنية ← خواص ← سبائك ← معالجة ← اختيار مواد) صار موجوداً كوحدة في المقرر المركزي للعلوم الأساسية بمرجع واحد لكل مفهوم؛ يبقى المقرر المستقل الموسع nde-materials-foundations مخططاً.',
     gapEn:
-      'Exists scattered across the Materials book, knowledge lessons and the PWHT course; lacks a graded foundation track (structure → properties → alloys → treatment → selection) that precedes every specialty.',
+      'The graded track (structure → properties → alloys → treatment → selection) now exists as a unit in the central foundations curriculum with one reference per concept; the wider standalone nde-materials-foundations course remains planned.',
     sources: [
       { ref: 'ASM Handbook Vol. 2 (Properties & Selection)', roleAr: 'الخواص واختيار المواد المرجعي' },
       { ref: 'ASTM E8/E8M', roleAr: 'قياس الخواص الميكانيكية القياسية' },
@@ -168,6 +169,7 @@ const FOUNDATION_ROWS: CoverageRow[] = [
       know('materials'),
       sim('exp-materials-phase-lab'),
       quiz('knowledge:materials'),
+      { kind: 'path', id: 'foundations-core', status: 'existing', noteAr: 'وحدة علم المواد في المقرر المركزي للعلوم الأساسية' },
       planned('nde-ed', 'nde-materials-foundations', 'مقرر تأسيسي مركزي لعلم المواد للتفتيش'),
     ],
   },
@@ -177,13 +179,13 @@ const FOUNDATION_ROWS: CoverageRow[] = [
     disciplineId: 'core_foundations',
     topicAr: 'عمليات التصنيع: السباكة والحدادة والدرفلة والبثق والتشغيل والتشكيل والمعالجة الحرارية، وعيوب كل عملية',
     topicEn: 'Manufacturing processes: casting, forging, rolling, extrusion, machining, forming, heat treatment and their defects',
-    status: 'missing',
+    status: 'partial',
     priority: 'high',
     phase: 'phase2',
     gapAr:
-      'لا يوجد مقرر مستقل؛ العيوب التشكيلية مذكورة في كتاب المواد دون ربطها بعملية التصنيع الناتجة عنها، ولا توجد أمثلة لعيوب السباكة/الدرفلة/التشغيل كمسار تدريبي.',
+      'أُنشئت وحدة عمليات التصنيع في المقرر المركزي تربط عيوب السباكة والدرفلة واللحام القائمة بعملياتها وبمرجع تصنيف واحد؛ تبقى عيوب التشغيل بلا مورد قائم، والكتاب والمعمل والمقرر المستقل مخططة.',
     gapEn:
-      'No standalone course; forming defects are mentioned in the Materials book without linking them to the producing process, and casting/rolling/machining defect examples lack a training track.',
+      'A manufacturing-processes unit now exists in the central curriculum linking existing casting, rolling and welding defects to their processes with one classification reference; machining defects still lack an existing resource, and the standalone book, lab and course remain planned.',
     sources: [
       { ref: 'ASM Handbook Vol. 14B (Forging & Forming)', roleAr: 'عمليات التشكيل وعيوبها' },
       { ref: 'ISO 9001:2015 §8.5', roleAr: 'التحكم في الإنتاج وشروط التصنيع' },
@@ -191,6 +193,7 @@ const FOUNDATION_ROWS: CoverageRow[] = [
     ],
     resources: [
       know('materials'),
+      { kind: 'path', id: 'foundations-core', status: 'existing', noteAr: 'وحدة عمليات التصنيع في المقرر المركزي للعلوم الأساسية' },
       planned('book', 'book-manufacturing', 'كتاب عمليات التصنيع وعيوبها'),
       planned('simulator', 'exp-manufacturing-defects-lab', 'محاكي عيوب السباكة والدرفلة والتشغيل'),
       planned('nde-ed', 'nde-manufacturing', 'مقرر عمليات التصنيع للتفتيش'),
@@ -206,9 +209,9 @@ const FOUNDATION_ROWS: CoverageRow[] = [
     priority: 'critical',
     phase: 'phase2',
     gapAr:
-      'مبادئ K_I/K_IC موجودة في مقدمة الكتاب مع مخاطر صياغة (سجل المراجعة rev-intro-lefm)، وحسابات FFS في كتاب سلامة الأصول؛ ينقص مسار تأسيسي يربط الإجهاد ← التعب ← الكسر ← قرارات الفحص قبل التخصصات.',
+      'مسار الإجهاد ← التعب ← الكسر ← قرارات الفحص صار وحدة في المقرر المركزي يربط الصفحات القائمة بوسم حظرها الصريح (rev-intro-lefm وrev-api-rsf)؛ يبقى درسا التعب والزحف بلا مورد قائم، ومقرر nde-mechanics مخططاً.',
     gapEn:
-      'K_I/K_IC basics exist in the intro book (review gate rev-intro-lefm) and FFS calculations in the integrity book; a foundation track linking stress → fatigue → fracture → inspection decisions is missing before the specialties.',
+      'The stress → fatigue → fracture → inspection chain now exists as a unit in the central curriculum linking existing pages with their explicit block badges (rev-intro-lefm and rev-api-rsf); fatigue-and-creep still lacks an existing lesson, and the nde-mechanics course remains planned.',
     sources: [
       { ref: 'API 579-1/ASME FFS-1', roleAr: 'تطبيق ميكانيكا الكسر في قرارات الخدمة' },
       { ref: 'BS 7910', roleAr: 'إطار تقييم العيوب الإجهادي' },
@@ -218,6 +221,7 @@ const FOUNDATION_ROWS: CoverageRow[] = [
       b('book-intro', 4, 'محور المراجعة rev-intro-lefm'),
       b('book-api-integrity', 5, 'تطبيق FFS — محور المراجعة rev-api-rsf'),
       sim('exp-rbi-ffs-lab'),
+      { kind: 'path', id: 'foundations-core', status: 'existing', noteAr: 'وحدة ميكانيكا المواد والكسر في المقرر المركزي' },
       planned('nde-ed', 'nde-mechanics', 'مقرر ميكانيكا المواد للتفتيش'),
     ],
   },
@@ -227,19 +231,20 @@ const FOUNDATION_ROWS: CoverageRow[] = [
     disciplineId: 'core_foundations',
     topicAr: 'الرياضيات الهندسية: المثلثات والمتجهات والتفاضل والتكامل والإحصاء وتحليل الخطأ والطرق العددية',
     topicEn: 'Engineering mathematics: trigonometry, vectors, calculus, statistics, error analysis, numerical methods',
-    status: 'missing',
+    status: 'partial',
     priority: 'medium',
     phase: 'phase2',
     gapAr:
-      'متفرقة ضمن أمثلة حسابية هنا وهناك (مثلثات TOFD، إحصاء QA/QC) دون مسار متدرج يسبق الفحص؛ تحليل الخطأ وطرقه غير معروضة كوحدة تدريبية.',
+      'أُنشئت وحدة الرياضيات الهندسية في المقرر المركزي تجمع مثلثات الحزمة وإحصاء الجودة وتحليل الخطأ من موارد قائمة بمرجع لكل مفهوم؛ تبقى الطرق العددية بلا وحدة مستقلة، والمقرر والمعمل مخططان.',
     gapEn:
-      'Scattered inside worked examples (TOFD trigonometry, QA/QC statistics) with no graded track preceding inspection; error analysis is not presented as a training unit.',
+      'An engineering-mathematics unit now exists in the central curriculum gathering beam trigonometry, quality statistics and error analysis from existing resources with a reference per concept; numerical methods still lack a standalone unit, and the course and lab remain planned.',
     sources: [
       { ref: 'IAEA TECDOC-628 Rev.2', roleAr: 'المتطلبات الرياضية في مناهج تدريب NDT' },
       { ref: 'ISO/IEC Guide 98-3 (GUM)', roleAr: 'إطار تحليل الخطأ وعدم اليقين' },
     ],
     resources: [
       know('measurement'),
+      { kind: 'path', id: 'foundations-core', status: 'existing', noteAr: 'وحدة الرياضيات الهندسية في المقرر المركزي' },
       planned('nde-ed', 'nde-engineering-math', 'مقرر الرياضيات الهندسية للتفتيش'),
       planned('simulator', 'exp-error-analysis-lab', 'معمل تحليل الخطأ والطرق العددية'),
     ],
@@ -254,9 +259,9 @@ const FOUNDATION_ROWS: CoverageRow[] = [
     priority: 'high',
     phase: 'phase2',
     gapAr:
-      'درس القياس وعدم اليقين في مكتبة المعرفة ومعمل عدم اليقين موجودان، لكن لا يربطان بمعايرة أجهزة NDT الميدانية (DAC/صفر الأجهزة) ولا بقواعد اتخاذ القرار ضمن منهج قياسي واحد.',
+      'وحدة القياس والمعايرة في المقرر المركزي تربط دروس القياس وعدم اليقين القائمة بمعايرة الأجهزة الميدانية وبمبدأ قواعد القرار المشروط؛ يبقى مقرر القياس الموحد nde-metrology مخططاً لجمع معايرة بقية الأجهزة.',
     gapEn:
-      'The measurement-uncertainty knowledge lesson and lab exist, but they are not tied to field NDT instrument calibration (DAC/zeroing) or decision rules inside one metrology curriculum.',
+      'The metrology unit in the central curriculum now ties the existing measurement and uncertainty lessons to field instrument calibration and conditional decision-rule principles; the unified nde-metrology course remains planned to gather calibration of the remaining instruments.',
     sources: [
       { ref: 'ISO/IEC Guide 98-3 (GUM)', roleAr: 'حساب عدم اليقين الموحد' },
       { ref: 'ISO 10012', roleAr: 'نظم إدارة القياس والمعايرة' },
@@ -266,6 +271,7 @@ const FOUNDATION_ROWS: CoverageRow[] = [
       know('measurement'),
       sim('exp-measurement-uncertainty'),
       quiz('knowledge:measurement'),
+      { kind: 'path', id: 'foundations-core', status: 'existing', noteAr: 'وحدة القياس والمعايرة في المقرر المركزي' },
       planned('nde-ed', 'nde-metrology', 'مقرر القياس والمعايرة الموحد'),
     ],
   },
@@ -279,9 +285,9 @@ const FOUNDATION_ROWS: CoverageRow[] = [
     priority: 'high',
     phase: 'phase2',
     gapAr:
-      'مقرر فيزياء NDE-Ed ومكتبة المعرفة يغطيان الموجات والمغناطيسية والإشعاع والتوتر السطحي، لكن جدول «خاصية ← طريقة مناسبة» كوحدة تصميم فحص غير موجود كمرجع موحد.',
+      'جدول «الخاصية ← الطريقة المناسبة» أُنشئ كمرجع تصميم موحد داخل وحدة فيزياء التفتيش في المقرر المركزي، مربوطاً بدروس الطرق؛ تبقى الصفحة المرجعية داخل كتاب المقدمة مخططة حتى رفع حظر المراجعة الفنية عن صفحاتها.',
     gapEn:
-      'The NDE-Ed physics course and knowledge library cover waves, magnetism, radiation and capillarity, but the property-to-method selection matrix does not exist as a single design reference.',
+      'The property → suitable-method matrix now exists as a single design reference inside the inspection-physics unit of the central curriculum, linked from the method lessons; a reference page inside the Intro book remains planned until the review block on its pages is lifted.',
     sources: [
       { ref: 'IAEA TECDOC-628 Rev.2', roleAr: 'الإطار النظري لمناهج NDT' },
       { ref: 'ASNT CP-189', roleAr: 'إطار الكفاءات الأساسية' },
@@ -294,6 +300,7 @@ const FOUNDATION_ROWS: CoverageRow[] = [
       know('waves'),
       sim('exp-acoustic-impedance'),
       quiz('nde_ed:phy-waves'),
+      { kind: 'path', id: 'foundations-core', status: 'existing', noteAr: 'وحدة فيزياء التفتيش وجدول الخاصية ← الطريقة في المقرر المركزي' },
       planned('book', 'book-intro', 'إضافة جدول «الخاصية ← الطريقة» كصفحة مرجعية داخل المقدمة'),
     ],
   },

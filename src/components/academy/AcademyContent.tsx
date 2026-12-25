@@ -98,6 +98,7 @@ const AcademyPage: React.FC<AcademyContentProps> = ({
         initialSubTab={route.tab}
         onTabChange={stableTabChange}
         onOpenTab={tab => onOpenHash(`#${tab}`)}
+        onOpenHash={onOpenHash}
       />
 
       <p className="flex items-start gap-2 rounded-xl border border-[#29315b] bg-[#0b0d1e] p-3 text-[11px] text-slate-400 leading-relaxed">

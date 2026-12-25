@@ -796,6 +796,7 @@ const INDUSTRIAL_ROWS: CoverageRow[] = [
       { ref: 'API RP 582', roleAr: 'إرشادات معدات اللحام والـ DMW' },
     ],
     resources: [
+      { kind: 'path', id: 'industrial-coverage-map', status: 'existing', noteAr: 'خريطة تعميق التخصصات الصناعية — مسار الدراسة القائم والفجوات المعلنة' },
       b('book-welding-codes'),
       know('wps'),
       know('heat'),
@@ -827,6 +828,7 @@ const INDUSTRIAL_ROWS: CoverageRow[] = [
       { ref: 'ASME Sec VIII Div 1 UCS-56', roleAr: 'شرائط PWHT حسب المادة والسماكة' },
     ],
     resources: [
+      { kind: 'path', id: 'industrial-coverage-map', status: 'existing', noteAr: 'خريطة تعميق التخصصات الصناعية — مسار الدراسة القائم والفجوات المعلنة' },
       b('book-materials', 6, 'صفحة PWHT محجوزة عبر rev-materials-pwht'),
       know('pwht'),
       know('materials'),
@@ -859,6 +861,7 @@ const INDUSTRIAL_ROWS: CoverageRow[] = [
       { ref: 'API 574 / API 576', roleAr: 'أنابيب وصمامات — إدارة الإصلاحات' },
     ],
     resources: [
+      { kind: 'path', id: 'industrial-coverage-map', status: 'existing', noteAr: 'خريطة تعميق التخصصات الصناعية — مسار الدراسة القائم والفجوات المعلنة' },
       b('book-api-integrity'),
       know('remaining-life'),
       know('rbi'),
@@ -892,6 +895,7 @@ const INDUSTRIAL_ROWS: CoverageRow[] = [
       { ref: 'API RP 571 (CUI)', roleAr: 'آليات CUI ونطاقاتها — محوري المراجعة' },
     ],
     resources: [
+      { kind: 'path', id: 'industrial-coverage-map', status: 'existing', noteAr: 'خريطة تعميق التخصصات الصناعية — مسار الدراسة القائم والفجوات المعلنة' },
       b('book-coating-qaqc'),
       know('corrosion'),
       know('coating'),
@@ -925,6 +929,7 @@ const INDUSTRIAL_ROWS: CoverageRow[] = [
       { ref: 'ISO 10012 / GUM', roleAr: 'القياس وعدم اليقين' },
     ],
     resources: [
+      { kind: 'path', id: 'industrial-coverage-map', status: 'existing', noteAr: 'خريطة تعميق التخصصات الصناعية — مسار الدراسة القائم والفجوات المعلنة' },
       b('book-coating-qaqc'),
       know('quality'),
       know('qualification'),

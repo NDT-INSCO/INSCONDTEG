@@ -42,6 +42,7 @@ import { UNIVERSITY_DEPARTMENTS } from '../src/data/university';
 import { LEARNING_PATHS } from '../src/data/learningPaths';
 import { FOUNDATIONS_CURRICULUM_ID } from '../src/data/foundationsCurriculum';
 import { METHOD_COVERAGE_MAP_ID } from '../src/data/methodCoverageMap';
+import { INDUSTRIAL_COVERAGE_MAP_ID } from '../src/data/industrialCoverageMap';
 
 const DISCIPLINE_IDS = new Set(ENGINEERING_DISCIPLINES.map((discipline) => discipline.id));
 const VALID_TRACK_DISCIPLINES = new Set([...DISCIPLINE_IDS, 'core_foundations', 'robotic_university']);
@@ -56,7 +57,7 @@ const VALID_SIMULATORS = new Set<string>(ALL_LESSON_EXPERIMENT_IDS);
 const VALID_PRACTICALS = new Set(PRACTICAL_TASKS.map((task) => task.id));
 const VALID_REGISTER_IDS = new Set(ACADEMIC_REVIEW_REGISTER.map((entry) => entry.id));
 const VALID_SEED_DEPARTMENTS = new Set(UNIVERSITY_DEPARTMENTS.map((department) => department.id));
-const VALID_PATH_IDS = new Set<string>([FOUNDATIONS_CURRICULUM_ID, METHOD_COVERAGE_MAP_ID, ...LEARNING_PATHS.map((path) => path.id)]);
+const VALID_PATH_IDS = new Set<string>([FOUNDATIONS_CURRICULUM_ID, METHOD_COVERAGE_MAP_ID, INDUSTRIAL_COVERAGE_MAP_ID, ...LEARNING_PATHS.map((path) => path.id)]);
 const VALID_QUIZ_MODULES = new Set<string>();
 for (const discipline of ENGINEERING_DISCIPLINES) {
   for (const level of discipline.levels) {

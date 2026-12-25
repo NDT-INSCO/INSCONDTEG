@@ -11,6 +11,7 @@ import { setPendingAr4dBranch } from '../../utils/workshopAr4dSelection';
 import type { DisciplineArea } from '../../utils/portalRoutes';
 import { getDisciplineBooks, DISCIPLINE_LAB_LINKS } from '../../data/academyDisciplineResources';
 import { foundationUnitsForDiscipline } from '../../data/foundationsCurriculum';
+import { IndustrialCoverageCard } from './IndustrialCoverageCard';
 import { NDE_ED_COURSES } from '../../data/ndeEd';
 import { CurriculumQuizEngine } from './CurriculumQuizEngine';
 import { navigateToCompanionCourse, navigateToCompanionTextbook } from '../../utils/labLessonBridge';
@@ -227,6 +228,7 @@ export const AcademyDisciplinePage: React.FC<AcademyDisciplinePageProps> = ({
             </div>
           );
         })()}
+        <IndustrialCoverageCard language={language} disciplineId={discipline.id} onOpenHash={onOpenHash} />
         <DisciplineCurriculumView language={language} disciplineId={discipline.id} compact
           onLaunchQuiz={() => onOpenHash(disciplineHash(discipline.id, 'exams'))}
           onLaunchFlashcards={() => onOpenHash('#academy/learn/flashcards')} />

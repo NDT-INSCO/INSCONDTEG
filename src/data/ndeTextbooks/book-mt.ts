@@ -239,29 +239,26 @@ Verification: Calibrated gaussmeter must read <= +/-3 Gauss (+/-2 Gauss for crit
           'Separate true discontinuities from metallurgical or permeability-change indications.',
           'Record accurate flaw dimensions and confirm governing edition clauses prior to release.'
         ],
-        contentAr: `معايير القبول في كود ASME Section VIII Div 1 (Appendix 6):
-تُعتبر الدلالة ذات صلة (Relevant) إذا تجاوز طولها 1.5 ملم (1/16 بوصة).
-تُرفض الحالات الآتية قطعياً:
-1. أي دلالة خطية ذات صلة (Relevant Linear Indication) يزيد طولها عن 1.5 ملم - الشروخ والتمزقات مرفوضة فوراً.
-2. أي دلالة دائرية ذات صلة يزيد قطرها عن 5 ملم (3/16 بوصة).
-3. وجود 4 دلالات دائرية متراصفة أو أكثر تفصل بينها مسافة 1.5 ملم أو أقل من الحافة للحافة.
-في كود اللحام الإنشائي AWS D1.1:
-- يُرفض أي شرخ مهما كان صغيراً في وصلات اللحام.
-- يجب توثيق وإصلاح جميع مناطق نقص الانصهار.`,
-        contentEn: `ASME Sec VIII Div 1 Mandatory Appendix 6 criteria:
-Relevant threshold > 1.5 mm (1/16 in).
-Rejectable conditions:
-1. Any relevant linear indication (cracks, lack of fusion of any length > 1.5 mm).
-2. Any relevant rounded indication > 5 mm (3/16 in).
-3. Four or more relevant rounded indications aligned in a row separated by 1.5 mm or less.
-AWS D1.1 Structural Welding:
-- Cracks are unconditionally prohibited in all cyclic and static weld categories.`,
+        contentAr: `تُقرأ حدود رفض دلالات MT من نص الكود وإصداره، ويُذكر المصدر لكل رقم:
+1) ASME Section VIII Div 1 (Appendix 6) — بالسياق الوارد في الإصدار المعتمد عقداً/تشغيلياً:
+   - الدلالة ذات صلة (Relevant) إذا تجاوز طولها 1.5 ملم (1/16 بوصة).
+   - تُرفض: الدلالة الخطية ذات صلة التي يزيد طولها عن 1.5 ملم (بما فيها الشروخ والتمزقات)، والدائرية ذات صلة التي يزيد قياسها عن 5 ملم (3/16 بوصة)، وأربع دلالات دائرية متراصفة أو أكثر تفصل بينها 1.5 ملم أو أقل من الحافة للحافة.
+   - يُوثَّق في التقرير نوع الفحص ودرجة التنفيذ وحدود «ذات صلة» المطبقة فعلاً.
+2) AWS D1.1 — القسم 6 من الإصدار المعتمد: قبول/رفض الشروخ يُقرأ من جدول القبول وبند الفئة (Static/Dynamic ونوع الوصلة) الخاص بالمشروع، لا من تعميم مطلق منفصل عن نص الجدول.
+3) قبل الإصدار: الكود والإصدار، نوع الوصلة والخدمة، ومتطلبات المشروع — ولا يُدمج حد من مصدرين مختلفين في سطر واحد.`,
+        contentEn: `MT rejection limits are read from the code text and its edition, with the source of every number stated:
+1) ASME Section VIII Div 1 (Appendix 6) — within the scope of the contractually adopted edition:
+   - A Relevant indication exceeds 1.5 mm (1/16 in) in length.
+   - Reject: relevant linear indications over 1.5 mm (including cracks and tears), relevant rounded indications over 5 mm (3/16 in), and four or more aligned rounded indications separated by 1.5 mm or less edge-to-edge.
+   - The report records the examination type, testing level and the relevance definition actually applied.
+2) AWS D1.1 — Clause 6 of the adopted edition: crack acceptance/rejection is read from the acceptance table and the project's class (static/dynamic and joint type), not from an "under any circumstance" generalisation.
+3) Before issuing: code and edition, joint type and service, and project requirements — never merge a limit from two sources into one sentence.`,
         keyPointsAr: [
-          'الشروخ في اختبار MT مرفوضة دائماً ولا يُسمح بها تحت أي ظرف في كودات الضغط والإنشاءات.',
+          'رفض الشروخ في MT مشروط بنص الكود وإصداره ونوع الوصلة وفئتها؛ الحدود الرقمية تُقرأ من بند القبول المعمول به لا من ملخص عام.',
           'يجب تنظيف القطعة بعد الفحص لإزالة برادة الحديد لمنع تآكل السطح لاحقاً.'
         ],
         keyPointsEn: [
-          'Cracks are unconditionally rejectable under all pressure vessel and structural codes.',
+          'Crack rejection in MT is governed by the code text, its edition, joint type and class; numeric limits come from the applied acceptance clause, not a generic summary.',
           'Post-cleaning to remove residual particles is essential to avoid galvanic surface corrosion.'
         ]
       },

@@ -258,32 +258,27 @@ Standard 5-Step Darkroom Processing:
           'Evaluate elongated slag and porosity distribution limits relative to weld thickness.',
           'Confirm current code edition mandates and project-specific acceptance overlays before release.'
         ],
-        contentAr: `معايير القبول في كود ASME Section VIII Div 1 (UW-51):
-1. العيوب المرفوضة قطعياً:
-   - أي شرخ (Crack) أو منطقة نقص انصهار (Lack of Fusion) أو نقص تغلغل غير كامل في الجذر مرفوضة تماماً بصرف النظر عن طولها.
-2. عيوب الخبث والعيوب الخطية (Elongated Inclusions):
-   - تُرفض إذا زاد طولها عن:
-     * 6 ملم (1/4 بوصة) للسماكات حتى 19 ملم.
-     * ثلث السماكة (t/3) للسماكات من 19 ملم إلى 57 ملم.
-     * 19 ملم (3/4 بوصة) للسماكات الأكبر من 57 ملم.
-     * وجود مجموعة عيوب خطية على خط واحد يزيد طولها الإجمالي عن سماكة اللحام t في طول 12t.
-3. المسامية (Porosity):
-   - يتم تقييمها بمقارنة الفيلم الإشعاعي بمخططات المسامية القياسية (Porosity Charts) الملحقة بالكود (Appendix 4) لتحديد الحجم والعدد المسموح لكل بوصة مربعة.`,
-        contentEn: `ASME Sec VIII Div 1 Paragraph UW-51 limits:
-1. Unconditional Rejections: Any crack, lack of fusion, or incomplete penetration is unconditionally rejected.
-2. Elongated / Slag Inclusions: Rejected if length exceeds:
-   - 6 mm (1/4 in) for t <= 19 mm.
-   - t/3 for 19 mm < t <= 57 mm.
-   - 19 mm (3/4 in) for t > 57 mm.
-   - Group of aligned inclusions exceeding t in total length within a 12t weld segment.
-3. Porosity: Evaluated by direct comparison against ASME Appendix 4 Porosity Charts.`,
+        contentAr: `تُقرأ حدود قبول صور RT من الكود المنطبق بإصداره، ويجب فصل النصوص بين الأنظمة بدل جمعها في جدول واحد:
+1) ASME Section VIII Div 1 (UW-51) — الأعداد أدناه من الإصدار المعتمد عقداً/تشغيلياً والسماكة والخدمة المذكورتين:
+   - العيوب المرفوضة قطعياً: أي شرخ (Crack) أو نقص انصهار أو نقص تغلغل غير كامل في الجذر.
+   - عيوب الخبث الخطية: تُرفض إذا زاد طولها عن 6 ملم (1/4 بوصة) للسماكات حتى 19 ملم، أو ثلث السماكة (t/3) للسماكات من 19 حتى 57 ملم، أو 19 ملم للسماكات الأكبر من 57 ملم؛ وتُطبق أيضاً قاعدة المجموعة على خط واحد (t في طول 12t).
+   - المسامية: تُقيَّم بمقارنة الفيلم بمخططات المسامية (Appendix 4) من نفس الإصدار.
+2) API 1104: لحدوده المستقلة (بما فيها معاملات نقص الجذر المشروطة في الشروط غير الحرجة)؛ لا تُخلط أرقامه مع UW-51، ويُذكر الإصدار والخدمة في كل سطر قرار.
+3) قبل إصدار القرار تُوثَّق: الكود والإصدار، السماكة، نوع الوصلة والخدمة، ومتطلبات المشروع الخاصة.`,
+        contentEn: `RT acceptance limits are read from the governing code and its edition; texts are split between systems instead of merged into one table:
+1) ASME Section VIII Div 1 (UW-51) — numbers below apply with the contractually adopted edition, thickness and service:
+   - Unconditionally rejected: any crack, lack of fusion, or incomplete penetration at the root.
+   - Elongated/slag inclusions: rejected above 6 mm (1/4 in) for t <= 19 mm, t/3 for 19 mm < t <= 57 mm, and 19 mm for t > 57 mm; the aligned-group rule (total t within a 12t segment) also applies.
+   - Porosity: evaluated against the Appendix 4 porosity charts of the same edition.
+2) API 1104: independent limits (including conditional root-penetration allowances for non-critical service); never mix its numbers with UW-51 — cite edition and service on every decision line.
+3) Before dispositioning, record: code and edition, thickness, joint type and service, and project-specific requirements.`,
         keyPointsAr: [
-          'كود خطوط الأنابيب API 1104 يسمح بأطوال محدودة من نقص التغلغل عند الجذر في الشروط غير الحرجة، بينما يرفضها ASME UW-51 رفضاً تاماً.',
-          'يجب حفظ الأفلام الإشعاعية في بيئة جافة ومكيفة لمدة لا تقل عن 5 سنوات طبقاً لمتطلبات الكود.'
+          'كود خطوط الأنابيب API 1104 يسمح بأطوال محدودة من نقص التغلغل عند الجذر في الشروط غير الحرجة، بينما يرفضها ASME UW-51 رفضاً تاماً — وكل قرار مذكور ببند وإصدار.',
+          'مدة ووسائط حفظ الأفلام الإشعاعية يحددها الكود والإصدار والعقد ومواصفة المشروع؛ تُتحقق من النص المعمول به ولا تُفترض من ملخص تدريبي.'
         ],
         keyPointsEn: [
-          'API 1104 allows limited root LOP in non-critical lines, whereas ASME UW-51 rejects it completely.',
-          'Radiographs must be preserved in climate-controlled archives for at least 5 years per code.'
+          'API 1104 allows limited root penetration in non-critical service while ASME UW-51 rejects it outright — every decision cites clause and edition.',
+          'Film retention duration and media are set by the code, edition, contract and project specification; verify them against the adopted text, never from a training summary.'
         ]
       },
       {

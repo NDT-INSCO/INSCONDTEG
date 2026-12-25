@@ -300,31 +300,25 @@ DGS / AVG systems compare echoes against theoretical flat-bottom hole (FBH) disk
           'Verify applicable code editions and project specifications prior to issuing dispositions.',
           'Differentiate geometric reflectors from genuine internal weld discontinuities.'
         ],
-        contentAr: `تنص الكودات العالمية على حدود حاسمة لرفض العيوب في فحص الموجات فوق الصوتية:
-- كود ASME Section VIII Div 1 (App. 12) وASME B31.3:
-  * تُرفض جميع الشقوق (Cracks) ونقص الانصهار (Lack of Fusion) ونقص التغلغل (Lack of Penetration) مهما كان طولها.
-  * أي دلالة خطية تتجاوز سعتها خط المرجع (100% DAC) يزيد طولها عن:
-    - 6 ملم (1/4 بوصة) للسماكات حتى 19 ملم (3/4 بوصة).
-    - ثلث السماكة (t/3) للسماكات من 19 ملم حتى 57 ملم.
-    - 19 ملم للسماكات الأكبر من 57 ملم.
-- كود AWS D1.1 (الهياكل الإنشائية الصلبة):
-  * تصنيف الدلالات إلى أربع فئات (Class A, B, C, D) بالاعتماد على معامل التقييم العشري (d = a - b - c). فئة Class A مرفوضة دائماً بصرف النظر عن الطول.`,
-        contentEn: `Code thresholds for ultrasonic testing:
-- ASME Sec VIII Div 1 & B31.3:
-  * Cracks, lack of fusion, and incomplete penetration are unconditionally rejected.
-  * Linear indications exceeding reference level (100% DAC) are rejected if length exceeds:
-    - 6 mm (1/4 in) for t <= 19 mm.
-    - t/3 for 19 mm < t <= 57 mm.
-    - 19 mm (3/4 in) for t > 57 mm.
-- AWS D1.1 Structural Steel:
-  * Categorizes indications into Class A, B, C, D based on decibel rating d = a - b - c. Class A is unconditionally rejected.`,
+        contentAr: `تُقرأ حدود رفض UT من الكود المنطبق بإصداره، ويجب فصل النصوص بين الأنظمة بدل دمجها في سطر واحد:
+- ASME Section VIII Div 1 (App. 12): تُرفض الشقوق ونقص الانصهار ونقص التغلغل مهما كان طولها؛ وحدود الطول للدلائل الخطية التي تتجاوز خط المرجع (100% DAC) — 6 ملم (1/4 بوصة) للسماكات حتى 19 ملم، وثلث السماكة (t/3) من 19 حتى 57 ملم، و19 ملم للأكبر من 57 ملم — تُطبَّق بنص الإصدار المعتمد عقداً/تشغيلياً والسماكة المذكورة.
+- ASME B31.3: له جدول قبول مستقل (مثل Table 341.3.2 في الإصدارات المعمول بها)؛ لا تُدمج أرقامه مع أرقام Sec VIII، ويُذكر الجدول والإصدار في كل قرار.
+- AWS D1.1 (الهيكل الإنشائي): تصنيف الدلالات إلى أربع فئات (Class A, B, C, D) بمعامل التقييم (d = a - b - c) وفق جدول القبول في القسم 6 من الإصدار المعتمد؛ قراءة Class A كمرفوضة تكون بالبند وفئته لا كعبارة عامة.
+- API 1104: حدوده مستقلة (بما فيها نقص الجذر المشروط في الشروط غير الحرجة)؛ تُقارن بالبند والخدمة.
+قبل إصدار الرفض تُوثَّق: الكود والإصدار، السماكة، نوع الفحص ودرجته، ومواصفة المشروع.`,
+        contentEn: `UT rejection limits are read from the governing code and its edition; texts are split between systems instead of merged into one sentence:
+- ASME Section VIII Div 1 (App. 12): cracks, lack of fusion and lack of penetration are rejected regardless of length; linear-indication length limits above the reference level (100% DAC) — 6 mm (1/4 in) for t <= 19 mm, t/3 for 19 mm < t <= 57 mm, and 19 mm above 57 mm — apply with the contractually adopted edition and stated thickness.
+- ASME B31.3: has its own acceptance table (e.g., Table 341.3.2 in commonly used editions); never merge its numbers with Sec VIII — cite table and edition on every decision.
+- AWS D1.1 (structural): indications are categorised Class A–D via the decibel rating (d = a - b - c) under the Clause 6 acceptance table of the adopted edition; Class A rejection is read with its clause and class, not as a generic statement.
+- API 1104: independent limits (including conditional root penetration in non-critical service); compare against clause and service.
+Before rejection, record: code and edition, thickness, examination type and level, and project specification.`,
         keyPointsAr: [
           'العيوب المستوية (Planar Defects) كالشقوق ونقص الانصهار هي الأخطر في ميكانيكا الكسر.',
-          'التقييم يعتمد على عاملين: سعة الصدى المعاكسة (Amplitude) والامتداد الطولي المقاس (Length).'
+          'أي جدول حدود بلا اسم إصدار وسماكة ونوع فحص وخدمة لا يصلح وحده لاتخاذ قرار قبول أو رفض.'
         ],
         keyPointsEn: [
           'Planar defects (cracks, LOF) exhibit highest stress intensity factors.',
-          'Rejection combines echo amplitude severity with physical flaw length.'
+          'Any limit table without edition, thickness, examination type and service is not sufficient alone to accept or reject.'
         ],
         experimentId: 'exp-welding-flaw-evaluator',
         experimentFocus: 'code_comparison'

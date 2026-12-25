@@ -270,24 +270,20 @@ Morphological shapes:
           'Assess aligned and closely spaced indications using actual measured dimensions.',
           'Confirm applicable edition limits before dispositioning repaired or fatigue-critical welds.'
         ],
-        contentAr: `معايير القبول في كود ASME Section VIII Div 1 (Appendix 8):
-تُعتبر الدلالة قابلة للتقييم (Relevant) إذا كان أي بعد فيها يتجاوز 1.5 ملم (1/16 بوصة).
-تكون الدلالات مرفوضة قطعياً في الحالات الآتية:
-1. أي دلالة خطية ذات صلة (Relevant Linear Indication) - الشروخ ونقص الانصهار مرفوضة مهما كان طولها!
-2. أي دلالة دائرية ذات صلة يزيد قطرها عن 5 ملم (3/16 بوصة).
-3. وجود أربع دلالات دائرية ذات صلة أو أكثر متراصفة على خط واحد ويفصل بين حوافها مسافة تقل عن 1.5 ملم.`,
-        contentEn: `ASME Sec VIII Div 1 Mandatory Appendix 8 acceptance limits:
-Only indications with major dimension > 1.5 mm (1/16 in) are evaluable as relevant.
-The following are unconditionally rejectable:
-1. Any relevant linear indication (cracks, laps, lack of fusion of any length!).
-2. Any relevant rounded indication with dimension > 5 mm (3/16 in).
-3. Four or more relevant rounded indications in a line separated by 1.5 mm or less edge-to-edge.`,
+        contentAr: `تُقرأ حدود قبول دلالات PT من نص الكود المعمول به وإصداره، ولا تُدمج أكواد مختلفة في جدول واحد:
+1) ASME Sec VIII Div 1 — Mandatory Appendix 8: الدلالة ذات صلة (Relevant) تتجاوز بعداً قدره 1.5 ملم (1/16 بوصة) بعد زمن التطوير وتحت ظروف الإضاءة المحددة؛ وتُرفض الدلالات الخطية ذات صلة (بما فيها الشروخ ونقص الانصهار) مهما كان طولها، والدائرية ذات صلة التي يتجاوز قياسها 5 ملم (3/16 بوصة)، وأربع دلالات دائرية أو أكثر متراصفة يفصل بين حوافها 1.5 ملم أو أقل. هذه الأرقام تُطبَّق بالسياق الوارد في الإصدار المعتمد عقداً/تشغيلياً مع نوع الوصلة والخدمة.
+2) AWS D1.1: لغته وحدوده مستقلة في القسم 6 من الإصدار المعتمد؛ لا تُخلط حدوده مع Appendix 8 دون بيان المصدر لكل رقم.
+3) تعريف «الدلالة ذات صلة» ونوع الفحص (جزئي أو كل مسطح) ودرجة التنفيذ تختلف بين المصادر؛ تُوثَّق في التقرير مع البند والإصدار المستخدمين فعلاً، ولا يُكتفى برقم من ملخص.`,
+        contentEn: `PT acceptance limits are read from the governing code text and its edition; different codes are never merged into one table:
+1) ASME Sec VIII Div 1 — Mandatory Appendix 8: an indication is relevant when any measured dimension exceeds 1.5 mm (1/16 in) after the specified development time and lighting; relevant linear indications (including cracks and lack of fusion) are rejected regardless of length, relevant rounded indications over 5 mm (3/16 in) are rejected, and four or more aligned rounded indications separated by 1.5 mm or less are rejected. These numbers apply only with the scope stated in the contractually adopted edition, joint type and service.
+2) AWS D1.1: its wording and limits are independent in Clause 6 of the adopted edition; do not mix its numbers with Appendix 8 without citing the source of each value.
+3) The definition of "relevant indication", the examination type (spot or 100%) and the execution level differ between sources; the report must record the clause and edition actually applied, not a number taken from a summary.`,
         keyPointsAr: [
-          'الرفض الفوري لأي دلالة خطية هو معيار صارم في جميع كودات الأوعية المضغوطة والأنابيب.',
+          'رفض الشروخ والدلالات الخطية مشروط بالبند المنطبق من الكود والإصدار ونوع الوصلة والخدمة — لا بعبارة عامة «لجميع الأكواد».',
           'يجب قياس أبعاد الدلالة المنزوفة (Bleed-out dimension) وليس حجم الشق الفيزيائي.'
         ],
         keyPointsEn: [
-          'Linear indications are unconditionally rejected across pressure vessel and piping codes.',
+          'Crack and linear-indication rejection is governed by the applicable clause, code edition, joint type and service — not by a blanket "all codes" statement.',
           'Evaluation dimensions apply to the developer bleed-out mark, not the physical crack width.'
         ]
       },

@@ -1,29 +1,36 @@
-## guardian cycle — warn
+## guardian cycle — breach
 
-- run: `2026-12-24T21:55:18.773Z` (1s)
-- entry bundle: **847 KB** (`assets/index-C6TTn5z7.js`)
-- largest chunk: **1784 KB** (`assets/AcademyContent-NY0CAloW.js`)
-- total JS: **13033 KB** · published site: **31739 KB** in 210 files
-- previous cycle: `2026-12-24T21:51:26.145Z`
+- run: `2026-12-25T04:32:36.909Z` (38s)
+- entry bundle: **847 KB** (`assets/index-hwLySyxG.js`)
+- largest chunk: **2084 KB** (`assets/AcademyContent-Bl4ZSDZb.js`)
+- total JS: **13379 KB** · published site: **32099 KB** in 210 files
+- previous cycle: `2026-12-24T21:55:17.412Z`
 
 ### Steps
 
 - ✅ measure
 - ✅ docs:check
+- ✅ links:check:online
+- ✅ benchmark
 - ✅ corpus:review-queue
 
 ### Budgets
 
-| entry bundle | 847 KB | 843 KB | +0.5% | ok |
-| largest chunk | 1784 KB | 1784 KB | 0% | ok |
-| total JavaScript | 13033 KB | 12967 KB | +0.5% | warn |
-| total published site | 31739 KB | 31669 KB | +0.2% | warn |
+| entry bundle | 847 KB | 847 KB | 0% | ok |
+| largest chunk | 2084 KB | 1784 KB | +16.8% | breach |
+| total JavaScript | 13379 KB | 13033 KB | +2.7% | warn |
+| total published site | 32099 KB | 31739 KB | +1.1% | warn |
 | published file count | 210 | 210 | 0% | ok |
 
 ### Needs attention (a breach fails the cycle; a warning does not)
 
-- total JavaScript: 13033 KB — Over the warning limit 12600
-- total published site: 31739 KB — Over the warning limit 31600
+- largest chunk: 2084 KB — Grew 16.8% in one cycle (growth limit 10%)
+- total JavaScript: 13379 KB — Over the warning limit 12600
+- total published site: 32099 KB — Over the warning limit 31600
+
+### Answer benchmark
+
+- benchmark completed
 
 ### Training corpus backlog
 

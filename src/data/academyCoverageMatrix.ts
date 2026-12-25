@@ -331,6 +331,7 @@ const METHOD_ROWS: CoverageRow[] = [
       { ref: 'ISO 5817', roleAr: 'مستويات القبول البصري للعيوب' },
     ],
     resources: [
+      { kind: 'path', id: 'method-coverage-map', status: 'existing', noteAr: 'خريطة تعميق الطرق — مسار الدراسة القائم والفجوات المعلنة' },
       b('book-vt'),
       ndeEd('vt-perception'),
       ndeEd('vt-weld-geometry'),
@@ -367,6 +368,7 @@ const METHOD_ROWS: CoverageRow[] = [
       { ref: 'ISO 23277', roleAr: 'قبول دلالات PT' },
     ],
     resources: [
+      { kind: 'path', id: 'method-coverage-map', status: 'existing', noteAr: 'خريطة تعميق الطرق — مسار الدراسة القائم والفجوات المعلنة' },
       b('book-pt'),
       ndeEd('pt-principles'),
       ndeEd('pt-materials'),
@@ -402,6 +404,7 @@ const METHOD_ROWS: CoverageRow[] = [
       { ref: 'ISO 23278', roleAr: 'قبول دلالات MT' },
     ],
     resources: [
+      { kind: 'path', id: 'method-coverage-map', status: 'existing', noteAr: 'خريطة تعميق الطرق — مسار الدراسة القائم والفجوات المعلنة' },
       b('book-mt'),
       ndeEd('mt-principles'),
       ndeEd('mt-magnetization'),
@@ -436,6 +439,7 @@ const METHOD_ROWS: CoverageRow[] = [
       { ref: 'AWS D1.1 Clause 6 / API 1104', roleAr: 'حدود الرفض حسب النظام' },
     ],
     resources: [
+      { kind: 'path', id: 'method-coverage-map', status: 'existing', noteAr: 'خريطة تعميق الطرق — مسار الدراسة القائم والفجوات المعلنة' },
       b('book-ut'),
       ndeEd('ut-principles'),
       ndeEd('ut-beam'),
@@ -474,6 +478,7 @@ const METHOD_ROWS: CoverageRow[] = [
       { ref: 'IAEA SSG-11', roleAr: 'الوقاية الإشعاعية في التصوير الصناعي' },
     ],
     resources: [
+      { kind: 'path', id: 'method-coverage-map', status: 'existing', noteAr: 'خريطة تعميق الطرق — مسار الدراسة القائم والفجوات المعلنة' },
       b('book-rt'),
       ndeEd('rt-physics'),
       ndeEd('rt-imaging'),
@@ -508,6 +513,7 @@ const METHOD_ROWS: CoverageRow[] = [
       { ref: 'TEMA / API 510 (owner rules)', roleAr: 'حدود سد الأنابيب — محور rev-et-wall-loss' },
     ],
     resources: [
+      { kind: 'path', id: 'method-coverage-map', status: 'existing', noteAr: 'خريطة تعميق الطرق — مسار الدراسة القائم والفجوات المعلنة' },
       b('book-et'),
       ndeEd('et-principles'),
       ndeEd('et-probes'),
@@ -552,6 +558,7 @@ const ADVANCED_METHOD_ROWS: CoverageRow[] = [
       { ref: 'API 1104 App A', roleAr: 'PAUT لوصلات خطوط الأنابيب' },
     ],
     resources: [
+      { kind: 'path', id: 'method-coverage-map', status: 'existing', noteAr: 'خريطة تعميق الطرق — مسار الدراسة القائم والفجوات المعلنة' },
       b('book-paut-tofd'),
       know('paut'),
       sim('exp-paut-beam-steering'),
@@ -578,6 +585,7 @@ const ADVANCED_METHOD_ROWS: CoverageRow[] = [
       { ref: 'ASME Sec V Art 4', roleAr: 'الإطار الحاكم للـ UT بما فيه TOFD' },
     ],
     resources: [
+      { kind: 'path', id: 'method-coverage-map', status: 'existing', noteAr: 'خريطة تعميق الطرق — مسار الدراسة القائم والفجوات المعلنة' },
       b('book-paut-tofd'),
       know('tofd'),
       sim('exp-tofd-diffraction-lab'),
@@ -604,6 +612,7 @@ const ADVANCED_METHOD_ROWS: CoverageRow[] = [
       { ref: 'ASTM E1316', roleAr: 'مصطلحات وممارسات AE القياسية' },
     ],
     resources: [
+      { kind: 'path', id: 'method-coverage-map', status: 'existing', noteAr: 'خريطة تعميق الطرق — مسار الدراسة القائم والفجوات المعلنة' },
       b('book-ae-lt'),
       know('ae'),
       sim('exp-ae-kaiser-felicity'),
@@ -631,6 +640,7 @@ const ADVANCED_METHOD_ROWS: CoverageRow[] = [
       { ref: 'ISO 16148', roleAr: 'إرشادات اختبار التسريب' },
     ],
     resources: [
+      { kind: 'path', id: 'method-coverage-map', status: 'existing', noteAr: 'خريطة تعميق الطرق — مسار الدراسة القائم والفجوات المعلنة' },
       b('book-ae-lt'),
       know('lt'),
       sim('exp-lt-vacuum-leak'),
@@ -656,6 +666,7 @@ const ADVANCED_METHOD_ROWS: CoverageRow[] = [
       { ref: 'ASTM E1933', roleAr: 'ممارسات التصوير الحراري الصناعي' },
     ],
     resources: [
+      { kind: 'path', id: 'method-coverage-map', status: 'existing', noteAr: 'خريطة تعميق الطرق — مسار الدراسة القائم والفجوات المعلنة' },
       sim('exp-irt-blackbody-emissivity'),
       sim('exp-irt-electrical-hotspot'),
       planned('book', 'book-irt', 'كتاب مرجعي في التصوير الحراري للتفتيش'),
@@ -681,6 +692,7 @@ const ADVANCED_METHOD_ROWS: CoverageRow[] = [
       { ref: 'API 571', roleAr: 'آليات التلف المطبقة على قيعان الخزانات' },
     ],
     resources: [
+      { kind: 'path', id: 'method-coverage-map', status: 'existing', noteAr: 'خريطة تعميق الطرق — مسار الدراسة القائم والفجوات المعلنة' },
       b('book-api-integrity', 4, 'مسح قاع الخزان MFL — مقدمة موجودة'),
       planned('simulator', 'exp-mfl-metal-loss-map', 'معمل تفسير خرائط فقد المعدن MFL'),
       planned('practical', 'pa-mfl-floor-scan', 'مهمة عملية: مسح قاع خزان وتقرير خريطة فقد المعدن'),
@@ -704,6 +716,7 @@ const ADVANCED_METHOD_ROWS: CoverageRow[] = [
       { ref: 'API 579-1/ASME FFS-1', roleAr: 'ربط قياس العيب بقرار الصلاحية' },
     ],
     resources: [
+      { kind: 'path', id: 'method-coverage-map', status: 'existing', noteAr: 'خريطة تعميق الطرق — مسار الدراسة القائم والفجوات المعلنة' },
       planned('book', 'book-acfm', 'وحدة/كتاب ACFM ضمن الطرق المتقدمة'),
       planned('simulator', 'exp-acfm-crack-sizing', 'معمل إشارات ACFM وقياس الشروخ'),
     ],
@@ -727,6 +740,7 @@ const ADVANCED_METHOD_ROWS: CoverageRow[] = [
       { ref: 'API RP 571 (CUI)', roleAr: 'سياق آليات التلف المطابق' },
     ],
     resources: [
+      { kind: 'path', id: 'method-coverage-map', status: 'existing', noteAr: 'خريطة تعميق الطرق — مسار الدراسة القائم والفجوات المعلنة' },
       sim('exp-et-advanced-multifreq-pec-rft'),
       b('book-et', 8, 'أسئلة الباب تلمح إلى PEC دون مسار مستقل'),
       planned('simulator', 'exp-pec-cui-limits', 'معمل PEC للـ CUI وحدود التقييم'),
@@ -750,6 +764,7 @@ const ADVANCED_METHOD_ROWS: CoverageRow[] = [
       { ref: 'API 579-1/ASME FFS-1', roleAr: 'تقييم مبني على الانفعال المقيس' },
     ],
     resources: [
+      { kind: 'path', id: 'method-coverage-map', status: 'existing', noteAr: 'خريطة تعميق الطرق — مسار الدراسة القائم والفجوات المعلنة' },
       planned('nde-ed', 'nde-strain-gauge', 'وحدة قياس الانفعال'),
       planned('simulator', 'exp-strain-gauge-basics', 'معمل تركيب وقراءة مجسات الانفعال'),
     ],

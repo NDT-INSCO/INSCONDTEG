@@ -66,6 +66,7 @@ import {
 import { CurriculumCertificatesView } from './academy/CurriculumCertificatesView';
 import { PracticalAssessmentView } from './academy/PracticalAssessmentView';
 import { LearningPathsView } from './academy/LearningPathsView';
+import { FoundationsCurriculumView } from './academy/FoundationsCurriculumView';
 import { AcademyStationNav, buildAcademyStations } from './academy/AcademyStationNav';
 import { GlobalLeaderboard } from './academy/GlobalLeaderboard';
 import { KnowledgeLeaderboard } from './academy/KnowledgeLeaderboard';
@@ -136,6 +137,8 @@ interface EducationalAcademyProps {
    * The host opens that section's page instead of dropping the link.
    */
   onOpenTab?: (tab: AcademyTab) => void;
+  /** Opens an arbitrary academy hash (e.g. a discipline page) from inside a section. */
+  onOpenHash?: (hash: string) => void;
 }
 
 // The 34 academy tabs grouped into the seven stations of the learner journey.
@@ -152,6 +155,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
   section,
   onTabChange,
   onOpenTab,
+  onOpenHash: onOpenHashProp,
 }) => {
   const isAr = language === 'ar';
   const sectionTabs = section ? ACADEMY_SECTION_TABS[section] : undefined;
@@ -687,7 +691,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               handleNavigateToCurriculumModule(disciplineId, found >= 0 ? found : 0, moduleId);
             }}
             onOpenTextbook={(bookId, pageNumber) => {
-              setTextbookTarget({ bookId, pageNumber });
+              setTextbookTarget({ bookId, pageNumber: pageNumber ?? 1 });
               setActiveSubTab('textbooks');
               window.scrollTo({ top: 320, behavior: 'smooth' });
             }}
@@ -707,20 +711,50 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
           />
         )}
 
-        {/* Sub-Tab: Curated Learning Paths */}
+        {/* Sub-Tab: Central Foundations Curriculum + Curated Learning Paths */}
         {activeSubTab === 'paths' && (
-          <LearningPathsView
-            language={language}
-            onOpenCourse={(courseId) => {
-              setCourseTarget(courseId);
-              setActiveSubTab('courses');
-              window.scrollTo({ top: 380, behavior: 'smooth' });
-            }}
-            onOpenPractical={() => {
-              setActiveSubTab('practical');
-              window.scrollTo({ top: 380, behavior: 'smooth' });
-            }}
-          />
+          <div className="space-y-8">
+            <FoundationsCurriculumView
+              language={language}
+              onOpenTextbook={(bookId, pageNumber) => {
+                setTextbookTarget({ bookId, pageNumber: pageNumber ?? 1 });
+                setActiveSubTab('textbooks');
+                window.scrollTo({ top: 320, behavior: 'smooth' });
+              }}
+              onOpenCourse={(courseId) => {
+                if (!courseId) return;
+                setCourseTarget(courseId);
+                setActiveSubTab('courses');
+                window.scrollTo({ top: 380, behavior: 'smooth' });
+              }}
+              onOpenKnowledge={() => {
+                setActiveSubTab('knowledge');
+                window.scrollTo({ top: 380, behavior: 'smooth' });
+              }}
+              onOpenLab={() => {
+                setActiveSubTab('workshops');
+                window.scrollTo({ top: 380, behavior: 'smooth' });
+              }}
+              onOpenUniversity={(departmentId) => {
+                void departmentId;
+                if (onOpenTab) onOpenTab('university');
+                else setActiveSubTab('university');
+              }}
+              onOpenHash={onOpenHashProp}
+            />
+            <LearningPathsView
+              language={language}
+              onOpenCourse={(courseId) => {
+                setCourseTarget(courseId);
+                setActiveSubTab('courses');
+                window.scrollTo({ top: 380, behavior: 'smooth' });
+              }}
+              onOpenPractical={() => {
+                setActiveSubTab('practical');
+                window.scrollTo({ top: 380, behavior: 'smooth' });
+              }}
+            />
+          </div>
         )}
 
         {/* Sub-Tab: EDB Flipbook Library */}
@@ -840,7 +874,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               language={language}
               practiceKey="paut_controller"
               onOpenTextbook={(bookId, pageNumber) => {
-                setTextbookTarget({ bookId, pageNumber });
+                setTextbookTarget({ bookId, pageNumber: pageNumber ?? 1 });
                 setActiveSubTab('textbooks');
                 window.scrollTo({ top: 320, behavior: 'smooth' });
               }}
@@ -857,7 +891,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               language={language}
               practiceKey="weld_simulator"
               onOpenTextbook={(bookId, pageNumber) => {
-                setTextbookTarget({ bookId, pageNumber });
+                setTextbookTarget({ bookId, pageNumber: pageNumber ?? 1 });
                 setActiveSubTab('textbooks');
                 window.scrollTo({ top: 320, behavior: 'smooth' });
               }}
@@ -875,7 +909,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               language={language}
               practiceKey="dac_builder"
               onOpenTextbook={(bookId, pageNumber) => {
-                setTextbookTarget({ bookId, pageNumber });
+                setTextbookTarget({ bookId, pageNumber: pageNumber ?? 1 });
                 setActiveSubTab('textbooks');
                 window.scrollTo({ top: 320, behavior: 'smooth' });
               }}
@@ -892,7 +926,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               language={language}
               practiceKey="v1_v2_calibration"
               onOpenTextbook={(bookId, pageNumber) => {
-                setTextbookTarget({ bookId, pageNumber });
+                setTextbookTarget({ bookId, pageNumber: pageNumber ?? 1 });
                 setActiveSubTab('textbooks');
                 window.scrollTo({ top: 320, behavior: 'smooth' });
               }}
@@ -912,7 +946,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               language={language}
               practiceKey="rt_lab"
               onOpenTextbook={(bookId, pageNumber) => {
-                setTextbookTarget({ bookId, pageNumber });
+                setTextbookTarget({ bookId, pageNumber: pageNumber ?? 1 });
                 setActiveSubTab('textbooks');
                 window.scrollTo({ top: 320, behavior: 'smooth' });
               }}
@@ -930,7 +964,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               language={language}
               practiceKey="rt_techniques"
               onOpenTextbook={(bookId, pageNumber) => {
-                setTextbookTarget({ bookId, pageNumber });
+                setTextbookTarget({ bookId, pageNumber: pageNumber ?? 1 });
                 setActiveSubTab('textbooks');
                 window.scrollTo({ top: 320, behavior: 'smooth' });
               }}
@@ -963,7 +997,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               language={language}
               practiceKey="defects"
               onOpenTextbook={(bookId, pageNumber) => {
-                setTextbookTarget({ bookId, pageNumber });
+                setTextbookTarget({ bookId, pageNumber: pageNumber ?? 1 });
                 setActiveSubTab('textbooks');
                 window.scrollTo({ top: 320, behavior: 'smooth' });
               }}
@@ -1218,7 +1252,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
               language={language}
               practiceKey="pwht_curve"
               onOpenTextbook={(bookId, pageNumber) => {
-                setTextbookTarget({ bookId, pageNumber });
+                setTextbookTarget({ bookId, pageNumber: pageNumber ?? 1 });
                 setActiveSubTab('textbooks');
                 window.scrollTo({ top: 320, behavior: 'smooth' });
               }}
@@ -1809,7 +1843,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
           <InscoUniversity
             language={language}
             onOpenTextbook={(bookId, pageNumber) => {
-              setTextbookTarget({ bookId, pageNumber });
+              setTextbookTarget({ bookId, pageNumber: pageNumber ?? 1 });
               setActiveSubTab('textbooks');
             }}
           />

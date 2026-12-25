@@ -10,6 +10,7 @@ import { mapDisciplineToAr4dBranch } from '../../data/workshopAr4dBranchesData';
 import { setPendingAr4dBranch } from '../../utils/workshopAr4dSelection';
 import type { DisciplineArea } from '../../utils/portalRoutes';
 import { getDisciplineBooks, DISCIPLINE_LAB_LINKS } from '../../data/academyDisciplineResources';
+import { foundationUnitsForDiscipline } from '../../data/foundationsCurriculum';
 import { NDE_ED_COURSES } from '../../data/ndeEd';
 import { CurriculumQuizEngine } from './CurriculumQuizEngine';
 import { navigateToCompanionCourse, navigateToCompanionTextbook } from '../../utils/labLessonBridge';
@@ -204,6 +205,28 @@ export const AcademyDisciplinePage: React.FC<AcademyDisciplinePageProps> = ({
           <h3 className="text-sm font-bold text-white">{isAr ? 'المستويات والوحدات والشرح التطبيقي' : 'Levels, modules and applied lessons'}</h3>
           <span className="text-[11px] text-slate-400 tabular-nums">{isAr ? `${percent}% مكتمل` : `${percent}% complete`}</span>
         </div>
+        {(() => {
+          const foundations = foundationUnitsForDiscipline(discipline.id);
+          if (foundations.length === 0) return null;
+          return (
+            <div data-testid={`discipline-foundations-strip-${discipline.id}`} className="rounded-xl border border-cyan-400/25 bg-[#0b0d1e] p-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-xs font-black text-cyan-200">{isAr ? 'العلوم الأساسية لهذا التخصص — تُدرَس مرة واحدة في المقرر المركزي ولا يُعاد شرحها هنا' : 'Foundation sciences for this specialty — studied once in the central curriculum, not re-taught here'}</h4>
+                <button type="button" onClick={() => onOpenHash('#academy/choose/paths')} className="shrink-0 rounded-lg border border-cyan-400/40 px-2.5 py-1.5 text-[11px] font-bold text-cyan-200 hover:border-cyan-300 transition cursor-pointer">{isAr ? 'افتح المقرر التأسيسي' : 'Open foundations curriculum'}</button>
+              </div>
+              <ul className="grid grid-cols-1 md:grid-cols-2 gap-1.5">
+                {foundations.map(({ unit, relevance }) => (
+                  <li key={unit.id} className="rounded-lg border border-[#212752] bg-[#10132b] p-2.5">
+                    <button type="button" onClick={() => onOpenHash('#academy/choose/paths')} className="text-start cursor-pointer">
+                      <span className="block text-[11px] font-bold text-white">{isAr ? unit.titleAr : unit.titleEn}</span>
+                      <span className="mt-0.5 block text-[10px] leading-5 text-slate-400">{isAr ? relevance.relevanceAr : relevance.relevanceEn}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })()}
         <DisciplineCurriculumView language={language} disciplineId={discipline.id} compact
           onLaunchQuiz={() => onOpenHash(disciplineHash(discipline.id, 'exams'))}
           onLaunchFlashcards={() => onOpenHash('#academy/learn/flashcards')} />

@@ -278,6 +278,103 @@ test('method rows cover the six conventional and nine advanced techniques named 
   for (const id of required) assert.ok(ids.has(id), `missing method row ${id}`);
 });
 
+test('every register entry records its content revision while the technical sign-off stays open', () => {
+  for (const entry of ACADEMIC_REVIEW_REGISTER) {
+    assert.equal(entry.contentRevisedAt, '2026-12-25', `${entry.id}: revision date required`);
+    assert.ok(entry.contentRevisedBy && entry.contentRevisedBy.length > 0, `${entry.id}: revision author required`);
+    assert.ok(entry.revisionNoteAr && entry.revisionNoteAr.length > 20, `${entry.id}: bilingual revision note required (ar)`);
+    assert.ok(entry.revisionNoteEn && entry.revisionNoteEn.length > 20, `${entry.id}: bilingual revision note required (en)`);
+    // A content revision never lifts the publication block by itself.
+    assert.ok(isPublicationBlocked(entry), `${entry.id} must stay blocked without a specialist signature`);
+    assert.equal(entry.reviewedBy, undefined, `${entry.id} must not claim a review signature`);
+  }
+});
+
+test('gated pages keep the corrected scope language and no longer carry the audited blanket claims', async () => {
+  const rules: Array<{ id: string; banned: RegExp[]; required: RegExp[] }> = [
+    {
+      id: 'rev-et-wall-loss',
+      banned: [/مقبول تماماً/, /20\s*[-–]\s*39%/, /fully acceptable/],
+      required: [/لا توجد نسبة فقد جدار واحدة تصلح كحد قبول عام/, /no single wall-loss percentage/i],
+    },
+    {
+      id: 'rev-intro-lefm',
+      banned: [/بسرعة الصوت/, /speed of sound/i],
+      required: [/شروط صلاحية النموذج/, /Model validity/],
+    },
+    {
+      id: 'rev-api-rsf',
+      banned: [/RSF\s*=\s*0\.90\s*(كحد قبول عام|as a universal)/],
+      required: [/لا تعتمد 0\.90 كحد قبول عام/, /Do not treat 0\.90 as a universal/],
+    },
+    {
+      id: 'rev-materials-pwht',
+      banned: [/وصفة عامة/, /universal recipe/i],
+      required: [/لا يجوز اعتماد نطاق 200–225 HB كحد شامل/, /must not be presented as a universal limit/],
+    },
+    {
+      id: 'rev-vt-crack-rejection',
+      banned: [/في جميع الكودات/, /جميع كودات/, /across pressure vessel and piping codes/],
+      required: [/لا يُستمد من قاعدة موحدة/, /cannot be reduced to one rule/],
+    },
+    {
+      id: 'rev-materials-cui',
+      banned: [/حدود مطلقة لجميع/, /absolute limits for all/],
+      required: [/تُراجع في مرجع API 571/, /belong in the detailed API 571 reference/],
+    },
+    {
+      id: 'rev-api-cui-scenario',
+      banned: [/حد عالمي لجميع/, /universal limit for all/],
+      required: [/لا يُستخدم نطاق درجة حرارة منفرد كحد عالمي/, /not a universal limit/],
+    },
+    {
+      id: 'rev-pt-acceptance',
+      banned: [/جميع كودات الأوعية/, /under any circumstance/i],
+      required: [/الإصدار المعتمد/, /Appendix 8/, /AWS D1\.1/],
+    },
+    {
+      id: 'rev-rt-acceptance',
+      banned: [/طبقاً لمتطلبات الكود/, /for at least 5 years per code/],
+      required: [/الكود والإصدار والعقد/, /API 1104/, /set by the code, edition, contract/],
+    },
+    {
+      id: 'rev-mt-acceptance',
+      banned: [/تحت أي ظرف/, /جميع كودات الضغط/, /unconditionally rejectable under all/],
+      required: [/القسم 6 من الإصدار المعتمد/, /Clause 6 of the adopted edition/],
+    },
+    {
+      id: 'rev-ut-acceptance',
+      banned: [/تنص الكودات العالمية/, /Code thresholds for ultrasonic testing/],
+      required: [/الإصدار المعتمد/, /Table 341\.3\.2/],
+    },
+    {
+      id: 'rev-welding-ncr',
+      banned: [/بنفس الطريقة وبمعايير متطابقة أو أشد/, /same method.*or stricter/i],
+      required: [/مواصفة المالك/, /owner specification/],
+    },
+  ];
+  assert.equal(rules.length, ACADEMIC_REVIEW_REGISTER.length, 'every register entry needs a phrase rule');
+
+  const books = new Map<string, Awaited<ReturnType<typeof loadNdtTextbook>>>();
+  for (const rule of rules) {
+    const entry = ACADEMIC_REVIEW_REGISTER.find((item) => item.id === rule.id)!;
+    assert.ok(entry, `unknown register entry ${rule.id}`);
+    if (!books.has(entry.bookId)) books.set(entry.bookId, await loadNdtTextbook(entry.bookId));
+    const page = books.get(entry.bookId)!.pages.find((item) => item.pageNumber === entry.pageNumber)!;
+    assert.ok(page, `${rule.id}: page missing`);
+    const ar = `${page.contentAr}\n${(page.keyPointsAr || []).join('\n')}`;
+    const en = `${page.contentEn}\n${(page.keyPointsEn || []).join('\n')}`;
+    for (const pattern of rule.banned) {
+      assert.ok(!pattern.test(ar), `${rule.id} (ar): banned audited phrase still present: ${pattern}`);
+      assert.ok(!pattern.test(en), `${rule.id} (en): banned audited phrase still present: ${pattern}`);
+    }
+    for (const pattern of rule.required) {
+      const hit = pattern.test(ar) || pattern.test(en);
+      assert.ok(hit, `${rule.id}: required scope language missing: ${pattern}`);
+    }
+  }
+});
+
 /* ------------------------------------------------------------------ */
 /* Phase-1 banner in the reader (rendered)                             */
 /* ------------------------------------------------------------------ */
@@ -319,6 +416,7 @@ test('a publication-blocked page declares its review gate inside the reader', as
   assert.match(text, /خطر مرتفع/, 'banner must show the register risk level');
   assert.match(text, /مراجعة تعليمية|مسودة/, 'banner must show the review status');
   assert.match(text, /الإجراء المطلوب/, 'banner must carry the required action');
+  assert.match(text, /حالة الإصلاح/, 'banner must show the recorded content revision');
   assert.match(text, /لا تُستخدم كحد قبول مرجعي/, 'banner must warn against use as an acceptance limit');
   cleanup();
 });

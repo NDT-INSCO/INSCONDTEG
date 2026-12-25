@@ -1294,6 +1294,16 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                           </span>
                           {isAr ? pageReviewEntry.requiredActionAr : pageReviewEntry.requiredActionEn}
                         </p>
+                        {pageReviewEntry.revisionNoteAr ? (
+                          <p className="text-[11px] leading-relaxed opacity-90">
+                            <span className="font-black">
+                              {isAr ? 'حالة الإصلاح: ' : 'Revision status: '}
+                            </span>
+                            {isAr
+                              ? `${pageReviewEntry.revisionNoteAr} (${pageReviewEntry.contentRevisedAt})`
+                              : `${pageReviewEntry.revisionNoteEn} (${pageReviewEntry.contentRevisedAt})`}
+                          </p>
+                        ) : null}
                         <p className="text-[11px] opacity-80">
                           {isAr
                             ? 'هذه مادة تعليمية غير معتمدة فنياً؛ لا تُستخدم كحد قبول مرجعي قبل رفع الحظر بمراجعة موقّعة وبصمة محتوى.'

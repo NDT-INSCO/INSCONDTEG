@@ -45,6 +45,14 @@ export interface AcademicReviewEntry {
   reviewedAt?: string;
   /** بصمة محتوى الصفحة وقت المراجعة (رقم إصدار/تغغير). */
   contentFingerprint?: string;
+  /**
+   * سجل تطبيق إجراء الإصلاح على نص الصفحة. وجوده لا يرفع حظر النشر:
+   * رفع الحظر يتطلب reviewedBy + reviewedAt + contentFingerprint من مختص.
+   */
+  contentRevisedAt?: string;
+  contentRevisedBy?: string;
+  revisionNoteAr?: string;
+  revisionNoteEn?: string;
 }
 
 /** الحد الأدنى لسياق أي ادّعاء قبول في الكتب: لا يُنشر من دونه. */
@@ -349,6 +357,73 @@ export const ACADEMIC_REVIEW_REGISTER: AcademicReviewEntry[] = [
 const registerIndex = new Map(
   ACADEMIC_REVIEW_REGISTER.map((entry) => [`${entry.bookId}#${entry.pageNumber}`, entry]),
 );
+
+/* ------------------------------------------------------------------ */
+/* سجل تطبيق إصلاح المحتوى — لا يرفع الحظر ويظل التوقيع الفني مطلوباً */
+/* ------------------------------------------------------------------ */
+
+const EDITORIAL_PASS_DATE = '2026-12-25';
+const EDITORIAL_PASS_BY = 'INSCO editorial pass (agent mode) — pending Level III sign-off';
+
+const REVISION_NOTES: Record<string, { ar: string; en: string }> = {
+  'rev-et-wall-loss': {
+    ar: 'النص الحالي ينص صراحةً على عدم وجود نسبة فقد جدار عامة، والقرار مشروط بنوع المبادل والمادة وآلية التلف ومواصفة المصنع/المالك والكود.',
+    en: 'Current text explicitly denies any universal wall-loss percentage and conditions the disposition on exchanger type, material, mechanism, manufacturer/owner spec and code.',
+  },
+  'rev-intro-lefm': {
+    ar: 'حُذفت عبارة «بسرعة الصوت»، وأُضيفت شروط صلاحية النموذج وبيانات المادة والأحمال والإجهادات المتبقية؛ K_I مقابل K_IC وحدهما لا يُعد قراراً تشغيلياً.',
+    en: 'Removed the speed-of-sound claim; added model validity, material, load and residual-stress conditions; K_I vs K_IC alone is not an operating decision.',
+  },
+  'rev-api-rsf': {
+    ar: 'النص يقيد RSF = 0.90 كمثال غير عام ويقارن الحساب بـ RSFa المحدد لطريقة التقييم والجزء ومتطلبات الكود والإصدار.',
+    en: 'Text scopes RSF = 0.90 as a non-universal example and compares against RSFa set by assessment method, component and code edition.',
+  },
+  'rev-materials-pwht': {
+    ar: 'النص يشترط الكود والإصدار وP-Number والسماكة ونوع الوصلة وISO 15156 للخدمة الحامضية، وينفي صلاحية نطاق 200–225 HB كحد شامل.',
+    en: 'Text requires code edition, P-Number, thickness, joint and ISO 15156 for sour service, and denies 200–225 HB as a universal limit.',
+  },
+  'rev-vt-crack-rejection': {
+    ar: 'أُعيدت صياغة الرفض مشروطاً بالكود والإصدار ونوع الوصلة والخدمة وفئة التحميل، وأُلغيت أي عامة «لجميع الأكواد»، وحُددت قيود المحاذاة بمرجع الجدول والمواصفة.',
+    en: 'Rejection reframed as conditional on code edition, joint, service and loading class; blanket all-codes phrasing removed; misalignment values tied to the governing table and spec.',
+  },
+  'rev-materials-cui': {
+    ar: 'النص يحوّل نطاقات CUI إلى مراجعة مرجع API 571 والإجراء المعتمد للمعدة، وينفي كون النطاقات حدوداً مطلقة لجميع العزل والخدمات.',
+    en: 'Text routes CUI ranges to the API 571 reference and the governing equipment procedure, denying absolute limits for all insulation and services.',
+  },
+  'rev-api-cui-scenario': {
+    ar: 'النص يشترط مراجعة خرائط القابلية من إصدار API RP 571 المعتمد مع بيانات المادة والخدمة، وينفي الحد العالمي لدرجة الحرارة المفردة.',
+    en: 'Text requires susceptibility maps from the adopted API RP 571 edition with material and service data, denying any single global temperature limit.',
+  },
+  'rev-pt-acceptance': {
+    ar: 'أُعيد بناء الصفحة: فصل Appendix 8 عن AWS D1.1 بمصدر مستقل لكل رقم، وربط الأرقام بالإصدار المعتمد ونوع الفحص والخدمة، وتوثيق تعريف «ذات صلة» في التقرير.',
+    en: 'Page rebuilt: Appendix 8 split from AWS D1.1 with an independent source per number, numbers tied to adopted edition, examination type and service, and the relevance definition recorded in the report.',
+  },
+  'rev-rt-acceptance': {
+    ar: 'أُعيد بناء الصفحة: فصل UW-51 عن API 1104 بمصدر لكل رقم، وإسناد مدة ووسائط حفظ الأفلام للكود والإصدار والعقد بدل «متطلبات الكود» العامة، وشرط توثيق الإصدار والسماكة والخدمة.',
+    en: 'Page rebuilt: UW-51 split from API 1104 with a source per number; film retention tied to code, edition and contract instead of a generic "per code"; edition/thickness/service recording required.',
+  },
+  'rev-mt-acceptance': {
+    ar: 'حُذفت عبارتا «تحت أي ظرف» و«جميع كودات الضغط والإنشاءات»، وربط الرفض بجدول القبول وبند الفئة في القسم 6 من الإصدار المعتمد مع توثيق نوع الفحص.',
+    en: 'Removed the under-any-circumstance and all-codes phrases; rejection tied to the acceptance table and class clause of Clause 6 in the adopted edition with examination type recorded.',
+  },
+  'rev-ut-acceptance': {
+    ar: 'فصل ASME Sec VIII عن B31.3 وAWS وAPI بمصدر مستقل لكل جدول، وحُذفت عبارة «تنص الكودات العالمية»، وأُضيف شرط توثيق الإصدار والسماكة ونوع الفحص ودرجته والمواصفة.',
+    en: 'ASME Sec VIII split from B31.3, AWS and API with an independent source per table; the global-codes phrasing removed; edition, thickness, examination type/level and specification recording required.',
+  },
+  'rev-welding-ncr': {
+    ar: 'النص يربط إعادة الفحص بإجراء الإصلاح والكود ومواصفة المالك، ويستثني إغلاق NCR بأدلة موضوعية واعتمادات خطة الجودة؛ عبارة «بنفس الطريقة أو أشد» لم تعد وحدها كافية.',
+    en: 'Text ties re-examination to the repair procedure, code and owner specification, and requires objective evidence plus quality-plan approvals for NCR closure; same-method-or-stricter alone is insufficient.',
+  },
+};
+
+for (const entry of ACADEMIC_REVIEW_REGISTER) {
+  const note = REVISION_NOTES[entry.id];
+  if (!note) continue;
+  entry.contentRevisedAt = EDITORIAL_PASS_DATE;
+  entry.contentRevisedBy = EDITORIAL_PASS_BY;
+  entry.revisionNoteAr = note.ar;
+  entry.revisionNoteEn = note.en;
+}
 
 /** سجل المراجعة لصفحة كتاب محددة، أو undefined إذا لم تكن محجوزة. */
 export function reviewEntryFor(bookId: string, pageNumber: number): AcademicReviewEntry | undefined {

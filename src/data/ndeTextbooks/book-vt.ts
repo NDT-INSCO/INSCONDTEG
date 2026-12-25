@@ -240,12 +240,12 @@ Adjust viewing distance, line-of-sight angle, and surface illumination lux to in
         contentAr: `يُستخدم الفحص البصري لتحديد شكل الدلالة وقياس أبعادها وتوثيقها، لكن قرار القبول لا يُستمد من قاعدة موحدة لكل الأكواد. يجب اختيار معيار القبول الصحيح بحسب كود الإنشاء وإصداره، نوع الوصلة، سماكة المادة، فئة الخدمة، اتجاه التحميل، وموقع الفحص. الشروخ تُعامل كدلالات عالية الخطورة وتُراجع وفق بند القبول المنطبق؛ أما حدود التقويض وتقوية اللحام ونقص الانصهار فتختلف بين ASME B31.3 وAWS D1.1 وAPI 1104 وبين فئات الخدمة. لا تستخدم الأرقام في ملخص تدريبي كبديل عن نص الكود الحالي ومواصفة المشروع.`,
         contentEn: `Visual examination identifies, measures and documents surface conditions, but acceptance cannot be reduced to one rule for every code. Select the correct criteria using the construction code and edition, joint type, material thickness, service category, loading condition and examination location. Cracks are high-concern indications and must be evaluated against the applicable acceptance clause. Limits for undercut, reinforcement and lack of fusion vary across ASME B31.3, AWS D1.1 and API 1104 and by service category. Do not use training-summary numbers in place of the current code text and project specification.`,
         keyPointsAr: [
-          'زيادة ارتفاع تقوية اللحام عن الحد المسموح يُعتبر عيباً هندسياً مرفوضاً لأنه يمثل تركيزاً حاداً للإجهادات (Stress Concentration).',
-          'عدم المحاذاة الداخلية (Internal Misalignment) يجب ألا تتجاوز 1.5 ملم في خطوط الأنابيب عالية الضغط.'
+          'زيادة ارتفاع تقوية اللحام عن الحد المسموح يُعتبر عيباً هندسياً مرفوضاً لأنه يمثل تركيزاً حاداً للإجهادات (Stress Concentration) — ويُقرأ الحد من جدول الكود والإصدار المنطبقين.',
+          'قيود عدم المحاذاة الداخلية (Internal Misalignment) تُقرأ من جدول الكود والإصدار والخدمة؛ أي قيمة تدريبية (مثل 1.5 ملم) لا تُطبَّق قبل مطابقة نص الكود ومواصفة المشروع.'
         ],
         keyPointsEn: [
-          'Excessive weld reinforcement is a rejectable stress raiser notch flaw.',
-          'Internal misalignment must remain <= 1.5 mm on high-pressure piping.'
+          'Excessive weld reinforcement is a rejectable stress raiser notch flaw; the allowable limit is read from the applicable code table and edition.',
+          'Internal misalignment limits come from the code table, edition and service; any training value (e.g., 1.5 mm) is applied only after matching the code text and project specification.'
         ]
       },
       {

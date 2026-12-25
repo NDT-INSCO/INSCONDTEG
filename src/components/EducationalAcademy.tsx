@@ -593,6 +593,32 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
           }}
         />
 
+        {section === 'learn' && (
+          <nav
+            data-testid="academy-learn-progress-shortcuts"
+            aria-label={isAr ? 'اختصارات متابعة الإنجاز' : 'Progress shortcuts'}
+            className="mb-6 flex flex-wrap items-center gap-2 rounded-xl border border-[#29315b] bg-[#10132b] p-3"
+          >
+            <span className="me-1 text-xs font-semibold text-slate-300">
+              {isAr ? 'متابعة إنجازك:' : 'Track your progress:'}
+            </span>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('leaderboard')}
+              className="rounded-lg border border-[#343d65] bg-[#0b0d1e] px-3 py-2 text-xs font-semibold text-amber-300 hover:border-amber-400 transition cursor-pointer"
+            >
+              {isAr ? 'لوحة المتصدرين' : 'Leaderboard'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveSubTab('certificates')}
+              className="rounded-lg border border-[#343d65] bg-[#0b0d1e] px-3 py-2 text-xs font-semibold text-slate-200 hover:border-amber-400 transition cursor-pointer"
+            >
+              {isAr ? 'إفادة التعلم' : 'Learning statement'}
+            </button>
+          </nav>
+        )}
+
         {ndeEdProgress && <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-900 p-4" aria-labelledby="nde-study-progress">
           <div>
             <h3 className="font-bold text-white" id="nde-study-progress">{isAr ? 'تقدُّم التعلّم الذاتي NDE-Ed' : 'NDE-Ed self-study progress'}</h3>

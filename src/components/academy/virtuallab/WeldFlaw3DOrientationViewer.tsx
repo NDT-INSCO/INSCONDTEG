@@ -4,15 +4,19 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   Box,
+  Camera,
   ChevronDown,
-  ChevronUp,
   Compass,
+  Crosshair,
   Eye,
+  GitCompare,
   Layers,
+  Move3d,
   RotateCcw,
   Ruler,
   Scissors,
   Sliders,
+  Table2,
 } from 'lucide-react';
 import { Language } from '../../../types';
 import {
@@ -20,12 +24,51 @@ import {
   UltrasonicWaveMode,
 } from '../../../data/utWeldDefectsCatalog';
 
+export type WeldViewerGrooveType = 'single_v' | 'double_v' | 'j_groove';
+
+export interface WeldFlawOrientationTelemetry {
+  tiltDeg: number;
+  yawDeg: number;
+  widthMm: number;
+  volumeMm3: number;
+  eqSphereDiaMm: number;
+  remainingLigamentMm: number;
+  incidenceAngleDeg: number;
+  reflectionEfficiencyPct: number;
+  userAdjusted: boolean;
+}
+
+export interface WeldFlawSnapshotPayload {
+  specimenGeometry: 'flat' | 'curved';
+  pipeOuterDiameterMm: number;
+  plateThicknessMm: number;
+  grooveType: WeldViewerGrooveType;
+  flawId: string;
+  flawCode: string;
+  flawNameEn: string;
+  flawNameAr: string;
+  flawCategory: 'Planar' | 'Volumetric';
+  lengthMm: number;
+  heightMm: number;
+  widthMm: number;
+  volumeMm3: number;
+  eqSphereDiaMm: number;
+  remainingLigamentMm: number;
+  tiltDeg: number;
+  yawDeg: number;
+  incidenceAngleDeg: number;
+  echoFactorPct: number;
+  beamAngleDeg: number;
+}
+
 export interface WeldFlaw3DOrientationViewerProps {
   language: Language;
   specimenGeometry: 'flat' | 'curved';
   pipeOuterDiameterMm: number;
   plateThicknessMm: number;
   capWidthMm: number;
+  grooveType?: WeldViewerGrooveType;
+  onGrooveTypeChange?: (groove: WeldViewerGrooveType) => void;
   flaw: ComprehensiveDefectSpec;
   flawDepthMm: number;
   flawLengthMm: number;
@@ -38,6 +81,15 @@ export interface WeldFlaw3DOrientationViewerProps {
   activeLeg: number;
   codeLabel: string;
   isCodeReject: boolean;
+  echoAmplitudePct?: number;
+  flatVsCurvedCompare?: {
+    flatDepthMm: number;
+    curvedDepthMm: number;
+    flatHalfSkipMm: number;
+    curvedHalfSkipMm: number;
+  };
+  onOrientationChange?: (telemetry: WeldFlawOrientationTelemetry) => void;
+  onSaveSnapshot?: (payload: WeldFlawSnapshotPayload) => void;
   onSyncDefaultSizing?: (widthMm: number, volumeMm3: number) => void;
 }
 
@@ -194,6 +246,29 @@ function createCalloutSprite(
   return sprite;
 }
 
+function sampleGrooveHalfWidth(
+  fTopToBot: number,
+  topHalf: number,
+  botHalf: number,
+  grooveType: WeldViewerGrooveType
+): number {
+  const f = Math.max(0, Math.min(1, fTopToBot));
+  if (grooveType === 'double_v') {
+    // Symmetric X-groove pinching down to a narrow root land at mid-thickness
+    const waist = Math.max(botHalf * 0.72, topHalf * 0.14);
+    if (f <= 0.5) {
+      return topHalf + (waist - topHalf) * (f / 0.5);
+    }
+    const botCrown = topHalf * 0.88;
+    return waist + (botCrown - waist) * ((f - 0.5) / 0.5);
+  }
+  if (grooveType === 'j_groove') {
+    // Curved U/J profile wide near top tapering rapidly into rounded root
+    return botHalf + (topHalf - botHalf) * Math.pow(1 - f, 0.58);
+  }
+  return topHalf + (botHalf - topHalf) * f;
+}
+
 function buildCurvedAnnularSectorGeometry(
   outerR: number,
   innerR: number,
@@ -204,26 +279,27 @@ function buildCurvedAnnularSectorGeometry(
   bevelTopHalfX: number,
   bevelBotHalfX: number,
   side: 'left' | 'right' | 'weld',
+  grooveType: WeldViewerGrooveType = 'single_v',
   arcSegments = 28
 ): THREE.BufferGeometry {
   // Parametric sector in the XY plane extruded along Z (weld seam axis).
-  // For 'left' (theta < 0), 'right' (theta > 0), and 'weld' fill (groove centered at theta = 0).
+  // Supports Single-V, Double-V (X), and U/J groove profiles seamlessly along radial depth.
   const shape = new THREE.Shape();
   const safeOuter = Math.max(outerR, innerR + 0.15);
-
   const thetaForArcX = (xMm: number, radius: number) => Math.max(-0.92, Math.min(0.92, xMm / Math.max(1, radius)));
+  const grooveSteps = 12;
 
   if (side === 'weld') {
+    const crownBump = (safeOuter - innerR) * 0.08;
+    const rootBump = (safeOuter - innerR) * (grooveType === 'double_v' ? 0.075 : 0.04);
     const tTopL = -thetaForArcX(bevelTopHalfX, safeOuter);
     const tTopR = thetaForArcX(bevelTopHalfX, safeOuter);
-    const tBotL = -thetaForArcX(bevelBotHalfX, innerR);
-    const tBotR = thetaForArcX(bevelBotHalfX, innerR);
-    const crownBump = (safeOuter - innerR) * 0.08;
-    const rootBump = (safeOuter - innerR) * 0.04;
+    const botW = grooveType === 'double_v' ? bevelTopHalfX * 0.88 : bevelBotHalfX;
+    const tBotL = -thetaForArcX(botW, innerR);
+    const tBotR = thetaForArcX(botW, innerR);
 
-    const steps = 14;
-    for (let i = 0; i <= steps; i++) {
-      const f = i / steps;
+    for (let i = 0; i <= 12; i++) {
+      const f = i / 12;
       const th = tTopL + (tTopR - tTopL) * f;
       const r = safeOuter + Math.sin(f * Math.PI) * crownBump;
       const x = Math.sin(th) * r;
@@ -231,16 +307,27 @@ function buildCurvedAnnularSectorGeometry(
       if (i === 0) shape.moveTo(x, y);
       else shape.lineTo(x, y);
     }
-    for (let i = steps; i >= 0; i--) {
-      const f = i / steps;
+    for (let i = 1; i <= grooveSteps; i++) {
+      const f = i / grooveSteps;
+      const r = safeOuter + (innerR - safeOuter) * f;
+      const th = thetaForArcX(sampleGrooveHalfWidth(f, bevelTopHalfX, bevelBotHalfX, grooveType), r);
+      shape.lineTo(Math.sin(th) * r, Math.cos(th) * r);
+    }
+    for (let i = 12; i >= 0; i--) {
+      const f = i / 12;
       const th = tBotL + (tBotR - tBotL) * f;
       const r = innerR - Math.sin(f * Math.PI) * rootBump;
+      shape.lineTo(Math.sin(th) * r, Math.cos(th) * r);
+    }
+    for (let i = grooveSteps - 1; i >= 0; i--) {
+      const f = i / grooveSteps;
+      const r = safeOuter + (innerR - safeOuter) * f;
+      const th = -thetaForArcX(sampleGrooveHalfWidth(f, bevelTopHalfX, bevelBotHalfX, grooveType), r);
       shape.lineTo(Math.sin(th) * r, Math.cos(th) * r);
     }
     shape.closePath();
   } else if (side === 'left') {
     const tTopEdge = -thetaForArcX(bevelTopHalfX, safeOuter);
-    const tBotEdge = -thetaForArcX(bevelBotHalfX, innerR);
     for (let i = 0; i <= arcSegments; i++) {
       const th = angleStart + (tTopEdge - angleStart) * (i / arcSegments);
       const x = Math.sin(th) * safeOuter;
@@ -248,14 +335,21 @@ function buildCurvedAnnularSectorGeometry(
       if (i === 0) shape.moveTo(x, y);
       else shape.lineTo(x, y);
     }
-    for (let i = arcSegments; i >= 0; i--) {
+    for (let i = 1; i <= grooveSteps; i++) {
+      const f = i / grooveSteps;
+      const r = safeOuter + (innerR - safeOuter) * f;
+      const th = -thetaForArcX(sampleGrooveHalfWidth(f, bevelTopHalfX, bevelBotHalfX, grooveType), r);
+      shape.lineTo(Math.sin(th) * r, Math.cos(th) * r);
+    }
+    const botW = grooveType === 'double_v' ? bevelTopHalfX * 0.88 : bevelBotHalfX;
+    const tBotEdge = -thetaForArcX(botW, innerR);
+    for (let i = arcSegments - 1; i >= 0; i--) {
       const th = angleStart + (tBotEdge - angleStart) * (i / arcSegments);
       shape.lineTo(Math.sin(th) * innerR, Math.cos(th) * innerR);
     }
     shape.closePath();
   } else {
     const tTopEdge = thetaForArcX(bevelTopHalfX, safeOuter);
-    const tBotEdge = thetaForArcX(bevelBotHalfX, innerR);
     for (let i = 0; i <= arcSegments; i++) {
       const th = tTopEdge + (angleEnd - tTopEdge) * (i / arcSegments);
       const x = Math.sin(th) * safeOuter;
@@ -263,9 +357,17 @@ function buildCurvedAnnularSectorGeometry(
       if (i === 0) shape.moveTo(x, y);
       else shape.lineTo(x, y);
     }
+    const botW = grooveType === 'double_v' ? bevelTopHalfX * 0.88 : bevelBotHalfX;
+    const tBotEdge = thetaForArcX(botW, innerR);
     for (let i = arcSegments; i >= 0; i--) {
       const th = tBotEdge + (angleEnd - tBotEdge) * (i / arcSegments);
       shape.lineTo(Math.sin(th) * innerR, Math.cos(th) * innerR);
+    }
+    for (let i = grooveSteps - 1; i >= 0; i--) {
+      const f = i / grooveSteps;
+      const r = safeOuter + (innerR - safeOuter) * f;
+      const th = thetaForArcX(sampleGrooveHalfWidth(f, bevelTopHalfX, bevelBotHalfX, grooveType), r);
+      shape.lineTo(Math.sin(th) * r, Math.cos(th) * r);
     }
     shape.closePath();
   }
@@ -288,31 +390,50 @@ function buildFlatPlateSectionGeometry(
   bevelBotHalf: number,
   zMin: number,
   zMax: number,
-  side: 'left' | 'right' | 'weld'
+  side: 'left' | 'right' | 'weld',
+  grooveType: WeldViewerGrooveType = 'single_v'
 ): THREE.BufferGeometry {
   const shape = new THREE.Shape();
   const topY = thickness / 2;
   const botY = -thickness / 2;
   const crown = thickness * 0.085;
-  const root = thickness * 0.04;
+  const root = thickness * (grooveType === 'double_v' ? 0.07 : 0.04);
+  const steps = 12;
 
   if (side === 'left') {
     shape.moveTo(-plateHalfWidth, topY);
-    shape.lineTo(-bevelTopHalf, topY);
-    shape.lineTo(-bevelBotHalf, botY);
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps;
+      const y = topY + (botY - topY) * f;
+      shape.lineTo(-sampleGrooveHalfWidth(f, bevelTopHalf, bevelBotHalf, grooveType), y);
+    }
     shape.lineTo(-plateHalfWidth, botY);
     shape.closePath();
   } else if (side === 'right') {
     shape.moveTo(bevelTopHalf, topY);
     shape.lineTo(plateHalfWidth, topY);
     shape.lineTo(plateHalfWidth, botY);
-    shape.lineTo(bevelBotHalf, botY);
+    for (let i = steps; i >= 0; i--) {
+      const f = i / steps;
+      const y = topY + (botY - topY) * f;
+      shape.lineTo(sampleGrooveHalfWidth(f, bevelTopHalf, bevelBotHalf, grooveType), y);
+    }
     shape.closePath();
   } else {
+    const botW = grooveType === 'double_v' ? bevelTopHalf * 0.88 : bevelBotHalf;
     shape.moveTo(-bevelTopHalf, topY);
     shape.quadraticCurveTo(0, topY + crown * 2, bevelTopHalf, topY);
-    shape.lineTo(bevelBotHalf, botY);
-    shape.quadraticCurveTo(0, botY - root * 2, -bevelBotHalf, botY);
+    for (let i = 1; i <= steps; i++) {
+      const f = i / steps;
+      const y = topY + (botY - topY) * f;
+      shape.lineTo(sampleGrooveHalfWidth(f, bevelTopHalf, bevelBotHalf, grooveType), y);
+    }
+    shape.quadraticCurveTo(0, botY - root * 2, -botW, botY);
+    for (let i = steps - 1; i >= 1; i--) {
+      const f = i / steps;
+      const y = topY + (botY - topY) * f;
+      shape.lineTo(-sampleGrooveHalfWidth(f, bevelTopHalf, bevelBotHalf, grooveType), y);
+    }
     shape.closePath();
   }
 
@@ -489,6 +610,8 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
   pipeOuterDiameterMm,
   plateThicknessMm,
   capWidthMm,
+  grooveType: grooveTypeProp,
+  onGrooveTypeChange,
   flaw,
   flawDepthMm,
   flawLengthMm,
@@ -501,6 +624,10 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
   activeLeg,
   codeLabel,
   isCodeReject,
+  echoAmplitudePct,
+  flatVsCurvedCompare,
+  onOrientationChange,
+  onSaveSnapshot,
 }) => {
   const isAr = language === 'ar';
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -519,20 +646,28 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
     active: false,
   });
 
-  // Live orientation & cutaway interpolation goals (zero geometry rebuild on slider drag!)
+  // Live orientation & cutaway interpolation goals with spring velocity (zero geometry rebuild on drag!)
   const orientationRef = useRef<{
     currentTiltRad: number;
     targetTiltRad: number;
+    velTiltRad: number;
     currentYawRad: number;
     targetYawRad: number;
+    velYawRad: number;
+    springGlow: number;
     isAnimating: boolean;
   }>({
     currentTiltRad: (getDefaultTiltDeg(flaw) * Math.PI) / 180,
     targetTiltRad: (getDefaultTiltDeg(flaw) * Math.PI) / 180,
+    velTiltRad: 0,
     currentYawRad: ((flaw.recommendedSkewDeg || 0) * Math.PI) / 180,
     targetYawRad: ((flaw.recommendedSkewDeg || 0) * Math.PI) / 180,
+    velYawRad: 0,
+    springGlow: 0,
     isAnimating: false,
   });
+
+  const isDraggingFlawRef = useRef<boolean>(false);
 
   const cutawayRef = useRef<{
     currentZ: number;
@@ -549,8 +684,16 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
     flawAnchor: THREE.Group | null;
     echoArrow: THREE.ArrowHelper | null;
     normalArrow: THREE.ArrowHelper | null;
+    manipulatorGroup: THREE.Group | null;
+    axisHaloMats: THREE.MeshBasicMaterial[];
+    gimbalTiltRing: THREE.Mesh | null;
+    gimbalYawRing: THREE.Mesh | null;
     beamUnit: THREE.Vector3;
     beamLen: number;
+    probePoint: THREE.Vector3;
+    flawCenter: THREE.Vector3;
+    waveRings: THREE.Mesh[];
+    echoRing: THREE.Mesh | null;
     isHit: boolean;
     isVolumetric: boolean;
     sectionMode: SectionMode;
@@ -562,8 +705,16 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
     flawAnchor: null,
     echoArrow: null,
     normalArrow: null,
+    manipulatorGroup: null,
+    axisHaloMats: [],
+    gimbalTiltRing: null,
+    gimbalYawRing: null,
     beamUnit: new THREE.Vector3(-0.7, -0.7, 0).normalize(),
     beamLen: 3.0,
+    probePoint: new THREE.Vector3(),
+    flawCenter: new THREE.Vector3(),
+    waveRings: [],
+    echoRing: null,
     isHit: false,
     isVolumetric: false,
     sectionMode: 'cutaway',
@@ -580,11 +731,154 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
   const [sectionMode, setSectionMode] = useState<SectionMode>('cutaway');
   const [cutawayPct, setCutawayPct] = useState<number>(58);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('iso');
+  const [dragMode, setDragMode] = useState<'orbit' | 'flaw'>('orbit');
+  const [isDraggingFlaw, setIsDraggingFlaw] = useState<boolean>(false);
+  const [internalGroove, setInternalGroove] = useState<WeldViewerGrooveType>('single_v');
+  const activeGroove: WeldViewerGrooveType = grooveTypeProp ?? internalGroove;
+  const setActiveGroove = (g: WeldViewerGrooveType) => {
+    setInternalGroove(g);
+    onGrooveTypeChange?.(g);
+  };
+  const [showCompareStrip, setShowCompareStrip] = useState<boolean>(false);
+  const [snapshotSavedFlash, setSnapshotSavedFlash] = useState<boolean>(false);
+  const [userAdjustedOrient, setUserAdjustedOrient] = useState<boolean>(false);
+  const snapshotTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Interactive flaw orientation & volumetric width state
   const [tiltDeg, setTiltDeg] = useState<number>(() => getDefaultTiltDeg(flaw));
   const [yawDeg, setYawDeg] = useState<number>(() => flaw.recommendedSkewDeg || 0);
   const [flawWidthMm, setFlawWidthMm] = useState<number>(() => getDefaultWidthMm(flaw, flawHeightMm));
+  const [isOrienting, setIsOrienting] = useState<boolean>(false);
+  const orientTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isFirstOrientationRef = useRef<boolean>(true);
+  const dragStateRef = useRef<{
+    active: boolean;
+    startX: number;
+    startY: number;
+    startYaw: number;
+    startTilt: number;
+    source: 'mouse' | 'touch' | null;
+    shiftOverride: boolean;
+  }>({
+    active: false,
+    startX: 0,
+    startY: 0,
+    startYaw: 0,
+    startTilt: 0,
+    source: null,
+    shiftOverride: false,
+  });
+
+  // Coordinate OrbitControls with active flaw drag mode so camera & flaw never fight
+  useEffect(() => {
+    isDraggingFlawRef.current = isDraggingFlaw;
+    if (controlsRef.current) {
+      controlsRef.current.enabled = dragMode === 'orbit' && !isDraggingFlaw;
+    }
+  }, [dragMode, isDraggingFlaw]);
+
+  const clampTilt = (val: number) => Math.max(-60, Math.min(90, Math.round(val)));
+  const clampYaw = (val: number) => Math.max(-90, Math.min(90, Math.round(val)));
+
+  const beginFlawDrag = (clientX: number, clientY: number, source: 'mouse' | 'touch', shiftOverride = false) => {
+    dragStateRef.current = {
+      active: true,
+      startX: clientX,
+      startY: clientY,
+      startYaw: yawDeg,
+      startTilt: tiltDeg,
+      source,
+      shiftOverride,
+    };
+    setIsDraggingFlaw(true);
+    setUserAdjustedOrient(true);
+    if (controlsRef.current) controlsRef.current.enabled = false;
+  };
+
+  const updateFlawDrag = (clientX: number, clientY: number, finePrecision = false) => {
+    const state = dragStateRef.current;
+    if (!state.active) return;
+    const dx = clientX - state.startX;
+    const dy = clientY - state.startY;
+    const sensitivity = finePrecision ? 0.14 : 0.48; // Alt key gives ultra-fine angular tuning
+    setYawDeg(clampYaw(state.startYaw + dx * sensitivity));
+    setTiltDeg(clampTilt(state.startTilt - dy * sensitivity));
+  };
+
+  const endFlawDrag = () => {
+    if (!dragStateRef.current.active) return;
+    dragStateRef.current.active = false;
+    dragStateRef.current.source = null;
+    dragStateRef.current.shiftOverride = false;
+    setIsDraggingFlaw(false);
+    if (controlsRef.current) controlsRef.current.enabled = dragMode === 'orbit';
+  };
+
+  const handleViewportMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    const shouldRotateFlaw = dragMode === 'flaw' || e.shiftKey;
+    if (!shouldRotateFlaw) return;
+    e.preventDefault();
+    beginFlawDrag(e.clientX, e.clientY, 'mouse', e.shiftKey);
+  };
+
+  const handleViewportMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!dragStateRef.current.active || dragStateRef.current.source !== 'mouse') return;
+    updateFlawDrag(e.clientX, e.clientY, e.altKey);
+  };
+
+  const handleViewportTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (dragMode !== 'flaw' && webglReady) return;
+    const touch = e.touches[0];
+    if (!touch) return;
+    // Allow single-finger drag rotation in flaw mode or non-WebGL fallback
+    if (e.touches.length === 1) {
+      beginFlawDrag(touch.clientX, touch.clientY, 'touch', false);
+    }
+  };
+
+  const handleViewportTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (!dragStateRef.current.active || dragStateRef.current.source !== 'touch') return;
+    const touch = e.touches[0];
+    if (!touch) return;
+    updateFlawDrag(touch.clientX, touch.clientY, false);
+  };
+
+  const handleViewportDoubleClick = () => {
+    if (dragMode === 'flaw' || !webglReady) {
+      setTiltDeg(getDefaultTiltDeg(flaw));
+      setYawDeg(flaw.recommendedSkewDeg || 0);
+      setUserAdjustedOrient(false);
+    }
+  };
+
+  const handleSnapToNormal = () => {
+    const targetTilt = activeLeg === 2 ? -(90 - beamAngleDeg) : 90 - beamAngleDeg;
+    setTiltDeg(clampTilt(targetTilt));
+    setYawDeg(0);
+    setUserAdjustedOrient(true);
+  };
+
+  const applyOrientationPreset = (preset: 'crack_worst' | 'lof_bevel' | 'pore_vol' | 'lamination') => {
+    setUserAdjustedOrient(true);
+    if (preset === 'crack_worst') {
+      setTiltDeg(0);
+      setYawDeg(0);
+      setFlawWidthMm(0.4);
+    } else if (preset === 'lof_bevel') {
+      setTiltDeg(30);
+      setYawDeg(0);
+      setFlawWidthMm(0.8);
+    } else if (preset === 'pore_vol') {
+      setTiltDeg(0);
+      setYawDeg(0);
+      setFlawWidthMm(Math.max(2.5, Number((flawHeightMm * 0.95).toFixed(1))));
+    } else {
+      setTiltDeg(90);
+      setYawDeg(0);
+      setFlawWidthMm(Math.max(6.0, Number((flawLengthMm * 0.65).toFixed(1))));
+    }
+  };
 
   // Keep reduced-motion preference synced
   useEffect(() => {
@@ -599,6 +893,13 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
     }
   }, []);
 
+  // Cleanup settle timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (orientTimerRef.current) clearTimeout(orientTimerRef.current);
+    };
+  }, []);
+
   // Push target tilt/yaw angles smoothly without rebuilding meshes
   useEffect(() => {
     orientationRef.current.targetTiltRad = (tiltDeg * Math.PI) / 180;
@@ -608,6 +909,13 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
       orientationRef.current.currentTiltRad = orientationRef.current.targetTiltRad;
       orientationRef.current.currentYawRad = orientationRef.current.targetYawRad;
       orientationRef.current.isAnimating = false;
+      setIsOrienting(false);
+    } else if (isFirstOrientationRef.current) {
+      isFirstOrientationRef.current = false;
+    } else {
+      setIsOrienting(true);
+      if (orientTimerRef.current) clearTimeout(orientTimerRef.current);
+      orientTimerRef.current = setTimeout(() => setIsOrienting(false), 420);
     }
   }, [tiltDeg, yawDeg]);
 
@@ -626,7 +934,14 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
     setTiltDeg(getDefaultTiltDeg(flaw));
     setYawDeg(flaw.recommendedSkewDeg || 0);
     setFlawWidthMm(getDefaultWidthMm(flaw, flaw.heightMm));
+    setUserAdjustedOrient(false);
   }, [flaw.id, flaw.heightMm, flaw.recommendedSkewDeg, flaw]);
+
+  useEffect(() => {
+    return () => {
+      if (snapshotTimerRef.current) clearTimeout(snapshotTimerRef.current);
+    };
+  }, []);
 
   // --- Exact Volumetric Defect Sizing & Acoustic Incidence Physics ---
   const volumetricStats = useMemo(() => {
@@ -642,8 +957,16 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
     const tiltRad = (tiltDeg * Math.PI) / 180;
     const yawRad = (yawDeg * Math.PI) / 180;
     const effThroughWallH = Math.max(0.2, H * Math.abs(Math.cos(tiltRad)) + W * Math.abs(Math.sin(tiltRad)));
-    const remainingLigamentMm = Math.max(0, plateThicknessMm - (flawDepthMm + effThroughWallH / 2));
-    const wallLossPct = Math.min(100, (effThroughWallH / Math.max(1, plateThicknessMm)) * 100);
+    const safeT = Math.max(1, plateThicknessMm);
+    const upperLigamentMm = Math.max(0, flawDepthMm - effThroughWallH / 2);
+    const flawEndDepthMm = Math.min(safeT, flawDepthMm + effThroughWallH / 2);
+    const remainingLigamentMm = Math.max(0, safeT - flawEndDepthMm);
+    const wallLossPct = Math.min(100, (effThroughWallH / safeT) * 100);
+    const heightRatioPct = Math.min(100, (H / safeT) * 100);
+    const depthRatioPct = Math.min(100, Math.max(0, (flawDepthMm / safeT) * 100));
+    const startDepthPct = Math.min(100, Math.max(0, (upperLigamentMm / safeT) * 100));
+    const endDepthPct = Math.min(100, Math.max(startDepthPct + 2, (flawEndDepthMm / safeT) * 100));
+    const heightToDepthRatio = H / Math.max(0.5, flawDepthMm);
 
     // Beam direction vector vs oriented flaw surface normal vector
     const beamRad = (beamAngleDeg * Math.PI) / 180;
@@ -677,13 +1000,63 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
       volumeMm3,
       eqSphereDiaMm,
       effThroughWallH,
+      upperLigamentMm,
+      flawEndDepthMm,
       remainingLigamentMm,
       wallLossPct,
+      heightRatioPct,
+      depthRatioPct,
+      startDepthPct,
+      endDepthPct,
+      heightToDepthRatio,
       incidenceAngleDeg,
       reflectionEfficiencyPct,
       aspectRatio,
     };
   }, [flaw, flawLengthMm, flawHeightMm, flawWidthMm, tiltDeg, yawDeg, plateThicknessMm, flawDepthMm, beamAngleDeg, activeLeg]);
+
+  // Emit live orientation & volumetric sizing telemetry to parent simulator (A-Scan / S-Scan / PDF sync)
+  useEffect(() => {
+    onOrientationChange?.({
+      tiltDeg,
+      yawDeg,
+      widthMm: volumetricStats.W,
+      volumeMm3: volumetricStats.volumeMm3,
+      eqSphereDiaMm: volumetricStats.eqSphereDiaMm,
+      remainingLigamentMm: volumetricStats.remainingLigamentMm,
+      incidenceAngleDeg: volumetricStats.incidenceAngleDeg,
+      reflectionEfficiencyPct: volumetricStats.reflectionEfficiencyPct,
+      userAdjusted: userAdjustedOrient,
+    });
+  }, [tiltDeg, yawDeg, volumetricStats, userAdjustedOrient, onOrientationChange]);
+
+  const handleSaveCurrentSnapshot = () => {
+    onSaveSnapshot?.({
+      specimenGeometry,
+      pipeOuterDiameterMm,
+      plateThicknessMm,
+      grooveType: activeGroove,
+      flawId: flaw.id,
+      flawCode: flaw.codeSymbol,
+      flawNameEn: flaw.name.en,
+      flawNameAr: flaw.name.ar,
+      flawCategory: flaw.category,
+      lengthMm: volumetricStats.L,
+      heightMm: volumetricStats.H,
+      widthMm: volumetricStats.W,
+      volumeMm3: volumetricStats.volumeMm3,
+      eqSphereDiaMm: volumetricStats.eqSphereDiaMm,
+      remainingLigamentMm: volumetricStats.remainingLigamentMm,
+      tiltDeg,
+      yawDeg,
+      incidenceAngleDeg: volumetricStats.incidenceAngleDeg,
+      echoFactorPct: volumetricStats.reflectionEfficiencyPct,
+      beamAngleDeg,
+    });
+    setSnapshotSavedFlash(true);
+    if (snapshotTimerRef.current) clearTimeout(snapshotTimerRef.current);
+    snapshotTimerRef.current = setTimeout(() => setSnapshotSavedFlash(false), 1800);
+  };
 
   const applyCameraPreset = (preset: CameraPreset) => {
     setCameraPreset(preset);
@@ -845,20 +1218,42 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
         }
       }
 
-      // Smoothly damp flaw through-wall tilt (Z) & weld-axis skew/yaw (Y)
+      // Damped harmonic spring physics for flaw through-wall tilt (Z) & weld-axis skew/yaw (Y)
       const orient = orientationRef.current;
       const animObjs = animObjectsRef.current;
       if (animObjs.flawAnchor) {
-        const angLambda = reducedMotionRef.current ? 1000 : isSw ? 14 : 8.5;
-        orient.currentTiltRad = THREE.MathUtils.damp(orient.currentTiltRad, orient.targetTiltRad, angLambda, dt);
-        orient.currentYawRad = THREE.MathUtils.damp(orient.currentYawRad, orient.targetYawRad, angLambda, dt);
+        let dTilt = Math.abs(orient.targetTiltRad - orient.currentTiltRad);
+        let dYaw = Math.abs(orient.targetYawRad - orient.currentYawRad);
 
-        const dTilt = Math.abs(orient.currentTiltRad - orient.targetTiltRad);
-        const dYaw = Math.abs(orient.currentYawRad - orient.targetYawRad);
-        const stillMoving = dTilt > 0.0012 || dYaw > 0.0012;
+        if (reducedMotionRef.current) {
+          orient.currentTiltRad = orient.targetTiltRad;
+          orient.currentYawRad = orient.targetYawRad;
+          orient.velTiltRad = 0;
+          orient.velYawRad = 0;
+        } else {
+          // Slightly crisper spring during direct mouse/touch drag; silky overshoot-safe settle on release
+          const stiffness = isDraggingFlawRef.current ? 260 : isSw ? 200 : 165;
+          const damping = isDraggingFlawRef.current ? 28 : isSw ? 24 : 18.5;
+          const subDt = Math.min(0.032, dt);
+
+          const accTilt = (orient.targetTiltRad - orient.currentTiltRad) * stiffness - orient.velTiltRad * damping;
+          orient.velTiltRad += accTilt * subDt;
+          orient.currentTiltRad += orient.velTiltRad * subDt;
+
+          const accYaw = (orient.targetYawRad - orient.currentYawRad) * stiffness - orient.velYawRad * damping;
+          orient.velYawRad += accYaw * subDt;
+          orient.currentYawRad += orient.velYawRad * subDt;
+        }
+
+        dTilt = Math.abs(orient.currentTiltRad - orient.targetTiltRad);
+        dYaw = Math.abs(orient.currentYawRad - orient.targetYawRad);
+        const speedMag = Math.hypot(orient.velTiltRad, orient.velYawRad);
+        const stillMoving = dTilt > 0.0009 || dYaw > 0.0009 || speedMag > 0.004;
         if (!stillMoving) {
           orient.currentTiltRad = orient.targetTiltRad;
           orient.currentYawRad = orient.targetYawRad;
+          orient.velTiltRad = 0;
+          orient.velYawRad = 0;
         }
         orient.isAnimating = stillMoving;
 
@@ -866,10 +1261,32 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
         animObjs.flawAnchor.rotation.z = orient.currentTiltRad;
         animObjs.flawAnchor.rotation.y = -orient.currentYawRad;
 
+        // Smooth glow energy driven by active mouse/touch drag + spring angular velocity
+        const glowTarget = isDraggingFlawRef.current ? 1.0 : Math.min(1.0, (dTilt + dYaw) * 2.2 + speedMag * 0.45);
+        orient.springGlow = THREE.MathUtils.damp(orient.springGlow, glowTarget, 11, dt);
+        const glow = orient.springGlow;
+        const pulse = reducedMotionRef.current ? 0 : Math.sin(now * 0.0065) * 0.06 * glow;
+
+        // Brighten glowing coordinate axis halos & subtly expand gimbal rings while rotating
+        for (let i = 0; i < animObjs.axisHaloMats.length; i++) {
+          animObjs.axisHaloMats[i].opacity = 0.24 + glow * 0.48 + pulse;
+        }
+        if (animObjs.gimbalTiltRing) {
+          animObjs.gimbalTiltRing.scale.setScalar(1 + glow * 0.065 + pulse * 0.2);
+          if (animObjs.gimbalTiltRing.material instanceof THREE.MeshBasicMaterial) {
+            animObjs.gimbalTiltRing.material.opacity = 0.34 + glow * 0.56;
+          }
+        }
+        if (animObjs.gimbalYawRing) {
+          animObjs.gimbalYawRing.scale.setScalar(1 + glow * 0.065 + pulse * 0.2);
+          if (animObjs.gimbalYawRing.material instanceof THREE.MeshBasicMaterial) {
+            animObjs.gimbalYawRing.material.opacity = 0.3 + glow * 0.58;
+          }
+        }
+
         // Subtle angular motion highlight on bounding wireframe while actively orienting
         if (animObjs.cageLine && animObjs.cageLine.material instanceof THREE.LineBasicMaterial) {
-          const motionFactor = Math.min(1, (dTilt + dYaw) * 2.5);
-          animObjs.cageLine.material.color.lerpColors(scratchColorCyan, scratchColorActive, motionFactor * 0.65);
+          animObjs.cageLine.material.color.lerpColors(scratchColorCyan, scratchColorActive, glow * 0.72);
         }
 
         // Real-time reflected acoustic echo ray sweeps smoothly with instantaneous flaw normal
@@ -906,6 +1323,29 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
         clippingPlaneRef.current.constant = cut.currentZ;
         if (animObjs.cutPlane) animObjs.cutPlane.position.z = cut.currentZ;
         if (animObjs.cutFrame) animObjs.cutFrame.position.z = cut.currentZ;
+      }
+
+      // Smoothly animate traveling acoustic wavefront pulse rings along the 3D beam cone
+      if (!reducedMotionRef.current && animObjs.waveRings.length > 0) {
+        const pulseSpeed = 0.72;
+        const phaseBase = (now * 0.001 * pulseSpeed) % 1;
+        for (let i = 0; i < animObjs.waveRings.length; i++) {
+          const ring = animObjs.waveRings[i];
+          const t = (phaseBase + i / animObjs.waveRings.length) % 1;
+          ring.position.lerpVectors(animObjs.probePoint, animObjs.flawCenter, t);
+          const s = 0.22 + t * 0.88;
+          ring.scale.setScalar(s);
+          const mat = ring.material;
+          if (mat instanceof THREE.MeshBasicMaterial) {
+            mat.opacity = Math.sin(t * Math.PI) * 0.52;
+          }
+        }
+        if (animObjs.echoRing && animObjs.echoRing.material instanceof THREE.MeshBasicMaterial) {
+          const tr = (now * 0.001 * pulseSpeed + 0.5) % 1;
+          animObjs.echoRing.position.lerpVectors(animObjs.flawCenter, animObjs.probePoint, tr);
+          animObjs.echoRing.scale.setScalar(0.32 + (1 - tr) * 0.45);
+          animObjs.echoRing.material.opacity = animObjs.isHit ? Math.sin(tr * Math.PI) * 0.58 : 0.0;
+        }
       }
 
       controls.update();
@@ -1017,9 +1457,9 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
       const plateHalfW = 4.9;
       const bTop = bevelTopHalfMm * scale;
       const bBot = bevelBotHalfMm * scale;
-      const leftGeo = buildFlatPlateSectionGeometry(plateHalfW, tScene, bTop, bBot, -zHalf, zHalf, 'left');
-      const rightGeo = buildFlatPlateSectionGeometry(plateHalfW, tScene, bTop, bBot, -zHalf, zHalf, 'right');
-      const weldGeo = buildFlatPlateSectionGeometry(plateHalfW, tScene, bTop, bBot, -zHalf, zHalf, 'weld');
+      const leftGeo = buildFlatPlateSectionGeometry(plateHalfW, tScene, bTop, bBot, -zHalf, zHalf, 'left', activeGroove);
+      const rightGeo = buildFlatPlateSectionGeometry(plateHalfW, tScene, bTop, bBot, -zHalf, zHalf, 'right', activeGroove);
+      const weldGeo = buildFlatPlateSectionGeometry(plateHalfW, tScene, bTop, bBot, -zHalf, zHalf, 'weld', activeGroove);
       disposables.push(leftGeo, rightGeo, weldGeo);
 
       const leftPlate = new THREE.Mesh(leftGeo, plateMat);
@@ -1050,9 +1490,9 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
       const bTopMm = bevelTopHalfMm;
       const bBotMm = bevelBotHalfMm;
 
-      const leftFixed = buildCurvedAnnularSectorGeometry(outerS, innerS, -halfArc, halfArc, -zHalf, zHalf, bTopMm * pipeRScale, bBotMm * pipeRScale, 'left');
-      const rightFixed = buildCurvedAnnularSectorGeometry(outerS, innerS, -halfArc, halfArc, -zHalf, zHalf, bTopMm * pipeRScale, bBotMm * pipeRScale, 'right');
-      const weldFixed = buildCurvedAnnularSectorGeometry(outerS, innerS, -halfArc, halfArc, -zHalf, zHalf, bTopMm * pipeRScale, bBotMm * pipeRScale, 'weld');
+      const leftFixed = buildCurvedAnnularSectorGeometry(outerS, innerS, -halfArc, halfArc, -zHalf, zHalf, bTopMm * pipeRScale, bBotMm * pipeRScale, 'left', activeGroove);
+      const rightFixed = buildCurvedAnnularSectorGeometry(outerS, innerS, -halfArc, halfArc, -zHalf, zHalf, bTopMm * pipeRScale, bBotMm * pipeRScale, 'right', activeGroove);
+      const weldFixed = buildCurvedAnnularSectorGeometry(outerS, innerS, -halfArc, halfArc, -zHalf, zHalf, bTopMm * pipeRScale, bBotMm * pipeRScale, 'weld', activeGroove);
       disposables.push(leftFixed, rightFixed, weldFixed);
 
       const pipeGroup = new THREE.Group();
@@ -1222,6 +1662,76 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
       flawAnchor.add(normalArrowRef);
     }
 
+    // --- Glowing 3D Rotational Axis Manipulator & Gimbal Rings ---
+    const manipulatorGroup = new THREE.Group();
+    const axisHaloMats: THREE.MeshBasicMaterial[] = [];
+    const axisSpan = Math.max(1.35, Math.min(2.25, Math.max(lenScene, heightScene) * 0.8 + 0.55));
+
+    const buildGlowingAxis = (dir: THREE.Vector3, colorHex: number) => {
+      const axisHolder = new THREE.Group();
+      const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      axisHolder.quaternion.copy(quat);
+
+      // Crisp emissive core shaft
+      const shaftGeo = new THREE.CylinderGeometry(0.022, 0.022, axisSpan * 2, 10);
+      const shaftMat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.92 });
+      const shaft = new THREE.Mesh(shaftGeo, shaftMat);
+      axisHolder.add(shaft);
+
+      // Outer additive glow halo
+      const haloGeo = new THREE.CylinderGeometry(0.062, 0.062, axisSpan * 2, 10);
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.24,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      axisHaloMats.push(haloMat);
+      axisHolder.add(new THREE.Mesh(haloGeo, haloMat));
+
+      // Glowing directional arrow cone tip
+      const coneGeo = new THREE.ConeGeometry(0.085, 0.22, 12);
+      const coneMat = new THREE.MeshBasicMaterial({ color: colorHex });
+      const cone = new THREE.Mesh(coneGeo, coneMat);
+      cone.position.y = axisSpan + 0.09;
+      axisHolder.add(cone);
+
+      disposables.push(shaftGeo, shaftMat, haloGeo, haloMat, coneGeo, coneMat);
+      manipulatorGroup.add(axisHolder);
+    };
+
+    buildGlowingAxis(new THREE.Vector3(1, 0, 0), 0xfb7185); // X — Normal axis (rose)
+    buildGlowingAxis(new THREE.Vector3(0, 1, 0), 0x34d399); // Y — Yaw/Skew axis (emerald)
+    buildGlowingAxis(new THREE.Vector3(0, 0, 1), 0x38bdf8); // Z — Tilt/Seam axis (cyan)
+
+    const ringRadius = Math.max(1.05, Math.min(1.65, Math.max(lenScene, heightScene) * 0.56 + 0.35));
+    const tiltRingGeo = new THREE.TorusGeometry(ringRadius, 0.024, 10, 48);
+    const tiltRingMat = new THREE.MeshBasicMaterial({
+      color: 0xfbbf24,
+      transparent: true,
+      opacity: 0.34,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const gimbalTiltRing = new THREE.Mesh(tiltRingGeo, tiltRingMat);
+    manipulatorGroup.add(gimbalTiltRing);
+
+    const yawRingGeo = new THREE.TorusGeometry(ringRadius * 1.06, 0.022, 10, 48);
+    const yawRingMat = new THREE.MeshBasicMaterial({
+      color: 0x22d3ee,
+      transparent: true,
+      opacity: 0.3,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const gimbalYawRing = new THREE.Mesh(yawRingGeo, yawRingMat);
+    gimbalYawRing.rotation.x = Math.PI / 2;
+    manipulatorGroup.add(gimbalYawRing);
+
+    disposables.push(tiltRingGeo, tiltRingMat, yawRingGeo, yawRingMat);
+    flawAnchor.add(manipulatorGroup);
+
     group.add(flawAnchor);
 
     // --- Ultrasonic Probe + Translucent Perspex Wedge + Live Beam Vector ---
@@ -1314,13 +1824,57 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
       group.add(echoArrowRef);
     }
 
-    // Bind animated object refs for zero-rebuild 60fps damping in renderLoop
+    // Animated traveling wavefront pulse rings inside the 3D beam cone (pooled once per rebuild)
+    const waveRingsCreated: THREE.Mesh[] = [];
+    let echoRingCreated: THREE.Mesh | null = null;
+    if (showBeamVector) {
+      const ringGeo = new THREE.TorusGeometry(isHit ? 0.56 : 0.44, 0.032, 8, 28);
+      disposables.push(ringGeo);
+      const ringColor = waveMode === 'longitudinal' ? 0x34d399 : 0x38bdf8;
+      const ringQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), beamUnitRef);
+      for (let i = 0; i < 3; i++) {
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: ringColor,
+          transparent: true,
+          opacity: 0.35,
+          depthWrite: false,
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.quaternion.copy(ringQuat);
+        ring.position.lerpVectors(probePoint, flawCenter, (i + 1) / 4);
+        disposables.push(ringMat);
+        waveRingsCreated.push(ring);
+        group.add(ring);
+      }
+
+      const echoMat = new THREE.MeshBasicMaterial({
+        color: 0xfde047,
+        transparent: true,
+        opacity: isHit ? 0.45 : 0.0,
+        depthWrite: false,
+      });
+      echoRingCreated = new THREE.Mesh(ringGeo, echoMat);
+      echoRingCreated.quaternion.copy(ringQuat);
+      echoRingCreated.position.copy(flawCenter);
+      disposables.push(echoMat);
+      group.add(echoRingCreated);
+    }
+
+    // Bind animated object refs for zero-rebuild 60fps spring physics in renderLoop
     animObjectsRef.current = {
       flawAnchor,
       echoArrow: echoArrowRef,
       normalArrow: normalArrowRef,
+      manipulatorGroup,
+      axisHaloMats,
+      gimbalTiltRing,
+      gimbalYawRing,
       beamUnit: beamUnitRef.clone(),
       beamLen: beamLenRef,
+      probePoint: probePoint.clone(),
+      flawCenter: flawCenter.clone(),
+      waveRings: waveRingsCreated,
+      echoRing: echoRingCreated,
       isHit,
       isVolumetric: isVolumetricFlaw,
       sectionMode,
@@ -1334,6 +1888,7 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
     pipeOuterDiameterMm,
     plateThicknessMm,
     capWidthMm,
+    activeGroove,
     flaw,
     flawDepthMm,
     flawLengthMm,
@@ -1353,8 +1908,9 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
   return (
     <section
       data-testid="weld-flaw-3d-orientation-viewer"
+      data-orienting={isOrienting ? 'true' : 'false'}
       dir={isAr ? 'rtl' : 'ltr'}
-      className="rounded-2xl border border-cyan-500/40 bg-slate-950 overflow-hidden shadow-2xl"
+      className="flaw-orient-viewer rounded-2xl border border-cyan-500/40 bg-slate-950 overflow-hidden shadow-2xl"
     >
       {/* Clean Single Header Bar (Zero pulsing dots, crisp tabular telemetry) */}
       <div className="px-4 py-3 border-b border-slate-800 bg-slate-900/90 flex flex-wrap items-center justify-between gap-2">
@@ -1379,11 +1935,34 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono tabular-nums">
+          <div className="inline-flex rounded-lg border border-slate-700 bg-slate-950 p-0.5" role="group" aria-label={isAr ? 'وضع السحب' : 'Drag Interaction Mode'}>
+            <button
+              type="button"
+              aria-pressed={dragMode === 'orbit'}
+              onClick={() => setDragMode('orbit')}
+              className={`flaw-orient-btn px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
+                dragMode === 'orbit' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {isAr ? 'تدوير الكاميرا' : 'Orbit'}
+            </button>
+            <button
+              type="button"
+              aria-pressed={dragMode === 'flaw'}
+              onClick={() => setDragMode('flaw')}
+              className={`flaw-orient-btn px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer flex items-center gap-1 ${
+                dragMode === 'flaw' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Move3d className="w-3 h-3" />
+              <span>{isAr ? 'تدوير العيب' : 'Rotate Flaw'}</span>
+            </button>
+          </div>
           <button
             type="button"
             aria-pressed={showVolumetricOverlay}
             onClick={() => setShowVolumetricOverlay((v) => !v)}
-            className={`px-2.5 py-1 rounded-lg border text-[10.5px] font-bold transition cursor-pointer flex items-center gap-1 ${
+            className={`flaw-orient-btn px-2.5 py-1 rounded-lg border text-[10.5px] font-bold cursor-pointer flex items-center gap-1 ${
               showVolumetricOverlay
                 ? 'bg-cyan-950 text-cyan-300 border-cyan-500/60'
                 : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-white'
@@ -1392,6 +1971,43 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
             <Ruler className="w-3 h-3" />
             <span>{isAr ? 'شبكة التحجيم الحجمي' : 'Volumetric Overlay'}</span>
           </button>
+          {flatVsCurvedCompare && (
+            <button
+              type="button"
+              aria-pressed={showCompareStrip}
+              onClick={() => setShowCompareStrip((c) => !c)}
+              className={`flaw-orient-btn px-2 py-1 rounded-lg border text-[10.5px] font-bold cursor-pointer flex items-center gap-1 ${
+                showCompareStrip
+                  ? 'bg-emerald-950 text-emerald-300 border-emerald-500/60'
+                  : 'bg-slate-900 text-slate-300 border-slate-700 hover:text-white'
+              }`}
+            >
+              <GitCompare className="w-3 h-3" />
+              <span>{isAr ? 'مقارنة Flat/Curved' : 'Compare Flat/Curved'}</span>
+            </button>
+          )}
+          {onSaveSnapshot && (
+            <button
+              type="button"
+              onClick={handleSaveCurrentSnapshot}
+              className={`flaw-orient-btn px-2.5 py-1 rounded-lg border text-[10.5px] font-bold cursor-pointer flex items-center gap-1 ${
+                snapshotSavedFlash
+                  ? 'bg-emerald-600 text-white border-emerald-400'
+                  : 'bg-sky-950 text-sky-200 border-sky-500/60 hover:bg-sky-900'
+              }`}
+            >
+              <Camera className="w-3 h-3" />
+              <span>
+                {snapshotSavedFlash
+                  ? isAr
+                    ? 'تم الحفظ!'
+                    : 'Snapshot Saved'
+                  : isAr
+                  ? 'حفظ لقطة 3D'
+                  : 'Save 3D Snapshot'}
+              </span>
+            </button>
+          )}
           <span className={`font-black text-[11px] px-2 py-1 rounded-lg bg-slate-950 border border-slate-800 ${statusTone}`}>
             {codeLabel}: {isCodeReject ? (isAr ? 'مرفوض' : 'REJECT') : isAr ? 'مقبول' : 'ACCEPT'}
           </span>
@@ -1403,7 +2019,7 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
         data-testid="volumetric-sizing-readout"
         className="px-4 py-2.5 border-b border-slate-800/80 bg-slate-950 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 font-mono text-[11px] tabular-nums"
       >
-        <div>
+        <div className="flaw-orient-readout-cell">
           <span className="text-[9.5px] text-slate-400 block">
             {isAr ? 'الأبعاد (L × Δh × W)' : 'Envelope (L × Δh × W)'}
           </span>
@@ -1411,19 +2027,19 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
             {volumetricStats.L.toFixed(1)}×{volumetricStats.H.toFixed(1)}×{volumetricStats.W.toFixed(1)} mm
           </span>
         </div>
-        <div>
+        <div className="flaw-orient-readout-cell">
           <span className="text-[9.5px] text-slate-400 block">
             {isAr ? 'حجم العيب (Volume)' : 'Defect Volume'}
           </span>
           <span className="text-cyan-300 font-black">{volumetricStats.volumeMm3.toFixed(1)} mm³</span>
         </div>
-        <div>
+        <div className="flaw-orient-readout-cell">
           <span className="text-[9.5px] text-slate-400 block">
             {isAr ? 'القطر المكافئ (D_eq)' : 'Equiv. Sphere (D_eq)'}
           </span>
           <span className="text-sky-300 font-bold">{volumetricStats.eqSphereDiaMm.toFixed(2)} mm</span>
         </div>
-        <div>
+        <div className="flaw-orient-readout-cell flaw-orient-readout-angle">
           <span className="text-[9.5px] text-slate-400 block">
             {isAr ? 'السماكة المتبقية (Ligament)' : 'Remaining Ligament'}
           </span>
@@ -1435,13 +2051,13 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
             {volumetricStats.remainingLigamentMm.toFixed(1)} mm ({(100 - volumetricStats.wallLossPct).toFixed(0)}%)
           </span>
         </div>
-        <div>
+        <div className="flaw-orient-readout-cell flaw-orient-readout-angle">
           <span className="text-[9.5px] text-slate-400 block">
             {isAr ? 'زاوية السقوط على السطح' : 'Beam-Normal Incidence'}
           </span>
           <span className="text-amber-300 font-bold">{volumetricStats.incidenceAngleDeg.toFixed(1)}°</span>
         </div>
-        <div>
+        <div className="flaw-orient-readout-cell flaw-orient-readout-angle">
           <span className="text-[9.5px] text-slate-400 block">
             {isAr ? 'كفاءة الارتداد الصوتي' : 'Acoustic Echo Factor'}
           </span>
@@ -1455,27 +2071,103 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
             }`}
           >
             {volumetricStats.reflectionEfficiencyPct}%
+            {typeof echoAmplitudePct === 'number' ? ` · ${echoAmplitudePct}% FSH` : ''}
           </span>
         </div>
       </div>
 
-      {/* Dedicated Unobscured 3D Viewport Container */}
-      <div className="relative bg-[#060b17] h-[300px] sm:h-[340px]">
+      {/* Optional Side-by-Side Flat Plate vs Curved Pipe Comparison Strip */}
+      {showCompareStrip && flatVsCurvedCompare && (
+        <div
+          data-testid="flat-vs-curved-compare-strip"
+          className="px-4 py-2.5 border-b border-emerald-500/30 bg-emerald-950/20 grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono text-[11px] tabular-nums"
+        >
+          <div className="p-2 rounded-lg bg-slate-950/90 border border-slate-800">
+            <span className="text-[9.5px] text-slate-400 block">
+              {isAr ? 'لوح مسطح (Flat Plate)' : 'Flat Plate Reference'}
+            </span>
+            <span className="text-white font-bold">
+              Depth {flatVsCurvedCompare.flatDepthMm.toFixed(1)}mm · ½Skip {flatVsCurvedCompare.flatHalfSkipMm.toFixed(1)}mm
+            </span>
+          </div>
+          <div className="p-2 rounded-lg bg-slate-950/90 border border-emerald-500/40">
+            <span className="text-[9.5px] text-emerald-300 block">
+              {isAr ? `أنبوب منحني (OD ${pipeOuterDiameterMm}mm)` : `Curved Pipe (OD ${pipeOuterDiameterMm}mm)`}
+            </span>
+            <span className="text-emerald-200 font-bold">
+              Depth {flatVsCurvedCompare.curvedDepthMm.toFixed(1)}mm · ½Skip {flatVsCurvedCompare.curvedHalfSkipMm.toFixed(1)}mm
+            </span>
+          </div>
+          <div className="p-2 rounded-lg bg-slate-950/90 border border-amber-500/40">
+            <span className="text-[9.5px] text-amber-300 block">
+              {isAr ? 'فرق تصحيح الانحناء (Curvature Δ)' : 'Curvature Correction Δ'}
+            </span>
+            <span className="text-amber-200 font-black">
+              ΔD {(flatVsCurvedCompare.curvedDepthMm - flatVsCurvedCompare.flatDepthMm).toFixed(2)}mm · Δ½S{' '}
+              {(flatVsCurvedCompare.curvedHalfSkipMm - flatVsCurvedCompare.flatHalfSkipMm).toFixed(1)}mm
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Dedicated Unobscured 3D Viewport Container with Mouse & Touch Drag Rotation */}
+      <div
+        data-testid="weld-3d-viewport"
+        data-drag-mode={dragMode}
+        data-dragging={isDraggingFlaw ? 'true' : 'false'}
+        onMouseDown={handleViewportMouseDown}
+        onMouseMove={handleViewportMouseMove}
+        onMouseUp={endFlawDrag}
+        onMouseLeave={endFlawDrag}
+        onTouchStart={handleViewportTouchStart}
+        onTouchMove={handleViewportTouchMove}
+        onTouchEnd={endFlawDrag}
+        onTouchCancel={endFlawDrag}
+        onDoubleClick={handleViewportDoubleClick}
+        className={`flaw-orient-viewport relative bg-[#060b17] h-[300px] sm:h-[340px] select-none ${
+          dragMode === 'flaw'
+            ? isDraggingFlaw
+              ? 'cursor-grabbing touch-none'
+              : 'cursor-move touch-none'
+            : 'cursor-grab active:cursor-grabbing'
+        }`}
+      >
         {webglReady ? (
-          <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+          <div ref={mountRef} className={`w-full h-full ${dragMode === 'flaw' ? 'pointer-events-none' : ''}`} />
         ) : (
           /* Graceful accessible fallback with smooth CSS-animated orientation gimbal */
           <div
             data-testid="weld-3d-fallback"
             className="w-full h-full flex flex-col items-center justify-center p-4 text-center font-mono text-xs text-slate-300 gap-3"
           >
-            <div className="relative w-32 h-20 flex items-center justify-center border border-slate-800 rounded-xl bg-slate-900/50">
+            <div className="flaw-axis-glow-stage relative w-40 h-28 flex items-center justify-center border border-slate-800 rounded-xl bg-slate-900/50">
+              {/* Glowing rotational gimbal rings + coordinate axes */}
+              <div
+                data-testid="gimbal-glow-axes"
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 flex items-center justify-center"
+              >
+                <div className="flaw-axis-ring flaw-axis-ring-tilt absolute w-24 h-24 rounded-full border border-amber-400/60 opacity-60" />
+                <div
+                  className="flaw-axis-ring flaw-axis-ring-yaw absolute w-28 h-28 rounded-full border border-cyan-400/60 opacity-55"
+                  style={{ transform: 'rotateX(68deg)' }}
+                />
+                <span className="flaw-axis-shaft absolute w-32 h-[1.5px] bg-rose-400/90 text-rose-400 opacity-75" />
+                <span className="flaw-axis-shaft absolute h-20 w-[1.5px] bg-emerald-400/90 text-emerald-400 opacity-75" />
+                <span
+                  className="flaw-axis-shaft absolute w-24 h-[1.5px] bg-sky-400/90 text-sky-400 opacity-70"
+                  style={{ transform: 'rotate(-32deg)' }}
+                />
+                <span className="absolute right-2 top-1/2 -translate-y-4 text-[8px] font-bold text-rose-300">X</span>
+                <span className="absolute top-1.5 left-1/2 translate-x-1.5 text-[8px] font-bold text-emerald-300">Y</span>
+                <span className="absolute bottom-2 left-3 text-[8px] font-bold text-sky-300">Z</span>
+              </div>
               <div
                 data-testid="weld-3d-gimbal-flaw"
                 style={{
                   transform: `perspective(240px) rotateY(${-yawDeg}deg) rotateZ(${tiltDeg}deg)`,
                 }}
-                className="w-12 h-8 border-2 border-cyan-400 bg-rose-500/30 rounded-sm transition-transform duration-300 ease-out flex items-center justify-center"
+                className="flaw-orient-gimbal relative z-10 w-12 h-8 border-2 border-cyan-400 bg-rose-500/30 rounded-sm flex items-center justify-center shadow-[0_0_12px_rgba(34,211,238,0.45)]"
               >
                 <Compass className="w-4 h-4 text-cyan-200" />
               </div>
@@ -1497,11 +2189,93 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
         )}
 
         {/* Single Minimal Corner Hint (No backdrop-blur over WebGL) */}
-        <div className="pointer-events-none absolute top-2.5 left-3 text-[10px] font-mono text-slate-400 bg-[#060b17]/90 border border-slate-800 px-2 py-1 rounded">
-          {isAr
-            ? `اسحب للتدوير · α=${tiltDeg}° · β=${yawDeg}° · ${volumetricStats.isVolumetric ? 'حجمي' : 'مستوي'}`
-            : `Drag to orbit · α=${tiltDeg}° · β=${yawDeg}° · ${volumetricStats.isVolumetric ? 'Volumetric' : 'Planar'}`}
+        <div className="flaw-orient-badge pointer-events-none absolute top-2.5 left-3 text-[10px] font-mono text-slate-400 bg-[#060b17]/90 border border-slate-800 px-2 py-1 rounded tabular-nums">
+          {dragMode === 'flaw'
+            ? isAr
+              ? `اسحب بالماوس/اللمس لتدوير العيب (Alt للدقة) · α=${tiltDeg}° · β=${yawDeg}°`
+              : `Drag to rotate flaw (Alt fine) · α=${tiltDeg}° · β=${yawDeg}°`
+            : isAr
+            ? `اسحب لتدوير الكاميرا · Shift+سحب للعيب · α=${tiltDeg}° · β=${yawDeg}°`
+            : `Drag to orbit · Shift+Drag rotates flaw · α=${tiltDeg}° · β=${yawDeg}°`}
         </div>
+
+        {/* Toggleable Volumetric Height & Depth Proportions Overlay (Solid dark scrim, no backdrop-blur over WebGL) */}
+        {showVolumetricOverlay && (
+          <div
+            data-testid="volumetric-depth-height-overlay"
+            className="pointer-events-none absolute bottom-2.5 right-3 w-[198px] rounded-xl bg-[#060b17]/95 border border-cyan-500/45 p-2.5 font-mono text-[10px] text-slate-200 shadow-lg tabular-nums space-y-2"
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 pb-1">
+              <span className="font-bold text-cyan-300">
+                {isAr ? 'نسب الارتفاع والعمق' : 'Height / Depth Ratios'}
+              </span>
+              <span className="text-[9.5px] text-slate-400">t={plateThicknessMm}mm</span>
+            </div>
+
+            <div className="flex items-stretch gap-2.5">
+              {/* Vertical Through-Wall Cross-Section Gauge */}
+              <div className="flex flex-col items-center shrink-0">
+                <span className="text-[8.5px] text-slate-500 leading-none mb-0.5">0</span>
+                <div className="relative w-3.5 h-20 rounded-sm bg-slate-900 border border-slate-700 overflow-hidden">
+                  {/* Upper ligament band */}
+                  <div
+                    className="absolute inset-x-0 top-0 bg-emerald-500/20"
+                    style={{ height: `${volumetricStats.startDepthPct.toFixed(1)}%` }}
+                  />
+                  {/* Flaw through-wall band */}
+                  <div
+                    className={`absolute inset-x-0 border-y ${
+                      isCodeReject
+                        ? 'bg-rose-500/80 border-rose-300'
+                        : 'bg-amber-400/80 border-amber-200'
+                    }`}
+                    style={{
+                      top: `${volumetricStats.startDepthPct.toFixed(1)}%`,
+                      height: `${Math.max(4, volumetricStats.endDepthPct - volumetricStats.startDepthPct).toFixed(1)}%`,
+                    }}
+                  />
+                  {/* Flaw center depth marker */}
+                  <div
+                    className="absolute inset-x-0 h-[1.5px] bg-cyan-200"
+                    style={{ top: `${volumetricStats.depthRatioPct.toFixed(1)}%` }}
+                  />
+                  {/* Lower remaining ligament band */}
+                  <div
+                    className="absolute inset-x-0 bottom-0 bg-sky-500/20"
+                    style={{ height: `${Math.max(0, 100 - volumetricStats.endDepthPct).toFixed(1)}%` }}
+                  />
+                </div>
+                <span className="text-[8.5px] text-slate-500 leading-none mt-0.5">t</span>
+              </div>
+
+              {/* Exact Proportions Readout */}
+              <div className="flex-1 space-y-1 text-[9.5px] leading-tight">
+                <div className="flex justify-between gap-1">
+                  <span className="text-slate-400">{isAr ? 'العمق (d/t):' : 'Depth (d/t):'}</span>
+                  <strong className="text-cyan-300">{volumetricStats.depthRatioPct.toFixed(1)}%</strong>
+                </div>
+                <div className="flex justify-between gap-1">
+                  <span className="text-slate-400">{isAr ? 'الارتفاع (Δh/t):' : 'Height (Δh/t):'}</span>
+                  <strong className="text-rose-300">{volumetricStats.heightRatioPct.toFixed(1)}%</strong>
+                </div>
+                <div className="flex justify-between gap-1">
+                  <span className="text-slate-400">{isAr ? 'الفعلي (h_eff/t):' : 'Eff. h/t:'}</span>
+                  <strong className="text-amber-300">{volumetricStats.wallLossPct.toFixed(1)}%</strong>
+                </div>
+                <div className="flex justify-between gap-1">
+                  <span className="text-slate-400">{isAr ? 'نسبة h/d:' : 'Ratio h/d:'}</span>
+                  <strong className="text-white">{volumetricStats.heightToDepthRatio.toFixed(2)}</strong>
+                </div>
+                <div className="flex justify-between gap-1 pt-0.5 border-t border-slate-800/80">
+                  <span className="text-slate-400">{isAr ? 'النطاق:' : 'Span:'}</span>
+                  <strong className="text-slate-200">
+                    {volumetricStats.upperLigamentMm.toFixed(1)}–{volumetricStats.flawEndDepthMm.toFixed(1)}mm
+                  </strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Single Collapsible Bottom Control Dock (Clean, uncluttered default viewport) */}
@@ -1524,171 +2298,465 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
                 : 'Show Orientation & Section Controls (Tilt / Yaw / Cutaway / Cameras)'}
             </span>
           </span>
-          {controlsOpen ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
+          <ChevronDown
+            data-open={controlsOpen ? 'true' : 'false'}
+            className="flaw-orient-chevron w-4 h-4 text-slate-400"
+          />
         </button>
 
-        {controlsOpen && (
-          <div className="p-4 pt-3 border-t border-slate-800/80 space-y-3 text-[11px] font-mono">
-            {/* Row 1: Camera Presets + Section Mode + Beam Toggle + Reset */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-slate-400 text-[10px] mr-1">{isAr ? 'الكاميرا:' : 'View:'}</span>
-                {(
-                  [
-                    { id: 'iso', ar: 'منظوري', en: 'Iso' },
-                    { id: 'cross_section', ar: 'مقطع عرضي', en: 'Cross-Section' },
-                    { id: 'top', ar: 'علوي', en: 'Top' },
-                    { id: 'end', ar: 'جانبي', en: 'End' },
-                  ] as const
-                ).map((cam) => (
-                  <button
-                    key={cam.id}
-                    type="button"
-                    aria-pressed={cameraPreset === cam.id}
-                    onClick={() => applyCameraPreset(cam.id)}
-                    className={`px-2 py-1 rounded border text-[10.5px] font-bold transition cursor-pointer ${
-                      cameraPreset === cam.id
-                        ? 'bg-cyan-600 text-white border-cyan-400'
-                        : 'bg-slate-950 text-slate-300 border-slate-700 hover:text-white'
-                    }`}
-                  >
-                    {isAr ? cam.ar : cam.en}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-slate-400 text-[10px] mr-1">{isAr ? 'القطع:' : 'Mode:'}</span>
-                {(
-                  [
-                    { id: 'full', ar: 'كامل', en: 'Full', icon: Layers },
-                    { id: 'cutaway', ar: 'مقطع', en: 'Cutaway', icon: Scissors },
-                    { id: 'xray', ar: 'شفاف X-Ray', en: 'X-Ray', icon: Eye },
-                  ] as const
-                ).map((mode) => {
-                  const Icon = mode.icon;
-                  return (
+        <div
+          data-testid="weld-3d-dock-grid"
+          data-open={controlsOpen ? 'true' : 'false'}
+          aria-hidden={!controlsOpen}
+          className="flaw-orient-dock-grid"
+        >
+          <div className="flaw-orient-dock-inner">
+            <div className="p-4 pt-3 border-t border-slate-800/80 space-y-3 text-[11px] font-mono">
+              {/* Row 1: Camera Presets + Section Mode + Beam Toggle + Reset */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-slate-400 text-[10px] mr-1">{isAr ? 'الكاميرا:' : 'View:'}</span>
+                  {(
+                    [
+                      { id: 'iso', ar: 'منظوري', en: 'Iso' },
+                      { id: 'cross_section', ar: 'مقطع عرضي', en: 'Cross-Section' },
+                      { id: 'top', ar: 'علوي', en: 'Top' },
+                      { id: 'end', ar: 'جانبي', en: 'End' },
+                    ] as const
+                  ).map((cam) => (
                     <button
-                      key={mode.id}
+                      key={cam.id}
                       type="button"
-                      aria-pressed={sectionMode === mode.id}
-                      onClick={() => setSectionMode(mode.id)}
-                      className={`px-2 py-1 rounded border text-[10.5px] font-bold transition cursor-pointer flex items-center gap-1 ${
-                        sectionMode === mode.id
-                          ? 'bg-amber-500 text-slate-950 border-amber-300'
+                      tabIndex={controlsOpen ? 0 : -1}
+                      aria-pressed={cameraPreset === cam.id}
+                      onClick={() => applyCameraPreset(cam.id)}
+                      className={`flaw-orient-btn px-2 py-1 rounded border text-[10.5px] font-bold cursor-pointer ${
+                        cameraPreset === cam.id
+                          ? 'bg-cyan-600 text-white border-cyan-400'
                           : 'bg-slate-950 text-slate-300 border-slate-700 hover:text-white'
                       }`}
                     >
-                      <Icon className="w-3 h-3" />
-                      <span>{isAr ? mode.ar : mode.en}</span>
+                      {isAr ? cam.ar : cam.en}
                     </button>
-                  );
-                })}
+                  ))}
+                </div>
 
-                <button
-                  type="button"
-                  aria-pressed={showBeamVector}
-                  onClick={() => setShowBeamVector((v) => !v)}
-                  className={`px-2 py-1 rounded border text-[10.5px] font-bold transition cursor-pointer ${
-                    showBeamVector
-                      ? 'bg-emerald-950 text-emerald-300 border-emerald-500/60'
-                      : 'bg-slate-950 text-slate-400 border-slate-700'
-                  }`}
-                >
-                  {isAr ? 'متجه الشعاع' : 'Beam Vector'}
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-slate-400 text-[10px] mr-1">{isAr ? 'القطع:' : 'Mode:'}</span>
+                  {(
+                    [
+                      { id: 'full', ar: 'كامل', en: 'Full', icon: Layers },
+                      { id: 'cutaway', ar: 'مقطع', en: 'Cutaway', icon: Scissors },
+                      { id: 'xray', ar: 'شفاف X-Ray', en: 'X-Ray', icon: Eye },
+                    ] as const
+                  ).map((mode) => {
+                    const Icon = mode.icon;
+                    return (
+                      <button
+                        key={mode.id}
+                        type="button"
+                        tabIndex={controlsOpen ? 0 : -1}
+                        aria-pressed={sectionMode === mode.id}
+                        onClick={() => setSectionMode(mode.id)}
+                        className={`flaw-orient-btn px-2 py-1 rounded border text-[10.5px] font-bold cursor-pointer flex items-center gap-1 ${
+                          sectionMode === mode.id
+                            ? 'bg-amber-500 text-slate-950 border-amber-300'
+                            : 'bg-slate-950 text-slate-300 border-slate-700 hover:text-white'
+                        }`}
+                      >
+                        <Icon className="w-3 h-3" />
+                        <span>{isAr ? mode.ar : mode.en}</span>
+                      </button>
+                    );
+                  })}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTiltDeg(getDefaultTiltDeg(flaw));
-                    setYawDeg(flaw.recommendedSkewDeg || 0);
-                    setFlawWidthMm(getDefaultWidthMm(flaw, flawHeightMm));
-                    setCutawayPct(58);
-                    setSectionMode('cutaway');
-                    applyCameraPreset('iso');
-                  }}
-                  className="px-2 py-1 rounded border border-slate-700 bg-slate-950 text-slate-300 hover:text-white text-[10.5px] font-bold flex items-center gap-1 cursor-pointer"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  <span>{isAr ? 'إعادة ضبط' : 'Reset'}</span>
-                </button>
+                  <button
+                    type="button"
+                    tabIndex={controlsOpen ? 0 : -1}
+                    aria-pressed={showBeamVector}
+                    onClick={() => setShowBeamVector((v) => !v)}
+                    className={`flaw-orient-btn px-2 py-1 rounded border text-[10.5px] font-bold cursor-pointer ${
+                      showBeamVector
+                        ? 'bg-emerald-950 text-emerald-300 border-emerald-500/60'
+                        : 'bg-slate-950 text-slate-400 border-slate-700'
+                    }`}
+                  >
+                    {isAr ? 'متجه الشعاع' : 'Beam Vector'}
+                  </button>
+
+                  <button
+                    type="button"
+                    tabIndex={controlsOpen ? 0 : -1}
+                    onClick={() => {
+                      setTiltDeg(getDefaultTiltDeg(flaw));
+                      setYawDeg(flaw.recommendedSkewDeg || 0);
+                      setFlawWidthMm(getDefaultWidthMm(flaw, flawHeightMm));
+                      setCutawayPct(58);
+                      setSectionMode('cutaway');
+                      applyCameraPreset('iso');
+                    }}
+                    className="flaw-orient-btn px-2 py-1 rounded border border-slate-700 bg-slate-950 text-slate-300 hover:text-white text-[10.5px] font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>{isAr ? 'إعادة ضبط' : 'Reset'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Row 1.5: Weld Groove Profile (V / X / U-J) + Orientation Presets + Snap-to-Normal */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-slate-400 text-[10px] mr-1">{isAr ? 'شكل الحز (Groove):' : 'Groove:'}</span>
+                  {(
+                    [
+                      { id: 'single_v', label: 'V-Groove' },
+                      { id: 'double_v', label: 'X (Double-V)' },
+                      { id: 'j_groove', label: 'U/J-Groove' },
+                    ] as const
+                  ).map((g) => (
+                    <button
+                      key={g.id}
+                      type="button"
+                      tabIndex={controlsOpen ? 0 : -1}
+                      aria-pressed={activeGroove === g.id}
+                      onClick={() => setActiveGroove(g.id)}
+                      className={`flaw-orient-btn px-2 py-1 rounded border text-[10.5px] font-bold cursor-pointer ${
+                        activeGroove === g.id
+                          ? 'bg-purple-600 text-white border-purple-400'
+                          : 'bg-slate-950 text-slate-300 border-slate-700 hover:text-white'
+                      }`}
+                    >
+                      {g.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-slate-400 text-[10px] mr-1">{isAr ? 'أوضاع سريعة:' : 'Presets:'}</span>
+                  {(
+                    [
+                      { id: 'crack_worst', ar: 'شرخ حرج', en: 'Crack' },
+                      { id: 'lof_bevel', ar: 'انصهار 30°', en: 'Bevel LOF' },
+                      { id: 'pore_vol', ar: 'مسامة حجمية', en: 'Pore' },
+                      { id: 'lamination', ar: 'تورق أفقي', en: 'Lamination' },
+                    ] as const
+                  ).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      tabIndex={controlsOpen ? 0 : -1}
+                      onClick={() => applyOrientationPreset(p.id)}
+                      className="flaw-orient-btn px-2 py-1 rounded border border-slate-700 bg-slate-950 text-slate-300 hover:text-white hover:border-cyan-500/60 text-[10.5px] font-bold cursor-pointer"
+                    >
+                      {isAr ? p.ar : p.en}
+                    </button>
+                  ))}
+
+                  <button
+                    type="button"
+                    tabIndex={controlsOpen ? 0 : -1}
+                    onClick={handleSnapToNormal}
+                    className="flaw-orient-btn px-2.5 py-1 rounded border border-emerald-500/60 bg-emerald-950 text-emerald-300 hover:bg-emerald-900 text-[10.5px] font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    <Crosshair className="w-3 h-3" />
+                    <span>{isAr ? 'محاذاة عمودية للصدى' : 'Snap to Normal'}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Row 2: Flaw Tilt, Yaw/Skew, Width & Cutaway Slice Sliders */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+                <label className="space-y-1 block">
+                  <span className="flex justify-between text-[10.5px] text-slate-300">
+                    <span>{isAr ? 'زاوية الميل الرأسي (Tilt α):' : 'Through-Wall Tilt (α):'}</span>
+                    <strong className="text-amber-300 tabular-nums">{tiltDeg}°</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min="-60"
+                    max="90"
+                    step="1"
+                    tabIndex={controlsOpen ? 0 : -1}
+                    aria-label={isAr ? 'زاوية ميل العيب الرأسي' : 'Flaw Through-Wall Tilt Angle'}
+                    value={tiltDeg}
+                    onChange={(e) => {
+                      setUserAdjustedOrient(true);
+                      setTiltDeg(Number(e.target.value));
+                    }}
+                    className="flaw-orient-slider w-full accent-amber-500 cursor-pointer"
+                  />
+                </label>
+
+                <label className="space-y-1 block">
+                  <span className="flex justify-between text-[10.5px] text-slate-300">
+                    <span>{isAr ? 'دوران محور اللحام (Yaw β):' : 'Weld-Axis Skew (β):'}</span>
+                    <strong className="text-cyan-300 tabular-nums">{yawDeg}°</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min="-90"
+                    max="90"
+                    step="1"
+                    tabIndex={controlsOpen ? 0 : -1}
+                    aria-label={isAr ? 'زاوية دوران العيب حول محور اللحام' : 'Flaw Weld-Axis Yaw Angle'}
+                    value={yawDeg}
+                    onChange={(e) => {
+                      setUserAdjustedOrient(true);
+                      setYawDeg(Number(e.target.value));
+                    }}
+                    className="flaw-orient-slider w-full accent-cyan-500 cursor-pointer"
+                  />
+                </label>
+
+                <label className="space-y-1 block">
+                  <span className="flex justify-between text-[10.5px] text-slate-300">
+                    <span>{isAr ? 'عرض العيب الحجمي (W mm):' : 'Volumetric Width (W mm):'}</span>
+                    <strong className="text-sky-300 tabular-nums">{flawWidthMm.toFixed(1)} mm</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min="0.2"
+                    max="12"
+                    step="0.1"
+                    tabIndex={controlsOpen ? 0 : -1}
+                    aria-label={isAr ? 'عرض العيب الحجمي بالمليمتر' : 'Defect Volumetric Width'}
+                    value={flawWidthMm}
+                    onChange={(e) => {
+                      setUserAdjustedOrient(true);
+                      setFlawWidthMm(Number(e.target.value));
+                    }}
+                    className="flaw-orient-slider w-full accent-sky-500 cursor-pointer"
+                  />
+                </label>
+
+                <label className="space-y-1 block">
+                  <span className="flex justify-between text-[10.5px] text-slate-300">
+                    <span>{isAr ? 'موضع شريحة القطع (Cutaway):' : 'Cross-Section Cutaway:'}</span>
+                    <strong className="text-emerald-300 tabular-nums">{cutawayPct}%</strong>
+                  </span>
+                  <input
+                    type="range"
+                    min="15"
+                    max="95"
+                    step="1"
+                    tabIndex={controlsOpen ? 0 : -1}
+                    disabled={sectionMode !== 'cutaway'}
+                    aria-label={isAr ? 'موضع شريحة القطع العرضي' : 'Cross-Section Cutaway Slice Position'}
+                    value={cutawayPct}
+                    onChange={(e) => setCutawayPct(Number(e.target.value))}
+                    className="flaw-orient-slider w-full accent-emerald-500 cursor-pointer disabled:opacity-40"
+                  />
+                </label>
               </div>
             </div>
-
-            {/* Row 2: Flaw Tilt, Yaw/Skew, Width & Cutaway Slice Sliders */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-              <label className="space-y-1 block">
-                <span className="flex justify-between text-[10.5px] text-slate-300">
-                  <span>{isAr ? 'زاوية الميل الرأسي (Tilt α):' : 'Through-Wall Tilt (α):'}</span>
-                  <strong className="text-amber-300 tabular-nums">{tiltDeg}°</strong>
-                </span>
-                <input
-                  type="range"
-                  min="-60"
-                  max="90"
-                  step="1"
-                  aria-label={isAr ? 'زاوية ميل العيب الرأسي' : 'Flaw Through-Wall Tilt Angle'}
-                  value={tiltDeg}
-                  onChange={(e) => setTiltDeg(Number(e.target.value))}
-                  className="w-full accent-amber-500 cursor-pointer"
-                />
-              </label>
-
-              <label className="space-y-1 block">
-                <span className="flex justify-between text-[10.5px] text-slate-300">
-                  <span>{isAr ? 'دوران محور اللحام (Yaw β):' : 'Weld-Axis Skew (β):'}</span>
-                  <strong className="text-cyan-300 tabular-nums">{yawDeg}°</strong>
-                </span>
-                <input
-                  type="range"
-                  min="-90"
-                  max="90"
-                  step="1"
-                  aria-label={isAr ? 'زاوية دوران العيب حول محور اللحام' : 'Flaw Weld-Axis Yaw Angle'}
-                  value={yawDeg}
-                  onChange={(e) => setYawDeg(Number(e.target.value))}
-                  className="w-full accent-cyan-500 cursor-pointer"
-                />
-              </label>
-
-              <label className="space-y-1 block">
-                <span className="flex justify-between text-[10.5px] text-slate-300">
-                  <span>{isAr ? 'عرض العيب الحجمي (W mm):' : 'Volumetric Width (W mm):'}</span>
-                  <strong className="text-sky-300 tabular-nums">{flawWidthMm.toFixed(1)} mm</strong>
-                </span>
-                <input
-                  type="range"
-                  min="0.2"
-                  max="12"
-                  step="0.1"
-                  aria-label={isAr ? 'عرض العيب الحجمي بالمليمتر' : 'Defect Volumetric Width'}
-                  value={flawWidthMm}
-                  onChange={(e) => setFlawWidthMm(Number(e.target.value))}
-                  className="w-full accent-sky-500 cursor-pointer"
-                />
-              </label>
-
-              <label className="space-y-1 block">
-                <span className="flex justify-between text-[10.5px] text-slate-300">
-                  <span>{isAr ? 'موضع شريحة القطع (Cutaway):' : 'Cross-Section Cutaway:'}</span>
-                  <strong className="text-emerald-300 tabular-nums">{cutawayPct}%</strong>
-                </span>
-                <input
-                  type="range"
-                  min="15"
-                  max="95"
-                  step="1"
-                  disabled={sectionMode !== 'cutaway'}
-                  aria-label={isAr ? 'موضع شريحة القطع العرضي' : 'Cross-Section Cutaway Slice Position'}
-                  value={cutawayPct}
-                  onChange={(e) => setCutawayPct(Number(e.target.value))}
-                  className="w-full accent-emerald-500 cursor-pointer disabled:opacity-40"
-                />
-              </label>
-            </div>
           </div>
-        )}
+        </div>
+      </div>
+
+      {/* Detailed Defect Sizing & Depth Classification Table */}
+      <div
+        data-testid="defect-sizing-classification-table"
+        className="border-t border-slate-800 bg-slate-950 px-4 py-3 space-y-2.5 font-mono text-[11px]"
+      >
+        {(() => {
+          const dPct = volumetricStats.depthRatioPct;
+          const depthZone =
+            volumetricStats.remainingLigamentMm <= 2.0 || dPct > 85
+              ? {
+                  label: isAr ? 'منطقة الجذر / الجدار الخلفي' : 'Root / Backwall Zone',
+                  code: 'Z4-ROOT',
+                  tone: 'text-rose-300 bg-rose-950/60 border-rose-500/40',
+                }
+              : volumetricStats.upperLigamentMm <= 2.0 || dPct < 20
+              ? {
+                  label: isAr ? 'قرب السطح / الغطاء' : 'Subsurface / Cap Zone',
+                  code: 'Z1-CAP',
+                  tone: 'text-amber-300 bg-amber-950/60 border-amber-500/40',
+                }
+              : dPct < 35
+              ? {
+                  label: isAr ? 'الثلث العلوي للحام' : 'Upper Third Wall',
+                  code: 'Z2-UPR',
+                  tone: 'text-sky-300 bg-sky-950/60 border-sky-500/40',
+                }
+              : dPct <= 65
+              ? {
+                  label: isAr ? 'منتصف السماكة (القلب)' : 'Mid-Wall Core',
+                  code: 'Z3-MID',
+                  tone: 'text-cyan-300 bg-cyan-950/60 border-cyan-500/40',
+                }
+              : {
+                  label: isAr ? 'الثلث السفلي قرب الجذر' : 'Lower Third Wall',
+                  code: 'Z3B-LWR',
+                  tone: 'text-orange-300 bg-orange-950/60 border-orange-500/40',
+                };
+
+          const wallLossSeverity =
+            volumetricStats.wallLossPct >= 25
+              ? {
+                  label: isAr ? 'حرج (≥25%)' : 'Critical (≥25%)',
+                  tone: 'text-rose-300 bg-rose-950/60 border-rose-500/40',
+                }
+              : volumetricStats.wallLossPct >= 10
+              ? {
+                  label: isAr ? 'متوسط (10–25%)' : 'Moderate (10–25%)',
+                  tone: 'text-amber-300 bg-amber-950/60 border-amber-500/40',
+                }
+              : {
+                  label: isAr ? 'منخفض (<10%)' : 'Low (<10%)',
+                  tone: 'text-emerald-300 bg-emerald-950/60 border-emerald-500/40',
+                };
+
+          const aspectClass =
+            volumetricStats.aspectRatio >= 3
+              ? isAr
+                ? 'طولي ممتد (Linear)'
+                : 'Linear / Elongated'
+              : isAr
+              ? 'مدمج / كروي (Compact)'
+              : 'Compact / Globular';
+
+          const orientClass = volumetricStats.isVolumetric
+            ? {
+                label: isAr ? 'متعدد الاتجاهات (حجمي)' : 'Omnidirectional',
+                tone: 'text-sky-300',
+              }
+            : volumetricStats.incidenceAngleDeg <= 15
+            ? {
+                label: isAr ? 'انعكاس عمودي مثالي' : 'Optimal Specular',
+                tone: 'text-emerald-300',
+              }
+            : volumetricStats.incidenceAngleDeg <= 35
+            ? {
+                label: isAr ? 'انعكاس متوسط' : 'Moderate Incidence',
+                tone: 'text-amber-300',
+              }
+            : {
+                label: isAr ? 'زاوية حادة / صدى ضعيف' : 'Grazing / Weak Echo',
+                tone: 'text-rose-300',
+              };
+
+          const rows: Array<{
+            metric: string;
+            value: string;
+            proportion: string;
+            classification: string;
+            tone?: string;
+          }> = [
+            {
+              metric: isAr ? 'الطول × الارتفاع × العرض (L×Δh×W)' : 'Envelope (L × Δh × W)',
+              value: `${volumetricStats.L.toFixed(1)} × ${volumetricStats.H.toFixed(1)} × ${volumetricStats.W.toFixed(1)} mm`,
+              proportion: `L/Δh = ${volumetricStats.aspectRatio.toFixed(2)}`,
+              classification: aspectClass,
+              tone: volumetricStats.aspectRatio >= 3 ? 'text-amber-300' : 'text-cyan-300',
+            },
+            {
+              metric: isAr ? 'الارتفاع الفعلي عبر السماكة (h_eff)' : 'Projected Through-Wall (h_eff)',
+              value: `${volumetricStats.effThroughWallH.toFixed(2)} mm`,
+              proportion: `${volumetricStats.wallLossPct.toFixed(1)}% of t`,
+              classification: wallLossSeverity.label,
+              tone: volumetricStats.wallLossPct >= 25 ? 'text-rose-300' : volumetricStats.wallLossPct >= 10 ? 'text-amber-300' : 'text-emerald-300',
+            },
+            {
+              metric: isAr ? 'الحجم الثلاثي والقطر المكافئ' : 'Volume & Equiv. Sphere (D_eq)',
+              value: `${volumetricStats.volumeMm3.toFixed(1)} mm³ (Ø ${volumetricStats.eqSphereDiaMm.toFixed(2)} mm)`,
+              proportion: volumetricStats.isVolumetric ? 'π/6 · LWH' : 'L · W · H',
+              classification: volumetricStats.isVolumetric
+                ? isAr
+                  ? 'عيب حجمي (Volumetric)'
+                  : 'Volumetric Discontinuity'
+                : isAr
+                ? 'عيب مستوٍ (Planar)'
+                : 'Planar Discontinuity',
+              tone: volumetricStats.isVolumetric ? 'text-sky-300' : 'text-rose-300',
+            },
+            {
+              metric: isAr ? 'عمق المركز ونطاق السماكة' : 'Depth Center & Through-Wall Span',
+              value: `${flawDepthMm.toFixed(1)} mm (${volumetricStats.upperLigamentMm.toFixed(1)}–${volumetricStats.flawEndDepthMm.toFixed(1)} mm)`,
+              proportion: `d/t = ${volumetricStats.depthRatioPct.toFixed(1)}% · h/d = ${volumetricStats.heightToDepthRatio.toFixed(2)}`,
+              classification: `${depthZone.code} · ${depthZone.label}`,
+              tone: 'text-cyan-300',
+            },
+            {
+              metric: isAr ? 'السماكة المتبقية (العلوية / السفلية)' : 'Ligaments (Upper / Lower)',
+              value: `${volumetricStats.upperLigamentMm.toFixed(1)} mm / ${volumetricStats.remainingLigamentMm.toFixed(1)} mm`,
+              proportion: `${(100 - volumetricStats.wallLossPct).toFixed(1)}% intact`,
+              classification:
+                volumetricStats.remainingLigamentMm < plateThicknessMm * 0.25
+                  ? isAr
+                    ? 'قريب من الاختراق الخلفي'
+                    : 'Thin Root Ligament'
+                  : isAr
+                  ? 'رباط هيكلي آمن'
+                  : 'Adequate Ligament',
+              tone:
+                volumetricStats.remainingLigamentMm < plateThicknessMm * 0.25 ? 'text-rose-300' : 'text-emerald-300',
+            },
+            {
+              metric: isAr ? 'التوجيه والانعكاس الصوتي' : 'Orientation & Acoustic Efficiency',
+              value: `α=${tiltDeg}° · β=${yawDeg}° · θᵢ=${volumetricStats.incidenceAngleDeg.toFixed(1)}°`,
+              proportion: `${volumetricStats.reflectionEfficiencyPct}% echo${typeof echoAmplitudePct === 'number' ? ` · ${echoAmplitudePct}% FSH` : ''}`,
+              classification: orientClass.label,
+              tone: orientClass.tone,
+            },
+          ];
+
+          return (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-800/80">
+                <div className="flex items-center gap-1.5 text-slate-100 font-bold text-[11px]">
+                  <Table2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <span>
+                    {isAr
+                      ? 'جدول التحجيم التفصيلي وتصنيف العمق'
+                      : 'Detailed Defect Sizing & Depth Classification'}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 text-[9.5px] font-bold">
+                  <span className={`px-2 py-0.5 rounded border ${depthZone.tone}`}>
+                    {depthZone.code}: {depthZone.label}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded border ${wallLossSeverity.tone}`}>
+                    {wallLossSeverity.label}
+                  </span>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-start border-collapse border border-slate-800 tabular-nums text-[10.5px]">
+                  <thead>
+                    <tr className="bg-slate-900/90 text-slate-400 text-[9.5px] uppercase">
+                      <th className="p-2 border border-slate-800 text-start">
+                        {isAr ? 'المعيار الهندسي' : 'Parameter'}
+                      </th>
+                      <th className="p-2 border border-slate-800 text-start">
+                        {isAr ? 'القيمة المقاسة' : 'Measured Value'}
+                      </th>
+                      <th className="p-2 border border-slate-800 text-start">
+                        {isAr ? 'النسبة / المعادلة' : 'Ratio / Model'}
+                      </th>
+                      <th className="p-2 border border-slate-800 text-start">
+                        {isAr ? 'التصنيف الفني' : 'Classification'}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((r) => (
+                      <tr key={r.metric} className="hover:bg-slate-900/50 transition-colors">
+                        <td className="p-2 border border-slate-800 text-slate-300 font-semibold">{r.metric}</td>
+                        <td className="p-2 border border-slate-800 text-white font-bold">{r.value}</td>
+                        <td className="p-2 border border-slate-800 text-slate-400">{r.proportion}</td>
+                        <td className={`p-2 border border-slate-800 font-bold ${r.tone || 'text-slate-200'}`}>
+                          {r.classification}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          );
+        })()}
       </div>
     </section>
   );

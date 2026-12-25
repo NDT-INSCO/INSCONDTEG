@@ -1,4 +1,5 @@
 import { jsPDF } from 'jspdf';
+import type { WeldVolumetricSnapshot } from './weldVolumetricSnapshotsStore';
 
 export interface WeldInspectionReportData {
   reportNumber: string;
@@ -16,6 +17,7 @@ export interface WeldInspectionReportData {
   specimenGeometry?: 'flat' | 'curved';
   pipeOuterDiameterMm?: number;
   instrumentMode?: 'ut' | 'paut';
+  grooveType?: 'single_v' | 'double_v' | 'j_groove';
   jointType: string;
   probeModel: string;
   probeAngleDeg: number;
@@ -33,6 +35,15 @@ export interface WeldInspectionReportData {
   surfaceDistMm: number;
   flawLengthMm: number;
   flawHeightMm?: number;
+  flawWidthMm?: number;
+  flawVolumeMm3?: number;
+  eqSphereDiaMm?: number;
+  remainingLigamentMm?: number;
+  flawTiltDeg?: number;
+  flawYawDeg?: number;
+  incidenceAngleDeg?: number;
+  echoFactorPct?: number;
+  volumetricSnapshots?: WeldVolumetricSnapshot[];
   echoAmplitudePct: number;
   isReject: boolean;
   codeExplanation: string;
@@ -247,7 +258,66 @@ export function generateWeldInspectionPdf(data: WeldInspectionReportData): jsPDF
     doc.text(val, currentX + colWidths[i] / 2, cursorY + 5.5, { align: 'center' });
     currentX += colWidths[i];
   });
-  cursorY += 12.5;
+  cursorY += 10;
+
+  // Optional 3D Volumetric Sizing & Flaw Orientation Telemetry Strip
+  if (
+    typeof data.flawVolumeMm3 === 'number' ||
+    typeof data.flawTiltDeg === 'number' ||
+    typeof data.remainingLigamentMm === 'number'
+  ) {
+    doc.setFillColor(239, 246, 255);
+    doc.setDrawColor(147, 197, 253);
+    doc.setLineWidth(0.25);
+    doc.roundedRect(tableX, cursorY, contentWidth, 9.5, 1.5, 1.5, 'FD');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.1);
+    doc.setTextColor(15, 23, 42);
+    const grooveLabel =
+      data.grooveType === 'double_v'
+        ? 'Double-V (X)'
+        : data.grooveType === 'j_groove'
+        ? 'U/J-Groove'
+        : 'Single-V';
+    const volLine = [
+      `3D VOLUMETRIC (${grooveLabel}):`,
+      `W=${(data.flawWidthMm ?? 0).toFixed(1)}mm`,
+      `Vol=${(data.flawVolumeMm3 ?? 0).toFixed(1)}mm3`,
+      `D_eq=${(data.eqSphereDiaMm ?? 0).toFixed(2)}mm`,
+      `Ligament=${(data.remainingLigamentMm ?? 0).toFixed(1)}mm`,
+      `Tilt=${(data.flawTiltDeg ?? 0).toFixed(0)}deg`,
+      `Skew=${(data.flawYawDeg ?? 0).toFixed(0)}deg`,
+      `EchoFactor=${data.echoFactorPct ?? 100}%`,
+    ].join('  |  ');
+    doc.text(volLine, tableX + 3, cursorY + 6);
+    cursorY += 12;
+  }
+
+  // Optional compact table of saved 3D volumetric snapshots (up to 3 rows to stay on 1 A4 page)
+  if (data.volumetricSnapshots && data.volumetricSnapshots.length > 0) {
+    const shown = data.volumetricSnapshots.slice(0, 3);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.0);
+    doc.setTextColor(...darkNavy);
+    doc.text(
+      `SAVED 3D VOLUMETRIC SNAPSHOTS (${data.volumetricSnapshots.length} logged, showing latest ${shown.length})`,
+      tableX,
+      cursorY + 3
+    );
+    cursorY += 4.5;
+    shown.forEach((snap, idx) => {
+      doc.setFillColor(idx % 2 === 0 ? 248 : 241, idx % 2 === 0 ? 250 : 245, idx % 2 === 0 ? 252 : 249);
+      doc.setDrawColor(...grayBorder);
+      doc.rect(tableX, cursorY, contentWidth, 5.5, 'FD');
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.6);
+      doc.setTextColor(...textDark);
+      const snapSummary = `${idx + 1}. ${snap.flawCode} (${snap.specimenGeometry.toUpperCase()}) | L=${snap.lengthMm.toFixed(1)} H=${snap.heightMm.toFixed(1)} W=${snap.widthMm.toFixed(1)}mm | Vol=${snap.volumeMm3.toFixed(1)}mm3 | Lig=${snap.remainingLigamentMm.toFixed(1)}mm | Tilt=${snap.tiltDeg} Skew=${snap.yawDeg} | ${snap.verdict}`;
+      doc.text(snapSummary, tableX + 2.5, cursorY + 3.8);
+      cursorY += 5.5;
+    });
+    cursorY += 4;
+  }
 
   // 6. Section: Code Compliance & Final Engineering Disposition
   drawSectionHeader(doc, '4. CODE COMPLIANCE EVALUATION & DISPOSITION', margin, cursorY, contentWidth);

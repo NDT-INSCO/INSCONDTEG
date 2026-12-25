@@ -6592,6 +6592,7 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
 
   // Technique Card Modal
   const [showTechniqueSheetModal, setShowTechniqueSheetModal] = useState<boolean>(false);
+  const [copiedTechniqueSummary, setCopiedTechniqueSummary] = useState<boolean>(false);
 
   // PDF Report Export State
   const [isExportingPdf, setIsExportingPdf] = useState<boolean>(false);
@@ -15310,6 +15311,44 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
                 </div>
                 <div className="font-bold text-emerald-500 print:text-slate-900">EXPOSURE: {calcResult.formattedDuration}</div>
               </div>
+
+              {/* Live ASME Sec V Compliance Check Strip */}
+              <div
+                data-testid="ge-technique-compliance-strip"
+                className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800/70 text-[11px]"
+              >
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-bold ${
+                    calcResult.passesAsmeUg
+                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/40'
+                      : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/40'
+                  }`}
+                >
+                  {calcResult.passesAsmeUg ? <CheckCircle2 className="w-3 h-3" /> : <AlertTriangle className="w-3 h-3" />}
+                  <span>Ug: {calcResult.passesAsmeUg ? 'PASS' : 'REVIEW'}</span>
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-bold ${
+                    targetOpticalDensity >= 2.0 && targetOpticalDensity <= 4.0
+                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/40'
+                      : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/40'
+                  }`}
+                >
+                  {targetOpticalDensity >= 2.0 && targetOpticalDensity <= 4.0 ? (
+                    <CheckCircle2 className="w-3 h-3" />
+                  ) : (
+                    <AlertTriangle className="w-3 h-3" />
+                  )}
+                  <span>
+                    H&amp;D {targetOpticalDensity.toFixed(1)}:{' '}
+                    {targetOpticalDensity >= 2.0 && targetOpticalDensity <= 4.0 ? 'PASS (2.0–4.0)' : 'REVIEW'}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-bold bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border-cyan-500/40">
+                  <CheckCircle2 className="w-3 h-3" />
+                  <span>IQI: {calcResult.essentialWireIdentity}</span>
+                </span>
+              </div>
             </div>
 
             <div className="ge-technique-card-print-meta hidden print:flex">
@@ -15318,6 +15357,45 @@ export const GeRadiographicExposureTimeApp: React.FC<GeRadiographicExposureTimeA
             </div>
 
             <div className="ge-technique-card-no-print flex flex-wrap items-center justify-end gap-3 pt-2 print:hidden">
+              <button
+                type="button"
+                data-testid="ge-modal-copy-summary-btn"
+                onClick={() => {
+                  const summary = [
+                    'ASME Section V Article 2 Radiographic Technique Card',
+                    `Source: ${selectedIsotope.nameEn} (${calcResult.currentLiveActivityCi} Ci)`,
+                    `Material: ${selectedMaterial.nameEn} | Thickness: ${materialThicknessMm} mm (+${weldReinforcementMm} mm reinf.)`,
+                    `Technique: ${selectedTechnique.nameEn} | SFD: ${sfdCm} cm`,
+                    `Film: ${calcResult.primaryFilmSpec.code} (${calcResult.primaryFilmSpec.astmClass})`,
+                    `Density: ${targetOpticalDensity.toFixed(1)} H&D (${targetOpticalDensity >= 2.0 && targetOpticalDensity <= 4.0 ? 'PASS' : 'REVIEW'})`,
+                    `IQI Wire: ${calcResult.essentialWireIdentity} (Ø ${calcResult.essentialWireDiameterMm}mm)`,
+                    `Calculated Ug: ${calcResult.calculatedUgMm} mm (${calcResult.passesAsmeUg ? 'PASS' : 'REVIEW'})`,
+                    `Exposure: ${calcResult.formattedDuration}`,
+                  ].join('\n');
+                  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+                    navigator.clipboard.writeText(summary).catch(() => {});
+                  }
+                  setCopiedTechniqueSummary(true);
+                  window.setTimeout(() => setCopiedTechniqueSummary(false), 1800);
+                }}
+                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center gap-1.5 cursor-pointer"
+              >
+                {copiedTechniqueSummary ? (
+                  <Check className="w-4 h-4 text-emerald-500" />
+                ) : (
+                  <Copy className="w-4 h-4" />
+                )}
+                <span>
+                  {copiedTechniqueSummary
+                    ? isAr
+                      ? 'تم النسخ!'
+                      : 'Copied!'
+                    : isAr
+                    ? 'نسخ الملخص'
+                    : 'Copy Summary'}
+                </span>
+              </button>
+
               <button
                 type="button"
                 data-testid="ge-modal-export-pdf-btn"

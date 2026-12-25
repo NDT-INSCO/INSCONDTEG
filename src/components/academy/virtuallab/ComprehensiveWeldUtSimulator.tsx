@@ -1,11 +1,22 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { clickable, clickableRow } from '../../../utils/a11y';
 import { Language } from '../../../types';
 import { VirtualSignaturePad } from './VirtualSignaturePad';
 import { DacCalibrationBuilder } from './DacCalibrationBuilder';
 import { V1V2CalibrationLab } from './V1V2CalibrationLab';
 import { BeamConeAndDefectExplorer } from './BeamConeAndDefectExplorer';
-import { WeldFlaw3DOrientationViewer } from './WeldFlaw3DOrientationViewer';
+import {
+  WeldFlaw3DOrientationViewer,
+  WeldFlawOrientationTelemetry,
+  WeldFlawSnapshotPayload,
+} from './WeldFlaw3DOrientationViewer';
+import {
+  WeldVolumetricSnapshot,
+  clearVolumetricSnapshots,
+  deleteVolumetricSnapshot,
+  loadVolumetricSnapshots,
+  saveVolumetricSnapshot,
+} from '../../../utils/weldVolumetricSnapshotsStore';
 import { NdtAudioControlChip } from './NdtAudioControlChip';
 import {
   playCalibrationClick,
@@ -60,6 +71,7 @@ import {
   ShieldCheck,
   Sliders,
   Target,
+  Trash2,
   Volume2,
   VolumeX,
   XCircle,
@@ -196,6 +208,39 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
   const [weldJointId, setWeldJointId] = useState<string>('WJ-104-CS-25MM');
   const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
   const [pdfDownloadSuccess, setPdfDownloadSuccess] = useState<boolean>(false);
+
+  // --- 3D Flaw Orientation Telemetry, Volumetric Snapshots & Guided Exam Scenarios ---
+  const [flawOrientTelemetry, setFlawOrientTelemetry] =
+    useState<WeldFlawOrientationTelemetry | null>(null);
+  const [savedSnapshots, setSavedSnapshots] = useState<WeldVolumetricSnapshot[]>(() =>
+    loadVolumetricSnapshots()
+  );
+  const [activeExamScenarioId, setActiveExamScenarioId] = useState<string | null>(null);
+  const [examScenarioResult, setExamScenarioResult] = useState<{
+    score: number;
+    passed: boolean;
+    checks: Array<{ label: string; ok: boolean }>;
+  } | null>(null);
+
+  const handleOrientationChange = useCallback((next: WeldFlawOrientationTelemetry) => {
+    setFlawOrientTelemetry((prev) => {
+      if (
+        prev &&
+        prev.tiltDeg === next.tiltDeg &&
+        prev.yawDeg === next.yawDeg &&
+        prev.widthMm === next.widthMm &&
+        prev.volumeMm3 === next.volumeMm3 &&
+        prev.eqSphereDiaMm === next.eqSphereDiaMm &&
+        prev.remainingLigamentMm === next.remainingLigamentMm &&
+        prev.incidenceAngleDeg === next.incidenceAngleDeg &&
+        prev.reflectionEfficiencyPct === next.reflectionEfficiencyPct &&
+        prev.userAdjusted === next.userAdjusted
+      ) {
+        return prev;
+      }
+      return next;
+    });
+  }, []);
 
   // Canvas References
   const weldCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -407,12 +452,17 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
     const effectiveGain = gainDb + (isScanningGainActive ? 6 : 0);
     const gainFactor = Math.pow(10, (effectiveGain - 45) / 20);
 
+    const flawOrientFactor = flawOrientTelemetry?.userAdjusted
+      ? Math.max(0.18, flawOrientTelemetry.reflectionEfficiencyPct / 100)
+      : 1;
+
     const rawAmp =
       82 *
       currentFlaw.reflectivityFactor *
       angleEfficiency *
       transverseFactor *
       longitudinalFactor *
+      flawOrientFactor *
       voltageBoost *
       dampingBoost *
       tcgBoost *
@@ -536,8 +586,135 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
     }
   };
 
+  const handleSaveVolumetricSnapshot = useCallback(
+    (payload: WeldFlawSnapshotPayload) => {
+      const next = saveVolumetricSnapshot({
+        ...payload,
+        weldJointId,
+        echoAmplitudePct:
+          echoAmplitudePct > 0
+            ? echoAmplitudePct
+            : Math.round(currentFlaw.reflectivityFactor * 82),
+        codeLabel: activeCodeMeta.shortLabel,
+        verdict: isCodeReject ? 'REJECT' : 'ACCEPT',
+      });
+      setSavedSnapshots(next);
+    },
+    [weldJointId, echoAmplitudePct, currentFlaw.reflectivityFactor, activeCodeMeta.shortLabel, isCodeReject]
+  );
+
+  const handleDeleteSnapshot = (id: string) => {
+    setSavedSnapshots(deleteVolumetricSnapshot(id));
+  };
+
+  const handleClearAllSnapshots = () => {
+    setSavedSnapshots(clearVolumetricSnapshots());
+  };
+
+  const practicalExamScenarios: Array<{
+    id: string;
+    title: { ar: string; en: string };
+    objective: { ar: string; en: string };
+    geometry: SpecimenGeometry;
+    code: InspectionCode;
+    flawId: WeldFlawType;
+    groove: WeldGrooveType;
+    beamAngleDeg: number;
+    expectedVerdict: 'REJECT' | 'ACCEPT';
+    requiresLowIncidence: boolean;
+  }> = [
+    {
+      id: 'exam_root_crack_flat',
+      title: { ar: '1. شرخ جذر — لوح مسطح (ASME VIII)', en: '1. Root Crack — Flat (ASME VIII)' },
+      objective: {
+        ar: 'اضبط توجيه العيب على أقصى انعكاس عمودي، قِس الطول والارتفاع، وأصدر حكم الرفض.',
+        en: 'Align flaw normal for peak echo (≤25° incidence), verify sizing, and assign verdict.',
+      },
+      geometry: 'flat',
+      code: 'asme_viii',
+      flawId: 'root_crack',
+      groove: 'single_v',
+      beamAngleDeg: 60,
+      expectedVerdict: 'REJECT',
+      requiresLowIncidence: true,
+    },
+    {
+      id: 'exam_pipe_lof_curved',
+      title: { ar: '2. نقص انصهار — أنبوب منحني (B31.3)', en: '2. Sidewall LOF — Curved (B31.3)' },
+      objective: {
+        ar: 'قارن العمق المسطح مقابل المنحني، اضبط المجرى X أو V، وطابق زاوية الحزمة 60°.',
+        en: 'Compare Flat vs Curved depth, align bevel orientation (≤25°), and confirm verdict.',
+      },
+      geometry: 'curved',
+      code: 'asme_b31_3',
+      flawId: 'lack_of_fusion',
+      groove: 'double_v',
+      beamAngleDeg: 60,
+      expectedVerdict: 'REJECT',
+      requiresLowIncidence: true,
+    },
+    {
+      id: 'exam_porosity_aws',
+      title: { ar: '3. تجمع مسامات — حجمي (AWS D1.1)', en: '3. Porosity Cluster — AWS D1.1' },
+      objective: {
+        ar: 'لاحظ الانعكاس الحجمي متعدد الاتجاهات واحفظ لقطة حجمية ثلاثية الأبعاد للتقرير.',
+        en: 'Evaluate volumetric multi-angle echo and save a 3D volumetric snapshot to report.',
+      },
+      geometry: 'flat',
+      code: 'aws_d1_1',
+      flawId: 'porosity_cluster',
+      groove: 'j_groove',
+      beamAngleDeg: 45,
+      expectedVerdict: 'REJECT',
+      requiresLowIncidence: false,
+    },
+  ];
+
+  const handleLoadExamScenario = (scenarioId: string) => {
+    const s = practicalExamScenarios.find((x) => x.id === scenarioId);
+    if (!s) return;
+    setActiveExamScenarioId(s.id);
+    setExamScenarioResult(null);
+    setSpecimenGeometry(s.geometry);
+    setSelectedCode(s.code);
+    setSelectedFlawId(s.flawId);
+    setPautGrooveType(s.groove);
+    setProbeAngleDeg(s.beamAngleDeg);
+    setPautCursorAngleDeg(s.beamAngleDeg);
+  };
+
+  const handleGradeExamScenario = () => {
+    const s = practicalExamScenarios.find((x) => x.id === activeExamScenarioId);
+    if (!s) return;
+    const alignOk = !s.requiresLowIncidence || (flawOrientTelemetry?.incidenceAngleDeg ?? 90) <= 25;
+    const sizingOk = measuredFlawLengthMm > 0 && effectiveMeasuredHeightMm > 0 && (flawOrientTelemetry?.volumeMm3 ?? 0) > 0;
+    const verdictOk = traineeDisposition === (isCodeReject ? 'REJECT' : 'ACCEPT');
+    const checks = [
+      {
+        label: isAr ? 'محاذاة اتجاه العيب (≤ 25° أو حجمي)' : 'Orientation aligned (≤25° or volumetric)',
+        ok: alignOk,
+      },
+      {
+        label: isAr ? 'تحجيم الأبعاد والحجم (L × Δh × W)' : 'Volumetric sizing captured (L × Δh × W)',
+        ok: sizingOk,
+      },
+      {
+        label: isAr ? 'مطابقة قرار التفتيش مع الكود' : 'Verdict matches code evaluation',
+        ok: verdictOk,
+      },
+    ];
+    const score = Math.round((checks.filter((c) => c.ok).length / checks.length) * 100);
+    setExamScenarioResult({ score, passed: score >= 67, checks });
+  };
+
   // Export Official PDF Report
   const handleDownloadPdfReport = () => {
+    const grooveLabel =
+      pautGrooveType === 'double_v'
+        ? 'Double-V (X) Butt Weld'
+        : pautGrooveType === 'j_groove'
+        ? 'U / J-Groove Butt Weld'
+        : 'Single-V Butt Weld (60° Included Angle)';
     const doc = generateWeldInspectionPdf({
       reportNumber: 'INSCO-UT-2026-0428',
       inspectionDate: '2026-10-24',
@@ -554,7 +731,8 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
       specimenGeometry,
       pipeOuterDiameterMm,
       instrumentMode,
-      jointType: 'Single-V Butt Weld (60° Included Angle)',
+      grooveType: pautGrooveType,
+      jointType: grooveLabel,
       probeModel: instrumentMode === 'paut' ? 'Olympus OmniScan X3 (5L64-A12)' : 'Krautkramer USM 35X Digital UT',
       probeAngleDeg: effectiveBeamAngleDeg,
       probeFrequencyMhz,
@@ -577,7 +755,16 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
       trueDepthMm: calculatedDepthMm,
       surfaceDistMm: calculatedSurfaceDistMm,
       flawLengthMm: measuredFlawLengthMm,
-      flawHeightMm: instrumentMode === 'paut' ? Math.abs(caliperU2Mm - caliperU1Mm) : measuredFlawHeightMm,
+      flawHeightMm: effectiveMeasuredHeightMm,
+      flawWidthMm: flawOrientTelemetry?.widthMm,
+      flawVolumeMm3: flawOrientTelemetry?.volumeMm3,
+      eqSphereDiaMm: flawOrientTelemetry?.eqSphereDiaMm,
+      remainingLigamentMm: flawOrientTelemetry?.remainingLigamentMm,
+      flawTiltDeg: flawOrientTelemetry?.tiltDeg,
+      flawYawDeg: flawOrientTelemetry?.yawDeg,
+      incidenceAngleDeg: flawOrientTelemetry?.incidenceAngleDeg,
+      echoFactorPct: flawOrientTelemetry?.reflectionEfficiencyPct,
+      volumetricSnapshots: savedSnapshots,
       echoAmplitudePct: echoAmplitudePct > 0 ? echoAmplitudePct : Math.round(currentFlaw.reflectivityFactor * 82),
       isReject: isCodeReject,
       codeExplanation,
@@ -2551,7 +2738,7 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
               { id: 'scan_inspect', label: { ar: '1. المسح والأجهزة وتتبع الأشعة', en: '1. Scan & Ray Trace' }, icon: Crosshair },
               { id: 'calibration', label: { ar: '2. محاكي الكالبريشن ومفاتيح الضبط', en: '2. Full Calibration Keys' }, icon: Sliders },
               { id: 'code_eval', label: { ar: '3. تقييم العيوب ومطابقة الكود', en: '3. Code Evaluation' }, icon: ShieldCheck },
-              { id: 'report', label: { ar: '4. تقرير PDF والتوقيع الإلكتروني', en: '4. Official Test Report' }, icon: FileCheck },
+              { id: 'report', label: { ar: `4. تقرير PDF والتوقيع الإلكتروني${savedSnapshots.length > 0 ? ` (${savedSnapshots.length})` : ''}`, en: `4. Official Test Report${savedSnapshots.length > 0 ? ` (${savedSnapshots.length})` : ''}` }, icon: FileCheck },
               { id: 'beam_cone_atlas', label: { ar: '5. كوم الأشعة 3D والـ 16 عيباً', en: '5. 3D Beam Cone & 16 Defects' }, icon: Eye },
             ].map((tab) => {
               const Icon = tab.icon;
@@ -3298,6 +3485,8 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
               pipeOuterDiameterMm={pipeOuterDiameterMm}
               plateThicknessMm={plateThicknessMm}
               capWidthMm={capWidthMm}
+              grooveType={pautGrooveType}
+              onGrooveTypeChange={setPautGrooveType}
               flaw={currentFlaw}
               flawDepthMm={flawNominalDepthMm}
               flawLengthMm={measuredFlawLengthMm}
@@ -3310,7 +3499,93 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
               activeLeg={activeLeg}
               codeLabel={activeCodeMeta.shortLabel}
               isCodeReject={isCodeReject}
+              echoAmplitudePct={echoAmplitudePct}
+              flatVsCurvedCompare={{
+                flatDepthMm: flatCalculatedDepthMm,
+                curvedDepthMm: curvedCalculatedDepthMm,
+                flatHalfSkipMm,
+                curvedHalfSkipMm: curvedHalfSkipArcMm,
+              }}
+              onOrientationChange={handleOrientationChange}
+              onSaveSnapshot={handleSaveVolumetricSnapshot}
             />
+
+            {/* 1A-EXAM. Guided Practical Exam Scenarios with Live Grading */}
+            <div
+              data-testid="ut-guided-exam-scenarios"
+              className="rounded-2xl border border-amber-500/35 bg-slate-950 p-4 space-y-3 font-mono text-xs"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-800">
+                <div className="flex items-center gap-2">
+                  <Award className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span className="font-bold text-white text-xs sm:text-sm">
+                    {isAr
+                      ? 'سيناريوهات الاختبار العملي الموجّه (مع التقييم الفوري)'
+                      : 'Guided Practical Exam Scenarios (Auto-Graded)'}
+                  </span>
+                </div>
+                {activeExamScenarioId && (
+                  <button
+                    type="button"
+                    data-testid="ut-grade-exam-btn"
+                    onClick={handleGradeExamScenario}
+                    className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] transition cursor-pointer flex items-center gap-1.5"
+                  >
+                    <ClipboardCheck className="w-3.5 h-3.5" />
+                    <span>{isAr ? 'تقييم السيناريو' : 'Grade Scenario'}</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                {practicalExamScenarios.map((scenario) => {
+                  const isActive = activeExamScenarioId === scenario.id;
+                  return (
+                    <button
+                      key={scenario.id}
+                      type="button"
+                      data-testid={`ut-exam-scenario-${scenario.id}`}
+                      onClick={() => handleLoadExamScenario(scenario.id)}
+                      className={`text-start p-3 rounded-xl border transition cursor-pointer space-y-1 ${
+                        isActive
+                          ? 'bg-amber-500/15 border-amber-400 text-white'
+                          : 'bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-600'
+                      }`}
+                    >
+                      <div className="font-bold text-[11px] text-amber-300">{scenario.title[language]}</div>
+                      <div className="text-[10px] text-slate-400 leading-relaxed">{scenario.objective[language]}</div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {examScenarioResult && (
+                <div
+                  data-testid="ut-exam-scenario-result"
+                  className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 tabular-nums ${
+                    examScenarioResult.passed
+                      ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-200'
+                      : 'bg-rose-950/40 border-rose-500/40 text-rose-200'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center gap-3 text-[11px]">
+                    {examScenarioResult.checks.map((c, idx) => (
+                      <span key={idx} className="inline-flex items-center gap-1">
+                        {c.ok ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        ) : (
+                          <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                        )}
+                        <span>{c.label}</span>
+                      </span>
+                    ))}
+                  </div>
+                  <div className="font-black text-sm shrink-0">
+                    {examScenarioResult.score}% · {examScenarioResult.passed ? (isAr ? 'ناجح' : 'PASS') : (isAr ? 'يحتاج مراجعة' : 'REVIEW')}
+                  </div>
+                </div>
+              )}
+            </div>
 
             {/* 1A-NF. Interactive Near-Field (Fresnel Zone) Live Equations & Axial Acoustic Pressure Curve */}
             <div className="rounded-2xl border border-purple-500/40 bg-slate-950 p-4 shadow-xl space-y-3.5 font-mono text-xs">
@@ -5342,6 +5617,123 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
                   </tr>
                 </tbody>
               </table>
+            </div>
+
+            {/* Live 3D Volumetric & Orientation Telemetry Bar */}
+            {flawOrientTelemetry && (
+              <div className="p-3 rounded-xl bg-slate-900/80 border border-cyan-500/30 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-[11px] tabular-nums">
+                <div>
+                  <span className="text-slate-500 block">Width (W)</span>
+                  <span className="text-white font-bold">{flawOrientTelemetry.widthMm.toFixed(1)} mm</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block">Volume</span>
+                  <span className="text-cyan-300 font-bold">{flawOrientTelemetry.volumeMm3.toFixed(1)} mm³</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block">Eq. Sphere (D_eq)</span>
+                  <span className="text-white font-bold">{flawOrientTelemetry.eqSphereDiaMm.toFixed(1)} mm</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block">Ligament</span>
+                  <span className="text-emerald-300 font-bold">{flawOrientTelemetry.remainingLigamentMm.toFixed(1)} mm</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block">Tilt α / Yaw β</span>
+                  <span className="text-amber-300 font-bold">{flawOrientTelemetry.tiltDeg}° / {flawOrientTelemetry.yawDeg}°</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 block">Echo Factor</span>
+                  <span className="text-amber-400 font-bold">{flawOrientTelemetry.reflectionEfficiencyPct}%</span>
+                </div>
+              </div>
+            )}
+
+            {/* Saved 3D Volumetric Snapshots Log (persisted locally in localStorage) */}
+            <div data-testid="report-volumetric-snapshots" className="space-y-2.5 pt-2 border-t border-slate-800">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-bold text-cyan-300">
+                  {isAr
+                    ? `لقطات العيوب الحجمية ثلاثية الأبعاد المحفوظة (${savedSnapshots.length})`
+                    : `Saved 3D Volumetric Snapshots (${savedSnapshots.length})`}
+                </div>
+                {savedSnapshots.length > 0 && (
+                  <button
+                    type="button"
+                    data-testid="clear-volumetric-snapshots-btn"
+                    onClick={handleClearAllSnapshots}
+                    className="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 hover:border-rose-500/60 text-slate-300 hover:text-rose-300 text-[10px] font-bold transition cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>{isAr ? 'مسح الكل' : 'Clear All'}</span>
+                  </button>
+                )}
+              </div>
+
+              {savedSnapshots.length === 0 ? (
+                <p className="text-[11px] text-slate-500">
+                  {isAr
+                    ? 'لم تُحفظ لقطات بعد. استخدم زر "Save 3D Snapshot" داخل عارض العيب ثلاثي الأبعاد في المرحلة 1 لتضمينها هنا وفي ملف PDF.'
+                    : 'No snapshots saved yet. Click "Save 3D Snapshot" inside the Step 1 3D flaw viewer to archive entries here and include them in the PDF report.'}
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse border border-slate-800 tabular-nums text-[10px]">
+                    <thead>
+                      <tr className="bg-slate-900 text-slate-400">
+                        <th className="p-2 border border-slate-800">Flaw</th>
+                        <th className="p-2 border border-slate-800">Geo / Groove</th>
+                        <th className="p-2 border border-slate-800">L × Δh × W</th>
+                        <th className="p-2 border border-slate-800">Vol (mm³)</th>
+                        <th className="p-2 border border-slate-800">α / β / θᵢ</th>
+                        <th className="p-2 border border-slate-800">Echo</th>
+                        <th className="p-2 border border-slate-800">Verdict</th>
+                        <th className="p-2 border border-slate-800 text-center">Del</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {savedSnapshots.map((snap) => (
+                        <tr key={snap.id} className="text-slate-300">
+                          <td className="p-2 border border-slate-800 font-bold text-white">
+                            {isAr ? snap.flawNameAr : snap.flawNameEn}
+                          </td>
+                          <td className="p-2 border border-slate-800">
+                            {snap.specimenGeometry === 'curved' ? `Pipe OD${snap.pipeOuterDiameterMm}` : 'Flat'} ·{' '}
+                            {snap.grooveType === 'double_v' ? 'X' : snap.grooveType === 'j_groove' ? 'U/J' : 'V'}
+                          </td>
+                          <td className="p-2 border border-slate-800">
+                            {snap.lengthMm.toFixed(1)}×{snap.heightMm.toFixed(1)}×{snap.widthMm.toFixed(1)}
+                          </td>
+                          <td className="p-2 border border-slate-800 text-cyan-300 font-bold">
+                            {snap.volumeMm3.toFixed(1)}
+                          </td>
+                          <td className="p-2 border border-slate-800">
+                            {snap.tiltDeg}° / {snap.yawDeg}° / {snap.incidenceAngleDeg.toFixed(1)}°
+                          </td>
+                          <td className="p-2 border border-slate-800 text-amber-300 font-bold">
+                            {snap.echoFactorPct}%
+                          </td>
+                          <td className="p-2 border border-slate-800">
+                            <span className={snap.verdict === 'REJECT' ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold'}>
+                              {snap.verdict}
+                            </span>
+                          </td>
+                          <td className="p-2 border border-slate-800 text-center">
+                            <button
+                              type="button"
+                              aria-label={isAr ? 'حذف اللقطة' : 'Delete snapshot'}
+                              onClick={() => handleDeleteSnapshot(snap.id)}
+                              className="p-1 rounded hover:bg-rose-950/60 text-slate-400 hover:text-rose-300 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
 
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-800 text-[11px]">

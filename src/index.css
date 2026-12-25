@@ -1667,3 +1667,200 @@ body { overflow-wrap: break-word; }
     transition: none;
   }
 }
+
+/* ============================================================================
+ * 3D Flaw Orientation Cross-Section Viewer — Smooth Easing & Transition Curves
+ * ============================================================================ */
+.flaw-orient-viewer {
+  --flaw-ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --flaw-ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --flaw-ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    border-color 280ms var(--flaw-ease-smooth),
+    box-shadow 320ms var(--flaw-ease-out-quint);
+}
+
+.flaw-orient-viewer[data-orienting='true'] {
+  border-color: rgba(34, 211, 238, 0.72);
+  box-shadow: 0 20px 44px -18px rgba(34, 211, 238, 0.28);
+}
+
+.flaw-orient-viewport {
+  transition:
+    border-color 280ms var(--flaw-ease-smooth),
+    box-shadow 320ms var(--flaw-ease-out-quint);
+}
+
+.flaw-orient-viewer[data-orienting='true'] .flaw-orient-viewport {
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.36);
+}
+
+.flaw-orient-gimbal {
+  will-change: transform;
+  transition:
+    transform 420ms var(--flaw-ease-out-quint),
+    border-color 260ms var(--flaw-ease-smooth),
+    background-color 260ms var(--flaw-ease-smooth),
+    box-shadow 300ms var(--flaw-ease-out-quint);
+}
+
+.flaw-orient-viewer[data-orienting='true'] .flaw-orient-gimbal {
+  border-color: #fde047;
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+}
+
+.flaw-orient-readout-cell {
+  border-radius: 0.5rem;
+  padding: 0.125rem 0.25rem;
+  margin: -0.125rem -0.25rem;
+  transition:
+    background-color 280ms var(--flaw-ease-smooth),
+    color 240ms var(--flaw-ease-smooth),
+    transform 260ms var(--flaw-ease-out-quint);
+}
+
+.flaw-orient-viewer[data-orienting='true'] .flaw-orient-readout-angle {
+  background-color: rgba(34, 211, 238, 0.1);
+  transform: translateY(-1px);
+}
+
+.flaw-orient-badge {
+  transition:
+    background-color 240ms var(--flaw-ease-smooth),
+    border-color 240ms var(--flaw-ease-smooth),
+    color 240ms var(--flaw-ease-smooth),
+    transform 220ms var(--flaw-ease-spring);
+}
+
+.flaw-orient-viewer[data-orienting='true'] .flaw-orient-badge {
+  border-color: rgba(251, 191, 36, 0.65);
+  color: #fde68a;
+}
+
+.flaw-orient-btn {
+  transition:
+    background-color 200ms var(--flaw-ease-smooth),
+    border-color 200ms var(--flaw-ease-smooth),
+    color 200ms var(--flaw-ease-smooth),
+    transform 180ms var(--flaw-ease-spring);
+}
+
+.flaw-orient-btn:active {
+  transform: scale(0.96);
+}
+
+.flaw-orient-dock-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 340ms var(--flaw-ease-out-quint),
+    opacity 240ms var(--flaw-ease-smooth);
+}
+
+.flaw-orient-dock-grid[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.flaw-orient-dock-inner {
+  overflow: hidden;
+}
+
+.flaw-orient-chevron {
+  transition: transform 280ms var(--flaw-ease-out-quint);
+}
+
+.flaw-orient-chevron[data-open='true'] {
+  transform: rotate(180deg);
+}
+
+.flaw-orient-slider::-webkit-slider-thumb {
+  transition: transform 180ms var(--flaw-ease-spring);
+}
+
+.flaw-orient-slider:hover::-webkit-slider-thumb,
+.flaw-orient-slider:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.18);
+}
+
+/* Glowing Rotational Coordinate Axes & Spring Gimbal Feedback */
+.flaw-axis-glow-stage {
+  position: relative;
+  transition:
+    box-shadow 260ms var(--flaw-ease-smooth),
+    border-color 220ms var(--flaw-ease-smooth),
+    transform 320ms var(--flaw-ease-spring);
+}
+
+.flaw-orient-viewport[data-dragging='true'] .flaw-axis-glow-stage,
+.flaw-orient-viewer[data-orienting='true'] .flaw-axis-glow-stage {
+  border-color: rgba(34, 211, 238, 0.72);
+  box-shadow:
+    0 0 22px rgba(34, 211, 238, 0.28),
+    inset 0 0 18px rgba(251, 191, 36, 0.14);
+}
+
+.flaw-axis-ring {
+  transition:
+    opacity 220ms var(--flaw-ease-smooth),
+    box-shadow 240ms var(--flaw-ease-smooth),
+    transform 360ms var(--flaw-ease-spring);
+  will-change: transform, opacity;
+}
+
+.flaw-orient-viewport[data-dragging='true'] .flaw-axis-ring-tilt,
+.flaw-orient-viewer[data-orienting='true'] .flaw-axis-ring-tilt {
+  opacity: 1;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.75);
+  transform: scale(1.06);
+}
+
+.flaw-orient-viewport[data-dragging='true'] .flaw-axis-ring-yaw,
+.flaw-orient-viewer[data-orienting='true'] .flaw-axis-ring-yaw {
+  opacity: 1;
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.75);
+  transform: scale(1.06) rotateX(68deg);
+}
+
+.flaw-axis-shaft {
+  transition:
+    filter 200ms var(--flaw-ease-smooth),
+    opacity 200ms var(--flaw-ease-smooth);
+}
+
+.flaw-orient-viewport[data-dragging='true'] .flaw-axis-shaft,
+.flaw-orient-viewer[data-orienting='true'] .flaw-axis-shaft {
+  opacity: 1;
+  filter: brightness(1.35) drop-shadow(0 0 6px currentColor);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flaw-orient-viewer,
+  .flaw-orient-viewport,
+  .flaw-orient-gimbal,
+  .flaw-orient-readout-cell,
+  .flaw-orient-badge,
+  .flaw-orient-btn,
+  .flaw-orient-dock-grid,
+  .flaw-orient-chevron,
+  .flaw-orient-slider::-webkit-slider-thumb,
+  .flaw-axis-glow-stage,
+  .flaw-axis-ring,
+  .flaw-axis-shaft {
+    transition: none;
+  }
+
+  .flaw-orient-viewer[data-orienting='true'] .flaw-orient-readout-angle,
+  .flaw-orient-btn:active,
+  .flaw-orient-slider:hover::-webkit-slider-thumb,
+  .flaw-orient-slider:focus-visible::-webkit-slider-thumb,
+  .flaw-orient-viewport[data-dragging='true'] .flaw-axis-ring-tilt,
+  .flaw-orient-viewer[data-orienting='true'] .flaw-axis-ring-tilt,
+  .flaw-orient-viewport[data-dragging='true'] .flaw-axis-ring-yaw,
+  .flaw-orient-viewer[data-orienting='true'] .flaw-axis-ring-yaw {
+    transform: none;
+  }
+}
+
+

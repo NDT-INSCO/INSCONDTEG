@@ -786,21 +786,31 @@ test('3D flaw orientation cross-section viewer & volumetric defect sizing overla
 
   const initialVolumeText = readout.textContent || '';
 
-  // Toggle Volumetric Overlay button
+  // Toggle Volumetric Overlay button (syncs both 3D wireframe and height/depth proportions HUD)
   const overlayToggle = ui.getByRole('button', { name: /Volumetric Overlay/i });
   assert.equal(overlayToggle.getAttribute('aria-pressed'), 'true');
+  const depthOverlay = ui.getByTestId('volumetric-depth-height-overlay');
+  assert.ok(depthOverlay.textContent?.includes('Depth (d/t):'));
+  assert.ok(depthOverlay.textContent?.includes('Height (Δh/t):'));
+  assert.ok(depthOverlay.textContent?.includes('Eff. h/t:'));
+  assert.ok(depthOverlay.textContent?.includes('Ratio h/d:'));
   fireEvent.click(overlayToggle);
   assert.equal(overlayToggle.getAttribute('aria-pressed'), 'false');
+  assert.equal(ui.queryByTestId('volumetric-depth-height-overlay'), null);
   fireEvent.click(overlayToggle);
   assert.equal(overlayToggle.getAttribute('aria-pressed'), 'true');
+  assert.ok(ui.getByTestId('volumetric-depth-height-overlay'));
 
   // Switch specimen geometry to Curved Pipe and confirm 3D viewer syncs OD
   fireEvent.click(ui.getByRole('button', { name: /Curved Pipe/i }));
   assert.ok(viewer.textContent?.includes('CURVED PIPE OD='));
 
   // Open collapsible bottom control dock
+  const dockGrid = ui.getByTestId('weld-3d-dock-grid');
+  assert.equal(dockGrid.getAttribute('data-open'), 'false');
   const dockToggle = ui.getByRole('button', { name: /Show Orientation & Section Controls/i });
   fireEvent.click(dockToggle);
+  assert.equal(dockGrid.getAttribute('data-open'), 'true');
   assert.ok(ui.getByRole('button', { name: /Cross-Section/i }));
   assert.ok(ui.getByRole('button', { name: /X-Ray/i }));
 
@@ -816,14 +826,15 @@ test('3D flaw orientation cross-section viewer & volumetric defect sizing overla
   fireEvent.change(cutawaySlider, { target: { value: '75' } });
 
   assert.notEqual(readout.textContent, initialVolumeText);
+  assert.equal(viewer.getAttribute('data-orienting'), 'true');
   assert.ok(viewer.textContent?.includes('α=45°'));
   assert.ok(viewer.textContent?.includes('β=30°'));
 
-  // Smooth orientation gimbal animates to the updated tilt/yaw angles
+  // Smooth orientation gimbal animates to the updated tilt/yaw angles via CSS easing class
   const gimbal = ui.getByTestId('weld-3d-gimbal-flaw');
   assert.ok(gimbal.style.transform.includes('rotateY(-30deg)'));
   assert.ok(gimbal.style.transform.includes('rotateZ(45deg)'));
-  assert.ok(gimbal.className.includes('transition-transform'));
+  assert.ok(gimbal.className.includes('flaw-orient-gimbal'));
 
   // Switch section mode to X-Ray (disables cutaway slider)
   const xrayBtn = ui.getByRole('button', { name: /X-Ray/i });
@@ -834,6 +845,13 @@ test('3D flaw orientation cross-section viewer & volumetric defect sizing overla
   // Reset restores defaults
   fireEvent.click(ui.getByRole('button', { name: /^Reset$/i }));
   assert.equal(cutawaySlider.disabled, false);
+
+  // Detailed Defect Sizing & Depth Classification Table (English)
+  const classTable = ui.getByTestId('defect-sizing-classification-table');
+  assert.ok(classTable.textContent?.includes('Detailed Defect Sizing & Depth Classification'));
+  assert.ok(classTable.textContent?.includes('Z4-ROOT'));
+  assert.ok(classTable.textContent?.includes('Projected Through-Wall (h_eff)'));
+  assert.ok(classTable.textContent?.includes('Ligaments (Upper / Lower)'));
   cleanup();
 
   // Arabic RTL rendering parity
@@ -842,5 +860,214 @@ test('3D flaw orientation cross-section viewer & volumetric defect sizing overla
   assert.equal(arViewer.getAttribute('dir'), 'rtl');
   assert.ok(arViewer.textContent?.includes('عارض المقطع العرضي والتوجيه ثلاثي الأبعاد'));
   assert.ok(arViewer.textContent?.includes('حجم العيب'));
+  const arTable = arUi.getByTestId('defect-sizing-classification-table');
+  assert.ok(arTable.textContent?.includes('جدول التحجيم التفصيلي وتصنيف العمق'));
 });
+
+test('3D flaw orientation viewer supports mouse drag, touch drag, Shift+drag, fine Alt precision, and double-click reset', () => {
+  const ui = render(<ComprehensiveWeldUtSimulator language="en" />);
+  const viewport = ui.getByTestId('weld-3d-viewport');
+  const gimbal = ui.getByTestId('weld-3d-gimbal-flaw');
+  const glowAxes = ui.getByTestId('gimbal-glow-axes');
+  assert.ok(glowAxes.textContent?.includes('X'));
+  assert.ok(glowAxes.textContent?.includes('Y'));
+  assert.ok(glowAxes.textContent?.includes('Z'));
+  assert.equal(glowAxes.querySelectorAll('.flaw-axis-ring').length, 2);
+  assert.equal(glowAxes.querySelectorAll('.flaw-axis-shaft').length, 3);
+
+  const orbitBtn = ui.getByRole('button', { name: /^Orbit$/i });
+  const rotateFlawBtn = ui.getByRole('button', { name: /Rotate Flaw/i });
+  assert.equal(orbitBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(viewport.getAttribute('data-drag-mode'), 'orbit');
+
+  // Switch to Rotate Flaw mode
+  fireEvent.click(rotateFlawBtn);
+  assert.equal(rotateFlawBtn.getAttribute('aria-pressed'), 'true');
+  assert.equal(viewport.getAttribute('data-drag-mode'), 'flaw');
+
+  // Mouse drag rotates yaw (dx) and tilt (-dy)
+  fireEvent.mouseDown(viewport, { button: 0, clientX: 100, clientY: 100 });
+  assert.equal(viewport.getAttribute('data-dragging'), 'true');
+  fireEvent.mouseMove(viewport, { clientX: 150, clientY: 60 });
+  const afterMouseTransform = gimbal.style.transform;
+  assert.ok(afterMouseTransform.includes('rotateY(-24deg)'));
+  assert.ok(afterMouseTransform.includes('rotateZ(23deg)'));
+  fireEvent.mouseUp(viewport);
+  assert.equal(viewport.getAttribute('data-dragging'), 'false');
+
+  // Touch drag rotates flaw smoothly
+  fireEvent.touchStart(viewport, { touches: [{ clientX: 120, clientY: 120 }] });
+  assert.equal(viewport.getAttribute('data-dragging'), 'true');
+  fireEvent.touchMove(viewport, { touches: [{ clientX: 70, clientY: 140 }] });
+  assert.notEqual(gimbal.style.transform, afterMouseTransform);
+  fireEvent.touchEnd(viewport);
+  assert.equal(viewport.getAttribute('data-dragging'), 'false');
+
+  // Double-click resets back to defect default orientation
+  fireEvent.doubleClick(viewport);
+  assert.ok(gimbal.style.transform.includes('rotateY(0deg)'));
+  assert.ok(gimbal.style.transform.includes('rotateZ(4deg)'));
+
+  // Shift+drag rotates flaw even when back in Orbit mode
+  fireEvent.click(orbitBtn);
+  assert.equal(viewport.getAttribute('data-drag-mode'), 'orbit');
+  fireEvent.mouseDown(viewport, { button: 0, shiftKey: true, clientX: 100, clientY: 100 });
+  assert.equal(viewport.getAttribute('data-dragging'), 'true');
+  fireEvent.mouseMove(viewport, { clientX: 150, clientY: 100, altKey: true });
+  assert.ok(gimbal.style.transform.includes('rotateY(-7deg)'));
+  fireEvent.mouseUp(viewport);
+  assert.equal(viewport.getAttribute('data-dragging'), 'false');
+});
+
+test('3D viewer supports V/X/U-J groove toggles, orientation presets, Snap-to-Normal, Compare Flat/Curved, and volumetric snapshot persistence into Step 4 report', () => {
+  const ui = render(<ComprehensiveWeldUtSimulator language="en" />);
+
+  // Open dock controls
+  fireEvent.click(ui.getByRole('button', { name: /Show Orientation & Section Controls/i }));
+
+  // Groove geometry toggles (V / X / U-J)
+  const vBtn = ui.getByRole('button', { name: 'V-Groove' });
+  const xBtn = ui.getByRole('button', { name: 'X (Double-V)' });
+  const jBtn = ui.getByRole('button', { name: 'U/J-Groove' });
+  assert.equal(vBtn.getAttribute('aria-pressed'), 'true');
+  fireEvent.click(xBtn);
+  assert.equal(xBtn.getAttribute('aria-pressed'), 'true');
+  fireEvent.click(jBtn);
+  assert.equal(jBtn.getAttribute('aria-pressed'), 'true');
+
+  // Compare Flat/Curved side-by-side strip
+  assert.equal(ui.queryByTestId('flat-vs-curved-compare-strip'), null);
+  fireEvent.click(ui.getByRole('button', { name: /Compare Flat\/Curved/i }));
+  const compareStrip = ui.getByTestId('flat-vs-curved-compare-strip');
+  assert.ok(compareStrip.textContent?.includes('Flat'));
+  assert.ok(compareStrip.textContent?.includes('Curved'));
+
+  // Orientation presets & Snap to Normal
+  fireEvent.click(ui.getByRole('button', { name: 'Bevel LOF' }));
+  const gimbal = ui.getByTestId('weld-3d-gimbal-flaw');
+  assert.ok(gimbal.style.transform.includes('rotateZ(30deg)'));
+
+  fireEvent.click(ui.getByRole('button', { name: 'Lamination' }));
+  assert.ok(gimbal.style.transform.includes('rotateZ(90deg)'));
+
+  fireEvent.click(ui.getByRole('button', { name: 'Snap to Normal' }));
+  const viewer = ui.getByTestId('weld-flaw-3d-orientation-viewer');
+  assert.ok(viewer.textContent?.includes('100%'));
+
+  // Save 3D Snapshot -> verify count badge & Step 4 report log
+  fireEvent.click(ui.getByRole('button', { name: /Save 3D Snapshot/i }));
+  assert.ok(ui.getByRole('button', { name: /4\. Official Test Report \(1\)/i }));
+
+  fireEvent.click(ui.getByRole('button', { name: /4\. Official Test Report \(1\)/i }));
+  const snapshotsSection = ui.getByTestId('report-volumetric-snapshots');
+  assert.ok(snapshotsSection.textContent?.includes('Saved 3D Volumetric Snapshots (1)'));
+  assert.ok(snapshotsSection.textContent?.includes('U/J'));
+
+  // Delete single snapshot row
+  fireEvent.click(ui.getByRole('button', { name: /Delete snapshot/i }));
+  assert.ok(snapshotsSection.textContent?.includes('Saved 3D Volumetric Snapshots (0)'));
+});
+
+test('Guided practical exam scenarios load presets and grade inspection alignment, sizing, and verdict', () => {
+  const ui = render(<ComprehensiveWeldUtSimulator language="en" />);
+  const examBox = ui.getByTestId('ut-guided-exam-scenarios');
+  assert.ok(examBox.textContent?.includes('Guided Practical Exam Scenarios'));
+
+  // Load Curved Pipe LOF scenario
+  fireEvent.click(ui.getByTestId('ut-exam-scenario-exam_pipe_lof_curved'));
+  const viewer = ui.getByTestId('weld-flaw-3d-orientation-viewer');
+  assert.ok(viewer.textContent?.includes('CURVED PIPE OD='));
+
+  // Open dock and Snap to Normal for optimal incidence alignment
+  fireEvent.click(ui.getByRole('button', { name: /Show Orientation & Section Controls/i }));
+  fireEvent.click(ui.getByRole('button', { name: 'Snap to Normal' }));
+
+  // Grade scenario -> 100% PASS
+  fireEvent.click(ui.getByTestId('ut-grade-exam-btn'));
+  const result = ui.getByTestId('ut-exam-scenario-result');
+  assert.ok(result.textContent?.includes('100%'));
+  assert.ok(result.textContent?.includes('PASS'));
+});
+
+test('generateWeldInspectionPdf embeds 3D volumetric sizing, groove type, and saved volumetric snapshots', () => {
+  const doc = generateWeldInspectionPdf({
+    reportNumber: 'INSCO-UT-3D-001',
+    inspectionDate: '2026-12-24',
+    clientName: 'INSCO Test Client',
+    facility: 'Vessel Shop',
+    weldJointId: 'WJ-3D-01',
+    inspectorName: 'Eng. Test',
+    inspectorLevel: 'Level II',
+    inspectorCertNumber: 'CERT-123',
+    selectedCode: 'asme_viii',
+    codeClauseCitation: 'ASME Sec VIII Div 1 (UW-51)',
+    materialSpecification: 'SA-516 Gr.70',
+    plateThicknessMm: 25,
+    specimenGeometry: 'flat',
+    instrumentMode: 'ut',
+    grooveType: 'double_v',
+    jointType: 'Double-V (X) Butt Weld',
+    probeModel: 'USM 35X',
+    probeAngleDeg: 60,
+    probeFrequencyMhz: 4.0,
+    velocityMs: 3240,
+    zeroDelayUs: 1.25,
+    gainDb: 48,
+    calBlockUsed: 'IIW V1',
+    flawName: 'Root Crack',
+    flawCategory: 'Planar',
+    soundPathMm: 45,
+    trueDepthMm: 22.5,
+    surfaceDistMm: 39,
+    flawLengthMm: 14,
+    flawHeightMm: 3.5,
+    flawWidthMm: 1.2,
+    flawVolumeMm3: 30.8,
+    eqSphereDiaMm: 3.9,
+    remainingLigamentMm: 21.5,
+    flawTiltDeg: 30,
+    flawYawDeg: 0,
+    incidenceAngleDeg: 0.0,
+    echoFactorPct: 100,
+    volumetricSnapshots: [
+      {
+        id: 'snap_test_1',
+        createdAt: '2026-12-24T12:00:00.000Z',
+        weldJointId: 'WJ-3D-01',
+        specimenGeometry: 'flat',
+        pipeOuterDiameterMm: 219,
+        plateThicknessMm: 25,
+        grooveType: 'double_v',
+        flawId: 'root_crack',
+        flawCode: 'RC',
+        flawNameEn: 'Root Crack',
+        flawNameAr: 'شرخ جذر',
+        flawCategory: 'Planar',
+        lengthMm: 14,
+        heightMm: 3.5,
+        widthMm: 1.2,
+        volumeMm3: 30.8,
+        eqSphereDiaMm: 3.9,
+        remainingLigamentMm: 21.5,
+        tiltDeg: 30,
+        yawDeg: 0,
+        incidenceAngleDeg: 0,
+        echoFactorPct: 100,
+        echoAmplitudePct: 86,
+        beamAngleDeg: 60,
+        codeLabel: 'ASME VIII',
+        verdict: 'REJECT',
+      },
+    ],
+    echoAmplitudePct: 86,
+    isReject: true,
+    codeExplanation: 'Planar crack rejected.',
+    language: 'en',
+  });
+
+  const pdfOutput = doc.output('arraybuffer');
+  assert.ok(pdfOutput.byteLength > 1000);
+});
+
+
 

@@ -28,8 +28,8 @@
         "ISO 17640",
         "API 1104"
       ],
-      "checksum": "541a4af31ec87ae183160297012b4909f591d42dd92136213e2088eedaf8cf3c",
-      "bytes": 59349
+      "checksum": "1ebe191e9411729ab5d5d17f2d721eda2da8c5066f133ef3b1cbc58bb5b379f3",
+      "bytes": 60668
     },
     {
       "id": "edb-book-pt",
@@ -55,8 +55,8 @@
         "ISO 3452",
         "AWS D1.1"
       ],
-      "checksum": "0dec638149be1880dcb45994c60f24b89f73b97379628ccedbe8056991f360a6",
-      "bytes": 46471
+      "checksum": "3f554daf7e4aa6e98c907dfc3e6ba23a74667742fc4a5179437b8adafc2e6369",
+      "bytes": 47835
     },
     {
       "id": "edb-book-mt",
@@ -82,8 +82,8 @@
         "AWS D1.1",
         "API 1104"
       ],
-      "checksum": "ae4e7c326768c5dabefce96da8179d056a45eb802f544936906a33703b2cfc01",
-      "bytes": 47445
+      "checksum": "5ecff2dc6821e8c1eb1e343843ff841e0d82da99531e4390101f207f3de99c9e",
+      "bytes": 48518
     },
     {
       "id": "edb-book-rt",
@@ -109,8 +109,8 @@
         "ISO 17636",
         "ASTM E1032"
       ],
-      "checksum": "d01b51138dfb54ef6250822ebaed680334a3b9b4f114b0a73b9398cda7270142",
-      "bytes": 51590
+      "checksum": "80182c9a191f69de08c75d7e4a7f03c470923f5fccc785fa1178ec4bde2875d5",
+      "bytes": 52440
     },
     {
       "id": "edb-book-et",
@@ -163,8 +163,8 @@
         "API 570",
         "AWS D1.1"
       ],
-      "checksum": "ca1f795a7790f871e1a6e1258b9d030c11c612b1413d94aee3f82c20949dcf16",
-      "bytes": 46157
+      "checksum": "aabda66b13c926638297298c1882f06f92e2f71c6527249ff447d00f01766f4c",
+      "bytes": 46552
     },
     {
       "id": "edb-book-materials",

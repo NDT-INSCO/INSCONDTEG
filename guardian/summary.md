@@ -1,10 +1,10 @@
-## guardian cycle — breach
+## guardian cycle — warn
 
-- run: `2026-12-25T04:32:36.909Z` (38s)
+- run: `2026-12-25T18:18:36.184Z` (39s)
 - entry bundle: **847 KB** (`assets/index-hwLySyxG.js`)
 - largest chunk: **2084 KB** (`assets/AcademyContent-Bl4ZSDZb.js`)
 - total JS: **13379 KB** · published site: **32099 KB** in 210 files
-- previous cycle: `2026-12-24T21:55:17.412Z`
+- previous cycle: `2026-12-25T04:31:58.990Z`
 
 ### Steps
 
@@ -17,14 +17,13 @@
 ### Budgets
 
 | entry bundle | 847 KB | 847 KB | 0% | ok |
-| largest chunk | 2084 KB | 1784 KB | +16.8% | breach |
-| total JavaScript | 13379 KB | 13033 KB | +2.7% | warn |
-| total published site | 32099 KB | 31739 KB | +1.1% | warn |
+| largest chunk | 2084 KB | 2084 KB | 0% | ok |
+| total JavaScript | 13379 KB | 13379 KB | 0% | warn |
+| total published site | 32099 KB | 32099 KB | 0% | warn |
 | published file count | 210 | 210 | 0% | ok |
 
 ### Needs attention (a breach fails the cycle; a warning does not)
 
-- largest chunk: 2084 KB — Grew 16.8% in one cycle (growth limit 10%)
 - total JavaScript: 13379 KB — Over the warning limit 12600
 - total published site: 32099 KB — Over the warning limit 31600
 

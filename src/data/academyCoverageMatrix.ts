@@ -952,18 +952,19 @@ const ASSESSMENT_ROWS: CoverageRow[] = [
     disciplineId: 'core_foundations',
     topicAr: 'حالات عملية متكاملة: طلب الفحص ← مراجعة المستندات ← اختيار الطريقة ← التنفيذ ← إصدار التقرير',
     topicEn: 'Integrated cases: inspection request → document review → method selection → execution → report issuance',
-    status: 'missing',
+    status: 'partial',
     priority: 'critical',
     phase: 'phase4',
     gapAr:
-      '13 مهمة عملية تغطي مهام منفردة فقط؛ لا يوجد سيناريو يمر بالطالب بالدورة كاملة من الطلب إلى التقرير مع قرارات وسيطة موثقة.',
+      'أُنشئ دفتر الحالات المتكامل: ست حالات قائمة تمر بالدورة الكاملة (طلب ← مستندات ← اختيار الطريقة ← تنفيذ وتسجيل ← تقييم وتقرير) بنقاط قرار وسيطة موثقة فوق موارد موجودة؛ يبقى السيناريو التفاعلي المسجِل للقرارات داخل نظام التقييم مخططاً (case-request-to-report).',
     gapEn:
-      'The 13 practical tasks cover single steps only; no scenario walks the learner through the full cycle from request to report with logged intermediate decisions.',
+      'The integrated case book now exists: six existing cases walk the full cycle (request → documents → method selection → execution & recording → evaluation & report) with documented intermediate decision points over existing resources; the interactive scenario logging decisions inside the assessment system remains planned (case-request-to-report).',
     sources: [
       { ref: 'ISO/IEC 17020', roleAr: 'إطار أعمال جهاز التفتيش' },
       { ref: 'IAEA TECDOC-628 Rev.2', roleAr: 'التدريب النظري والعملي المتكامل' },
     ],
     resources: [
+      { kind: 'path', id: 'integrated-case-book', status: 'existing', noteAr: 'دفتر الحالات المتكامل — الدورة الكاملة بنقاط قرار موثقة' },
       prac('pa-vt-geometry'),
       prac('pa-ut-weld-scan'),
       planned('case-file', 'case-request-to-report', 'سلسلة حالات: من طلب الفحص إلى التقرير والتوصية'),
@@ -1029,9 +1030,9 @@ const ASSESSMENT_ROWS: CoverageRow[] = [
     priority: 'high',
     phase: 'phase4',
     gapAr:
-      'بنوك أسئلة الوحدات وNDE-Ed ومكتبة المعرفة موجودة بفواصل عبور؛ ينقص فصل صريح بمستويات (تمهيدي/تطبيق/تحليل) وامتحانات مستوى مستقلة لكل تخصص.',
+      'مصفوفة أهداف الكفاءة صارت موسومة بمستويات صريحة (تمهيدي/تطبيق/تحليل) لكل تخصص بمرجع واحد لكل هدف؛ تبقى امتحانات المستوى المستقلة لكل تخصص مخططة.',
     gapEn:
-      'Module, NDE-Ed and knowledge question banks exist with pass thresholds; missing an explicit tiering (foundation/application/analysis) and independent level exams per specialty.',
+      'The competency objectives matrix now carries explicit tiers (foundation/application/analysis) per specialty with one reference per objective; independent level exams per specialty remain planned.',
     sources: [
       { ref: 'ISO 9712 (levels 1–3 — تعليمي فقط)', roleAr: 'هيكل المستويات للتطوير التعليمي لا للتأهيل' },
       { ref: 'ASNT SNT-TC-1A', roleAr: 'إطار صاحب العمل — يُشرح منفصلاً عن ISO 9712' },
@@ -1041,6 +1042,7 @@ const ASSESSMENT_ROWS: CoverageRow[] = [
       quiz('curriculum:mod_api_2_vessels_tanks'),
       quiz('nde_ed:ut-calibration'),
       quiz('knowledge:rbi'),
+      { kind: 'path', id: 'competency-framework', status: 'existing', noteAr: 'مصفوفة أهداف الكفاءة موسومة بمستويات تمهيدي/تطبيق/تحليل' },
       planned('exam', 'exam-discipline-levels', 'امتحانات مستقلة لكل مستوى لكل تخصص'),
     ],
   },
@@ -1054,9 +1056,9 @@ const ASSESSMENT_ROWS: CoverageRow[] = [
     priority: 'medium',
     phase: 'phase4',
     gapAr:
-      'التدريبات (drills) وبنوك الوحدات فيها محاور قرار جيدة؛ ينقص ترميز كل سؤال بنوع تفكير وصعوبة، وإلزام أسئلة القبول بذكر الكود والإصدار في الإجابة الصحيحة.',
+      'ترميز نوع التفكير والصعوبة موجود في أسئلة NDE-Ed ويقاس الآن بتقرير تغطية آلي حي داخل إطار الكفاءة؛ يبقى تعميم الوسم على كل بنوك الأسئلة وإلزام ذكر الكود والإصدار في الإجابات الصحيحة لأسئلة القبول مخططاً.',
     gapEn:
-      'Drills and unit banks contain good decision scenarios; missing per-question thinking-type and difficulty tagging, and requiring code + edition inside correct answers to acceptance questions.',
+      'Thinking-type and difficulty tagging exists across NDE-Ed questions and is now measured by a live coverage report inside the competency framework; extending the tags to every question bank and requiring code + edition inside correct acceptance answers remain planned.',
     sources: [
       { ref: 'IAEA TECDOC-628 Rev.2', roleAr: 'تصميم أسئلة التدريب' },
       { ref: 'ISO/IEC Guide 98-3 (GUM)', roleAr: 'أسئلة تحليل الخطأ والقرار' },
@@ -1064,6 +1066,7 @@ const ASSESSMENT_ROWS: CoverageRow[] = [
     resources: [
       quiz('curriculum:mod_weld_2_codes'),
       quiz('curriculum:mod_qaqc_3_arbitration'),
+      { kind: 'path', id: 'competency-framework', status: 'existing', noteAr: 'تقرير تغطية وسم الأسئلة (نوع التفكير × الصعوبة) من البيانات الحية' },
       planned('dataset', 'data-question-taxonomy', 'تصنيف بنك الأسئلة: نوع التفكير × الصعوبة × الكود'),
     ],
   },

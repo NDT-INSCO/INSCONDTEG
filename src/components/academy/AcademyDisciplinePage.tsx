@@ -12,6 +12,7 @@ import type { DisciplineArea } from '../../utils/portalRoutes';
 import { getDisciplineBooks, DISCIPLINE_LAB_LINKS } from '../../data/academyDisciplineResources';
 import { foundationUnitsForDiscipline } from '../../data/foundationsCurriculum';
 import { IndustrialCoverageCard } from './IndustrialCoverageCard';
+import { CompetencyObjectivesCard } from './CompetencyObjectivesCard';
 import { NDE_ED_COURSES } from '../../data/ndeEd';
 import { CurriculumQuizEngine } from './CurriculumQuizEngine';
 import { navigateToCompanionCourse, navigateToCompanionTextbook } from '../../utils/labLessonBridge';
@@ -268,6 +269,7 @@ export const AcademyDisciplinePage: React.FC<AcademyDisciplinePageProps> = ({
       {area === 'exams' && <section aria-label={isAr ? 'اختبارات التخصص' : 'Discipline exams'} className="space-y-3">
         <div className="rounded-xl border border-[#29315b] bg-[#10132b] p-4"><h3 className="text-sm font-black text-white">{isAr ? 'اختبارات هذا التخصص فقط' : 'Assessments for this discipline only'}</h3>
           <p className="mt-1 text-xs leading-6 text-slate-400">{isAr ? 'تم ضبط بنك الأسئلة على التخصص الحالي؛ يمكنك اختيار اختبار الوحدة أو مراجعة شرح الإجابة بعد كل محاولة.' : 'The question bank is filtered to the current discipline. Choose a module assessment and review the rationale after each attempt.'}</p></div>
+        <CompetencyObjectivesCard language={language} disciplineId={discipline.id} onOpenHash={onOpenHash} />
         <CurriculumQuizEngine language={language} initialDisciplineId={discipline.id} onNavigateToDiscipline={() => onOpenHash(disciplineHash(discipline.id, 'study'))} />
       </section>}
 

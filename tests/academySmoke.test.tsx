@@ -51,6 +51,18 @@ test('the academy opens the self-study statement tab without crashing', () => {
 });
 
 
+test('the learner progress dashboards appear in Progress, not again in Learn', () => {
+  const learn = render(<EducationalAcademy language="en" section="learn" initialSubTab="textbooks" />);
+  assert.equal(learn.queryByText('Curriculum Progress & XP Tracker'), null);
+  assert.equal(learn.queryByTestId('academy-user-progress-dashboard'), null);
+  cleanup();
+
+  const progress = render(<EducationalAcademy language="en" section="progress" initialSubTab="completion_map" />);
+  assert.ok(progress.getByText('Curriculum Progress & XP Tracker'));
+  assert.ok(progress.getByTestId('academy-user-progress-dashboard'));
+  cleanup();
+});
+
 test('engineering mission control guides a learner through evidence-based UT decisions', () => {
   const ui = render(<EngineeringMissionControl language="ar" onOpenHash={() => undefined} />);
   assert.match(ui.container.textContent || '', /غرفة المهمة الهندسية/);

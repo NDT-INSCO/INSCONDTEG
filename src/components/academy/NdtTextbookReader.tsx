@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   Bookmark,
   Maximize2,
+  ShieldAlert,
   Minimize2,
   CheckCircle2,
   HelpCircle,
@@ -33,6 +34,13 @@ import { InteractiveBookExperiment } from './InteractiveBookExperiment';
 import { FormulaDisplay } from '../FormulaDisplay';
 import { AcademicAuditShelfBanner, AcademicCompanionPanel } from './AcademicCompanionPanel';
 import { ACADEMIC_BOOK_ENRICHMENTS } from '../../data/academicEnrichment';
+import {
+  reviewEntryFor,
+  isPublicationBlocked,
+  reviewStatusLabel,
+  reviewRiskLabel,
+  type AcademicReviewEntry,
+} from '../../data/academicReviewRegister';
 
 export interface NdtTextbookReaderProps {
   language: Language;
@@ -295,6 +303,13 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
     if (!activeBook || currentPageIndex <= 0) return null;
     return activeBook.pages[currentPageIndex - 1] || null;
   }, [activeBook, currentPageIndex]);
+
+  // Phase-1 scientific-confidence gate: is this page on the technical review register?
+  const pageReviewEntry: AcademicReviewEntry | undefined = useMemo(() => {
+    if (!activeBook || !currentPage) return undefined;
+    return reviewEntryFor(activeBook.id, currentPage.pageNumber);
+  }, [activeBook, currentPage]);
+  const pageReviewBlocked = pageReviewEntry ? isPublicationBlocked(pageReviewEntry) : false;
 
   // Sync read state & reading progress
   useEffect(() => {
@@ -1240,6 +1255,52 @@ export const NdtTextbookReader: React.FC<NdtTextbookReaderProps> = ({
                         {isAr ? currentPage.pageTitleAr : currentPage.pageTitleEn}
                       </h2>
                     </div>
+
+                    {/* Phase-1 technical review gate — publication-blocked pages declare themselves */}
+                    {pageReviewEntry && pageReviewBlocked ? (
+                      <section
+                        data-testid="page-technical-review-banner"
+                        aria-label={isAr ? 'بوابة المراجعة الفنية للصفحة' : 'Page technical review gate'}
+                        className={`rounded-2xl border p-4 sm:p-5 space-y-2.5 ${
+                          pageReviewEntry.risk === 'critical'
+                            ? 'border-red-500/50 bg-red-950/40 text-red-100'
+                            : 'border-amber-500/50 bg-amber-950/40 text-amber-100'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-black">
+                          <ShieldAlert className="w-4 h-4 shrink-0" />
+                          <span>
+                            {isAr ? 'بوابة المراجعة الفنية' : 'Technical review gate'}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-full border text-[11px] ${
+                            pageReviewEntry.risk === 'critical'
+                              ? 'border-red-400/60 text-red-200'
+                              : 'border-amber-400/60 text-amber-200'
+                          }`}>
+                            {reviewRiskLabel(pageReviewEntry.risk, isAr)}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-full border border-slate-400/50 text-[11px] text-slate-200">
+                            {reviewStatusLabel(pageReviewEntry.status, isAr)}
+                          </span>
+                        </div>
+                        <p className="text-xs sm:text-sm leading-relaxed">
+                          {isAr ? pageReviewEntry.issueAr : pageReviewEntry.issueEn}
+                        </p>
+                        <p className={`text-xs leading-relaxed font-semibold ${
+                          pageReviewEntry.risk === 'critical' ? 'text-red-200' : 'text-amber-200'
+                        }`}>
+                          <span className="font-black">
+                            {isAr ? 'الإجراء المطلوب: ' : 'Required action: '}
+                          </span>
+                          {isAr ? pageReviewEntry.requiredActionAr : pageReviewEntry.requiredActionEn}
+                        </p>
+                        <p className="text-[11px] opacity-80">
+                          {isAr
+                            ? 'هذه مادة تعليمية غير معتمدة فنياً؛ لا تُستخدم كحد قبول مرجعي قبل رفع الحظر بمراجعة موقّعة وبصمة محتوى.'
+                            : 'Educational content not yet technically approved; do not use it as a reference acceptance limit until the block is lifted by a signed review with a content fingerprint.'}
+                        </p>
+                      </section>
+                    ) : null}
 
                     {/* Chapter Learning Objectives (Start of Chapter) */}
                     {((isAr ? currentPage.learningObjectivesAr : currentPage.learningObjectivesEn) || currentPage.learningObjectivesAr)?.length ? (

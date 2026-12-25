@@ -67,6 +67,7 @@ import { CurriculumCertificatesView } from './academy/CurriculumCertificatesView
 import { PracticalAssessmentView } from './academy/PracticalAssessmentView';
 import { LearningPathsView } from './academy/LearningPathsView';
 import { FoundationsCurriculumView } from './academy/FoundationsCurriculumView';
+import { MethodCoverageMapView } from './academy/MethodCoverageMapView';
 import { AcademyStationNav, buildAcademyStations } from './academy/AcademyStationNav';
 import { GlobalLeaderboard } from './academy/GlobalLeaderboard';
 import { KnowledgeLeaderboard } from './academy/KnowledgeLeaderboard';
@@ -1430,37 +1431,34 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
           </div>
         )}
 
-        {/* Sub-Tab 3: 12 NDT Methods Guide */}
+        {/* Sub-Tab 3: Method Coverage Map — restructures the former static method cards */}
         {activeSubTab === 'methods' && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {NDT_METHODS.map((method) => (
-                <div
-                  key={method.id}
-                  className="bg-[#10132b] p-5 rounded-2xl border border-[#232958] space-y-3"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="w-10 h-10 rounded-lg bg-amber-500/20 text-amber-300 font-mono-code font-black text-sm flex items-center justify-center border border-amber-500/30">
-                      {method.code}
-                    </span>
-                    <span className="text-[10px] font-mono-code text-slate-400 px-2 py-0.5 rounded bg-[#0b0c1c]">
-                      {method.category}
-                    </span>
-                  </div>
-
-                  <h4 className="font-bold text-white text-base">
-                    {isAr ? method.name.ar : method.name.en}
-                  </h4>
-                  <div className="text-[11px] font-mono-code text-amber-400">
-                    {method.standards}
-                  </div>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    {isAr ? method.description.ar : method.description.en}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
+          <MethodCoverageMapView
+            language={language}
+            onOpenTextbook={(bookId, pageNumber) => {
+              setTextbookTarget({ bookId, pageNumber: pageNumber ?? 1 });
+              setActiveSubTab('textbooks');
+              window.scrollTo({ top: 320, behavior: 'smooth' });
+            }}
+            onOpenCourse={(courseId) => {
+              if (!courseId) return;
+              setCourseTarget(courseId);
+              setActiveSubTab('courses');
+              window.scrollTo({ top: 380, behavior: 'smooth' });
+            }}
+            onOpenKnowledge={() => {
+              setActiveSubTab('knowledge');
+              window.scrollTo({ top: 380, behavior: 'smooth' });
+            }}
+            onOpenLab={() => {
+              setActiveSubTab('workshops');
+              window.scrollTo({ top: 380, behavior: 'smooth' });
+            }}
+            onOpenPractical={() => {
+              setActiveSubTab('practical');
+              window.scrollTo({ top: 380, behavior: 'smooth' });
+            }}
+          />
         )}
 
         {/* Sub-Tab 4: Standards Library */}

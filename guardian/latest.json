@@ -1,157 +1,7 @@
 {
   "format": "insco-guardian/1",
-  "generatedAt": "2026-12-25T18:18:36.184Z",
+  "generatedAt": "2026-12-26T04:31:02.234Z",
   "cycles": [
-    {
-      "at": "2026-12-16T20:45:28.774Z",
-      "snapshot": {
-        "at": "2026-12-16T20:45:28.774Z",
-        "entryBundleKb": 1712,
-        "largestChunkKb": 5890,
-        "totalJsKb": 12649,
-        "totalDocsKb": 31148,
-        "docsFiles": 249,
-        "largestChunk": "assets/AcademyContent-CZzttQBH.js",
-        "entryBundle": "assets/index-GXE2fb5A.js"
-      },
-      "metrics": [
-        {
-          "key": "entryBundleKb",
-          "ar": "حزمة الدخول",
-          "en": "entry bundle",
-          "unit": "kb",
-          "value": 1712,
-          "previous": 1712,
-          "deltaPercent": 0,
-          "limit": 1900,
-          "severity": "ok",
-          "reason": null
-        },
-        {
-          "key": "largestChunkKb",
-          "ar": "أكبر حزمة",
-          "en": "largest chunk",
-          "unit": "kb",
-          "value": 5890,
-          "previous": 5890,
-          "deltaPercent": 0,
-          "limit": 5850,
-          "severity": "warn",
-          "reason": {
-            "ar": "تجاوز حد التحذير 5850",
-            "en": "Over the warning limit 5850"
-          }
-        },
-        {
-          "key": "totalJsKb",
-          "ar": "إجمالي JavaScript",
-          "en": "total JavaScript",
-          "unit": "kb",
-          "value": 12649,
-          "previous": 12649,
-          "deltaPercent": 0,
-          "limit": 12600,
-          "severity": "warn",
-          "reason": {
-            "ar": "تجاوز حد التحذير 12600",
-            "en": "Over the warning limit 12600"
-          }
-        },
-        {
-          "key": "totalDocsKb",
-          "ar": "إجمالي الموقع المنشور",
-          "en": "total published site",
-          "unit": "kb",
-          "value": 31148,
-          "previous": 31148,
-          "deltaPercent": 0,
-          "limit": 31600,
-          "severity": "ok",
-          "reason": null
-        },
-        {
-          "key": "docsFiles",
-          "ar": "عدد ملفات الموقع",
-          "en": "published file count",
-          "unit": "files",
-          "value": 249,
-          "previous": 249,
-          "deltaPercent": 0,
-          "limit": 250,
-          "severity": "ok",
-          "reason": null
-        }
-      ],
-      "verdict": "warn",
-      "needsReview": true,
-      "corpus": {
-        "generatedAt": "2026-12-16T20:46:09.926Z",
-        "totalSamples": 384,
-        "trainableSamples": 96,
-        "blockedSamples": 288,
-        "decisions": 144,
-        "bySource": {
-          "academy-lesson": {
-            "samples": 0,
-            "decisions": 0
-          },
-          "university-record": {
-            "samples": 0,
-            "decisions": 0
-          },
-          "textbook-page": {
-            "samples": 212,
-            "decisions": 106
-          },
-          "nde-ed-lesson": {
-            "samples": 76,
-            "decisions": 38
-          }
-        },
-        "next": [
-          {
-            "locator": "book-ae-lt#p1",
-            "source": "textbook-page",
-            "languages": [
-              "ar",
-              "en"
-            ]
-          },
-          {
-            "locator": "book-ae-lt#p2",
-            "source": "textbook-page",
-            "languages": [
-              "ar",
-              "en"
-            ]
-          },
-          {
-            "locator": "book-ae-lt#p3",
-            "source": "textbook-page",
-            "languages": [
-              "ar",
-              "en"
-            ]
-          },
-          {
-            "locator": "book-ae-lt#p4",
-            "source": "textbook-page",
-            "languages": [
-              "ar",
-              "en"
-            ]
-          },
-          {
-            "locator": "book-ae-lt#p5",
-            "source": "textbook-page",
-            "languages": [
-              "ar",
-              "en"
-            ]
-          }
-        ]
-      }
-    },
     {
       "at": "2026-12-17T04:33:38.667Z",
       "snapshot": {
@@ -3530,6 +3380,156 @@
       "needsReview": false,
       "corpus": {
         "generatedAt": "2026-12-25T18:18:36.173Z",
+        "totalSamples": 384,
+        "trainableSamples": 96,
+        "blockedSamples": 288,
+        "decisions": 144,
+        "bySource": {
+          "academy-lesson": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "university-record": {
+            "samples": 0,
+            "decisions": 0
+          },
+          "textbook-page": {
+            "samples": 212,
+            "decisions": 106
+          },
+          "nde-ed-lesson": {
+            "samples": 76,
+            "decisions": 38
+          }
+        },
+        "next": [
+          {
+            "locator": "book-ae-lt#p1",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p2",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p3",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p4",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          },
+          {
+            "locator": "book-ae-lt#p5",
+            "source": "textbook-page",
+            "languages": [
+              "ar",
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at": "2026-12-26T04:30:21.573Z",
+      "snapshot": {
+        "at": "2026-12-26T04:30:21.573Z",
+        "entryBundleKb": 847,
+        "largestChunkKb": 2084,
+        "totalJsKb": 13379,
+        "totalDocsKb": 32099,
+        "docsFiles": 210,
+        "largestChunk": "assets/AcademyContent-Bl4ZSDZb.js",
+        "entryBundle": "assets/index-hwLySyxG.js"
+      },
+      "metrics": [
+        {
+          "key": "entryBundleKb",
+          "ar": "حزمة الدخول",
+          "en": "entry bundle",
+          "unit": "kb",
+          "value": 847,
+          "previous": 847,
+          "deltaPercent": 0,
+          "limit": 1900,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "largestChunkKb",
+          "ar": "أكبر حزمة",
+          "en": "largest chunk",
+          "unit": "kb",
+          "value": 2084,
+          "previous": 2084,
+          "deltaPercent": 0,
+          "limit": 5850,
+          "severity": "ok",
+          "reason": null
+        },
+        {
+          "key": "totalJsKb",
+          "ar": "إجمالي JavaScript",
+          "en": "total JavaScript",
+          "unit": "kb",
+          "value": 13379,
+          "previous": 13379,
+          "deltaPercent": 0,
+          "limit": 12600,
+          "severity": "warn",
+          "reason": {
+            "ar": "تجاوز حد التحذير 12600",
+            "en": "Over the warning limit 12600"
+          }
+        },
+        {
+          "key": "totalDocsKb",
+          "ar": "إجمالي الموقع المنشور",
+          "en": "total published site",
+          "unit": "kb",
+          "value": 32099,
+          "previous": 32099,
+          "deltaPercent": 0,
+          "limit": 31600,
+          "severity": "warn",
+          "reason": {
+            "ar": "تجاوز حد التحذير 31600",
+            "en": "Over the warning limit 31600"
+          }
+        },
+        {
+          "key": "docsFiles",
+          "ar": "عدد ملفات الموقع",
+          "en": "published file count",
+          "unit": "files",
+          "value": 210,
+          "previous": 210,
+          "deltaPercent": 0,
+          "limit": 250,
+          "severity": "ok",
+          "reason": null
+        }
+      ],
+      "verdict": "warn",
+      "needsReview": false,
+      "corpus": {
+        "generatedAt": "2026-12-26T04:31:02.226Z",
         "totalSamples": 384,
         "trainableSamples": 96,
         "blockedSamples": 288,

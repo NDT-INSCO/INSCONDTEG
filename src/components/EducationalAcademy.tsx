@@ -72,6 +72,7 @@ import { AcademyStationNav, buildAcademyStations } from './academy/AcademyStatio
 import { GlobalLeaderboard } from './academy/GlobalLeaderboard';
 import { KnowledgeLeaderboard } from './academy/KnowledgeLeaderboard';
 import { AcademyCompletionMap } from './academy/AcademyCompletionMap';
+import { PerformanceLogCard } from './academy/PerformanceLogCard';
 import { AcademyRoadmap } from './academy/AcademyRoadmap';
 import { CertificationCenter } from './academy/CertificationCenter';
 import { CertificationExamSimulation } from './academy/CertificationExamSimulation';
@@ -1568,7 +1569,10 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
 
         {/* Sub-Tab 5C: Academy Completion Map */}
         {activeSubTab === 'completion_map' && (
-          <AcademyCompletionMap language={language} />
+          <div className="space-y-6">
+            <AcademyCompletionMap language={language} />
+            <PerformanceLogCard language={language} onOpenHash={onOpenHashProp} />
+          </div>
         )}
 
         {/* Sub-Tab 5D: Academy Student Learning Path & Career Roadmap */}

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { LessonQuizPack, LessonQuizSourceKind } from '../data/curriculumLessonQuizzes';
 import { ENGINEERING_DISCIPLINES } from '../data/academyCurriculum';
 import { markModuleCompleted } from './curriculumProgress';
+import { recordQuizAttemptOutcomes } from './quizMistakeLog';
 import {
   getCurrentStudentProfile,
   getKnowledgeLeaderboard,
@@ -131,6 +132,9 @@ export function submitLessonQuizAttempt(
       correctCount += 1;
     }
   }
+
+  // Phase 4 batch 2: per-question outcome log feeds the performance/remediation card.
+  recordQuizAttemptOutcomes(pack, selectedAnswers);
 
   const { scorePct, passed, candidateXp } = calculateQuizAttemptXp(
     correctCount,

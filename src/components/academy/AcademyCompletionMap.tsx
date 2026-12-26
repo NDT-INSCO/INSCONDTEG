@@ -18,12 +18,14 @@ import {
 } from 'lucide-react';
 import { Language } from '../../types';
 import { ENGINEERING_DISCIPLINES, WORKSHOP_LABS } from '../../data/academyCurriculum';
+import { PerformanceLogCard } from './PerformanceLogCard';
 
 interface AcademyCompletionMapProps {
   language: Language;
+  onOpenHash?: (hash: string) => void;
 }
 
-export const AcademyCompletionMap: React.FC<AcademyCompletionMapProps> = ({ language }) => {
+export const AcademyCompletionMap: React.FC<AcademyCompletionMapProps> = ({ language, onOpenHash }) => {
   const isAr = language === 'ar';
 
   const disciplineCount = ENGINEERING_DISCIPLINES.length;

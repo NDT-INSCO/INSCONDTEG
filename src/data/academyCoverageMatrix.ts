@@ -1056,9 +1056,9 @@ const ASSESSMENT_ROWS: CoverageRow[] = [
     priority: 'medium',
     phase: 'phase4',
     gapAr:
-      'ترميز نوع التفكير والصعوبة موجود في أسئلة NDE-Ed ويقاس الآن بتقرير تغطية آلي حي داخل إطار الكفاءة؛ يبقى تعميم الوسم على كل بنوك الأسئلة وإلزام ذكر الكود والإصدار في الإجابات الصحيحة لأسئلة القبول مخططاً.',
+      'صار التصنيف معمّماً على بنوك الأسئلة الأربعة القائمة (NDE-Ed، وحدات المناهج الثمانية، دروس المعرفة، مقالات الموسوعة) بتقرير حي يفرّق بين وسم صريح وتصنيف آلي معلن ويقيس ذكر الكود والإصدار؛ يبقى وسم الصعوبة الصريح لكل البنوك وإلزام الكود والإصدار في كل إجابة صحيحة مخططين، ولا يُقرأ من التصنيف الآلي حكم على أي سؤال.',
     gapEn:
-      'Thinking-type and difficulty tagging exists across NDE-Ed questions and is now measured by a live coverage report inside the competency framework; extending the tags to every question bank and requiring code + edition inside correct acceptance answers remain planned.',
+      'Classification now spans all four live question banks (NDE-Ed, eight-curriculum modules, knowledge lessons, encyclopedia articles) with a live report separating explicit tags from declared heuristic classification and measuring code plus edition citation; explicit difficulty tagging for every bank and requiring code + edition in every correct answer remain planned, and the heuristic classification passes no judgement on any question.',
     sources: [
       { ref: 'IAEA TECDOC-628 Rev.2', roleAr: 'تصميم أسئلة التدريب' },
       { ref: 'ISO/IEC Guide 98-3 (GUM)', roleAr: 'أسئلة تحليل الخطأ والقرار' },
@@ -1067,6 +1067,7 @@ const ASSESSMENT_ROWS: CoverageRow[] = [
       quiz('curriculum:mod_weld_2_codes'),
       quiz('curriculum:mod_qaqc_3_arbitration'),
       { kind: 'path', id: 'competency-framework', status: 'existing', noteAr: 'تقرير تغطية وسم الأسئلة (نوع التفكير × الصعوبة) من البيانات الحية' },
+      { kind: 'path', id: 'question-taxonomy', status: 'existing', noteAr: 'تصنيف الأسئلة عبر البنوك الأربعة: نوع التفكير × ذكر الكود والإصدار (وسم صريح مقابل آلي معلن)' },
       planned('dataset', 'data-question-taxonomy', 'تصنيف بنك الأسئلة: نوع التفكير × الصعوبة × الكود'),
     ],
   },
@@ -1076,18 +1077,19 @@ const ASSESSMENT_ROWS: CoverageRow[] = [
     disciplineId: 'core_foundations',
     topicAr: 'سجل أداء يوضح نقاط ضعف المتعلم بدل الدرجة النهائية فقط',
     topicEn: 'Learner performance log exposing weak points instead of a final score only',
-    status: 'missing',
+    status: 'partial',
     priority: 'medium',
     phase: 'phase4',
     gapAr:
-      'التقدم محفوظ على مستوى الدرس/الوحدة؛ لا يوجد تقرير أداء يربط الخطأ بنوعه (مفهوم/حساب/كود/إجراء) ويقترح درساً أو محاكياً معالجاً.',
+      'أُنشئ سجل أداء محلي يسجّل نتيجة كل سؤال في كل محاولة ويصنّفها إلى مفهوم/حساب/كود/إجراء ثم يقترح معالجة من موارد قائمة بمرجع واحد؛ يبقى تصدير السجل كتقرير موثق قابل للمشاركة وربطه بمقيم مخططاً، والسجل محلي وغير مُزامن ولا يُعد سجلاً موثقاً.',
     gapEn:
-      'Progress is stored per lesson/unit; no performance report classifies errors (concept/calculation/code/procedure) and prescribes a remedial lesson or simulator.',
+      'A local performance log now records every question outcome per attempt, classifies it as concept/calculation/code/procedure and prescribes remediation from existing resources with one canonical reference; exporting it as a shareable audited report and tying it to an assessor remain planned, and the log stays local, unsynced and non-audited.',
     sources: [
       { ref: 'ISO/IEC 17025:2017 §7.2 (competence records)', roleAr: 'نموذج سجلات الكفاءة والتقييم' },
       { ref: 'IAEA TECDOC-628 Rev.2', roleAr: 'سجلات تقدم المتدرب' },
     ],
     resources: [
+      { kind: 'path', id: 'performance-remediation', status: 'existing', noteAr: 'سجل أداء مصنَّف بمعالجة مقترحة (مفهوم/حساب/كود/إجراء) فوق موارد قائمة' },
       planned('dataset', 'data-performance-remediation', 'سجل أداء وتحليل فجوات ومعالجة مقترحة'),
     ],
   },

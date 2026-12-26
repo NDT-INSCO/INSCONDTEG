@@ -6,10 +6,13 @@ import { JSDOM } from 'jsdom';
 import {
   PRACTICAL_METHODS,
   PRACTICAL_TASKS,
+  PPA_BATCH_LIMITS,
+  PPA_METHOD_BATCHES,
   PPA_POLICY,
   getPracticalTask,
   tasksForMethod,
 } from '../src/data/practicalAssessment';
+import { ALL_LESSON_EXPERIMENT_IDS } from '../src/data/lessonSimulatorMap';
 
 class MemoryStorage {
   private store = new Map<string, string>();
@@ -240,4 +243,83 @@ test('a record can be created through the form and appears in the list', () => {
   assert.equal(stored[0].candidate, 'Test Candidate');
   assert.equal(summarise(stored[0]).outcome, 'meets');
   assert.ok(ui.getByText(/Candidate \(local\)/i));
+});
+
+/* ------------------------------------------------------------------ */
+/* المرحلة 4 — حزم المهام المستقلة (AE / LT / IRT / RBI / API / QA-QC)  */
+/* ------------------------------------------------------------------ */
+
+const BATCH_METHODS = ['AE', 'LT', 'IRT', 'RBI', 'API', 'QAQC'] as const;
+const NUMERIC_LIMIT_PATTERN = /\d+(?:[.,]\d+)?\s*(?:%|MPa|GPa|HB\b|HRC\b|HV\b|°C)/;
+
+test('every battery method has its own task, registered in the declared batch', () => {
+  for (const method of BATCH_METHODS) {
+    assert.ok(PRACTICAL_METHODS.includes(method), `method ${method} must be declared`);
+    assert.ok(tasksForMethod(method).length >= 1, `method ${method} needs a task`);
+  }
+  const declared = PPA_METHOD_BATCHES.flatMap((batch) => [...batch.taskIds]);
+  assert.equal(declared.length, BATCH_METHODS.length, 'each battery task appears once');
+  for (const taskId of declared) {
+    const task = getPracticalTask(taskId);
+    assert.ok(task, `batch task ${taskId} must exist in the bank`);
+    assert.ok(BATCH_METHODS.includes(task!.method as (typeof BATCH_METHODS)[number]), `${taskId} method`);
+  }
+  // The batch ids stay the ones the coverage matrix planned.
+  assert.deepEqual(PPA_METHOD_BATCHES.map((batch) => batch.id), ['pa-ae-lt-irt-battery', 'pa-rbi-api-qaqc-battery']);
+});
+
+test('the new battery tasks carry observable criteria, critical steps and equipment', () => {
+  const batchTaskIds = new Set(PPA_METHOD_BATCHES.flatMap((batch) => [...batch.taskIds]));
+  for (const taskId of batchTaskIds) {
+    const task = getPracticalTask(taskId)!;
+    assert.ok(task.criteria.length >= 4, `${taskId} needs at least four criteria`);
+    assert.ok(task.criteria.filter((criterion) => criterion.critical).length >= 1, `${taskId} needs a critical step`);
+    assert.ok(task.equipment.length >= 3, `${taskId} needs equipment`);
+    assert.ok(task.title.ar.trim() && task.title.en.trim(), `${taskId} bilingual title`);
+    assert.ok(task.objective.ar.trim() && task.objective.en.trim(), `${taskId} bilingual objective`);
+    assert.ok(task.procedureNote.ar.trim() && task.procedureNote.en.trim(), `${taskId} bilingual procedure note`);
+    assert.ok(task.safety.ar.trim() && task.safety.en.trim(), `${taskId} bilingual safety note`);
+    for (const criterion of task.criteria) {
+      assert.ok(criterion.label.ar.trim() && criterion.label.en.trim(), `${taskId}/${criterion.id} label`);
+      assert.ok(criterion.evidence.ar.trim() && criterion.evidence.en.trim(), `${taskId}/${criterion.id} evidence`);
+    }
+    // Every battery task must end by declining the acceptance/fitness decision.
+    assert.ok(
+      task.criteria.some((criterion) => /الامتناع/.test(criterion.label.ar) || /Declines/.test(criterion.label.en)),
+      `${taskId} must include an explicit decision-declining step`
+    );
+  }
+});
+
+test('battery tasks link only to simulators that already exist', () => {
+  const batchTaskIds = new Set(PPA_METHOD_BATCHES.flatMap((batch) => [...batch.taskIds]));
+  for (const taskId of batchTaskIds) {
+    const task = getPracticalTask(taskId)!;
+    assert.ok(task.relatedSimulatorId, `${taskId} must link a related simulator`);
+    assert.ok(
+      (ALL_LESSON_EXPERIMENT_IDS as readonly string[]).includes(task.relatedSimulatorId!),
+      `${taskId} links unknown simulator ${task.relatedSimulatorId}`
+    );
+  }
+});
+
+test('battery texts stay free of numeric acceptance values and deny field experience', () => {
+  const batchTaskIds = new Set(PPA_METHOD_BATCHES.flatMap((batch) => [...batch.taskIds]));
+  for (const taskId of batchTaskIds) {
+    const task = getPracticalTask(taskId)!;
+    const text = [
+      task.title.ar, task.title.en,
+      task.objective.ar, task.objective.en,
+      task.procedureNote.ar, task.procedureNote.en,
+      task.safety.ar, task.safety.en,
+      ...task.criteria.flatMap((criterion) => [criterion.label.ar, criterion.label.en, criterion.evidence.ar, criterion.evidence.en]),
+    ].join(' ');
+    assert.ok(!NUMERIC_LIMIT_PATTERN.test(text), `${taskId} must not carry numeric acceptance-like values`);
+  }
+  assert.match(PPA_BATCH_LIMITS.ar, /ليس[ت]?\s+إثبات خبرة/);
+  assert.match(PPA_BATCH_LIMITS.en, /not proof of field experience/i);
+  assert.match(PPA_BATCH_LIMITS.ar, /ISO 9712/);
+  assert.match(PPA_BATCH_LIMITS.ar, /SNT-TC-1A/);
+  assert.match(PPA_BATCH_LIMITS.ar, /نظامان منفصلان|منفصلان/);
+  assert.ok(!NUMERIC_LIMIT_PATTERN.test(PPA_BATCH_LIMITS.ar) && !NUMERIC_LIMIT_PATTERN.test(PPA_BATCH_LIMITS.en));
 });

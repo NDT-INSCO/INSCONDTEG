@@ -245,10 +245,14 @@ test('textbook closing pages are substantively enriched and PracticalAssessment 
     }
   }
 
-  assert.equal(PRACTICAL_METHODS.length, 11);
-  for (const method of ['PAUT', 'TOFD', 'PWHT', 'COAT', 'CORR'] as const) {
-    assert.ok(PRACTICAL_METHODS.includes(method), `Missing practical method ${method}`);
+  // Phase 4 batch 3: the bank now covers every declared method, computed from the data.
+  const taskMethods = new Set(PRACTICAL_TASKS.map((t) => t.method));
+  assert.equal(PRACTICAL_METHODS.length, taskMethods.size, 'every declared method must have at least one task');
+  for (const method of PRACTICAL_METHODS) {
     assert.ok(PRACTICAL_TASKS.some((t) => t.method === method), `Missing practical task for ${method}`);
+  }
+  for (const method of ['PAUT', 'TOFD', 'PWHT', 'COAT', 'CORR', 'AE', 'LT', 'IRT', 'RBI', 'API', 'QAQC'] as const) {
+    assert.ok(PRACTICAL_METHODS.includes(method), `Missing practical method ${method}`);
   }
 
   const ppaUi = render(<PracticalAssessmentView language="en" initialMethod="PAUT" />);

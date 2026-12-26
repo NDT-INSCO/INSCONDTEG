@@ -20,6 +20,8 @@ import { Language } from '../../types';
 import {
   PRACTICAL_METHODS,
   PRACTICAL_TASKS,
+  PPA_BATCH_LIMITS,
+  PPA_METHOD_BATCHES,
   PPA_POLICY,
   PPA_SCALE,
   PracticalMethod,
@@ -266,6 +268,11 @@ const AssessmentForm: React.FC<{
         <div className="flex flex-wrap items-center gap-2">
           <span className="rounded bg-[#181d45] px-2 py-0.5 font-mono text-[10px] text-sky-300">{task.method}</span>
           <span className="flex items-center gap-1 text-[10px] text-slate-400"><Clock className="w-3 h-3" />{task.estimatedMinutes} {isAr ? 'دقيقة تقديرية' : 'min estimated'}</span>
+          {task.relatedSimulatorId && (
+            <span data-testid={`practical-simulator-${task.id}`} className="rounded bg-[#181d45] px-2 py-0.5 font-mono text-[10px] text-amber-300">
+              {isAr ? 'محاكي مرتبط: ' : 'related simulator: '}{task.relatedSimulatorId}
+            </span>
+          )}
         </div>
         <h3 className="mt-2 text-lg font-black text-white">{local(task.title, language)}</h3>
         <p className="mt-2 text-xs leading-6 text-slate-300">{local(task.objective, language)}</p>
@@ -465,6 +472,15 @@ export const PracticalAssessmentView: React.FC<PracticalAssessmentViewProps> = (
         <div className="text-xs leading-6 text-rose-100/90">
           <p className="font-black text-rose-200">{isAr ? 'ما هذا السجل وما ليس هو' : 'What this record is and is not'}</p>
           <p className="mt-1">{local(PPA_POLICY.statement, language)}</p>
+          <p data-testid="practical-batch-limits" className="mt-2">{local(PPA_BATCH_LIMITS, language)}</p>
+          <ul data-testid="practical-batch-scope" className="mt-1 list-disc ps-5 space-y-0.5">
+            {PPA_METHOD_BATCHES.map((batch) => (
+              <li key={batch.id}>
+                <span className="font-mono text-[10px] text-rose-200/80">{batch.id}</span>{' · '}
+                {local({ ar: batch.scopeAr, en: batch.scopeEn }, language)}
+              </li>
+            ))}
+          </ul>
           <button type="button" onClick={() => setShowPolicy(prev => !prev)} className="mt-2 text-[11px] font-bold text-rose-200 underline">
             {showPolicy ? (isAr ? 'إخفاء السياسة' : 'Hide policy') : (isAr ? 'عرض سياسة التقييم' : 'Show assessment policy')}
           </button>
@@ -508,6 +524,11 @@ export const PracticalAssessmentView: React.FC<PracticalAssessmentViewProps> = (
                 <span className="flex items-center gap-1 text-[10px] text-slate-500"><Clock className="w-3 h-3" />{item.estimatedMinutes} min</span>
               </div>
               <h3 className="mt-2 text-sm font-black text-white">{local(item.title, language)}</h3>
+              {item.relatedSimulatorId && (
+                <p data-testid={`practical-simulator-list-${item.id}`} className="mt-1 font-mono text-[10px] text-amber-300/80">
+                  {isAr ? 'محاكي مرتبط: ' : 'related simulator: '}{item.relatedSimulatorId}
+                </p>
+              )}
               <p className="mt-1 text-[11px] leading-6 text-slate-400">{local(item.objective, language)}</p>
               <p className="mt-2 text-[10px] text-slate-500">{item.criteria.length} {isAr ? 'معياراً' : 'criteria'} · {item.criteria.filter(c => c.critical).length} {isAr ? 'حرجة' : 'critical'} · {count} {isAr ? 'سجل' : 'records'}</p>
               <button type="button" onClick={() => { setTaskId(item.id); setStatus(''); }} className="mt-3 flex items-center justify-center gap-1 rounded-lg bg-teal-400 px-3 py-2 text-[11px] font-black text-slate-950">

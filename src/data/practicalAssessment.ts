@@ -4,7 +4,24 @@ export type LocalText = Record<Language, string>;
 
 const text = (ar: string, en: string): LocalText => ({ ar, en });
 
-export type PracticalMethod = 'VT' | 'PT' | 'MT' | 'UT' | 'RT' | 'ET' | 'PAUT' | 'TOFD' | 'PWHT' | 'COAT' | 'CORR';
+export type PracticalMethod =
+  | 'VT'
+  | 'PT'
+  | 'MT'
+  | 'UT'
+  | 'RT'
+  | 'ET'
+  | 'PAUT'
+  | 'TOFD'
+  | 'PWHT'
+  | 'COAT'
+  | 'CORR'
+  | 'AE'
+  | 'LT'
+  | 'IRT'
+  | 'RBI'
+  | 'API'
+  | 'QAQC';
 
 export interface PPACriterion {
   id: string;
@@ -26,6 +43,8 @@ export interface PracticalTask {
   safety: LocalText;
   estimatedMinutes: number;
   criteria: PPACriterion[];
+  /** محاكي قائم يسبق المهمة أو يدعمها (معرّف حقيقي من lessonSimulatorMap). */
+  relatedSimulatorId?: string;
 }
 
 /**
@@ -275,7 +294,161 @@ export const PRACTICAL_TASKS: PracticalTask[] = [
   },
 ];
 
-export const PRACTICAL_METHODS: PracticalMethod[] = ['VT', 'PT', 'MT', 'UT', 'RT', 'ET', 'PAUT', 'TOFD', 'PWHT', 'COAT', 'CORR'];
+export const PRACTICAL_METHODS: PracticalMethod[] = ['VT', 'PT', 'MT', 'UT', 'RT', 'ET', 'PAUT', 'TOFD', 'PWHT', 'COAT', 'CORR', 'AE', 'LT', 'IRT', 'RBI', 'API', 'QAQC'];
+
+/* ------------------------------------------------------------------ */
+/* المرحلة 4 — حزم المهام العملية المستقلة (AE / LT / IRT / RBI / API / QA-QC) */
+/* ------------------------------------------------------------------ */
+
+const BATCH_TASKS: PracticalTask[] = [
+  {
+    id: 'pa-ae-channel-sensitivity',
+    method: 'AE',
+    title: text('ضبط قناة استماع صوتي والتحقق من حساسيتها', 'Set up an AE channel and verify its sensitivity'),
+    objective: text('تركيب المستشعر بوسيط اقتران صحيح، والتحقق من القناة بمصدر مرجعي، وتسجيل خلفية الضوضاء قبل أي تفسير للإشارة.', 'Mount the sensor with correct couplant, verify the channel with a reference source, and record the noise background before interpreting any signal.'),
+    specimen: text('لوح فولاذي عليه موضع مصدر مرجعي يثبته المُقيِّم مسبقاً.', 'Steel plate with a reference-source location fixed by the assessor in advance.'),
+    equipment: ['AE sensor', 'couplant', 'preamplifier', 'reference source', 'acquisition unit'],
+    procedureNote: text('المُقيِّم يثبت موضع المصدر المرجعي وزمن التثبيت ورقم الإجراء وإصداره قبل البدء (إطار الإجراء المكتوب في النظام: ASME Sec V Art 12 / ASTM E1067). لا تُنقل حساسية قناة من محاكي إلى مهمة حقيقية.', 'The assessor fixes the reference-source location, hold time, procedure number and edition before starting (the written-procedure frame used in this system is ASME Sec V Art 12 / ASTM E1067). Channel sensitivity is never carried over from a simulator to a real task.'),
+    safety: text('سطح بارد وآمن، عزل الضوضاء الميكانيكية، لا ملامسة أجزاء متحركة أو ساخنة.', 'Cool safe surface, mechanical noise isolated, no contact with moving or hot parts.'),
+    estimatedMinutes: 30,
+    relatedSimulatorId: 'exp-ae-kaiser-felicity',
+    criteria: [
+      { id: 'c1', label: text('تركيب المستشعر بوسيط اقتران كافٍ', 'Mounts the sensor with adequate couplant'), evidence: text('المستشعر مثبت دون فراغ هوائي ظاهر، والوسيط موزع.', 'Sensor bonded with no visible air gap and couplant spread evenly.'), critical: true },
+      { id: 'c2', label: text('التحقق بالمصدر المرجعي قبل القياس', 'Verifies with the reference source before measuring'), evidence: text('نقرة/مصدر مرجعي مسجل على أكثر من قناة وقيمته موثقة.', 'Reference hit logged on more than one channel with its value recorded.'), critical: true },
+      { id: 'c3', label: text('ضبط العتبة من الإجراء لا من العادة', 'Sets the threshold from the procedure, not habit'), evidence: text('رقم الإجراء والبند الذي أخذت منه العتبة مذكوران.', 'Procedure number and clause used for the threshold are stated.') },
+      { id: 'c4', label: text('تسجيل خلفية الضوضاء لكل قناة', 'Records the noise background per channel'), evidence: text('قراءة خلفية قبل الاختبار وموثقة بزمنها.', 'A pre-test background reading recorded with its time.') },
+      { id: 'c5', label: text('الامتناع عن تصنيف الإشارة كعيب', 'Declines to classify the signal as a defect'), evidence: text('يذكر أن التصنيف يحتاج إجراءً وكوداً وإصداراً ومقيماً مؤهلاً.', 'States that classification needs a procedure, code and edition, and a qualified assessor.'), critical: true },
+    ],
+  },
+  {
+    id: 'pa-lt-vacuum-bubble',
+    method: 'LT',
+    title: text('اختبار تسرب بفقاعات تحت تفريغ وتوثيق الموضع', 'Vacuum bubble leak test with location recording'),
+    objective: text('تجهيز العينة، وتطبيق محلول الفقاعات، والمراقبة خلال الزمن المحدد، وتوثيق موضع كل فقاعة ودليلها.', 'Prepare the specimen, apply bubble solution, observe for the fixed time, and record every bubble location with its evidence.'),
+    specimen: text('عينة ملحومة مغلقة فيها تسرب مرجعي معلوم الموضع.', 'Closed welded specimen with a reference leak at a known location.'),
+    equipment: ['vacuum box', 'bubble solution', 'vacuum pump', 'inspection lamp', 'timer'],
+    procedureNote: text('درجة التفريغ وزمن المراقبة يحددهما المُقيِّم من الإجراء المكتوب؛ لا يمدّد المتدرب الزمن ولا يخفّض التفريغ لتحقيق نتيجة.', 'The assessor sets the vacuum level and observation time from the written procedure; the candidate neither extends the time nor lowers the vacuum to obtain a result.'),
+    safety: text('سطح جاف، تهوية، حماية عين، تجنب انبعاج العينة أو انفجارها.', 'Dry surface, ventilation, eye protection, avoid specimen collapse or bursting.'),
+    estimatedMinutes: 35,
+    relatedSimulatorId: 'exp-lt-vacuum-leak',
+    criteria: [
+      { id: 'c1', label: text('فحص العينة والنظافة قبل التطبيق', 'Inspects specimen and cleanliness before application'), evidence: text('السطح خالٍ من الزيوت والغبار قبل المحلول.', 'Surface free of oil and dust before the solution is applied.') },
+      { id: 'c2', label: text('تطبيق المحلول دون تجفيف موضعي', 'Applies solution without local drying'), evidence: text('طبقة رقيقة متصلة على كامل منطقة الاختبار.', 'A continuous thin film across the whole test area.'), critical: true },
+      { id: 'c3', label: text('تفريغ مطابق للقيمة المكتوبة', 'Vacuum matches the written value'), evidence: text('قيمة التفريغ المقروءة على الجهاز مسجلة بالوحدة.', 'Gauge vacuum reading recorded with its unit.') },
+      { id: 'c4', label: text('مراقبة خلال الزمن المحدد', 'Observes for the full fixed time'), evidence: text('بداية ونهاية المراقبة موثقتان، لا مراقبة متقطعة.', 'Start and end of observation recorded, no intermittent watching.'), critical: true },
+      { id: 'c5', label: text('تمييز الفقاعات المستمرة من المتقطعة', 'Distinguishes continuous from intermittent bubbles'), evidence: text('كل موضع مصنّف بنوع الفقاعة ودليلها.', 'Each location classified by bubble behaviour with its evidence.') },
+      { id: 'c6', label: text('الامتناع عن قرار قبول/رفض', 'Declines an accept/reject decision'), evidence: text('يذكر أن معدل التسرب المقبول يُقرأ من الكود وإصداره وسياق الخدمة.', 'States that the acceptable leak rate is read from the code, its edition and the service context.'), critical: true },
+    ],
+  },
+  {
+    id: 'pa-irt-emissivity-check',
+    method: 'IRT',
+    title: text('تصوير حراري مع ضبط الانبعاثية والحرارة المنعكسة', 'Thermal imaging with emissivity and reflected-temperature control'),
+    objective: text('ضبط الانبعاثية حسب مادة السطح وحرارة الانعكاس والمسافة، وأخذ مرجع مصاحب قبل الحكم على أي نقطة ساخنة.', 'Set emissivity for the surface material, reflected temperature and distance, and take a companion reference before judging any hotspot.'),
+    specimen: text('لوحة معدنية فيها تسخين موضعي وسطحان مختلفا الانبعاثية.', 'Metal plate with a local heat source and two surfaces of different emissivity.'),
+    equipment: ['thermal camera', 'high-emissivity reference tape', 'contact thermometer', 'distance marker'],
+    procedureNote: text('المُقيِّم يثبت نقاط القياس والمسافة قبل البدء، ويُذكر من أين أُخذت قيمة الانبعاثية؛ قيمة ناتجة عن المحاكي لا تُنقل إلى عينة حقيقية.', 'The assessor fixes the measurement points and distance before starting, and states where the emissivity value came from; a simulator-derived value is never carried onto a real specimen.'),
+    safety: text('تجنب ملامسة الأسطح الساخنة، حماية عين، تهوية منطقة التسخين.', 'Avoid contact with hot surfaces, eye protection, ventilate the heating area.'),
+    estimatedMinutes: 30,
+    relatedSimulatorId: 'exp-irt-blackbody-emissivity',
+    criteria: [
+      { id: 'c1', label: text('تحقق من صلاحية معايرة الكاميرا', 'Checks camera calibration validity'), evidence: text('تاريخ/حالة المعايرة مذكورة قبل أول قياس.', 'Calibration date or status stated before the first measurement.'), critical: true },
+      { id: 'c2', label: text('ضبط الانبعاثية حسب مادة السطح', 'Sets emissivity for the surface material'), evidence: text('قيمة الانبعاثية ومصدرها مذكوران لكل سطح.', 'Emissivity value and its source stated for each surface.') },
+      { id: 'c3', label: text('إدخال الحرارة المنعكسة والمسافة', 'Enters reflected temperature and distance'), evidence: text('القيمتان مدخلتان ومسجلتان.', 'Both values entered and recorded.') },
+      { id: 'c4', label: text('قياس مصاحب بجهاز تلامسي', 'Companion contact measurement'), evidence: text('قراءة تلامسية على نقطة مرجعية بجانب الصورة الحرارية.', 'A contact reading on a reference point alongside the thermal image.'), critical: true },
+      { id: 'c5', label: text('تسجيل الظروف المحيطة', 'Records ambient conditions'), evidence: text('حرارة محيطة، إشعاع شمسي/سطحي، والمسافة مسجلة.', 'Ambient temperature, solar or surrounding radiation and distance recorded.') },
+      { id: 'c6', label: text('الامتناع عن استنتاج العمر أو حدّ القبول', 'Declines to infer life or an acceptance limit'), evidence: text('يذكر أن ذلك يحتاج حساباً ومرجعاً هندسياً معتمداً.', 'States that this needs a calculation and an approved engineering reference.'), critical: true },
+    ],
+  },
+  {
+    id: 'pa-rbi-risk-ranking',
+    method: 'RBI',
+    title: text('ترتيب مخاطر معدات وبناء خريطة RBI موثقة', 'Rank equipment risk and build a documented RBI map'),
+    objective: text('جمع آليات التلف المحتملة من السجل والفحوص السابقة، وترتيب المعدات بالاحتمال والعاقبة، وتوثيق كل افتراض وفجوة.', 'Collect credible damage mechanisms from the register and prior inspections, rank equipment by likelihood and consequence, and document every assumption and gap.'),
+    specimen: text('سجل معدات مع بيانات فحص سابقة يقدمها المُقيِّم.', 'Equipment register with prior inspection data supplied by the assessor.'),
+    equipment: ['equipment register', 'damage mechanism checklist', 'prior inspection records', 'risk ranking sheet'],
+    procedureNote: text('الإطار المذكور في النظام هو API 580 ويُذكره المُقيِّم بإصداره النافذ؛ لا يُقدّر المتدرب احتمالاً بلا سند موثق، ولا يعتمد الترتيب قراراً هندسياً.', 'The frame used in this system is API 580, cited by the assessor with its governing edition; the candidate never estimates a likelihood without documentary support, and the ranking is not an engineering decision.'),
+    safety: text('مكتبي: لا مخاطر ميدانية، ومصادر البيانات فقط من السجلات المسموح بها.', 'Desk task: no field hazards, and data sources limited to permitted records.'),
+    estimatedMinutes: 45,
+    relatedSimulatorId: 'exp-rbi-ffs-lab',
+    criteria: [
+      { id: 'c1', label: text('تحديد آليات التلف من السجل', 'Identifies damage mechanisms from the register'), evidence: text('كل آلية مربوطة بمادة وخدمة وسجل سابق.', 'Each mechanism tied to material, service and prior record.'), critical: true },
+      { id: 'c2', label: text('ربط الاحتمال بدليل فحص', 'Ties likelihood to inspection evidence'), evidence: text('لكل تقدير احتمال مرجع أو تصريح بغياب الدليل.', 'Every likelihood estimate has a reference or an explicit statement that evidence is missing.') },
+      { id: 'c3', label: text('تقدير العاقبة بتصنيف معلن', 'Estimates consequence with a declared scale'), evidence: text('المقياس المستخدم ومصدره مذكوران قبل التقدير.', 'The scale used and its source stated before estimating.') },
+      { id: 'c4', label: text('توثيق الافتراضات والفجوات', 'Documents assumptions and gaps'), evidence: text('قائمة افتراضات وقائمة بيانات ناقصة مرفقة بالترتيب.', 'An assumptions list and a missing-data list accompany the ranking.'), critical: true },
+      { id: 'c5', label: text('الامتناع عن قرار سلامة/تكامل', 'Declines a fitness or integrity decision'), evidence: text('يذكر أن القرار لمهندس مختص ومرجع هندسي معتمد.', 'States that the decision belongs to a qualified engineer with an approved engineering reference.'), critical: true },
+    ],
+  },
+  {
+    id: 'pa-api-remaining-life-calc',
+    method: 'API',
+    title: text('حساب معدل التآكل والعمر المتبقي من مسحين', 'Compute corrosion rate and remaining life from two surveys'),
+    objective: text('مقارنة مسحي سمك على النقاط نفسها، وحساب المعدل من الفارق والزمن، والتصريح بافتراض الخطية وعدم اليقين دون إصدار قرار ملاءمة.', 'Compare two thickness surveys on the same points, compute the rate from difference and interval, declare the linear assumption and uncertainty, and issue no fitness decision.'),
+    specimen: text('سجل قياسات سمك لنقاط مثبتة على خط أنابيب بتاريخين.', 'Thickness records for fixed points on a pipeline with two survey dates.'),
+    equipment: ['thickness records', 'point grid map', 'calculator', 'survey dates'],
+    procedureNote: text('تُقارن النقاط نفسها فقط؛ أي تغيير في نقطة القياس يُبطل المعدل ويجب أن يصرح به المتدرب. معايير الملاءمة تُقرأ من API 579/ASME FFS وإصدارهما وسياق الخدمة، ولا تُستنتج من هذه المهمة.', 'Only the same points are compared; any point substitution invalidates the rate and must be declared by the candidate. Fitness criteria are read from API 579/ASME FFS with their editions and the service context, and are never inferred from this task.'),
+    safety: text('مكتبي: لا مخاطر ميدانية؛ لا تُستخدم أرقام دون سجل مصدر.', 'Desk task: no field hazards; no number is used without its source record.'),
+    estimatedMinutes: 40,
+    relatedSimulatorId: 'exp-corrosion-remaining-life',
+    criteria: [
+      { id: 'c1', label: text('التحقق من تطابق نقاط القياس', 'Confirms the measurement points match'), evidence: text('خريطة النقاط مقارنة ومطابقة أو الفرق مصرح به.', 'Point map compared and matched, or any difference explicitly declared.'), critical: true },
+      { id: 'c2', label: text('حساب المعدل بالوحدة والزمن الصحيحين', 'Computes the rate with correct unit and interval'), evidence: text('المعادلة والوحدات والفاصل الزمني مكتوبة قبل الرقم.', 'Formula, units and time interval written before the number.') },
+      { id: 'c3', label: text('التصريح بافتراض الخطية', 'Declares the linear assumption'), evidence: text('يذكر أن التمديد الخطي افتراض ويحتاج تحققاً.', 'States that linear extrapolation is an assumption requiring verification.') },
+      { id: 'c4', label: text('تقدير أثر عدم اليقين', 'Estimates the uncertainty effect'), evidence: text('أثر دقة القياس على النتيجة مذكور لا مهمَل.', 'The effect of measurement resolution on the result is stated, not ignored.') },
+      { id: 'c5', label: text('الامتناع عن قرار ملاءمة', 'Declines a fitness-for-service decision'), evidence: text('يذكر أن القرار لمهندس مختص بمرجع API 579/ASME FFS وإصداره.', 'States that the decision belongs to a qualified engineer under API 579/ASME FFS and its edition.'), critical: true },
+    ],
+  },
+  {
+    id: 'pa-qaqc-itp-holds',
+    method: 'QAQC',
+    title: text('تنفيذ نقاط الإيقاف والشهود وإصدار تقرير عدم مطابقة', 'Execute ITP hold and witness points and raise an NCR'),
+    objective: text('قراءة خطة الفحص والاختبار، وتمييز نقطة الإيقاف من نقطة الشاهد، وتوثيق الدليل، وإصدار تقرير عدم مطابقة عند الحاجة.', 'Read the inspection and test plan, distinguish hold from witness points, document the evidence, and raise a non-conformance report when needed.'),
+    specimen: text('خطة فحص واختبار وشهادة مطابقة مواد من نوع محدد يقدمها المُقيِّم.', 'An inspection and test plan plus a material certificate of a specified type supplied by the assessor.'),
+    equipment: ['ITP copy', 'inspection checklist', 'material certificate pack', 'NCR form', 'camera'],
+    procedureNote: text('المُقيِّم يحدد أي بند نقطة إيقاف وأي بند نقطة شاهد قبل البدء؛ لا يغيّر المتدرب التصنيف ليتجنب الانتظار. ISO 9712 وASNT SNT-TC-1A نظامان منفصلان للتأهيل، ولا يُستنتج من هذه المهمة أي منهما.', 'The assessor fixes which clauses are hold points and which are witness points before starting; the candidate never reclassifies a point to avoid waiting. ISO 9712 and ASNT SNT-TC-1A are separate qualification systems, and neither is implied by this task.'),
+    safety: text('ميداني: معدات حماية، تصريح عمل، والسلامة قبل سرعة الإنجاز.', 'Field: PPE, work permit, and safety ahead of speed.'),
+    estimatedMinutes: 35,
+    relatedSimulatorId: 'exp-qaqc-itp-lab',
+    criteria: [
+      { id: 'c1', label: text('تمييز نقطة الإيقاف من نقطة الشاهد', 'Distinguishes hold from witness points'), evidence: text('التصنيف مأخوذ من نص الخطة لا من الرأي.', 'Classification taken from the plan text, not opinion.'), critical: true },
+      { id: 'c2', label: text('إشعار الطرف المطلوب قبل التنفيذ', 'Notifies the required party before execution'), evidence: text('إشعار موثق بالزمن والجهة.', 'A notification recorded with time and party.') },
+      { id: 'c3', label: text('التحقق من نوع شهادة المطابقة', 'Verifies the certificate type'), evidence: text('نوع الشهادة مطابق لما تطلبه الخطة ومرتبط بالمادة المستلمة.', 'Certificate type matches the plan requirement and is tied to the received material.') },
+      { id: 'c4', label: text('توثيق الدليل الموضوعي', 'Documents objective evidence'), evidence: text('صورة أو قراءة أو توقيع مربوط بالبند.', 'A photo, reading or signature tied to the clause.') },
+      { id: 'c5', label: text('إصدار تقرير عدم مطابقة بدليل', 'Raises an NCR with evidence'), evidence: text('الوصف والمرجع والدليل والجهة المسؤولة في التقرير.', 'Description, reference, evidence and responsible party all present in the report.'), critical: true },
+      { id: 'c6', label: text('الامتناع عن اعتماد نهائي', 'Declines to grant final acceptance'), evidence: text('يذكر أن الاعتماد لجهة مختصة وبمرجعها التعاقدي.', 'States that final acceptance belongs to the responsible body under its contractual reference.'), critical: true },
+    ],
+  },
+];
+
+/**
+ * الحزمتان المعلنتان في مصفوفة التغطية، مفكَّكتان إلى مهام قائمة. النص هنا يوضح
+ * نطاق كل حزمة وحدودها صراحةً: تدريب تعليمي تحت مُقيِّم، وليس تأهيلاً ولا
+ * إثبات خبرة ميدانية، وأن ISO 9712 وASNT SNT-TC-1A نظامان منفصلان.
+ */
+export const PPA_METHOD_BATCHES = [
+  {
+    id: 'pa-ae-lt-irt-battery',
+    methodIds: ['AE', 'LT', 'IRT'] as PracticalMethod[],
+    taskIds: ['pa-ae-channel-sensitivity', 'pa-lt-vacuum-bubble', 'pa-irt-emissivity-check'],
+    scopeAr: 'حزمة AE وLT وIRT: تجهيز القناة والتحقق منها، وتفريغ ومراقبة الفقاعات، وضبط الانبعاثية والحرارة المنعكسة.',
+    scopeEn: 'AE, LT and IRT battery: channel setup and verification, vacuum bubble observation, and emissivity with reflected-temperature control.',
+  },
+  {
+    id: 'pa-rbi-api-qaqc-battery',
+    methodIds: ['RBI', 'API', 'QAQC'] as PracticalMethod[],
+    taskIds: ['pa-rbi-risk-ranking', 'pa-api-remaining-life-calc', 'pa-qaqc-itp-holds'],
+    scopeAr: 'حزمة RBI وAPI وQA-QC: ترتيب المخاطر وآليات التلف، وحساب معدل التآكل والعمر المتبقي، وتنفيذ نقاط الإيقاف والشهود وتقرير عدم المطابقة.',
+    scopeEn: 'RBI, API and QA-QC battery: risk ranking and damage mechanisms, corrosion-rate and remaining-life computation, and ITP hold/witness points with non-conformance reporting.',
+  },
+] as const;
+
+export const PPA_BATCH_LIMITS = {
+  ar: 'الحزم الست تدريب تعليمي تحت مُقيِّم مستقل: ليست امتحاناً معتمداً، وليست إثبات خبرة ميدانية، وليست تأهيلاً مهنياً، ولا تمنح ISO 9712 ولا ASNT SNT-TC-1A — وهما نظامان منفصلان يُشرح كل منهما من مصدره. أي قرار قبول أو ملاءمة يُقرأ من الكود وإصداره وسياق الخدمة ويتخذه مختص مؤهل.',
+  en: 'The six batteries are educational training under an independent assessor: not an accredited examination, not proof of field experience and not a professional qualification, and they grant neither ISO 9712 nor ASNT SNT-TC-1A — two separate systems, each explained from its own source. Any acceptance or fitness decision is read from the code, its edition and the service context and is made by a qualified specialist.',
+} as const;
+
+PRACTICAL_TASKS.push(...BATCH_TASKS);
+
 
 /** 0 = not observed, 1 = needs coaching, 2 = meets, 3 = exceeds (independent + explains why). */
 export const PPA_SCALE = [

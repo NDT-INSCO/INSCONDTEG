@@ -1006,9 +1006,9 @@ const ASSESSMENT_ROWS: CoverageRow[] = [
     priority: 'high',
     phase: 'phase4',
     gapAr:
-      'المهام الـ13 تغطي VT/PT/MT/UT/RT/ET/PAUT/TOFD/PWHT/طلاء/تآكل فقط؛ لا توجد مهام عملية لـ AE وLT وIRT وRBI وAPI وQA/QC.',
+      'صار لكل الطرق الـ17 مهمة عملية موثقة بمعايير أداء ودليل مطلوب وخطوات حرجة، بما فيها AE وLT وIRT وRBI وAPI وQA/QC في حزمتين مسجلتين؛ يبقى ما هو خارج نطاق النظام: مُقيِّم مؤهل مستقل لكل حزمة، وسجل تقييم قابل للاعتماد، وتغطية مهام متعددة داخل كل حزمة بدل مهمة واحدة.',
     gapEn:
-      'The 13 tasks cover VT/PT/MT/UT/RT/ET/PAUT/TOFD/PWHT/coating/corrosion only; no practical tasks exist for AE, LT, IRT, RBI, API inspection or QA/QC.',
+      'All 17 methods now have a documented practical task with performance criteria, required evidence and critical steps, including AE, LT, IRT, RBI, API and QA/QC in two registered batteries; what remains outside this system is an independent qualified assessor per battery, an auditable assessment record, and multiple tasks per battery instead of one.',
     sources: [
       { ref: 'ASME Sec V Art 10/11/12', roleAr: 'إطار LT وAE للإسناد العملي' },
       { ref: 'API 510/580', roleAr: 'مهام API/RBI الميدانية' },
@@ -1016,8 +1016,13 @@ const ASSESSMENT_ROWS: CoverageRow[] = [
     ],
     resources: [
       prac('pa-pwht-tc-chart'),
-      planned('practical', 'pa-ae-lt-irt-battery', 'حزمة مهام عملية AE/LT/IRT'),
-      planned('practical', 'pa-rbi-api-qaqc-battery', 'حزمة مهام RBI/API/QA-QC'),
+      prac('pa-ae-channel-sensitivity'),
+      prac('pa-lt-vacuum-bubble'),
+      prac('pa-irt-emissivity-check'),
+      prac('pa-rbi-risk-ranking'),
+      prac('pa-api-remaining-life-calc'),
+      prac('pa-qaqc-itp-holds'),
+      planned('practical', 'pa-assessor-evaluation', 'مُقيِّم مؤهل مستقل وسجل تقييم قابل للاعتماد لكل حزمة'),
     ],
   },
   {

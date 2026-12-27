@@ -1036,9 +1036,9 @@ const ASSESSMENT_ROWS: CoverageRow[] = [
     priority: 'high',
     phase: 'phase4',
     gapAr:
-      'مصفوفة أهداف الكفاءة صارت موسومة بمستويات صريحة (تمهيدي/تطبيق/تحليل) لكل تخصص بمرجع واحد لكل هدف؛ تبقى امتحانات المستوى المستقلة لكل تخصص مخططة.',
+      'صار لكل تخصص من الثمانية امتحان مستقل لكل مستوى (تمهيدي/تطبيق/تحليل) يُبنى حتمياً من الأسئلة القائمة بحسب تصنيف نوع التفكير المعلن، ويعطي عدداً صحيحاً وأنواع التفكير المخفقة ومسار معالجة بلا نجاح أو رسوب؛ يبقى ما هو خارج نطاق النظام: بنك أسئلة موسوم صراحةً بالمستوى، ومحتوى امتحان منفصل لكل من ISO 9712 وASNT SNT-TC-1A، والتحقق بمُقيِّم.',
     gapEn:
-      'The competency objectives matrix now carries explicit tiers (foundation/application/analysis) per specialty with one reference per objective; independent level exams per specialty remain planned.',
+      'Each of the eight specialties now has an independent exam per level (foundation/application/analysis) built deterministically from existing questions by the declared thinking-type classification, reporting a correct count, the missed thinking types and a remediation path with no pass or fail; what remains outside this system is an item bank explicitly tagged by level, exam content separated for ISO 9712 and ASNT SNT-TC-1A, and assessor verification.',
     sources: [
       { ref: 'ISO 9712 (levels 1–3 — تعليمي فقط)', roleAr: 'هيكل المستويات للتطوير التعليمي لا للتأهيل' },
       { ref: 'ASNT SNT-TC-1A', roleAr: 'إطار صاحب العمل — يُشرح منفصلاً عن ISO 9712' },
@@ -1049,7 +1049,8 @@ const ASSESSMENT_ROWS: CoverageRow[] = [
       quiz('nde_ed:ut-calibration'),
       quiz('knowledge:rbi'),
       { kind: 'path', id: 'competency-framework', status: 'existing', noteAr: 'مصفوفة أهداف الكفاءة موسومة بمستويات تمهيدي/تطبيق/تحليل' },
-      planned('exam', 'exam-discipline-levels', 'امتحانات مستقلة لكل مستوى لكل تخصص'),
+      { kind: 'path', id: 'level-exams', status: 'existing', noteAr: 'امتحان مستقل لكل تخصص × مستوى، مبني حتمياً من الأسئلة القائمة بلا نجاح/رسوب' },
+      planned('exam', 'exam-discipline-levels', 'بنك أسئلة موسوم صراحةً بالمستوى ومحتوى منفصل لـ ISO 9712 وASNT SNT-TC-1A بمُقيِّم'),
     ],
   },
   {

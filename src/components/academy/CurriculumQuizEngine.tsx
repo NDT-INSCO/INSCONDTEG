@@ -18,9 +18,11 @@ import {
 } from '../../data/curriculumLessonQuizzes';
 import { useLessonQuizStore } from '../../utils/lessonQuizStore';
 import { PostLessonQuizPanel } from './PostLessonQuizPanel';
+import { LevelExamPanel } from './LevelExamPanel';
 
 interface CurriculumQuizEngineProps {
   language: Language;
+  onOpenHash?: (hash: string) => void;
   quizTarget?: {
     disciplineId?: string;
     levelId?: string;
@@ -39,6 +41,7 @@ interface CurriculumQuizEngineProps {
 
 export const CurriculumQuizEngine: React.FC<CurriculumQuizEngineProps> = ({
   language,
+  onOpenHash,
   quizTarget,
   initialDisciplineId,
   initialModuleId,
@@ -127,6 +130,7 @@ export const CurriculumQuizEngine: React.FC<CurriculumQuizEngineProps> = ({
 
   return (
     <div dir={isAr ? 'rtl' : 'ltr'} className="space-y-6">
+      <LevelExamPanel language={language} initialDisciplineId={initialDisciplineId} onOpenHash={onOpenHash} />
       {/* Quiz System Header & Live XP / Rank HUD */}
       <div className="rounded-2xl border border-[#29315b] bg-[#10132b] p-5 sm:p-7 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">

@@ -1530,6 +1530,7 @@ export const EducationalAcademy: React.FC<EducationalAcademyProps> = ({
         {activeSubTab === 'quiz' && (
           <CurriculumQuizEngine
             language={language}
+            onOpenHash={onOpenHashProp}
             initialDisciplineId={quizTarget?.disciplineId}
             initialLevelId={quizTarget?.levelId}
             initialModuleId={quizTarget?.moduleId}

@@ -956,18 +956,19 @@ const ASSESSMENT_ROWS: CoverageRow[] = [
     priority: 'critical',
     phase: 'phase4',
     gapAr:
-      'أُنشئ دفتر الحالات المتكامل: ست حالات قائمة تمر بالدورة الكاملة (طلب ← مستندات ← اختيار الطريقة ← تنفيذ وتسجيل ← تقييم وتقرير) بنقاط قرار وسيطة موثقة فوق موارد موجودة؛ يبقى السيناريو التفاعلي المسجِل للقرارات داخل نظام التقييم مخططاً (case-request-to-report).',
+      'دفتر الحالات المتكامل قائم بست حالات تمر بالدورة الكاملة، ولكل مرحلة سجل قرار يُكتب فيه السبب وتُختار بنود التوثيق (سجل محلي يقيس الاكتمال والتوثيق لا صحة القرار)؛ يبقى ما هو خارج نطاق النظام: التحقق بمُقيِّم مؤهل وتوليد تقرير الحالة من السجل (case-request-to-report).',
     gapEn:
-      'The integrated case book now exists: six existing cases walk the full cycle (request → documents → method selection → execution & recording → evaluation & report) with documented intermediate decision points over existing resources; the interactive scenario logging decisions inside the assessment system remains planned (case-request-to-report).',
+      'The integrated case book is in place with six cases across the full cycle, and every stage now carries a decision record holding the rationale and the attached documentation items (a local log measuring completeness and documentation, not correctness); what remains outside this system is assessor verification and generating the case report from the log (case-request-to-report).',
     sources: [
       { ref: 'ISO/IEC 17020', roleAr: 'إطار أعمال جهاز التفتيش' },
       { ref: 'IAEA TECDOC-628 Rev.2', roleAr: 'التدريب النظري والعملي المتكامل' },
     ],
     resources: [
       { kind: 'path', id: 'integrated-case-book', status: 'existing', noteAr: 'دفتر الحالات المتكامل — الدورة الكاملة بنقاط قرار موثقة' },
+      { kind: 'path', id: 'case-decision-log', status: 'existing', noteAr: 'سجل قرارات الحالات — سبب القرار وبنود التوثيق لكل مرحلة (محلي، يقيس الاكتمال لا الصحة)' },
       prac('pa-vt-geometry'),
       prac('pa-ut-weld-scan'),
-      planned('case-file', 'case-request-to-report', 'سلسلة حالات: من طلب الفحص إلى التقرير والتوصية'),
+      planned('case-file', 'case-request-to-report', 'التحقق بمُقيِّم وتقرير الحالة المولَّد من سجل القرارات'),
     ],
   },
   {

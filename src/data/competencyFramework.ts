@@ -439,8 +439,8 @@ export const INTEGRATED_CASES: IntegratedCase[] = [
     documentationEn: ['Measurement points and coordinates', 'Instrument ID, calibration reference and date', 'Raw readings, average, scatter and uncertainty', 'Surface, temperature and coupling conditions'],
     limitsAr: 'هذه الحالة تدريب تعليمي من موارد قائمة — ليست إثبات خبرة ميدانية ولا تأهيلاً مهنياً، ولا تمنح ISO 9712 ولا ASNT SNT-TC-1A.',
     limitsEn: 'This case is educational training built from existing resources — not proof of field experience nor a professional qualification, and it grants neither ISO 9712 nor ASNT SNT-TC-1A.',
-    plannedAr: 'السيناريو التفاعلي الكامل بتسجيل القرارات الوسيطة داخل نظام التقييم ما زال مخططاً (case-request-to-report).',
-    plannedEn: 'The full interactive scenario logging intermediate decisions inside the assessment system remains planned (case-request-to-report).',
+    plannedAr: 'تسجيل القرارات الوسيطة صار متاحاً في سجل قرارات محلي؛ يبقى التحقق بمُقيِّم وتقرير الحالة المولَّد آلياً مخططين (case-request-to-report).',
+    plannedEn: 'Logging intermediate decisions is now available in a local decision log; assessor verification and an auto-generated case report remain planned (case-request-to-report).',
   },
   {
     id: 'case-pt-crack',
@@ -468,7 +468,7 @@ export const INTEGRATED_CASES: IntegratedCase[] = [
     limitsAr: 'هذه الحالة تدريب تعليمي من موارد قائمة — ليست إثبات خبرة ميدانية ولا تأهيلاً مهنياً، وقرار القبول نفسه من الكود وإصداره لا من الحالة.',
     limitsEn: 'This case is educational training from existing resources — not proof of field experience nor a professional qualification, and the acceptance decision itself comes from the code and edition, not from the case.',
     plannedAr: 'السيناريو التفاعلي الكامل بتسجيل القرارات الوسيطة ما زال مخططاً (case-request-to-report).',
-    plannedEn: 'The full interactive scenario logging intermediate decisions remains planned (case-request-to-report).',
+    plannedEn: 'Logging intermediate decisions is now available in a local decision log; assessor verification and an auto-generated case report remain planned (case-request-to-report).',
   },
   {
     id: 'case-mt-orientation',
@@ -495,7 +495,7 @@ export const INTEGRATED_CASES: IntegratedCase[] = [
     limitsAr: 'هذه الحالة تدريب تعليمي من موارد قائمة — ليست إثبات خبرة ميدانية ولا تأهيلاً مهنياً.',
     limitsEn: 'This case is educational training from existing resources — not proof of field experience nor a professional qualification.',
     plannedAr: 'السيناريو التفاعلي الكامل بتسجيل القرارات الوسيطة ما زال مخططاً (case-request-to-report).',
-    plannedEn: 'The full interactive scenario logging intermediate decisions remains planned (case-request-to-report).',
+    plannedEn: 'Logging intermediate decisions is now available in a local decision log; assessor verification and an auto-generated case report remain planned (case-request-to-report).',
   },
   {
     id: 'case-rt-density',
@@ -522,7 +522,7 @@ export const INTEGRATED_CASES: IntegratedCase[] = [
     limitsAr: 'هذه الحالة تدريب تعليمي من موارد قائمة — ليست إثبات خبرة ميدانية ولا تأهيلاً مهنياً، وأرقام النطاقات تُقرأ من الإجراء والكود بإصداريهما.',
     limitsEn: 'This case is educational training from existing resources — not proof of field experience nor a professional qualification, and range values are read from the procedure and code in their editions.',
     plannedAr: 'السيناريو التفاعلي الكامل بتسجيل القرارات الوسيطة ما زال مخططاً (case-request-to-report).',
-    plannedEn: 'The full interactive scenario logging intermediate decisions remains planned (case-request-to-report).',
+    plannedEn: 'Logging intermediate decisions is now available in a local decision log; assessor verification and an auto-generated case report remain planned (case-request-to-report).',
   },
   {
     id: 'case-weld-heat',
@@ -550,7 +550,7 @@ export const INTEGRATED_CASES: IntegratedCase[] = [
     limitsAr: 'هذه الحالة تدريب تعليمي من موارد قائمة — ليست إثبات خبرة ميدانية ولا تأهيلاً مهنياً، وحدود المتغيرات تُقرأ من الكود وإصداره.',
     limitsEn: 'This case is educational training from existing resources — not proof of field experience nor a professional qualification, and variable limits are read from the code and edition.',
     plannedAr: 'السيناريو التفاعلي الكامل بتسجيل القرارات الوسيطة ما زال مخططاً (case-request-to-report).',
-    plannedEn: 'The full interactive scenario logging intermediate decisions remains planned (case-request-to-report).',
+    plannedEn: 'Logging intermediate decisions is now available in a local decision log; assessor verification and an auto-generated case report remain planned (case-request-to-report).',
   },
   {
     id: 'case-api-life',
@@ -577,7 +577,7 @@ export const INTEGRATED_CASES: IntegratedCase[] = [
     limitsAr: 'هذه الحالة تدريب تعليمي من موارد قائمة — ليست إثبات خبرة ميدانية ولا تأهيلاً مهنياً، وقرار الصلاحية النهائي عمل مختص مؤهل وفق الكود وإصداره.',
     limitsEn: 'This case is educational training from existing resources — not proof of field experience nor a professional qualification, and the final fitness decision is qualified-specialist work under the code and edition.',
     plannedAr: 'السيناريو التفاعلي الكامل بتسجيل القرارات الوسيطة ما زال مخططاً (case-request-to-report).',
-    plannedEn: 'The full interactive scenario logging intermediate decisions remains planned (case-request-to-report).',
+    plannedEn: 'Logging intermediate decisions is now available in a local decision log; assessor verification and an auto-generated case report remain planned (case-request-to-report).',
   },
 ];
 

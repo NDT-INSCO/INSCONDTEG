@@ -23,6 +23,7 @@ import { NDT_TEXTBOOK_MANIFEST } from '../src/data/ndeTextbookManifest';
 import { ACADEMY_COVERAGE_MATRIX } from '../src/data/academyCoverageMatrix';
 import { ACADEMIC_REVIEW_REGISTER, canLiftPublicationBlock } from '../src/data/academicReviewRegister';
 import { IntegratedCaseBookView } from '../src/components/academy/IntegratedCaseBookView';
+import { CASE_DECISION_LOG_ID } from '../src/data/caseDecisionLog';
 import { CompetencyObjectivesCard } from '../src/components/academy/CompetencyObjectivesCard';
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.org/#academy' });
@@ -160,13 +161,15 @@ test('quiz taxonomy summary equals a live recomputation over NDE-Ed lessons', ()
   assert.ok(summary.questions > 0 && summary.withCategory > 0 && summary.withDifficulty > 0);
 });
 
-test('coverage matrix references the case book and framework honestly after phase 4 batch 1', () => {
+test('coverage matrix references the case book, decision log and framework honestly after phase 4 batch 4', () => {
   const casesRow = ACADEMY_COVERAGE_MATRIX.find((row) => row.id === 'asm-integrated-cases');
   assert.ok(casesRow);
   assert.equal(casesRow!.status, 'partial');
   assert.ok(casesRow!.resources.some((resource) => resource.kind === 'path' && resource.id === CASE_BOOK_ID && resource.status === 'existing'));
   assert.ok(casesRow!.resources.some((resource) => resource.status === 'planned'));
-  assert.ok(casesRow!.gapAr.includes('مخطط') && casesRow!.gapEn.length > 0);
+  assert.ok(casesRow!.gapAr.includes('case-request-to-report') && casesRow!.gapEn.includes('case-request-to-report'));
+  assert.ok(casesRow!.resources.some((resource) => resource.kind === 'path' && resource.id === CASE_DECISION_LOG_ID && resource.status === 'existing'));
+  assert.ok(casesRow!.resources.some((resource) => resource.status === 'planned' && resource.id === 'case-request-to-report'));
   const levelsRow = ACADEMY_COVERAGE_MATRIX.find((row) => row.id === 'asm-level-separated-tests');
   assert.ok(levelsRow && levelsRow!.status === 'partial');
   assert.ok(levelsRow!.resources.some((resource) => resource.kind === 'path' && resource.id === COMPETENCY_FRAMEWORK_ID));

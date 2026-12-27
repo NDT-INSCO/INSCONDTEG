@@ -46,6 +46,7 @@ import { INDUSTRIAL_COVERAGE_MAP_ID } from '../src/data/industrialCoverageMap';
 import { CASE_BOOK_ID, COMPETENCY_FRAMEWORK_ID } from '../src/data/competencyFramework';
 import { QUESTION_TAXONOMY_ID } from '../src/data/questionTaxonomy';
 import { PERFORMANCE_REMEDIATION_ID } from '../src/data/performanceRemediation';
+import { CASE_DECISION_LOG_ID } from '../src/data/caseDecisionLog';
 
 const DISCIPLINE_IDS = new Set(ENGINEERING_DISCIPLINES.map((discipline) => discipline.id));
 const VALID_TRACK_DISCIPLINES = new Set([...DISCIPLINE_IDS, 'core_foundations', 'robotic_university']);
@@ -68,6 +69,7 @@ const VALID_PATH_IDS = new Set<string>([
   COMPETENCY_FRAMEWORK_ID,
   QUESTION_TAXONOMY_ID,
   PERFORMANCE_REMEDIATION_ID,
+  CASE_DECISION_LOG_ID,
   ...LEARNING_PATHS.map((path) => path.id),
 ]);
 const VALID_QUIZ_MODULES = new Set<string>();

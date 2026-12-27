@@ -1,10 +1,10 @@
 ## guardian cycle — breach
 
-- run: `2026-12-27T04:10:57.489Z` (41s)
-- entry bundle: **847 KB** (`assets/index-DGGrE5rc.js`)
-- largest chunk: **2132 KB** (`assets/AcademyContent-CV0BAm1f.js`)
-- total JS: **13427 KB** · published site: **32146 KB** in 210 files
-- previous cycle: `2026-12-26T17:17:22.040Z`
+- run: `2026-12-27T17:46:39.451Z` (39s)
+- entry bundle: **847 KB** (`assets/index-C2FHtA1s.js`)
+- largest chunk: **2158 KB** (`assets/AcademyContent-sf5bo1NQ.js`)
+- total JS: **13453 KB** · published site: **32173 KB** in 210 files
+- previous cycle: `2026-12-27T04:10:16.559Z`
 
 ### Steps
 
@@ -17,15 +17,15 @@
 ### Budgets
 
 | entry bundle | 847 KB | 847 KB | 0% | ok |
-| largest chunk | 2132 KB | 2132 KB | 0% | ok |
-| total JavaScript | 13427 KB | 13427 KB | 0% | breach |
-| total published site | 32146 KB | 32146 KB | 0% | warn |
+| largest chunk | 2158 KB | 2132 KB | +1.2% | ok |
+| total JavaScript | 13453 KB | 13427 KB | +0.2% | breach |
+| total published site | 32173 KB | 32146 KB | +0.1% | warn |
 | published file count | 210 | 210 | 0% | ok |
 
 ### Needs attention (a breach fails the cycle; a warning does not)
 
-- total JavaScript: 13427 KB — Over the hard limit 13400
-- total published site: 32146 KB — Over the warning limit 31600
+- total JavaScript: 13453 KB — Over the hard limit 13400
+- total published site: 32173 KB — Over the warning limit 31600
 
 ### Answer benchmark
 

@@ -668,6 +668,7 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
   });
 
   const isDraggingFlawRef = useRef<boolean>(false);
+  const axisLockRef = useRef<'free' | 'tilt' | 'yaw'>('free');
 
   const cutawayRef = useRef<{
     currentZ: number;
@@ -727,11 +728,15 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
   const [webglReady, setWebglReady] = useState<boolean>(true);
   const [controlsOpen, setControlsOpen] = useState<boolean>(false);
   const [showVolumetricOverlay, setShowVolumetricOverlay] = useState<boolean>(true);
+  const [overlayAnimKey, setOverlayAnimKey] = useState<number>(0);
+  const [tableOpen, setTableOpen] = useState<boolean>(true);
+  const [tableAnimKey, setTableAnimKey] = useState<number>(0);
   const [showBeamVector, setShowBeamVector] = useState<boolean>(true);
   const [sectionMode, setSectionMode] = useState<SectionMode>('cutaway');
   const [cutawayPct, setCutawayPct] = useState<number>(58);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('iso');
   const [dragMode, setDragMode] = useState<'orbit' | 'flaw'>('orbit');
+  const [axisLock, setAxisLock] = useState<'free' | 'tilt' | 'yaw'>('free');
   const [isDraggingFlaw, setIsDraggingFlaw] = useState<boolean>(false);
   const [internalGroove, setInternalGroove] = useState<WeldViewerGrooveType>('single_v');
   const activeGroove: WeldViewerGrooveType = grooveTypeProp ?? internalGroove;
@@ -755,6 +760,11 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
     active: boolean;
     startX: number;
     startY: number;
+    lastX: number;
+    lastY: number;
+    lastTimeMs: number;
+    instVelTiltRad: number;
+    instVelYawRad: number;
     startYaw: number;
     startTilt: number;
     source: 'mouse' | 'touch' | null;
@@ -763,19 +773,25 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
     active: false,
     startX: 0,
     startY: 0,
+    lastX: 0,
+    lastY: 0,
+    lastTimeMs: 0,
+    instVelTiltRad: 0,
+    instVelYawRad: 0,
     startYaw: 0,
     startTilt: 0,
     source: null,
     shiftOverride: false,
   });
 
-  // Coordinate OrbitControls with active flaw drag mode so camera & flaw never fight
+  // Coordinate OrbitControls & axis lock ref with active flaw drag mode so camera & flaw never fight
   useEffect(() => {
     isDraggingFlawRef.current = isDraggingFlaw;
+    axisLockRef.current = axisLock;
     if (controlsRef.current) {
       controlsRef.current.enabled = dragMode === 'orbit' && !isDraggingFlaw;
     }
-  }, [dragMode, isDraggingFlaw]);
+  }, [dragMode, isDraggingFlaw, axisLock]);
 
   const clampTilt = (val: number) => Math.max(-60, Math.min(90, Math.round(val)));
   const clampYaw = (val: number) => Math.max(-90, Math.min(90, Math.round(val)));
@@ -785,6 +801,11 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
       active: true,
       startX: clientX,
       startY: clientY,
+      lastX: clientX,
+      lastY: clientY,
+      lastTimeMs: performance.now(),
+      instVelTiltRad: 0,
+      instVelYawRad: 0,
       startYaw: yawDeg,
       startTilt: tiltDeg,
       source,
@@ -801,15 +822,40 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
     const dx = clientX - state.startX;
     const dy = clientY - state.startY;
     const sensitivity = finePrecision ? 0.14 : 0.48; // Alt key gives ultra-fine angular tuning
-    setYawDeg(clampYaw(state.startYaw + dx * sensitivity));
-    setTiltDeg(clampTilt(state.startTilt - dy * sensitivity));
+    const lock = axisLockRef.current;
+
+    const nowMs = performance.now();
+    const dtSec = Math.max(0.008, (nowMs - state.lastTimeMs) / 1000);
+    const stepDx = clientX - state.lastX;
+    const stepDy = clientY - state.lastY;
+    const radFactor = (sensitivity * Math.PI) / 180;
+    state.instVelYawRad = lock === 'tilt' ? 0 : Math.max(-4.5, Math.min(4.5, (stepDx * radFactor) / dtSec));
+    state.instVelTiltRad = lock === 'yaw' ? 0 : Math.max(-4.5, Math.min(4.5, (-stepDy * radFactor) / dtSec));
+    state.lastX = clientX;
+    state.lastY = clientY;
+    state.lastTimeMs = nowMs;
+
+    if (lock !== 'tilt') {
+      setYawDeg(clampYaw(state.startYaw + dx * sensitivity));
+    }
+    if (lock !== 'yaw') {
+      setTiltDeg(clampTilt(state.startTilt - dy * sensitivity));
+    }
   };
 
   const endFlawDrag = () => {
-    if (!dragStateRef.current.active) return;
-    dragStateRef.current.active = false;
-    dragStateRef.current.source = null;
-    dragStateRef.current.shiftOverride = false;
+    const state = dragStateRef.current;
+    if (!state.active) return;
+    // Impart subtle damped spring release inertia for tactile touch & mouse feel
+    if (!reducedMotionRef.current) {
+      orientationRef.current.velTiltRad += state.instVelTiltRad * 0.38;
+      orientationRef.current.velYawRad += state.instVelYawRad * 0.38;
+    }
+    state.active = false;
+    state.instVelTiltRad = 0;
+    state.instVelYawRad = 0;
+    state.source = null;
+    state.shiftOverride = false;
     setIsDraggingFlaw(false);
     if (controlsRef.current) controlsRef.current.enabled = dragMode === 'orbit';
   };
@@ -1261,26 +1307,39 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
         animObjs.flawAnchor.rotation.z = orient.currentTiltRad;
         animObjs.flawAnchor.rotation.y = -orient.currentYawRad;
 
-        // Smooth glow energy driven by active mouse/touch drag + spring angular velocity
+        // Smooth per-axis glow energy driven by active mouse/touch drag, axis lock & spring velocity
+        const lock = axisLockRef.current;
         const glowTarget = isDraggingFlawRef.current ? 1.0 : Math.min(1.0, (dTilt + dYaw) * 2.2 + speedMag * 0.45);
         orient.springGlow = THREE.MathUtils.damp(orient.springGlow, glowTarget, 11, dt);
         const glow = orient.springGlow;
         const pulse = reducedMotionRef.current ? 0 : Math.sin(now * 0.0065) * 0.06 * glow;
+        const tiltActivity = Math.min(1, Math.abs(orient.velTiltRad) * 0.55 + dTilt * 2.6 + (isDraggingFlawRef.current && lock !== 'yaw' ? 0.55 : 0));
+        const yawActivity = Math.min(1, Math.abs(orient.velYawRad) * 0.55 + dYaw * 2.6 + (isDraggingFlawRef.current && lock !== 'tilt' ? 0.55 : 0));
 
-        // Brighten glowing coordinate axis halos & subtly expand gimbal rings while rotating
+        // Brighten glowing coordinate axis halos selectively (0:X normal, 1:Y yaw, 2:Z tilt)
         for (let i = 0; i < animObjs.axisHaloMats.length; i++) {
-          animObjs.axisHaloMats[i].opacity = 0.24 + glow * 0.48 + pulse;
+          const boost =
+            i === 1
+              ? lock === 'tilt' ? -0.14 : yawActivity * 0.52
+              : i === 2
+              ? lock === 'yaw' ? -0.14 : tiltActivity * 0.52
+              : glow * 0.36;
+          animObjs.axisHaloMats[i].opacity = Math.max(0.08, Math.min(0.9, 0.24 + boost + pulse));
         }
         if (animObjs.gimbalTiltRing) {
-          animObjs.gimbalTiltRing.scale.setScalar(1 + glow * 0.065 + pulse * 0.2);
+          const tiltScale = 1 + tiltActivity * 0.075 + pulse * 0.22;
+          animObjs.gimbalTiltRing.scale.setScalar(tiltScale);
           if (animObjs.gimbalTiltRing.material instanceof THREE.MeshBasicMaterial) {
-            animObjs.gimbalTiltRing.material.opacity = 0.34 + glow * 0.56;
+            const dim = lock === 'yaw' ? 0.12 : 0.32 + tiltActivity * 0.62;
+            animObjs.gimbalTiltRing.material.opacity = Math.min(0.95, dim);
           }
         }
         if (animObjs.gimbalYawRing) {
-          animObjs.gimbalYawRing.scale.setScalar(1 + glow * 0.065 + pulse * 0.2);
+          const yawScale = 1 + yawActivity * 0.075 + pulse * 0.22;
+          animObjs.gimbalYawRing.scale.setScalar(yawScale);
           if (animObjs.gimbalYawRing.material instanceof THREE.MeshBasicMaterial) {
-            animObjs.gimbalYawRing.material.opacity = 0.3 + glow * 0.58;
+            const dim = lock === 'tilt' ? 0.12 : 0.28 + yawActivity * 0.64;
+            animObjs.gimbalYawRing.material.opacity = Math.min(0.95, dim);
           }
         }
 
@@ -1667,7 +1726,34 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
     const axisHaloMats: THREE.MeshBasicMaterial[] = [];
     const axisSpan = Math.max(1.35, Math.min(2.25, Math.max(lenScene, heightScene) * 0.8 + 0.55));
 
-    const buildGlowingAxis = (dir: THREE.Vector3, colorHex: number) => {
+    const buildAxisLabelSprite = (text: string, cssColor: string): THREE.Sprite | null => {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const g = c.getContext('2d');
+      if (!g) return null;
+      g.clearRect(0, 0, 64, 64);
+      g.beginPath();
+      g.arc(32, 32, 22, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(6, 11, 23, 0.88)';
+      g.fill();
+      g.lineWidth = 3;
+      g.strokeStyle = cssColor;
+      g.stroke();
+      g.font = 'bold 28px monospace';
+      g.fillStyle = cssColor;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(text, 32, 33);
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(0.36, 0.36, 1);
+      disposables.push(tex, mat);
+      return sp;
+    };
+
+    const buildGlowingAxis = (dir: THREE.Vector3, colorHex: number, label: string, cssColor: string) => {
       const axisHolder = new THREE.Group();
       const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
       axisHolder.quaternion.copy(quat);
@@ -1679,7 +1765,7 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
       axisHolder.add(shaft);
 
       // Outer additive glow halo
-      const haloGeo = new THREE.CylinderGeometry(0.062, 0.062, axisSpan * 2, 10);
+      const haloGeo = new THREE.CylinderGeometry(0.068, 0.068, axisSpan * 2, 10);
       const haloMat = new THREE.MeshBasicMaterial({
         color: colorHex,
         transparent: true,
@@ -1691,19 +1777,25 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
       axisHolder.add(new THREE.Mesh(haloGeo, haloMat));
 
       // Glowing directional arrow cone tip
-      const coneGeo = new THREE.ConeGeometry(0.085, 0.22, 12);
+      const coneGeo = new THREE.ConeGeometry(0.088, 0.24, 12);
       const coneMat = new THREE.MeshBasicMaterial({ color: colorHex });
       const cone = new THREE.Mesh(coneGeo, coneMat);
-      cone.position.y = axisSpan + 0.09;
+      cone.position.y = axisSpan + 0.1;
       axisHolder.add(cone);
+
+      const labelSprite = buildAxisLabelSprite(label, cssColor);
+      if (labelSprite) {
+        labelSprite.position.y = axisSpan + 0.42;
+        axisHolder.add(labelSprite);
+      }
 
       disposables.push(shaftGeo, shaftMat, haloGeo, haloMat, coneGeo, coneMat);
       manipulatorGroup.add(axisHolder);
     };
 
-    buildGlowingAxis(new THREE.Vector3(1, 0, 0), 0xfb7185); // X — Normal axis (rose)
-    buildGlowingAxis(new THREE.Vector3(0, 1, 0), 0x34d399); // Y — Yaw/Skew axis (emerald)
-    buildGlowingAxis(new THREE.Vector3(0, 0, 1), 0x38bdf8); // Z — Tilt/Seam axis (cyan)
+    buildGlowingAxis(new THREE.Vector3(1, 0, 0), 0xfb7185, 'X', '#fda4af'); // X — Normal axis (rose)
+    buildGlowingAxis(new THREE.Vector3(0, 1, 0), 0x34d399, 'Y', '#6ee7b7'); // Y — Yaw/Skew axis (emerald)
+    buildGlowingAxis(new THREE.Vector3(0, 0, 1), 0x38bdf8, 'Z', '#7dd3fc'); // Z — Tilt/Seam axis (cyan)
 
     const ringRadius = Math.max(1.05, Math.min(1.65, Math.max(lenScene, heightScene) * 0.56 + 0.35));
     const tiltRingGeo = new THREE.TorusGeometry(ringRadius, 0.024, 10, 48);
@@ -1958,10 +2050,53 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
               <span>{isAr ? 'تدوير العيب' : 'Rotate Flaw'}</span>
             </button>
           </div>
+          {dragMode === 'flaw' && (
+            <div
+              data-testid="axis-lock-controls"
+              role="group"
+              aria-label={isAr ? 'قفل محور الدوران' : 'Rotational Axis Lock'}
+              className="inline-flex rounded-lg border border-amber-500/40 bg-slate-950 p-0.5"
+            >
+              {(
+                [
+                  { id: 'free', label: isAr ? 'حر' : 'Free' },
+                  { id: 'tilt', label: 'α Tilt' },
+                  { id: 'yaw', label: 'β Yaw' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={axisLock === opt.id}
+                  onClick={() => setAxisLock(opt.id)}
+                  className={`flaw-orient-btn px-1.5 py-0.5 rounded text-[9.5px] font-bold cursor-pointer ${
+                    axisLock === opt.id
+                      ? opt.id === 'tilt'
+                        ? 'bg-amber-500/25 text-amber-300'
+                        : opt.id === 'yaw'
+                        ? 'bg-cyan-500/25 text-cyan-300'
+                        : 'bg-slate-700 text-white'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
           <button
             type="button"
             aria-pressed={showVolumetricOverlay}
-            onClick={() => setShowVolumetricOverlay((v) => !v)}
+            onClick={() => {
+              setShowVolumetricOverlay((v) => {
+                const next = !v;
+                if (next) {
+                  setOverlayAnimKey((k) => k + 1);
+                  setTableAnimKey((k) => k + 1);
+                }
+                return next;
+              });
+            }}
             className={`flaw-orient-btn px-2.5 py-1 rounded-lg border text-[10.5px] font-bold cursor-pointer flex items-center gap-1 ${
               showVolumetricOverlay
                 ? 'bg-cyan-950 text-cyan-300 border-cyan-500/60'
@@ -2114,6 +2249,7 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
       <div
         data-testid="weld-3d-viewport"
         data-drag-mode={dragMode}
+        data-axis-lock={axisLock}
         data-dragging={isDraggingFlaw ? 'true' : 'false'}
         onMouseDown={handleViewportMouseDown}
         onMouseMove={handleViewportMouseMove}
@@ -2144,6 +2280,7 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
               {/* Glowing rotational gimbal rings + coordinate axes */}
               <div
                 data-testid="gimbal-glow-axes"
+                data-axis-lock={axisLock}
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 flex items-center justify-center"
               >
@@ -2152,10 +2289,10 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
                   className="flaw-axis-ring flaw-axis-ring-yaw absolute w-28 h-28 rounded-full border border-cyan-400/60 opacity-55"
                   style={{ transform: 'rotateX(68deg)' }}
                 />
-                <span className="flaw-axis-shaft absolute w-32 h-[1.5px] bg-rose-400/90 text-rose-400 opacity-75" />
-                <span className="flaw-axis-shaft absolute h-20 w-[1.5px] bg-emerald-400/90 text-emerald-400 opacity-75" />
+                <span className="flaw-axis-shaft flaw-axis-shaft-x absolute w-32 h-[1.5px] bg-rose-400/90 text-rose-400 opacity-75" />
+                <span className="flaw-axis-shaft flaw-axis-shaft-y absolute h-20 w-[1.5px] bg-emerald-400/90 text-emerald-400 opacity-75" />
                 <span
-                  className="flaw-axis-shaft absolute w-24 h-[1.5px] bg-sky-400/90 text-sky-400 opacity-70"
+                  className="flaw-axis-shaft flaw-axis-shaft-z absolute w-24 h-[1.5px] bg-sky-400/90 text-sky-400 opacity-70"
                   style={{ transform: 'rotate(-32deg)' }}
                 />
                 <span className="absolute right-2 top-1/2 -translate-y-4 text-[8px] font-bold text-rose-300">X</span>
@@ -2202,8 +2339,9 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
         {/* Toggleable Volumetric Height & Depth Proportions Overlay (Solid dark scrim, no backdrop-blur over WebGL) */}
         {showVolumetricOverlay && (
           <div
+            key={overlayAnimKey}
             data-testid="volumetric-depth-height-overlay"
-            className="pointer-events-none absolute bottom-2.5 right-3 w-[198px] rounded-xl bg-[#060b17]/95 border border-cyan-500/45 p-2.5 font-mono text-[10px] text-slate-200 shadow-lg tabular-nums space-y-2"
+            className="vol-overlay-enter pointer-events-none absolute bottom-2.5 right-3 w-[198px] rounded-xl bg-[#060b17]/95 border border-cyan-500/45 p-2.5 font-mono text-[10px] text-slate-200 shadow-lg tabular-nums space-y-2"
           >
             <div className="flex items-center justify-between border-b border-slate-800 pb-1">
               <span className="font-bold text-cyan-300">
@@ -2224,7 +2362,7 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
                   />
                   {/* Flaw through-wall band */}
                   <div
-                    className={`absolute inset-x-0 border-y ${
+                    className={`vol-gauge-band-enter absolute inset-x-0 border-y ${
                       isCodeReject
                         ? 'bg-rose-500/80 border-rose-300'
                         : 'bg-amber-400/80 border-amber-200'
@@ -2703,7 +2841,19 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
 
           return (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-800/80">
+              <button
+                type="button"
+                aria-expanded={tableOpen}
+                data-testid="toggle-defect-sizing-table-btn"
+                onClick={() => {
+                  setTableOpen((o) => {
+                    const next = !o;
+                    if (next) setTableAnimKey((k) => k + 1);
+                    return next;
+                  });
+                }}
+                className="w-full flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-800/80 cursor-pointer hover:opacity-95 transition-opacity text-start"
+              >
                 <div className="flex items-center gap-1.5 text-slate-100 font-bold text-[11px]">
                   <Table2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                   <span>
@@ -2719,41 +2869,51 @@ export const WeldFlaw3DOrientationViewer: React.FC<WeldFlaw3DOrientationViewerPr
                   <span className={`px-2 py-0.5 rounded border ${wallLossSeverity.tone}`}>
                     {wallLossSeverity.label}
                   </span>
+                  <ChevronDown
+                    data-open={tableOpen ? 'true' : 'false'}
+                    className="flaw-orient-chevron w-3.5 h-3.5 text-slate-400 shrink-0"
+                  />
                 </div>
-              </div>
+              </button>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-start border-collapse border border-slate-800 tabular-nums text-[10.5px]">
-                  <thead>
-                    <tr className="bg-slate-900/90 text-slate-400 text-[9.5px] uppercase">
-                      <th className="p-2 border border-slate-800 text-start">
-                        {isAr ? 'المعيار الهندسي' : 'Parameter'}
-                      </th>
-                      <th className="p-2 border border-slate-800 text-start">
-                        {isAr ? 'القيمة المقاسة' : 'Measured Value'}
-                      </th>
-                      <th className="p-2 border border-slate-800 text-start">
-                        {isAr ? 'النسبة / المعادلة' : 'Ratio / Model'}
-                      </th>
-                      <th className="p-2 border border-slate-800 text-start">
-                        {isAr ? 'التصنيف الفني' : 'Classification'}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((r) => (
-                      <tr key={r.metric} className="hover:bg-slate-900/50 transition-colors">
-                        <td className="p-2 border border-slate-800 text-slate-300 font-semibold">{r.metric}</td>
-                        <td className="p-2 border border-slate-800 text-white font-bold">{r.value}</td>
-                        <td className="p-2 border border-slate-800 text-slate-400">{r.proportion}</td>
-                        <td className={`p-2 border border-slate-800 font-bold ${r.tone || 'text-slate-200'}`}>
-                          {r.classification}
-                        </td>
+              {tableOpen && (
+                <div key={tableAnimKey} className="overflow-x-auto" data-testid="defect-sizing-table-body">
+                  <table className="w-full text-start border-collapse border border-slate-800 tabular-nums text-[10.5px]">
+                    <thead>
+                      <tr className="bg-slate-900/90 text-slate-400 text-[9.5px] uppercase">
+                        <th className="p-2 border border-slate-800 text-start">
+                          {isAr ? 'المعيار الهندسي' : 'Parameter'}
+                        </th>
+                        <th className="p-2 border border-slate-800 text-start">
+                          {isAr ? 'القيمة المقاسة' : 'Measured Value'}
+                        </th>
+                        <th className="p-2 border border-slate-800 text-start">
+                          {isAr ? 'النسبة / المعادلة' : 'Ratio / Model'}
+                        </th>
+                        <th className="p-2 border border-slate-800 text-start">
+                          {isAr ? 'التصنيف الفني' : 'Classification'}
+                        </th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {rows.map((r, idx) => (
+                        <tr
+                          key={r.metric}
+                          style={{ ['--row-idx' as string]: idx }}
+                          className="vol-table-row-enter hover:bg-slate-900/50 transition-colors"
+                        >
+                          <td className="p-2 border border-slate-800 text-slate-300 font-semibold">{r.metric}</td>
+                          <td className="p-2 border border-slate-800 text-white font-bold">{r.value}</td>
+                          <td className="p-2 border border-slate-800 text-slate-400">{r.proportion}</td>
+                          <td className={`p-2 border border-slate-800 font-bold ${r.tone || 'text-slate-200'}`}>
+                            {r.classification}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </>
           );
         })()}

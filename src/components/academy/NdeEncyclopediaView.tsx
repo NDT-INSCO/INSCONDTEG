@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useState, useMemo, useRef, useCallback, useEffect } from 'react';
+import { MathText } from '../MathText';
 import { 
   BookOpen, 
   Search, 
@@ -973,9 +974,10 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
                     </p>
 
                     {sec.formula && (
-                      <div className="p-4 rounded-xl bg-[#070918] border border-amber-500/40 text-amber-300 font-mono text-sm sm:text-base text-center my-4 shadow-inner">
+                      <div className="p-4 rounded-xl bg-[#070918] border border-amber-500/40 text-amber-300 text-sm sm:text-base text-center my-4 shadow-inner">
                         <span className="text-[11px] text-slate-400 block mb-1 font-sans">{isAr ? 'القانون والمعادلة الهندسية الحاكمة:' : 'Governing Engineering Formula:'}</span>
-                        {sec.formula}
+                        {/* Stored as LaTeX: typeset it instead of printing backslashes. */}
+                        <MathText source={sec.formula} className="text-amber-200" />
                       </div>
                     )}
 

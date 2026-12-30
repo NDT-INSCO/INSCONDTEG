@@ -4,6 +4,7 @@ import { Check, Copy, PanelRightOpen } from 'lucide-react';
 import { normaliseSafeExternalUrl, type ChatGptCanvasArtifact } from '../../ai/agentsContract';
 import { resolveCommunityMediaSource, resolveImageSource, resolveVideoSource } from '../../ai/richMedia';
 import { RichMediaEmbed } from '../content/RichMediaEmbed';
+import { normaliseLatex } from '../../utils/latex';
 
 interface MarkdownCanvasRendererProps {
   content: string;
@@ -13,7 +14,8 @@ interface MarkdownCanvasRendererProps {
 
 const MathExpression: React.FC<{ expression: string; display?: boolean }> = ({ expression, display = false }) => {
   const html = useMemo(() => {
-    const tex = expression.trim().slice(0, 4000);
+    // Author/model output arrives escaped in different ways; normalise before typesetting.
+    const tex = normaliseLatex(expression).slice(0, 4000);
     if (!tex) return null;
     try {
       // KaTeX is deliberately untrusted-mode: commands that can create arbitrary

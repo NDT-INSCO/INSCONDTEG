@@ -32,6 +32,7 @@ import {
   useUserCourseProgress,
 } from '../../utils/userCourseProgressStore';
 import { PostLessonQuizPanel } from './PostLessonQuizPanel';
+import { MathText } from '../MathText';
 
 interface DisciplineCurriculumViewProps {
   language: Language;
@@ -461,9 +462,9 @@ export const DisciplineCurriculumView: React.FC<DisciplineCurriculumViewProps> =
                           </div>
                           <div
                             dir="ltr"
-                            className="rounded bg-[#080a16] px-2.5 py-1.5 font-mono text-xs text-cyan-300 overflow-x-auto"
+                            className="rounded bg-[#080a16] px-2.5 py-1.5 text-xs text-cyan-300 overflow-x-auto"
                           >
-                            {kf.formula}
+                            <MathText source={kf.formula} />
                           </div>
                           {(isAr
                             ? kf.noteAr || kf.descriptionAr
@@ -882,9 +883,9 @@ export const DisciplineCurriculumView: React.FC<DisciplineCurriculumViewProps> =
                                 {ex.formula && (
                                   <div
                                     dir="ltr"
-                                    className="rounded-lg border border-[#212850] bg-[#070914] px-3 py-2 font-mono text-xs text-cyan-300 overflow-x-auto"
+                                    className="rounded-lg border border-[#212850] bg-[#070914] px-3 py-2 text-xs text-cyan-300 overflow-x-auto"
                                   >
-                                    {ex.formula}
+                                    <MathText source={ex.formula} />
                                   </div>
                                 )}
                                 <ol className="space-y-1.5 text-xs text-slate-300 list-decimal list-inside">

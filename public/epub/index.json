@@ -22,8 +22,8 @@
         "ar",
         "en"
       ],
-      "bytes": 43226,
-      "checksum": "6bea0462dc32fae684cd3bb8e26e86e8c2bb81e07235ecfdcb516f2a63d3ef31",
+      "bytes": 43753,
+      "checksum": "cfcae83451a2c3d08ff28c3ae9dc6dd993e6929e7e8b5f03a84d07abd8914f1f",
       "untranslated": 3,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -45,8 +45,8 @@
         "ar",
         "en"
       ],
-      "bytes": 35780,
-      "checksum": "9013794d1806f1cfd0c55968ecf9a280d8102baa18e75faea3bd7a45bfe4d2e7",
+      "bytes": 36360,
+      "checksum": "eb9901ccec73da0c6a4458c73af77d92364d68439aa9f45b8066e7d816f0990d",
       "untranslated": 5,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -68,9 +68,9 @@
         "ar",
         "en"
       ],
-      "bytes": 36280,
-      "checksum": "fb549fd886363a406155fa0beb823586c262ed64af5c8e0fad937e52d8500464",
-      "untranslated": 8,
+      "bytes": 36709,
+      "checksum": "808ce6bd3c6baf8acc8f54de2b858f01e55379d32ee5b8c3bef1020c630dd951",
+      "untranslated": 7,
       "modified": "2026-10-21T00:00:00Z"
     },
     {
@@ -91,9 +91,9 @@
         "ar",
         "en"
       ],
-      "bytes": 37942,
-      "checksum": "c86c8d144f139c62092145bddac02012d672f86b040c806cf66333f0aa04a9ec",
-      "untranslated": 47,
+      "bytes": 38351,
+      "checksum": "454e3b1afaa6206a4992c3fe11fa37b94a4c4a3aeb81439ab26b0572a63535d8",
+      "untranslated": 36,
       "modified": "2026-10-21T00:00:00Z"
     },
     {
@@ -137,8 +137,8 @@
         "ar",
         "en"
       ],
-      "bytes": 35547,
-      "checksum": "aa98023ed15ded7cfcb79e45795bd246053e805db17e7bb231a62293f00c9637",
+      "bytes": 35657,
+      "checksum": "b2573ea49214a718f565fd529a4a7d58fb80f8aedb7d7a2a3cfa75a01c331b37",
       "untranslated": 33,
       "modified": "2026-10-21T00:00:00Z"
     },
@@ -252,8 +252,8 @@
         "ar",
         "en"
       ],
-      "bytes": 40400,
-      "checksum": "2c9ae427938ae1e710fed1020eec1fb0056834bca38157ab02aa39b5c233f458",
+      "bytes": 40398,
+      "checksum": "757b6012fd35ad1dc4eab4f64f7a622b20270961f675199fd44f739ed49e0207",
       "untranslated": 7,
       "modified": "2026-10-21T00:00:00Z"
     },

@@ -1,3 +1,5 @@
+import { normaliseLatex } from '../utils/latex';
+
 /**
  * Bilingual text helpers shared by the EDB reader and the EPUB builder.
  *
@@ -31,7 +33,9 @@ const SYMBOLS: Record<string, string> = {
 };
 
 export function formatFormula(expression: string): string {
-  let output = expression;
+  // Normalise first: the payloads are LaTeX, and a copy that still carries doubled
+  // backslashes must not reach an e-reader as `\\frac{D}{2}`.
+  let output = normaliseLatex(expression);
   // LaTeX-ish text wrappers and spacing carry no meaning on screen.
   output = output.replace(/\\text\{([^{}]*)\}/g, '$1');
   output = output.replace(/\\mathrm\{([^{}]*)\}/g, '$1');

@@ -93,12 +93,19 @@ test('BookViewer preserves the paper layout and turns both printed faces in orde
   assert.ok(within(page).getByRole('heading', { name: NDT_TEXTBOOKS[0].pages[0].pageTitleEn }));
   assert.ok(within(spread).getByLabelText('Book opening'));
 
-  // Formulas are rendered as mathematical notation, not raw LaTeX commands.
+  // Formulas are typeset by KaTeX: a real stacked fraction with MathML, never the
+  // raw TeX source the book data is written in.
   if (NDT_TEXTBOOKS[0].pages[0].formula) {
     const formula = page.querySelector('.insco-math-display');
     assert.ok(formula);
-    assert.ok(formula.querySelector('.insco-math-frac'));
-    assert.equal(formula.textContent?.includes('\\frac'), false);
+    assert.ok(formula.querySelector('.katex'), 'KaTeX is used for the page formula');
+    assert.ok(formula.querySelector('math'), 'MathML is present for assistive technology');
+    assert.ok(formula.querySelector('.mfrac'), 'the fraction is a stacked fraction');
+    // The MathML annotation keeps the TeX source on purpose (copy/screen readers);
+    // what the reader *sees* must not contain a single TeX command.
+    const visible = formula.querySelector('.katex-html');
+    assert.ok(visible, 'KaTeX ships the visual layer');
+    assert.equal(visible!.textContent?.includes('\\'), false, 'no TeX command reaches the visible text');
   }
 
   const tools = ui.getByRole('region', { name: 'Learning tools for the current page' });

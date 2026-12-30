@@ -33,11 +33,11 @@ import {
   downloadEdb,
   epubAssetUrl,
   getEdbProgress,
-  prettyFormula,
   saveEdbProgress,
   textOf,
 } from '../../utils/edbLibrary';
 import { VoiceStudioBar } from '../voice/VoiceStudioBar';
+import { MathText } from '../MathText';
 import { speakableText } from '../../utils/voiceStudio';
 
 interface EdbFlipbookProps {
@@ -203,9 +203,11 @@ const BlockView: React.FC<BlockViewProps> = ({
     case 'formula':
       return (
         <figure className="my-5 rounded-2xl border p-4" style={{ borderColor: `${accent}55`, backgroundColor: `${accent}10` }}>
-          <code dir="ltr" className="block text-center text-base sm:text-lg font-mono tracking-wide" style={{ color: ink }}>
-            {prettyFormula(block.expression)}
-          </code>
+          {/* `.edb` payloads carry LaTeX; the old rewrite to plain text is why the
+              reader showed "(D^2 · f)/(4 V)" instead of a stacked fraction. */}
+          <div dir="ltr" className="block text-center text-base sm:text-lg" style={{ color: ink }}>
+            <MathText source={block.expression} />
+          </div>
           {block.caption && <figcaption className="text-xs mt-3 text-center" style={{ color: muted }}><EdbTextSpan value={block.caption} language={language} /></figcaption>}
         </figure>
       );

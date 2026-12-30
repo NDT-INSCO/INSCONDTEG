@@ -1,4 +1,21 @@
-import React from 'react';
+/**
+ * Formula typesetting.
+ *
+ * The pages used to render formulas with a hand-written micro-renderer. It was
+ * tolerant but produced the wrong shape for anything it did not model, and the
+ * book data arrived double-escaped (`\\frac`), so engineers saw raw TeX instead
+ * of a fraction. This component now:
+ *
+ *   1. normalises the payload (`normaliseLatex`) — one backslash per command;
+ *   2. typesets it with KaTeX, which is already a dependency and already used by
+ *      the AI canvas, so a fraction is a real stacked fraction with MathML for
+ *      screen readers;
+ *   3. falls back to the old tolerant renderer only when KaTeX refuses the input,
+ *      so a malformed formula degrades instead of blanking the page.
+ */
+import React, { useMemo } from 'react';
+import katex from 'katex';
+import { latexToPlainText, normaliseLatex } from '../utils/latex';
 
 type Node = React.ReactNode;
 
@@ -69,8 +86,56 @@ function renderLatex(source: string, keyPrefix = 'm'): Node[] {
   return out;
 }
 
-export const FormulaDisplay: React.FC<{ latex: string; className?: string }> = ({ latex, className = '' }) => (
-  <div className={`insco-math-display ${className}`} dir="ltr" aria-label={latex}>
-    {renderLatex(latex)}
-  </div>
-);
+export interface FormulaDisplayProps {
+  latex: string;
+  className?: string;
+  /** Accessible name announced instead of the raw TeX (defaults to plain text). */
+  label?: string;
+}
+
+function typeset(source: string): string | null {
+  if (!source) return null;
+  try {
+    return katex.renderToString(source, {
+      displayMode: true,
+      output: 'htmlAndMathml',
+      // `throwOnError` is on so the fallback below decides, not KaTeX's red text.
+      throwOnError: true,
+      trust: false,
+      strict: 'ignore',
+      maxExpand: 1000,
+      maxSize: 30,
+    });
+  } catch {
+    return null;
+  }
+}
+
+export const FormulaDisplay: React.FC<FormulaDisplayProps> = ({ latex, className = '', label }) => {
+  const source = useMemo(() => normaliseLatex(latex), [latex]);
+  const html = useMemo(() => typeset(source), [source]);
+
+  if (html) {
+    return (
+      <div
+        className={`insco-math-display ${className}`}
+        dir="ltr"
+        data-formula-source={source}
+        // KaTeX output is generated from the source above with trust:false; it never
+        // contains authored HTML, so it is safe to inject.
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={`insco-math-display ${className}`}
+      dir="ltr"
+      data-formula-fallback="true"
+      aria-label={label || latexToPlainText(latex)}
+    >
+      {renderLatex(source)}
+    </div>
+  );
+};

@@ -17,6 +17,7 @@ import {
   getKnowledgeLessonExperimentId,
   getKnowledgeLessonTopicFocus,
 } from '../../data/lessonSimulatorMap';
+import { MathText } from '../MathText';
 
 const STORAGE_KEY = 'insco_knowledge_read_v1';
 const normalize = (value: string) => value.toLowerCase().normalize('NFKD').replace(/[\u064B-\u065F\u0670]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي');
@@ -119,7 +120,11 @@ export function AcademyKnowledgeLibrary({ language, onCurriculum, onOpenLeaderbo
                 return <p key={bIdx} className="text-slate-200 text-sm leading-relaxed whitespace-pre-line">{block.text[language]}</p>;
               }
               if (block.type === 'formula') {
-                return <div key={bIdx} dir="ltr" className="rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 font-mono text-xs text-cyan-300">{block.expression}</div>;
+                return (
+                  <div key={bIdx} dir="ltr" className="rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-cyan-300 overflow-x-auto">
+                    <MathText source={block.expression} />
+                  </div>
+                );
               }
               if (block.type === 'callout') {
                 return <div key={bIdx} className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">{block.text[language]}</div>;

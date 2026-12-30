@@ -38,6 +38,7 @@ import {
 } from '../../utils/edbLibrary';
 import { VoiceStudioBar } from '../voice/VoiceStudioBar';
 import { MathText } from '../MathText';
+import { latexToPlainText } from '../../utils/latex';
 import { speakableText } from '../../utils/voiceStudio';
 
 interface EdbFlipbookProps {
@@ -102,7 +103,9 @@ function blockText(block: EdbBlock): string {
     case 'quiz':
       return `${block.question.ar} ${block.question.en} ${block.options.map(o => `${o.ar} ${o.en}`).join(' ')}`;
     case 'formula':
-      return `${block.expression} ${block.caption?.ar || ''} ${block.caption?.en || ''}`;
+      // Search runs over this string: index the reader-facing projection so `λ`
+      // is findable, and never the TeX commands.
+      return `${latexToPlainText(block.expression)} ${block.caption?.ar || ''} ${block.caption?.en || ''}`;
     case 'callout':
       return `${block.title?.ar || ''} ${block.title?.en || ''} ${block.text.ar} ${block.text.en}`;
     case 'source':

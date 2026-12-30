@@ -22,6 +22,7 @@ import {
   resetQuickCheckBookProgress,
 } from '../../utils/textbookKnowledgeCheckBank';
 import { QuizDistractorDiscussion } from './QuizDistractorDiscussion';
+import { MathText } from '../MathText';
 
 export interface QuickKnowledgeCheckQuizProps {
   language: Language;
@@ -621,13 +622,13 @@ export const QuickKnowledgeCheckQuiz: React.FC<QuickKnowledgeCheckQuizProps> = (
             {currentQuestion.formulaLatex && (
               <div
                 dir="ltr"
-                className={`rounded-lg border px-3 py-2 text-xs font-mono ${
+                className={`rounded-lg border px-3 py-2 text-xs overflow-x-auto ${
                   isLight
                     ? 'bg-white border-slate-200 text-slate-800'
                     : 'bg-[#080b1f] border-[#212b63] text-amber-200'
                 }`}
               >
-                {currentQuestion.formulaLatex}
+                <MathText source={currentQuestion.formulaLatex} />
               </div>
             )}
 

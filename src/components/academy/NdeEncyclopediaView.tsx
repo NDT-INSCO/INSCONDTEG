@@ -1187,8 +1187,8 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
                     <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase bg-[#0c0e22] text-amber-400 border border-amber-500/30">
                       {f.method}
                     </span>
-                    <span className="text-[11px] font-mono text-slate-400">
-                      {f.formulaLatex}
+                    <span className="text-[11px] text-slate-400">
+                      <MathText source={f.formulaLatex} />
                     </span>
                   </div>
                   <h4 className="text-xs sm:text-sm font-bold truncate">
@@ -1249,8 +1249,8 @@ export const NdeEncyclopediaView: React.FC<NdeEncyclopediaViewProps> = ({
               <p className="text-slate-300 text-xs sm:text-sm leading-relaxed mb-4">
                 {isAr ? selectedFormula.descriptionAr : selectedFormula.descriptionEn}
               </p>
-              <div className="p-4 rounded-xl bg-[#090b1c] border border-amber-500/30 text-center font-mono text-base sm:text-lg text-amber-300">
-                {selectedFormula.formulaLatex}
+              <div className="p-4 rounded-xl bg-[#090b1c] border border-amber-500/30 text-center text-base sm:text-lg text-amber-300 overflow-x-auto">
+                <MathText source={selectedFormula.formulaLatex} />
               </div>
             </div>
 

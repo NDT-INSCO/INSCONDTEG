@@ -1,4 +1,5 @@
 import type { BookPage } from '../data/ndeTextbookTypes';
+import { latexToPlainText } from './latex';
 import { MistakeSimSpec } from '../data/ndeEd';
 import { Language } from '../types';
 
@@ -16,6 +17,12 @@ export interface KnowledgeCheckQuestion {
   mistakeSim?: MistakeSimSpec;
   conceptTagAr: string;
   conceptTagEn: string;
+  /**
+   * Optional LaTeX for the governing formula. The question *text* keeps a readable
+   * projection (`latexToPlainText`) so a copy/paste or a screen reader never gets
+   * `\frac{...}`; the quiz panel typesets this field with KaTeX.
+   */
+  formulaLatex?: string;
 }
 
 // Curated high-precision technical question bank mapped by textbook discipline & page numbers
@@ -727,10 +734,15 @@ export function generateKnowledgeCheckQuestions(
 
   // 3. Dynamic Generation based on Governing Formula (if present)
   if (page.formula) {
+    // The question sentences carry a readable formula (`λ = (v)/(f)`); the TeX
+    // itself is handed to the quiz panel, which typesets it. Embedding raw TeX in
+    // the sentence is what printed `\lambda = \frac{v}{f}` in the quiz.
+    const formulaText = latexToPlainText(page.formula.latex);
     const formulaQ: KnowledgeCheckQuestion = {
+      formulaLatex: page.formula.latex,
       id: `dyn-formula-${page.pageNumber}`,
-      questionAr: `بناءً على المعادلة الهندسية الحاكمة في هذه الصفحة: [ ${page.formula.latex} ]، ما المبدأ الفيزيائي المباشر الذي تحسبه؟`,
-      questionEn: `Based on the governing engineering equation on this page: [ ${page.formula.latex} ], what physical relationship does it define?`,
+      questionAr: `بناءً على المعادلة الهندسية الحاكمة في هذه الصفحة: [ ${formulaText} ]، ما المبدأ الفيزيائي المباشر الذي تحسبه؟`,
+      questionEn: `Based on the governing engineering equation on this page: [ ${formulaText} ], what physical relationship does it define?`,
       optionsAr: [
         page.formula.descriptionAr,
         ...traps.formulaDistractorsAr.slice(0, 3),
@@ -740,14 +752,14 @@ export function generateKnowledgeCheckQuestions(
         ...traps.formulaDistractorsEn.slice(0, 3),
       ],
       correctIndex: 0,
-      explanationAr: `المعادلة الرياضية المعروضة [ ${page.formula.latex} ] تمثل بدقة: ${page.formula.descriptionAr}، وهي ركيزة أساسية في التحليل الحسابي لهذا الباب.`,
-      explanationEn: `The mathematical equation [ ${page.formula.latex} ] specifically defines: ${page.formula.descriptionEn}, serving as a key analytical baseline for this chapter.`,
+      explanationAr: `المعادلة الرياضية المعروضة [ ${formulaText} ] تمثل بدقة: ${page.formula.descriptionAr}، وهي ركيزة أساسية في التحليل الحسابي لهذا الباب.`,
+      explanationEn: `The mathematical equation [ ${formulaText} ] specifically defines: ${page.formula.descriptionEn}, serving as a key analytical baseline for this chapter.`,
       optionFeedbackAr: [
-        `صحيح: هذه هي العلاقة الفيزيائية المباشرة للمعادلة [ ${page.formula.latex} ].`,
+        `صحيح: هذه هي العلاقة الفيزيائية المباشرة للمعادلة [ ${formulaText} ].`,
         ...traps.formulaFeedbackAr.slice(0, 3),
       ],
       optionFeedbackEn: [
-        `Correct: this is the exact physical relationship quantified by [ ${page.formula.latex} ].`,
+        `Correct: this is the exact physical relationship quantified by [ ${formulaText} ].`,
         ...traps.formulaFeedbackEn.slice(0, 3),
       ],
       mistakeSim: traps.defaultSim,

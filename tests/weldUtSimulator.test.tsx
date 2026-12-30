@@ -799,7 +799,9 @@ test('3D flaw orientation cross-section viewer & volumetric defect sizing overla
   assert.equal(ui.queryByTestId('volumetric-depth-height-overlay'), null);
   fireEvent.click(overlayToggle);
   assert.equal(overlayToggle.getAttribute('aria-pressed'), 'true');
-  assert.ok(ui.getByTestId('volumetric-depth-height-overlay'));
+  const reopenedOverlay = ui.getByTestId('volumetric-depth-height-overlay');
+  assert.ok(reopenedOverlay.className.includes('vol-overlay-enter'));
+  assert.ok(reopenedOverlay.querySelector('.vol-gauge-band-enter'));
 
   // Switch specimen geometry to Curved Pipe and confirm 3D viewer syncs OD
   fireEvent.click(ui.getByRole('button', { name: /Curved Pipe/i }));
@@ -846,12 +848,23 @@ test('3D flaw orientation cross-section viewer & volumetric defect sizing overla
   fireEvent.click(ui.getByRole('button', { name: /^Reset$/i }));
   assert.equal(cutawaySlider.disabled, false);
 
-  // Detailed Defect Sizing & Depth Classification Table (English)
+  // Detailed Defect Sizing & Depth Classification Table (English) + toggle & stagger-in rows
   const classTable = ui.getByTestId('defect-sizing-classification-table');
   assert.ok(classTable.textContent?.includes('Detailed Defect Sizing & Depth Classification'));
   assert.ok(classTable.textContent?.includes('Z4-ROOT'));
   assert.ok(classTable.textContent?.includes('Projected Through-Wall (h_eff)'));
   assert.ok(classTable.textContent?.includes('Ligaments (Upper / Lower)'));
+  const tableToggleBtn = ui.getByTestId('toggle-defect-sizing-table-btn');
+  assert.equal(tableToggleBtn.getAttribute('aria-expanded'), 'true');
+  fireEvent.click(tableToggleBtn);
+  assert.equal(tableToggleBtn.getAttribute('aria-expanded'), 'false');
+  assert.equal(ui.queryByTestId('defect-sizing-table-body'), null);
+  fireEvent.click(tableToggleBtn);
+  assert.equal(tableToggleBtn.getAttribute('aria-expanded'), 'true');
+  const reopenedRows = ui.getByTestId('defect-sizing-table-body').querySelectorAll('tbody tr.vol-table-row-enter');
+  assert.equal(reopenedRows.length, 6);
+  assert.equal((reopenedRows[0] as HTMLElement).style.getPropertyValue('--row-idx'), '0');
+  assert.equal((reopenedRows[5] as HTMLElement).style.getPropertyValue('--row-idx'), '5');
   cleanup();
 
   // Arabic RTL rendering parity
@@ -908,7 +921,30 @@ test('3D flaw orientation viewer supports mouse drag, touch drag, Shift+drag, fi
   assert.ok(gimbal.style.transform.includes('rotateY(0deg)'));
   assert.ok(gimbal.style.transform.includes('rotateZ(4deg)'));
 
+  // Axis Lock controls constrain drag to Tilt α or Yaw β and glow the active axis
+  const axisControls = ui.getByTestId('axis-lock-controls');
+  assert.ok(axisControls);
+  fireEvent.click(ui.getByRole('button', { name: /α Tilt/i }));
+  assert.equal(viewport.getAttribute('data-axis-lock'), 'tilt');
+  assert.equal(glowAxes.getAttribute('data-axis-lock'), 'tilt');
+  fireEvent.mouseDown(viewport, { button: 0, clientX: 100, clientY: 100 });
+  fireEvent.mouseMove(viewport, { clientX: 180, clientY: 60 });
+  assert.ok(gimbal.style.transform.includes('rotateY(0deg)'));
+  assert.ok(gimbal.style.transform.includes('rotateZ(23deg)'));
+  fireEvent.mouseUp(viewport);
+
+  fireEvent.click(ui.getByRole('button', { name: /β Yaw/i }));
+  assert.equal(viewport.getAttribute('data-axis-lock'), 'yaw');
+  fireEvent.mouseDown(viewport, { button: 0, clientX: 100, clientY: 100 });
+  fireEvent.mouseMove(viewport, { clientX: 140, clientY: 20 });
+  assert.ok(gimbal.style.transform.includes('rotateY(-19deg)'));
+  assert.ok(gimbal.style.transform.includes('rotateZ(23deg)'));
+  fireEvent.mouseUp(viewport);
+
+  // Reset back to default orientation before Shift+drag fine Alt check
+  fireEvent.doubleClick(viewport);
   // Shift+drag rotates flaw even when back in Orbit mode
+  fireEvent.click(ui.getByRole('button', { name: /^Free$/i }));
   fireEvent.click(orbitBtn);
   assert.equal(viewport.getAttribute('data-drag-mode'), 'orbit');
   fireEvent.mouseDown(viewport, { button: 0, shiftKey: true, clientX: 100, clientY: 100 });

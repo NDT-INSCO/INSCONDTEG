@@ -273,6 +273,42 @@ export const PRACTICAL_TASKS: PracticalTask[] = [
       { id: 'c5', label: text('إحالة النقص الحرج لتقييم FFS', 'Flags sub-t_min zones for API 579 FFS review'), evidence: text('يصرّح بعدم إقرار صلاحية التشغيل ذاتياً عند الاقتراب من t_min.', 'States engineering API 579 FFS authority is required when approaching t_min.'), critical: true },
     ],
   },
+  {
+    id: 'pa-rt-safety-and-film-training',
+    method: 'RT',
+    title: text('التدريب التفاعلي: السلامة الإشعاعية وتفسير أفلام التصوير الإشعاعي', 'Interactive Training: Radiation Safety & Radiographic Film Interpretation'),
+    objective: text('تطبيق ضوابط السلامة الإشعاعية ALARA وحساب المسافة الآمنة، ثم التحقق من كثافة الفيلم وحساسية IQI وتفسير العيوب.', 'Apply ALARA radiation safety controls and safe perimeter calculations, then verify film density, IQI sensitivity, and discontinuity interpretation.'),
+    specimen: text('أفلام تصوير إشعاعي لحامات أنابيب وألواح تحتوي على مسامية وخبث وعدم انصهار وشروخ.', 'Radiographic weld films of pipe and plate specimens containing porosity, slag inclusions, lack of fusion, and cracks.'),
+    equipment: ['calibrated survey meter', 'personal dosimeter (TLD / pocket)', 'film viewer (illuminator)', 'calibrated densitometer', 'wire & hole-type IQIs'],
+    procedureNote: text('تدريب عملي تفاعلي داخلي داخل أكاديمية إنسكو لتقييم الجاهزية الميدانية.', 'Internal INSCO Academy interactive practical training task for field readiness assessment.'),
+    safety: text('التحقق من معايرة جهاز المسح الإشعاعي ومقياس الجرعة الشخصي وتطبيق قواعد الزمن والمسافة والتدريع.', 'Verify survey meter and personal dosimeter calibration, and enforce Time, Distance, and Shielding controls.'),
+    estimatedMinutes: 40,
+    criteria: [
+      { id: 'c1', label: text('حساب حدود المنطقة الآمنة بقانون التربيع العكسي', 'Calculates controlled-area boundary using inverse-square law'), evidence: text('يحدد مسافة الحاجز الآمن بدقة قبل بدء التعرض الإشعاعي.', 'Accurately establishes safe perimeter distance prior to exposure.'), critical: true },
+      { id: 'c2', label: text('التحقق من الكثافة الضوئية للفيلم وتباينه', 'Verifies film optical density and contrast'), evidence: text('يقيس الكثافة بمقياس Densitometer ويتحقق من خلو الفيلم من عيوب التحميض.', 'Measures density with a calibrated densitometer and checks for processing artifacts.'), critical: true },
+      { id: 'c3', label: text('التحقق من حساسية مؤشر جودة الصورة IQI', 'Verifies IQI sensitivity and placement'), evidence: text('يميز السلك أو الثقب المطلوب ويؤكد عدم الوضوح الهندسي Ug ضمن الحدود.', 'Identifies required wire/hole and confirms geometric unsharpness Ug is within limits.'), critical: true },
+      { id: 'c4', label: text('تفسير العيوب الحجمية والمستوية بدقة', 'Accurately classifies volumetric vs. planar discontinuities'), evidence: text('يميز بين المسامية والخبث وعدم الانصهار والشروخ مع تسجيل الأبعاد.', 'Distinguishes porosity, slag, lack of fusion, and cracks with measured lengths.'), critical: true },
+      { id: 'c5', label: text('توثيق تقرير الفحص وقرار القبول', 'Documents RT inspection report and disposition'), evidence: text('يسجل بيانات التعرض ونتائج IQI والقرار وفق إجراء الفحص.', 'Records exposure parameters, IQI results, and acceptance disposition.'), critical: false },
+    ],
+  },
+  {
+    id: 'pa-ut-dac-sizing-training',
+    method: 'UT',
+    title: text('التدريب التفاعلي: معايرة منحنى DAC وتحديد موقع وحجم العيوب', 'Interactive Training: DAC Curve Calibration & Flaw Localization/Sizing'),
+    objective: text('بناء منحنى DAC على ثقوب SDH، وحساب مسار الصوت والعمق والمسافة السطحية للعيوب، والتمييز بين العيب والصدى الهندسي.', 'Construct a DAC curve on SDH reflectors, compute sound path, depth, and surface distance, and separate flaws from geometric echoes.'),
+    specimen: text('قالب معايرة IIW V1/V2 وكتلة DAC وعينة لحام كربوني تحتوي على عيوب مدمجة.', 'IIW V1/V2 calibration block, DAC reference block, and carbon-steel butt-weld specimen with embedded flaws.'),
+    equipment: ['digital ultrasonic flaw detector (A-scan)', 'angle-beam probes (45°, 60°, 70°)', 'IIW V1/V2 block', 'SDH DAC block', 'couplant'],
+    procedureNote: text('تدريب عملي تفاعلي داخلي داخل أكاديمية إنسكو لتأهيل مهارات الفحص بالموجات فوق الصوتية.', 'Internal INSCO Academy interactive practical training task for ultrasonic inspection competency.'),
+    safety: text('تثبيت العينة جيداً وتنظيف سطح الفحص والالتزام بإرشادات السلامة المعملية.', 'Secure the test specimen, clean the scan surface, and follow laboratory safety rules.'),
+    estimatedMinutes: 45,
+    criteria: [
+      { id: 'c1', label: text('ضبط نقطة الخروج وزاوية المجس الفعلية', 'Verifies probe index point and actual refracted angle'), evidence: text('يقيس نقطة الخروج والزاوية على قالب V1/V2 ويسجل الانحراف.', 'Measures index point and refracted angle on V1/V2 and logs any deviation.'), critical: true },
+      { id: 'c2', label: text('بناء منحنى DAC من ثلاث نقاط مرجعية على الأقل', 'Constructs DAC curve from at least three reference depths'), evidence: text('يرسم المنحنى عبر تغطية السماكة المطلوبة دون تشبع الإشارة.', 'Plots DAC across the required thickness range without signal saturation.'), critical: true },
+      { id: 'c3', label: text('حساب العمق d والمسافة السطحية p بدقة', 'Computes flaw depth and surface projection accurately'), evidence: text('يحسب العمق والمسافة السطحية من مسار الصوت وزاوية المجس مع تصحيح القفزة.', 'Calculates depth and surface distance from sound path and angle including skip legs.'), critical: true },
+      { id: 'c4', label: text('التمييز بين إشارة العيب والإشارة الهندسية', 'Separates relevant flaw echoes from geometric indications'), evidence: text('يتحقق من موقع الصدى بالنسبة لهندسة الجذر والتاج قبل تصنيفه كعيب.', 'Verifies echo coordinates against root/crown geometry before classifying as a flaw.'), critical: true },
+      { id: 'c5', label: text('تقدير طول العيب بطريقة −6 dB وتوثيق التقرير', 'Sizes flaw length via −6 dB drop and completes UT report'), evidence: text('يسجل طول العيب وأقصى سعة مقارنة بـ DAC وقرار القبول.', 'Records flaw length, peak amplitude relative to DAC, and final disposition.'), critical: false },
+    ],
+  },
 ];
 
 export const PRACTICAL_METHODS: PracticalMethod[] = ['VT', 'PT', 'MT', 'UT', 'RT', 'ET', 'PAUT', 'TOFD', 'PWHT', 'COAT', 'CORR'];

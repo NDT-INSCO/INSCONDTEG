@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpenCheck, CheckCircle2, ClipboardList, FileText, GitBranch, Save, ShieldAlert, Trash2, TriangleAlert } from 'lucide-react';
+import { BookOpenCheck, CheckCircle2, ClipboardList, Download, FileText, GitBranch, Save, ShieldAlert, Trash2, TriangleAlert } from 'lucide-react';
 import type { Language } from '../../types';
 import {
   CASE_BOOK_LIMITS,
@@ -11,6 +11,13 @@ import {
 } from '../../data/competencyFramework';
 import { ACADEMY_CASES } from '../../data/academyCases';
 import { COMPETENCY_LEVEL_LABELS } from '../../data/competencyFramework';
+import {
+  CASE_REPORT_LIMITS,
+  buildCaseReport,
+  caseReportToJson,
+  renderCaseReportText,
+  type CaseReport,
+} from '../../data/caseReport';
 import {
   CASE_DECISION_LIMITS,
   CASE_DECISION_MIN_LENGTH,
@@ -59,6 +66,8 @@ export const IntegratedCaseBookView: React.FC<IntegratedCaseBookViewProps> = ({ 
   const [reviewed, setReviewed] = useState<string[]>(() => readReviewed());
   const [decisions, setDecisions] = useState<CaseDecisionMap>(() => readCaseDecisions());
   const [drafts, setDrafts] = useState<Record<string, DecisionDraft>>({});
+  const [reports, setReports] = useState<Record<string, CaseReport>>({});
+  const [reportStatus, setReportStatus] = useState('');
 
   const summary = useMemo(() => summariseCaseDecisions(decisions), [decisions]);
 
@@ -122,6 +131,33 @@ export const IntegratedCaseBookView: React.FC<IntegratedCaseBookViewProps> = ({ 
     }));
   };
 
+  const buildReport = (caseId: string) => {
+    const report = buildCaseReport(caseId, decisions);
+    if (!report) return;
+    setReports((current) => ({ ...current, [caseId]: report }));
+    setReportStatus(
+      isAr
+        ? `أُنشئ تقرير الحالة — ${report.recordedStages}/${report.totalStages} مرحلة موثقة (تعليمي غير مدقق).`
+        : `Case report generated — ${report.recordedStages}/${report.totalStages} documented stages (educational, unaudited).`
+    );
+  };
+
+  const downloadReport = (report: CaseReport, format: 'text' | 'json') => {
+    try {
+      const payload = format === 'text' ? renderCaseReportText(report, language) : caseReportToJson(report);
+      const blob = new Blob([payload], { type: format === 'text' ? 'text/plain;charset=utf-8' : 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `insco-case-report-${report.caseId}-${report.generatedAt.slice(0, 10)}.${format === 'text' ? 'txt' : 'json'}`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setReportStatus(isAr ? 'تم تصدير التقرير. الملف يحمل نص الحدود أنه تعليمي غير مدقق.' : 'Report exported. The file carries the unaudited, educational limits.');
+    } catch {
+      setReportStatus(isAr ? 'تعذر التصدير.' : 'Export failed.');
+    }
+  };
+
   const reviewedCount = reviewed.filter((id) => integratedCaseById(id)).length;
   const progressFor = (item: IntegratedCase) => summary.perCase.find((entry) => entry.caseId === item.id);
 
@@ -154,6 +190,12 @@ export const IntegratedCaseBookView: React.FC<IntegratedCaseBookViewProps> = ({ 
           </span>
         </p>
       </header>
+
+      {reportStatus && (
+        <p data-testid="case-report-status" className="text-[11px] text-emerald-300">
+          {reportStatus}
+        </p>
+      )}
 
       <div className="flex gap-2 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-xs text-amber-100 leading-relaxed" data-testid="case-book-limits">
         <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" aria-hidden="true" />
@@ -354,6 +396,48 @@ export const IntegratedCaseBookView: React.FC<IntegratedCaseBookViewProps> = ({ 
                     ))}
                   </ul>
                 </div>
+              </div>
+
+              <div data-testid={`case-report-tools-${item.id}`} className="rounded-lg border border-emerald-400/20 bg-[#0b0d1e] p-2.5 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid={`case-report-build-${item.id}`}
+                    onClick={() => buildReport(item.id)}
+                    className="inline-flex items-center gap-1 rounded bg-emerald-400 px-2.5 py-1 text-[10px] font-black text-slate-950 cursor-pointer"
+                  >
+                    <FileText className="w-3 h-3" aria-hidden="true" />
+                    {isAr ? 'أنشئ تقرير الحالة' : 'Generate case report'}
+                  </button>
+                  {reports[item.id] && (
+                    <>
+                      <button
+                        type="button"
+                        data-testid={`case-report-download-text-${item.id}`}
+                        onClick={() => downloadReport(reports[item.id], 'text')}
+                        className="inline-flex items-center gap-1 rounded border border-[#303961] px-2 py-1 text-[10px] font-bold text-slate-200 cursor-pointer"
+                      >
+                        <Download className="w-3 h-3" aria-hidden="true" />
+                        {isAr ? 'تنزيل نصي' : 'Download text'}
+                      </button>
+                      <button
+                        type="button"
+                        data-testid={`case-report-download-json-${item.id}`}
+                        onClick={() => downloadReport(reports[item.id], 'json')}
+                        className="inline-flex items-center gap-1 rounded border border-[#303961] px-2 py-1 text-[10px] font-bold text-slate-200 cursor-pointer"
+                      >
+                        <Download className="w-3 h-3" aria-hidden="true" />
+                        {isAr ? 'تنزيل JSON' : 'Download JSON'}
+                      </button>
+                    </>
+                  )}
+                </div>
+                {reports[item.id] && (
+                  <pre data-testid={`case-report-preview-${item.id}`} className="max-h-56 overflow-auto whitespace-pre-wrap rounded border border-[#212752] bg-[#10132b] p-2 text-[10px] leading-5 text-slate-300">
+                    {renderCaseReportText(reports[item.id], language)}
+                  </pre>
+                )}
+                <p className="text-[10px] leading-5 text-slate-500">{local(CASE_REPORT_LIMITS)}</p>
               </div>
 
               <p className="text-[10px] leading-5 text-amber-200/80">{local({ ar: item.limitsAr, en: item.limitsEn })}</p>

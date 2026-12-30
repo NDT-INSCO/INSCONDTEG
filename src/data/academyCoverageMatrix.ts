@@ -956,9 +956,9 @@ const ASSESSMENT_ROWS: CoverageRow[] = [
     priority: 'critical',
     phase: 'phase4',
     gapAr:
-      'دفتر الحالات المتكامل قائم بست حالات تمر بالدورة الكاملة، ولكل مرحلة سجل قرار يُكتب فيه السبب وتُختار بنود التوثيق (سجل محلي يقيس الاكتمال والتوثيق لا صحة القرار)؛ يبقى ما هو خارج نطاق النظام: التحقق بمُقيِّم مؤهل وتوليد تقرير الحالة من السجل (case-request-to-report).',
+      'دفتر الحالات قائم بست حالات، ولكل مرحلة سجل قرار بالسبب وبنود التوثيق، ويُولَّد منه تقرير حالة نصي/JSON قابل للتنزيل من السجل نفسه (تعليمي، غير مدقق، بلا درجة ولا توصية قبول)؛ يبقى ما هو خارج نطاق النظام: مراجعة مُقيِّم مؤهل للتقرير وتوقيعه وربطه بسجل اعتماد (case-request-to-report, case-assessor-review).',
     gapEn:
-      'The integrated case book is in place with six cases across the full cycle, and every stage now carries a decision record holding the rationale and the attached documentation items (a local log measuring completeness and documentation, not correctness); what remains outside this system is assessor verification and generating the case report from the log (case-request-to-report).',
+      'The case book is in place with six cases, every stage carries a decision record with its rationale and attached documentation items, and a text/JSON case report can be generated from that log and downloaded (educational, unaudited, with no score and no acceptance recommendation); what remains outside this system is review and signature by a qualified assessor and linkage to an accreditation record (case-request-to-report, case-assessor-review).',
     sources: [
       { ref: 'ISO/IEC 17020', roleAr: 'إطار أعمال جهاز التفتيش' },
       { ref: 'IAEA TECDOC-628 Rev.2', roleAr: 'التدريب النظري والعملي المتكامل' },
@@ -966,9 +966,11 @@ const ASSESSMENT_ROWS: CoverageRow[] = [
     resources: [
       { kind: 'path', id: 'integrated-case-book', status: 'existing', noteAr: 'دفتر الحالات المتكامل — الدورة الكاملة بنقاط قرار موثقة' },
       { kind: 'path', id: 'case-decision-log', status: 'existing', noteAr: 'سجل قرارات الحالات — سبب القرار وبنود التوثيق لكل مرحلة (محلي، يقيس الاكتمال لا الصحة)' },
+      { kind: 'path', id: 'case-report', status: 'existing', noteAr: 'تقرير حالة مولَّد من السجل — نصي وJSON قابل للتنزيل، تعليمي غير مدقق' },
+      planned('case-file', 'case-assessor-review', 'مراجعة مُقيِّم مؤهل للتقرير وتوقيعه وربطه بسجل اعتماد'),
       prac('pa-vt-geometry'),
       prac('pa-ut-weld-scan'),
-      planned('case-file', 'case-request-to-report', 'التحقق بمُقيِّم وتقرير الحالة المولَّد من سجل القرارات'),
+      planned('case-file', 'case-request-to-report', 'السيناريو المسجَّل الموسوم بالتحقق الآلي ومُقيِّم مستقل على منصة تقييم'),
     ],
   },
   {

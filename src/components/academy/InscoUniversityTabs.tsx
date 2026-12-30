@@ -57,6 +57,7 @@ import type {
   UniversitySynthesizeResponse,
   UniversityTeachResponse,
 } from '../../ai/universityContract';
+import { MathText } from '../MathText';
 
 const DEPT_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
   flask: FlaskConical,
@@ -134,9 +135,9 @@ export const RecordCard: React.FC<{ record: KnowledgeRecord; isAr: boolean; comp
           ))}
         </ul>
         {record.formula && (
-          <code dir="ltr" className="block overflow-x-auto rounded-lg bg-[#05061a] px-3 py-2 font-mono-code text-[11px] text-emerald-300">
-            {record.formula}
-          </code>
+          <div dir="ltr" className="block overflow-x-auto rounded-lg bg-[#05061a] px-3 py-2 text-[11px] text-emerald-300">
+            <MathText source={record.formula} />
+          </div>
         )}
         <SourceList sources={record.sources} />
       </>

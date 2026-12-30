@@ -203,7 +203,7 @@ Extends beyond the near field. Sound pressure attenuates predictably and smoothl
           'Accurate flaw sizing via DAC/DGS must be conducted within the far field.'
         ],
         formula: {
-          latex: 'N = \\frac{D^2 \\cdot f}{4 V} = \\frac{D^2}{4 \\lambda}, \\quad \\sin \\gamma = 1.22 \\frac{\\lambda}{D}',
+          latex: 'N = \\frac{D^2 - \\lambda^2}{4\\lambda} \\approx \\frac{D^2 \\cdot f}{4 \\cdot v}, \\qquad \\sin \\gamma = 1.22\\frac{\\lambda}{D}',
           descriptionAr: 'حساب طول الحقل القريب N وزاوية تباعد الحزمة الصوتية γ',
           descriptionEn: 'Near field length N and half-angle beam divergence gamma'
         },

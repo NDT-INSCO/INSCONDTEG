@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { MathText } from '../MathText';
 import {
   Award,
   CheckCircle2,
@@ -946,8 +947,8 @@ export const CertificationExamSimulation: React.FC<CertificationExamSimulationPr
                         {isAr ? item.titleAr : item.titleEn}
                       </span>
                     </div>
-                    <div dir="ltr" className="font-mono text-[11px] text-sky-700 dark:text-sky-300 bg-slate-100 dark:bg-slate-900 px-2 py-1 rounded">
-                      {item.formula}
+                    <div dir="ltr" className="text-[11px] text-sky-700 dark:text-sky-300 bg-slate-100 dark:bg-slate-900 px-2 py-1 rounded overflow-x-auto">
+                      <MathText source={item.formula} />
                     </div>
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
                       {isAr ? item.noteAr : item.noteEn}

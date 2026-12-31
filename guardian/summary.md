@@ -1,31 +1,45 @@
 ## guardian cycle — breach
 
-- run: `2026-12-30T19:00:46.264Z` (40s)
-- entry bundle: **847 KB** (`assets/index-C2FHtA1s.js`)
-- largest chunk: **2158 KB** (`assets/AcademyContent-sf5bo1NQ.js`)
-- total JS: **13453 KB** · published site: **32173 KB** in 210 files
-- previous cycle: `2026-12-30T04:51:09.490Z`
+- run: `2026-12-31T04:55:54.015Z` (38s)
+- entry bundle: **593 KB** (`assets/index-DU3T83sR.js`)
+- largest chunk: **2172 KB** (`assets/AcademyContent-CQQ09reY.js`)
+- total JS: **13471 KB** · published site: **32195 KB** in 210 files
+- previous cycle: `2026-12-30T19:00:06.420Z`
 
 ### Steps
 
 - ✅ measure
-- ✅ docs:check
+- ❌ docs:check
 - ✅ links:check:online
 - ✅ benchmark
 - ✅ corpus:review-queue
 
 ### Budgets
 
-| entry bundle | 847 KB | 847 KB | 0% | ok |
-| largest chunk | 2158 KB | 2158 KB | 0% | ok |
-| total JavaScript | 13453 KB | 13453 KB | 0% | breach |
-| total published site | 32173 KB | 32173 KB | 0% | warn |
+| entry bundle | 593 KB | 847 KB | -30% | ok |
+| largest chunk | 2172 KB | 2158 KB | +0.6% | ok |
+| total JavaScript | 13471 KB | 13453 KB | +0.1% | breach |
+| total published site | 32195 KB | 32173 KB | +0.1% | warn |
 | published file count | 210 | 210 | 0% | ok |
 
 ### Needs attention (a breach fails the cycle; a warning does not)
 
-- total JavaScript: 13453 KB — Over the hard limit 13400
-- total published site: 32173 KB — Over the warning limit 31600
+- total JavaScript: 13471 KB — Over the hard limit 13400
+- total published site: 32195 KB — Over the warning limit 31600
+
+### Published folder
+
+- ❌ `docs/` does not match a fresh build — run `npm run build` and commit it.
+
+### Failures
+
+- docs:check: Command failed: node --import tsx scripts/compare-docs-build.ts
+docs/ is stale or unrelated to the current source.
+  · content differs: docs/assets/AcademyContent-0I-r-64v.js (committed 1982e7f74018) vs docs/assets/AcademyContent-CQQ09reY.js (build d3627a761cd8)
+
+1 problem(s) across 210 committed file(s).
+Run 'npm run build' and commit the result.
+
 
 ### Answer benchmark
 

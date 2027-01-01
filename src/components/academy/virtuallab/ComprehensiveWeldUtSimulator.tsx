@@ -49,6 +49,7 @@ import {
   renderModernPautSectorialScan,
   WeldGrooveType,
 } from '../../../utils/pautWeldOverlayRenderer';
+import { computeEchoDecaySample } from '../../../utils/defectSizingExport';
 import {
   Activity,
   AlertTriangle,
@@ -110,7 +111,7 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
     defectFamilyFilter === 'all'
       ? ALL_WELD_DEFECTS_CATALOG
       : ALL_WELD_DEFECTS_CATALOG.filter((f) => f.family === defectFamilyFilter);
-  const flawNominalDepthMm = Number((currentFlaw.nominalDepthRatio * plateThicknessMm).toFixed(1));
+  const baseFlawNominalDepthMm = Number((currentFlaw.nominalDepthRatio * plateThicknessMm).toFixed(1));
 
   // --- Beam Cone ("كوم الأشعة"), Wave Mode & Reflection Regime Live Controls ---
   const [showBeamConeOverlay, setShowBeamConeOverlay] = useState<boolean>(true);
@@ -222,6 +223,66 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
     checks: Array<{ label: string; ok: boolean }>;
   } | null>(null);
 
+  const [syncedDepthMm, setSyncedDepthMm] = useState<number | null>(null);
+  const [depthSyncEnabled, setDepthSyncEnabled] = useState<boolean>(true);
+  const [depthSyncSource, setDepthSyncSource] = useState<'idle' | '3d' | 'scan'>('idle');
+
+  const flawNominalDepthMm =
+    depthSyncEnabled && syncedDepthMm !== null
+      ? Math.max(1, Math.min(plateThicknessMm - 0.5, syncedDepthMm))
+      : depthSyncEnabled &&
+        flawOrientTelemetry?.userAdjustedDepth &&
+        typeof flawOrientTelemetry.depthMm === 'number'
+      ? Math.max(1, Math.min(plateThicknessMm - 0.5, flawOrientTelemetry.depthMm))
+      : baseFlawNominalDepthMm;
+
+  const handleDepthSyncFrom3D = useCallback(
+    (nextDepthMm: number | null) => {
+      if (nextDepthMm === null) {
+        setSyncedDepthMm(null);
+        setDepthSyncSource('idle');
+        const dNom = Number((currentFlaw.nominalDepthRatio * plateThicknessMm).toFixed(1));
+        setCaliperU1Mm(Math.max(0, Number((dNom - currentFlaw.heightMm).toFixed(1))));
+        setCaliperU2Mm(dNom);
+        return;
+      }
+      if (!depthSyncEnabled) return;
+      const maxD = Math.max(2, Number((plateThicknessMm - 0.5).toFixed(1)));
+      const clamped = Math.max(1, Math.min(maxD, Number(nextDepthMm.toFixed(1))));
+      setSyncedDepthMm(clamped);
+      setDepthSyncSource('3d');
+      setPautFocalDepthMm(Math.max(5, Math.min(50, Math.round(clamped))));
+      const halfH = Math.max(0.5, effectiveHalfCaliperRef.current);
+      setCaliperU1Mm(Math.max(0, Number((clamped - halfH).toFixed(1))));
+      setCaliperU2Mm(Math.min(plateThicknessMm, Number((clamped + halfH).toFixed(1))));
+    },
+    [depthSyncEnabled, plateThicknessMm, currentFlaw.nominalDepthRatio, currentFlaw.heightMm]
+  );
+
+  const handleDepthSyncFromScan = useCallback(
+    (nextDepthMm: number | null) => {
+      if (nextDepthMm === null) {
+        setSyncedDepthMm(null);
+        setDepthSyncSource('idle');
+        const dNom = Number((currentFlaw.nominalDepthRatio * plateThicknessMm).toFixed(1));
+        setCaliperU1Mm(Math.max(0, Number((dNom - currentFlaw.heightMm).toFixed(1))));
+        setCaliperU2Mm(dNom);
+        return;
+      }
+      const maxD = Math.max(2, Number((plateThicknessMm - 0.5).toFixed(1)));
+      const clamped = Math.max(1, Math.min(maxD, Number(nextDepthMm.toFixed(1))));
+      setSyncedDepthMm(clamped);
+      setDepthSyncSource('scan');
+      setPautFocalDepthMm(Math.max(5, Math.min(50, Math.round(clamped))));
+    },
+    [plateThicknessMm, currentFlaw.nominalDepthRatio, currentFlaw.heightMm]
+  );
+
+  const effectiveHalfCaliperRef = useRef<number>(Math.max(0.5, currentFlaw.heightMm / 2));
+  useEffect(() => {
+    effectiveHalfCaliperRef.current = Math.max(0.5, currentFlaw.heightMm / 2);
+  }, [currentFlaw.heightMm]);
+
   const handleOrientationChange = useCallback((next: WeldFlawOrientationTelemetry) => {
     setFlawOrientTelemetry((prev) => {
       if (
@@ -234,7 +295,11 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
         prev.remainingLigamentMm === next.remainingLigamentMm &&
         prev.incidenceAngleDeg === next.incidenceAngleDeg &&
         prev.reflectionEfficiencyPct === next.reflectionEfficiencyPct &&
-        prev.userAdjusted === next.userAdjusted
+        prev.userAdjusted === next.userAdjusted &&
+        prev.depthMm === next.depthMm &&
+        prev.attenuationDb === next.attenuationDb &&
+        prev.decayedEchoPct === next.decayedEchoPct &&
+        prev.userAdjustedDepth === next.userAdjustedDepth
       ) {
         return prev;
       }
@@ -248,6 +313,66 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
   const pautSScanCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const pautCScanCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const calBlockCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const ascanDecaySpringRef = useRef<{
+    depthMm: number;
+    depthVel: number;
+    echoPct: number;
+    echoVel: number;
+    entrance: number;
+    entranceVel: number;
+    pulseAge: number;
+    lastTargetDepthMm: number;
+  }>({
+    depthMm: baseFlawNominalDepthMm,
+    depthVel: 0,
+    echoPct: 82,
+    echoVel: 0,
+    entrance: 1,
+    entranceVel: 0,
+    pulseAge: 1,
+    lastTargetDepthMm: baseFlawNominalDepthMm,
+  });
+  const sscanDecaySpringRef = useRef<{
+    depthMm: number;
+    depthVel: number;
+    focalMm: number;
+    focalVel: number;
+    intensity: number;
+    intensityVel: number;
+    entrance: number;
+    entranceVel: number;
+    pulseAge: number;
+    lastTargetDepthMm: number;
+  }>({
+    depthMm: baseFlawNominalDepthMm,
+    depthVel: 0,
+    focalMm: pautFocalDepthMm,
+    focalVel: 0,
+    intensity: 1,
+    intensityVel: 0,
+    entrance: 1,
+    entranceVel: 0,
+    pulseAge: 1,
+    lastTargetDepthMm: baseFlawNominalDepthMm,
+  });
+  const [decayReadoutAnimSeq, setDecayReadoutAnimSeq] = useState<number>(0);
+  const [decay3dEntranceSeq, setDecay3dEntranceSeq] = useState<number>(0);
+  const prevDecayDepthRef = useRef<number>(flawNominalDepthMm);
+  useEffect(() => {
+    if (Math.abs(prevDecayDepthRef.current - flawNominalDepthMm) > 0.05) {
+      prevDecayDepthRef.current = flawNominalDepthMm;
+      setDecayReadoutAnimSeq((s) => s + 1);
+      if (depthSyncSource === '3d') {
+        setDecay3dEntranceSeq((s) => s + 1);
+        ascanDecaySpringRef.current.entrance = 0;
+        ascanDecaySpringRef.current.entranceVel = 1.65;
+        ascanDecaySpringRef.current.pulseAge = 0;
+        sscanDecaySpringRef.current.entrance = 0;
+        sscanDecaySpringRef.current.entranceVel = 1.65;
+        sscanDecaySpringRef.current.pulseAge = 0;
+      }
+    }
+  }, [flawNominalDepthMm, depthSyncSource]);
 
   // Sync default sizing values when switching target flaw
   useEffect(() => {
@@ -260,6 +385,8 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
     setCaliperU2Mm(dNom);
     setDrop6dBY1(null);
     setDrop6dBY2(null);
+    setSyncedDepthMm(null);
+    setDepthSyncSource('idle');
   }, [selectedFlawId, plateThicknessMm, currentFlaw.lengthMm, currentFlaw.heightMm, currentFlaw.centerYmm, currentFlaw.nominalDepthRatio, currentFlaw.defaultAsmeVerdict]);
 
   // Auto-Raster Zigzag Scanner Effect
@@ -436,6 +563,7 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
 
   // Echo Amplitude (% FSH) factoring Gain, Pulser Voltage, Damping, Angle, Transverse & Y-Longitudinal profile, Reject
   let echoAmplitudePct = 0;
+  let preDepthDecayEchoPct = 0;
   if (isHit) {
     const angleDiff = Math.abs(effectiveBeamAngleDeg - currentFlaw.optimalAngleDeg);
     const angleTolerance = currentFlaw.category === 'Planar' ? 22 : 42;
@@ -455,8 +583,12 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
     const flawOrientFactor = flawOrientTelemetry?.userAdjusted
       ? Math.max(0.18, flawOrientTelemetry.reflectionEfficiencyPct / 100)
       : 1;
+    const depthDecayFactor =
+      flawOrientTelemetry?.userAdjustedDepth && typeof flawOrientTelemetry.attenuationDb === 'number'
+        ? Math.min(1.18, Math.max(0.12, Math.pow(10, -flawOrientTelemetry.attenuationDb / 20)))
+        : 1;
 
-    const rawAmp =
+    const baseRawAmp =
       82 *
       currentFlaw.reflectivityFactor *
       angleEfficiency *
@@ -468,9 +600,62 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
       tcgBoost *
       gainFactor;
 
+    preDepthDecayEchoPct = baseRawAmp < rejectPct ? 0 : Math.min(100, Math.max(0, Math.round(baseRawAmp)));
+    const rawAmp = baseRawAmp * depthDecayFactor;
     const afterReject = rawAmp < rejectPct ? 0 : rawAmp;
     echoAmplitudePct = Math.min(100, Math.max(0, Math.round(afterReject)));
   }
+
+  // Depth-invariant baseline echo at nominal flaw depth so 3D depth slider shows smooth decay without miss/hit jumps
+  let baseRefEchoPct = preDepthDecayEchoPct;
+  if (flawOrientTelemetry?.userAdjustedDepth) {
+    const baseRayX1 =
+      specimenGeometry === 'curved'
+        ? probeIndexXmm - baseFlawNominalDepthMm * tanTheta * (1 + baseFlawNominalDepthMm / (2 * outerRadiusMm))
+        : probeIndexXmm - baseFlawNominalDepthMm * tanTheta;
+    const baseRayX2 = isStraightZeroBeam
+      ? 999
+      : probeIndexXmm - halfSkipSurfaceMm - (plateThicknessMm - baseFlawNominalDepthMm) * tanTheta;
+    const baseTransverseMm = Math.min(Math.abs(baseRayX1 - flawX), Math.abs(baseRayX2 - flawX));
+    const baseHalfW = Math.max(
+      3.5,
+      beamConeMetrics.width6dBAtDepthMm(baseFlawNominalDepthMm / cosTheta) * 0.65 + (instrumentMode === 'paut' ? 2.2 : 1.2)
+    );
+    if (baseTransverseMm <= baseHalfW && longitudinalFactor >= 0.15) {
+      const angleDiff = Math.abs(effectiveBeamAngleDeg - currentFlaw.optimalAngleDeg);
+      const angleTol = currentFlaw.category === 'Planar' ? 22 : 42;
+      const angleEff =
+        instrumentMode === 'paut'
+          ? Math.max(0.45, 1 - angleDiff / (angleTol * 1.4))
+          : Math.max(0.2, 1 - angleDiff / angleTol);
+      const transFactor = Math.exp(-Math.pow(baseTransverseMm / (baseHalfW * 0.85), 2));
+      const voltBoost = pulserVoltageV === 400 ? 1.18 : pulserVoltageV === 200 ? 1.0 : 0.82;
+      const dampBoost = damping === '500_ohm' ? 1.12 : 1.0;
+      const tcgB = instrumentMode === 'paut' && pautTcgEqualized ? 1.12 : 1.0;
+      const effG = gainDb + (isScanningGainActive ? 6 : 0);
+      const gFactor = Math.pow(10, (effG - 45) / 20);
+      const orientF = flawOrientTelemetry?.userAdjusted
+        ? Math.max(0.18, flawOrientTelemetry.reflectionEfficiencyPct / 100)
+        : 1;
+      const nominalAmp =
+        82 * currentFlaw.reflectivityFactor * angleEff * transFactor * longitudinalFactor * orientF * voltBoost * dampBoost * tcgB * gFactor;
+      baseRefEchoPct = nominalAmp < rejectPct ? 0 : Math.min(100, Math.max(0, Math.round(nominalAmp)));
+    } else {
+      baseRefEchoPct = 0;
+    }
+  }
+
+  const liveDecayAtCurrentDepth = computeEchoDecaySample({
+    depthMm: flawNominalDepthMm,
+    baseDepthMm: baseFlawNominalDepthMm,
+    beamAngleDeg: effectiveBeamAngleDeg,
+    waveMode: waveMode === 'longitudinal' ? 'longitudinal' : 'shear',
+    refEchoPct: baseRefEchoPct,
+  });
+  const liveSscanDecayFactor =
+    syncedDepthMm !== null || flawOrientTelemetry?.userAdjustedDepth
+      ? Math.max(0.22, Math.min(1.12, liveDecayAtCurrentDepth.decayFactor))
+      : 1;
 
   // PAUT Element Nanosecond Firing Delays (Focal Law)
   const elementDelaysNs: number[] = [];
@@ -1877,6 +2062,134 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
         drawDacMultiplier(0.2, 'rgba(56, 189, 248, 0.65)', true, '-14dB');
       }
 
+      // Step underdamped spring oscillator before drawing the live decay curve, marker, and echo spike
+      const sp = ascanDecaySpringRef.current;
+      if (Math.abs(sp.lastTargetDepthMm - flawNominalDepthMm) > 0.05) {
+        sp.lastTargetDepthMm = flawNominalDepthMm;
+        sp.pulseAge = 0;
+        if (depthSyncSource === '3d') {
+          sp.entrance = 0;
+          sp.entranceVel = 1.65;
+        }
+      }
+      if (prefersReducedMotion) {
+        sp.depthMm = flawNominalDepthMm;
+        sp.depthVel = 0;
+        sp.echoPct = liveDecayAtCurrentDepth.echoPct;
+        sp.echoVel = 0;
+        sp.entrance = 1;
+        sp.entranceVel = 0;
+        sp.pulseAge = 1;
+      } else {
+        const dt = 0.016;
+        const k = 210;
+        const c = 17;
+        sp.depthVel += ((flawNominalDepthMm - sp.depthMm) * k - sp.depthVel * c) * dt;
+        sp.depthMm = Math.max(0.5, sp.depthMm + sp.depthVel * dt);
+        sp.echoVel += ((liveDecayAtCurrentDepth.echoPct - sp.echoPct) * k - sp.echoVel * c) * dt;
+        sp.echoPct = Math.max(2, Math.min(100, sp.echoPct + sp.echoVel * dt));
+        sp.entranceVel += ((1 - sp.entrance) * 240 - sp.entranceVel * 15) * dt;
+        sp.entrance = Math.max(0, Math.min(1.24, sp.entrance + sp.entranceVel * dt));
+        if (Math.abs(1 - sp.entrance) < 0.004 && Math.abs(sp.entranceVel) < 0.01) {
+          sp.entrance = 1;
+          sp.entranceVel = 0;
+        }
+        sp.pulseAge = Math.min(1, sp.pulseAge + dt * 2.2);
+      }
+
+      // Live Bidirectional 3D Depth vs. Echo Amplitude Decay Curve (1/r + α·S) with Spring Entrance Physics
+      if (rectification !== 'rf' && effectiveBeamAngleDeg > 0 && cosTheta > 0.15) {
+        const minPathMm = Math.max(1, displayDelayMm);
+        const maxPathMm = displayDelayMm + rangeMm;
+        const targetRefRatio = sp.echoPct / Math.max(1, liveDecayAtCurrentDepth.echoPct);
+        const clampedSpringRatio = Math.max(0.65, Math.min(1.22, targetRefRatio));
+        const entranceRevealT = prefersReducedMotion ? 1 : Math.min(1, Math.max(0.12, sp.entrance));
+        const entranceLiftScale = prefersReducedMotion
+          ? 1
+          : Math.max(0.55, Math.min(1.16, 0.62 + 0.38 * sp.entrance));
+        const entranceAlpha = prefersReducedMotion ? 1 : Math.min(1, Math.max(0.28, 0.3 + 0.7 * sp.entrance));
+        ctx.save();
+        ctx.globalAlpha = entranceAlpha;
+        ctx.strokeStyle =
+          syncedDepthMm !== null || flawOrientTelemetry?.userAdjustedDepth
+            ? 'rgba(34, 211, 238, 0.94)'
+            : 'rgba(34, 211, 238, 0.45)';
+        ctx.lineWidth =
+          syncedDepthMm !== null || flawOrientTelemetry?.userAdjustedDepth
+            ? 1.85 + (1 - Math.min(1, sp.pulseAge)) * 0.9
+            : 1.15;
+        ctx.setLineDash([5, 3]);
+        ctx.beginPath();
+        const decaySteps = 44;
+        const visibleSteps = Math.max(2, Math.round(decaySteps * entranceRevealT));
+        const curvePts: Array<{ x: number; y: number }> = [];
+        for (let i = 0; i <= visibleSteps; i++) {
+          const sMm = minPathMm + ((maxPathMm - minPathMm) * i) / decaySteps;
+          const dMm = Math.max(0.5, Math.min(plateThicknessMm, sMm * cosTheta));
+          const sample = computeEchoDecaySample({
+            depthMm: dMm,
+            baseDepthMm: baseFlawNominalDepthMm,
+            beamAngleDeg: effectiveBeamAngleDeg,
+            waveMode: waveMode === 'longitudinal' ? 'longitudinal' : 'shear',
+            refEchoPct: baseRefEchoPct,
+          });
+          const springYVal = Math.max(2, Math.min(100, sample.echoPct * clampedSpringRatio * entranceLiftScale));
+          const x = ((sMm - displayDelayMm) / rangeMm) * width;
+          const y = (1 - springYVal / 100) * height;
+          curvePts.push({ x, y });
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Soft spring glow ribbon while entering/settling
+        if (!prefersReducedMotion && (sp.pulseAge < 1 || sp.entrance !== 1) && curvePts.length > 1) {
+          ctx.beginPath();
+          curvePts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+          ctx.lineTo(curvePts[curvePts.length - 1].x, height);
+          ctx.lineTo(curvePts[0].x, height);
+          ctx.closePath();
+          ctx.fillStyle = `rgba(34, 211, 238, ${((1 - sp.pulseAge) * 0.16).toFixed(3)})`;
+          ctx.fill();
+        }
+
+        // Spring-animated active marker dot + expanding ripple ring on the live A-Scan decay curve
+        const springPathMm = sp.depthMm / Math.max(0.15, cosTheta);
+        const ax = ((springPathMm - displayDelayMm) / rangeMm) * width;
+        const ay = (1 - Math.min(100, sp.echoPct * entranceLiftScale) / 100) * height;
+        if (ax >= 0 && ax <= width) {
+          if (sp.pulseAge < 1) {
+            const rippleR = 4.5 + sp.pulseAge * 15;
+            const rippleAlpha = (1 - sp.pulseAge) * 0.72;
+            ctx.strokeStyle = `rgba(34, 211, 238, ${rippleAlpha.toFixed(3)})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(ax, ay, rippleR, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          const markerR = prefersReducedMotion
+            ? 4.2
+            : 4.2 * Math.max(0.85, Math.min(1.42, 0.72 + 0.28 * sp.entrance));
+          ctx.fillStyle = '#fb7185';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(ax, ay, markerR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#67e8f9';
+          ctx.font = 'bold 7.5px monospace';
+          ctx.textAlign = ax > width - 110 ? 'right' : 'left';
+          ctx.fillText(
+            `DECAY d=${sp.depthMm.toFixed(1)}mm ${Math.round(sp.echoPct)}%`,
+            ax > width - 110 ? ax - 7 : ax + 7,
+            Math.max(10, ay - 5)
+          );
+        }
+        ctx.restore();
+      }
+
       // Gate A & Gate B Bars with Flashing Alarm Aura
       const drawGate = (start: number, gw: number, thresh: number, color: string, label: string, alarm: boolean) => {
         const gx = ((start - displayDelayMm) / rangeMm) * width;
@@ -1926,7 +2239,12 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
         }
       }
 
-      // Defect Echo Envelope across all 5 acoustic waveform signatures
+      // Defect Echo Envelope across all 5 acoustic waveform signatures (spring-smoothed echo height)
+      const springEchoFactor = Math.max(
+        0.55,
+        Math.min(1.22, sp.echoPct / Math.max(1, liveDecayAtCurrentDepth.echoPct))
+      );
+      const displayedEchoAmp = Math.min(100, echoAmplitudePct * springEchoFactor);
       if (isHit && echoAmplitudePct > 0) {
         const peakIdx = Math.round(((calculatedSoundPathMm - displayDelayMm) / rangeMm) * numPoints);
         const pulseWidth = damping === '50_ohm' ? 10 : 16;
@@ -1943,10 +2261,10 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
             }
             const osc = Math.cos(i * (probeFrequencyMhz * 0.35));
             let sampleVal = 0;
-            if (rectification === 'full') sampleVal = echoAmplitudePct * echoBreath * env * Math.abs(osc);
-            else if (rectification === 'positive') sampleVal = echoAmplitudePct * echoBreath * env * Math.max(0, osc);
-            else if (rectification === 'negative') sampleVal = echoAmplitudePct * echoBreath * env * Math.max(0, -osc);
-            else sampleVal = echoAmplitudePct * echoBreath * env * osc;
+            if (rectification === 'full') sampleVal = displayedEchoAmp * echoBreath * env * Math.abs(osc);
+            else if (rectification === 'positive') sampleVal = displayedEchoAmp * echoBreath * env * Math.max(0, osc);
+            else if (rectification === 'negative') sampleVal = displayedEchoAmp * echoBreath * env * Math.max(0, -osc);
+            else sampleVal = displayedEchoAmp * echoBreath * env * osc;
             waveSamples[idx] += sampleVal;
           }
         }
@@ -2129,6 +2447,16 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
     isPeakHoldActive,
     showNearFieldAndWavefronts,
     beamConeMetrics.effectiveNearFieldInSpecimenMm,
+    effectiveBeamAngleDeg,
+    waveMode,
+    baseFlawNominalDepthMm,
+    baseRefEchoPct,
+    flawNominalDepthMm,
+    syncedDepthMm,
+    depthSyncSource,
+    flawOrientTelemetry?.userAdjustedDepth,
+    liveDecayAtCurrentDepth.soundPathMm,
+    liveDecayAtCurrentDepth.echoPct,
   ]);
 
   // ---------------------------------------------------------------------------
@@ -2137,59 +2465,246 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
   useEffect(() => {
     if (instrumentMode !== 'paut' || activeStep !== 'scan_inspect') return;
 
-    // A) Sectorial S-Scan Canvas with Multi-Leg Weld Bevel Overlay inside Angular Graduation
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let sRafId = 0;
     const sCanvas = pautSScanCanvasRef.current;
-    if (sCanvas) {
+    const targetSIntensity = Number(Math.max(0.18, longitudinalFactor * liveSscanDecayFactor).toFixed(3));
+    const renderSScan = (
+      drawDepthMm: number,
+      drawFocalMm: number,
+      drawIntensity: number,
+      drawEntrance: number,
+      drawPulseAge: number
+    ) => {
+      if (!sCanvas) return;
       const ctx = sCanvas.getContext('2d');
-      if (ctx) {
-        renderModernPautSectorialScan(ctx, {
-          width: sCanvas.width,
-          height: sCanvas.height,
-          plateThicknessMm,
-          probeIndexOffsetMm: probeIndexXmm,
-          minAngleDeg: pautMinAngleDeg,
-          maxAngleDeg: pautMaxAngleDeg,
-          selectedAngleDeg: pautCursorAngleDeg,
-          apertureElements: pautApertureElements,
-          focalDepthMm: pautFocalDepthMm,
-          gainDb,
-          isTcgCalibrated: pautTcgEqualized,
-          scanLawMode: pautSweepMode,
-          specimenGeometry,
-          pipeOdMm: pipeOuterDiameterMm,
-          isWeldOverlayVisible: pautWeldOverlayVisible,
-          showSkipMirror: pautShowSkipMirror,
-          bevelConfig: {
-            grooveType: pautGrooveType,
-            bevelAngleDeg: pautBevelAngleDeg,
-            rootGapMm: 2.0,
-            rootFaceMm: 1.8,
-            hazWidthMm: 2.5,
-            capReinforcementMm: 1.6,
-          },
-          flaw: {
-            id: currentFlaw.id,
-            depthMm: flawNominalDepthMm,
-            heightMm: currentFlaw.heightMm,
-            offsetFromCenterTowardsProbeMm: currentFlaw.distanceFromWeldCenterMm,
-            isPlanar: currentFlaw.category === 'Planar',
-            baseIntensity: longitudinalFactor,
-          },
-          showFocalBeamCone: showBeamConeOverlay,
-          showSizingCaliper: true,
-          caliperY1Mm: caliperU1Mm,
-          caliperY2Mm: caliperU2Mm,
-          isAr,
+      if (!ctx) return;
+      const summary = renderModernPautSectorialScan(ctx, {
+        width: sCanvas.width,
+        height: sCanvas.height,
+        plateThicknessMm,
+        probeIndexOffsetMm: probeIndexXmm,
+        minAngleDeg: pautMinAngleDeg,
+        maxAngleDeg: pautMaxAngleDeg,
+        selectedAngleDeg: pautCursorAngleDeg,
+        apertureElements: pautApertureElements,
+        focalDepthMm: drawFocalMm,
+        gainDb,
+        isTcgCalibrated: pautTcgEqualized,
+        scanLawMode: pautSweepMode,
+        specimenGeometry,
+        pipeOdMm: pipeOuterDiameterMm,
+        isWeldOverlayVisible: pautWeldOverlayVisible,
+        showSkipMirror: pautShowSkipMirror,
+        bevelConfig: {
+          grooveType: pautGrooveType,
+          bevelAngleDeg: pautBevelAngleDeg,
+          rootGapMm: 2.0,
+          rootFaceMm: 1.8,
+          hazWidthMm: 2.5,
+          capReinforcementMm: 1.6,
+        },
+        flaw: {
+          id: currentFlaw.id,
+          depthMm: drawDepthMm,
+          heightMm: currentFlaw.heightMm,
+          offsetFromCenterTowardsProbeMm: currentFlaw.distanceFromWeldCenterMm,
+          isPlanar: currentFlaw.category === 'Planar',
+          baseIntensity: drawIntensity,
+        },
+        showFocalBeamCone: showBeamConeOverlay,
+        showSizingCaliper: true,
+        caliperY1Mm: caliperU1Mm,
+        caliperY2Mm: caliperU2Mm,
+        isAr,
+      });
+
+      // Live S-Scan Amplitude Decay Curve Rail (1/r + α·S) with Spring Entrance Animation
+      if (effectiveBeamAngleDeg > 0 && plateThicknessMm > 1) {
+        const railW = 74;
+        const railRightX = sCanvas.width - 26;
+        const railX = Math.max(summary.originX + 60, railRightX - railW);
+        const topY = Math.max(24, summary.originY);
+        const maxBottomY = sCanvas.height - 24;
+        const plateBottomY = summary.originY + plateThicknessMm * summary.scalePxPerMm;
+        const bottomY = Math.max(topY + 48, Math.min(maxBottomY, plateBottomY));
+        const railH = bottomY - topY;
+        const revealT = prefersReducedMotion ? 1 : Math.min(1, Math.max(0.12, drawEntrance));
+        const liftScale = prefersReducedMotion ? 1 : Math.max(0.55, Math.min(1.16, 0.58 + 0.42 * drawEntrance));
+        const alpha = prefersReducedMotion ? 1 : Math.min(1, Math.max(0.3, 0.32 + 0.68 * drawEntrance));
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        // Translucent rail backdrop left of OmniScan color bar
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.66)';
+        ctx.fillRect(railX, topY - 12, railW, railH + 16);
+        ctx.strokeStyle =
+          drawPulseAge < 1 ? `rgba(103, 232, 249, ${(0.38 + (1 - drawPulseAge) * 0.52).toFixed(3)})` : 'rgba(34, 211, 238, 0.28)';
+        ctx.lineWidth = drawPulseAge < 1 ? 1.35 : 0.9;
+        ctx.strokeRect(railX, topY - 12, railW, railH + 16);
+
+        // Micro grid & header
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(railX + railW * 0.5, topY);
+        ctx.lineTo(railX + railW * 0.5, bottomY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#67e8f9';
+        ctx.font = 'bold 6.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('DECAY %', railX + 4, topY - 4);
+
+        const sDecayAngle = Math.max(15, pautCursorAngleDeg || effectiveBeamAngleDeg);
+        const sDecaySteps = 28;
+        const visibleSteps = Math.max(2, Math.round(sDecaySteps * revealT));
+        const sPts: Array<{ x: number; y: number }> = [];
+        for (let i = 0; i <= visibleSteps; i++) {
+          const frac = i / sDecaySteps;
+          const dMm = Math.max(0.5, Math.min(plateThicknessMm, 0.5 + frac * (plateThicknessMm - 0.5)));
+          const sSample = computeEchoDecaySample({
+            depthMm: dMm,
+            baseDepthMm: baseFlawNominalDepthMm,
+            beamAngleDeg: sDecayAngle,
+            waveMode: waveMode === 'longitudinal' ? 'longitudinal' : 'shear',
+            refEchoPct: baseRefEchoPct,
+          });
+          const ampPct = Math.max(2, Math.min(100, sSample.echoPct * liftScale));
+          const px = railX + 4 + (ampPct / 100) * (railW - 8);
+          const py = topY + frac * railH;
+          sPts.push({ x: px, y: py });
+        }
+
+        // Settling glow ribbon fill
+        if (!prefersReducedMotion && (drawPulseAge < 1 || drawEntrance !== 1) && sPts.length > 1) {
+          ctx.beginPath();
+          ctx.moveTo(railX + 4, sPts[0].y);
+          sPts.forEach((pt) => ctx.lineTo(pt.x, pt.y));
+          ctx.lineTo(railX + 4, sPts[sPts.length - 1].y);
+          ctx.closePath();
+          ctx.fillStyle = `rgba(34, 211, 238, ${((1 - drawPulseAge) * 0.22).toFixed(3)})`;
+          ctx.fill();
+        }
+
+        // Crisp decay curve stroke
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.95)';
+        ctx.lineWidth = drawPulseAge < 1 ? 2.1 : 1.5;
+        ctx.beginPath();
+        sPts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+        ctx.stroke();
+
+        // Active depth marker dot + expanding ripple ring on S-Scan decay curve
+        const activeFrac = Math.max(0, Math.min(1, (drawDepthMm - 0.5) / Math.max(0.5, plateThicknessMm - 0.5)));
+        const activeSample = computeEchoDecaySample({
+          depthMm: Math.max(0.5, Math.min(plateThicknessMm, drawDepthMm)),
+          baseDepthMm: baseFlawNominalDepthMm,
+          beamAngleDeg: sDecayAngle,
+          waveMode: waveMode === 'longitudinal' ? 'longitudinal' : 'shear',
+          refEchoPct: baseRefEchoPct,
         });
+        const mx = railX + 4 + (Math.max(2, Math.min(100, activeSample.echoPct * liftScale)) / 100) * (railW - 8);
+        const my = topY + activeFrac * railH;
+        if (drawPulseAge < 1) {
+          const rR = 4 + drawPulseAge * 12;
+          ctx.strokeStyle = `rgba(34, 211, 238, ${((1 - drawPulseAge) * 0.72).toFixed(3)})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(mx, my, rR, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        const mRad = prefersReducedMotion
+          ? 3.4
+          : 3.4 * Math.max(0.85, Math.min(1.4, 0.72 + 0.28 * drawEntrance));
+        ctx.fillStyle = '#fb7185';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(mx, my, mRad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = 'bold 6.5px monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${Math.round(activeSample.echoPct)}%`, railRightX - 3, Math.min(bottomY - 2, my - 5));
+        ctx.restore();
+      }
+    };
+
+    if (sCanvas) {
+      const ssp = sscanDecaySpringRef.current;
+      if (Math.abs(ssp.lastTargetDepthMm - flawNominalDepthMm) > 0.05) {
+        ssp.lastTargetDepthMm = flawNominalDepthMm;
+        ssp.pulseAge = 0;
+        if (depthSyncSource === '3d') {
+          ssp.entrance = 0;
+          ssp.entranceVel = 1.65;
+        }
+      }
+      if (prefersReducedMotion) {
+        ssp.depthMm = flawNominalDepthMm;
+        ssp.depthVel = 0;
+        ssp.focalMm = pautFocalDepthMm;
+        ssp.focalVel = 0;
+        ssp.intensity = targetSIntensity;
+        ssp.intensityVel = 0;
+        ssp.entrance = 1;
+        ssp.entranceVel = 0;
+        ssp.pulseAge = 1;
+        renderSScan(ssp.depthMm, ssp.focalMm, ssp.intensity, ssp.entrance, ssp.pulseAge);
+      } else {
+        const sTick = () => {
+          const dt = 0.016;
+          const k = 210;
+          const c = 18;
+          ssp.depthVel += ((flawNominalDepthMm - ssp.depthMm) * k - ssp.depthVel * c) * dt;
+          ssp.depthMm = Math.max(0.5, ssp.depthMm + ssp.depthVel * dt);
+          ssp.focalVel += ((pautFocalDepthMm - ssp.focalMm) * k - ssp.focalVel * c) * dt;
+          ssp.focalMm = Math.max(4, Math.min(50, ssp.focalMm + ssp.focalVel * dt));
+          ssp.intensityVel += ((targetSIntensity - ssp.intensity) * k - ssp.intensityVel * c) * dt;
+          ssp.intensity = Math.max(0.12, Math.min(1.2, ssp.intensity + ssp.intensityVel * dt));
+          ssp.entranceVel += ((1 - ssp.entrance) * 240 - ssp.entranceVel * 15) * dt;
+          ssp.entrance = Math.max(0, Math.min(1.24, ssp.entrance + ssp.entranceVel * dt));
+          if (Math.abs(1 - ssp.entrance) < 0.004 && Math.abs(ssp.entranceVel) < 0.01) {
+            ssp.entrance = 1;
+            ssp.entranceVel = 0;
+          }
+          ssp.pulseAge = Math.min(1, ssp.pulseAge + dt * 2.2);
+          renderSScan(ssp.depthMm, ssp.focalMm, ssp.intensity, ssp.entrance, ssp.pulseAge);
+          const settled =
+            Math.abs(flawNominalDepthMm - ssp.depthMm) < 0.04 &&
+            Math.abs(ssp.depthVel) < 0.04 &&
+            Math.abs(pautFocalDepthMm - ssp.focalMm) < 0.06 &&
+            Math.abs(ssp.focalVel) < 0.06 &&
+            Math.abs(targetSIntensity - ssp.intensity) < 0.008 &&
+            Math.abs(ssp.intensityVel) < 0.008 &&
+            Math.abs(1 - ssp.entrance) < 0.006 &&
+            Math.abs(ssp.entranceVel) < 0.01 &&
+            ssp.pulseAge >= 1;
+          if (!settled) {
+            sRafId = requestAnimationFrame(sTick);
+          } else {
+            ssp.depthMm = flawNominalDepthMm;
+            ssp.depthVel = 0;
+            ssp.focalMm = pautFocalDepthMm;
+            ssp.focalVel = 0;
+            ssp.intensity = targetSIntensity;
+            ssp.intensityVel = 0;
+            ssp.entrance = 1;
+            ssp.entranceVel = 0;
+            ssp.pulseAge = 1;
+            renderSScan(ssp.depthMm, ssp.focalMm, ssp.intensity, ssp.entrance, ssp.pulseAge);
+          }
+        };
+        sTick();
       }
     }
 
     // B) Animated Encoded Top C-Scan Thermal Strip (Y = 0..100mm along weld length)
     const cCanvas = pautCScanCanvasRef.current;
-    const prefersReducedMotion =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let cRafId = 0;
     const cStartMs = Date.now();
 
@@ -2341,6 +2856,7 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
     };
     cTick();
     return () => {
+      if (sRafId) cancelAnimationFrame(sRafId);
       if (cRafId) cancelAnimationFrame(cRafId);
     };
   }, [
@@ -2372,6 +2888,12 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
     caliperU2Mm,
     drop6dBY1,
     drop6dBY2,
+    liveSscanDecayFactor,
+    depthSyncSource,
+    effectiveBeamAngleDeg,
+    waveMode,
+    baseFlawNominalDepthMm,
+    baseRefEchoPct,
   ]);
 
   // ---------------------------------------------------------------------------
@@ -2816,8 +3338,14 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
           </div>
           <div>
             <span className="text-[10px] text-slate-500 block">{isAr ? 'السعة / DAC' : 'Echo / %DAC'}</span>
-            <span className={`font-bold ${isAlarmTriggered ? 'text-rose-400' : 'text-emerald-300'}`}>
+            <span
+              data-testid="sim-echo-dac-readout"
+              className={`font-bold ${isAlarmTriggered ? 'text-rose-400' : 'text-emerald-300'}`}
+            >
               {echoAmplitudePct}% · {pctOfDac}%
+              {flawOrientTelemetry?.userAdjustedDepth && typeof flawOrientTelemetry.attenuationDb === 'number'
+                ? ` (-${flawOrientTelemetry.attenuationDb.toFixed(1)}dB)`
+                : ''}
             </span>
           </div>
           <div>
@@ -3488,7 +4016,7 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
               grooveType={pautGrooveType}
               onGrooveTypeChange={setPautGrooveType}
               flaw={currentFlaw}
-              flawDepthMm={flawNominalDepthMm}
+              flawDepthMm={baseFlawNominalDepthMm}
               flawLengthMm={measuredFlawLengthMm}
               flawHeightMm={effectiveMeasuredHeightMm}
               probeIndexXmm={probeIndexXmm}
@@ -3498,8 +4026,10 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
               isHit={isHit}
               activeLeg={activeLeg}
               codeLabel={activeCodeMeta.shortLabel}
+              activeCodeId={selectedCode}
+              onActiveCodeChange={setSelectedCode}
               isCodeReject={isCodeReject}
-              echoAmplitudePct={echoAmplitudePct}
+              echoAmplitudePct={baseRefEchoPct}
               flatVsCurvedCompare={{
                 flatDepthMm: flatCalculatedDepthMm,
                 curvedDepthMm: curvedCalculatedDepthMm,
@@ -3508,6 +4038,9 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
               }}
               onOrientationChange={handleOrientationChange}
               onSaveSnapshot={handleSaveVolumetricSnapshot}
+              syncedDepthMm={syncedDepthMm}
+              onSyncedDepthChange={handleDepthSyncFrom3D}
+              depthSyncSource={depthSyncSource}
             />
 
             {/* 1A-EXAM. Guided Practical Exam Scenarios with Live Grading */}
@@ -3991,9 +4524,39 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
                   <div className="md:col-span-8">
                     <canvas
                       ref={pautSScanCanvasRef}
+                      data-testid="paut-sscan-canvas"
+                      data-synced-depth={flawNominalDepthMm.toFixed(1)}
+                      data-synced-echo-pct={liveDecayAtCurrentDepth.echoPct}
+                      data-synced-atten-db={liveDecayAtCurrentDepth.attenuationDb.toFixed(1)}
+                      data-spring-seq={decayReadoutAnimSeq}
+                      data-spring-active={decayReadoutAnimSeq > 0 ? 'true' : 'false'}
+                      data-decay-entrance={decay3dEntranceSeq > 0 && depthSyncSource === '3d' ? 'true' : 'false'}
+                      data-decay-entrance-seq={decay3dEntranceSeq}
                       width={580}
                       height={275}
-                      className="w-full h-56 rounded-xl bg-slate-950 border border-slate-800 select-none cursor-crosshair"
+                      onClick={(e) => {
+                        if (!depthSyncEnabled) return;
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const ratioY = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
+                        const dMm = Number((1 + ratioY * Math.max(1, plateThicknessMm - 1.5)).toFixed(1));
+                        const halfH = Math.max(0.5, effectiveHalfCaliperRef.current);
+                        setCaliperU1Mm(Math.max(0, Number((dMm - halfH).toFixed(1))));
+                        setCaliperU2Mm(Math.min(plateThicknessMm, Number((dMm + halfH).toFixed(1))));
+                        handleDepthSyncFromScan(dMm);
+                      }}
+                      className={`w-full h-56 rounded-xl bg-slate-950 border border-slate-800 select-none cursor-crosshair ${
+                        decayReadoutAnimSeq > 0
+                          ? decayReadoutAnimSeq % 2 === 1
+                            ? 'decay-canvas-spring-a'
+                            : 'decay-canvas-spring-b'
+                          : ''
+                      } ${
+                        depthSyncSource === '3d' && decay3dEntranceSeq > 0
+                          ? decay3dEntranceSeq % 2 === 1
+                            ? 'decay-curve-entrance-a'
+                            : 'decay-curve-entrance-b'
+                          : ''
+                      }`}
                     />
                   </div>
                   <div className="md:col-span-4 flex flex-col justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs space-y-2">
@@ -4005,6 +4568,7 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
                       </div>
                       <input
                         type="range"
+                        data-testid="paut-caliper-u1-slider"
                         min="0"
                         max={plateThicknessMm}
                         step="0.5"
@@ -4012,7 +4576,10 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
                         onChange={(e) => {
                           const v = Number(e.target.value);
                           setCaliperU1Mm(v);
-                          setMeasuredFlawHeightMm( Number(Math.abs(caliperU2Mm - v).toFixed(1)) );
+                          setMeasuredFlawHeightMm(Number(Math.abs(caliperU2Mm - v).toFixed(1)));
+                          if (depthSyncEnabled) {
+                            handleDepthSyncFromScan((v + caliperU2Mm) / 2);
+                          }
                         }}
                         className="w-full accent-cyan-500 cursor-pointer"
                       />
@@ -4024,6 +4591,7 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
                       </div>
                       <input
                         type="range"
+                        data-testid="paut-caliper-u2-slider"
                         min="0"
                         max={plateThicknessMm}
                         step="0.5"
@@ -4031,7 +4599,10 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
                         onChange={(e) => {
                           const v = Number(e.target.value);
                           setCaliperU2Mm(v);
-                          setMeasuredFlawHeightMm( Number(Math.abs(v - caliperU1Mm).toFixed(1)) );
+                          setMeasuredFlawHeightMm(Number(Math.abs(v - caliperU1Mm).toFixed(1)));
+                          if (depthSyncEnabled) {
+                            handleDepthSyncFromScan((caliperU1Mm + v) / 2);
+                          }
                         }}
                         className="w-full accent-cyan-500 cursor-pointer"
                       />
@@ -4120,9 +4691,44 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
 
               <canvas
                 ref={aScanCanvasRef}
+                data-testid="ascan-waveform-canvas"
+                data-synced-depth={flawNominalDepthMm.toFixed(1)}
+                data-synced-sound-path={liveDecayAtCurrentDepth.soundPathMm.toFixed(1)}
+                data-synced-echo-pct={liveDecayAtCurrentDepth.echoPct}
+                data-synced-atten-db={liveDecayAtCurrentDepth.attenuationDb.toFixed(1)}
+                data-spring-seq={decayReadoutAnimSeq}
+                data-spring-active={decayReadoutAnimSeq > 0 ? 'true' : 'false'}
+                data-decay-entrance={decay3dEntranceSeq > 0 && depthSyncSource === '3d' ? 'true' : 'false'}
+                data-decay-entrance-seq={decay3dEntranceSeq}
                 width={680}
                 height={200}
-                className="w-full h-44 sm:h-52 rounded-xl bg-slate-950 border border-slate-800 select-none"
+                onClick={(e) => {
+                  if (!depthSyncEnabled) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const ratioX = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+                  const targetPathMm = displayDelayMm + ratioX * rangeMm;
+                  const targetDepthMm = Math.max(
+                    1,
+                    Math.min(Math.max(2, plateThicknessMm - 0.5), Number((targetPathMm * Math.max(0.15, cosTheta)).toFixed(1)))
+                  );
+                  const halfH = Math.max(0.5, effectiveHalfCaliperRef.current);
+                  setCaliperU1Mm(Math.max(0, Number((targetDepthMm - halfH).toFixed(1))));
+                  setCaliperU2Mm(Math.min(plateThicknessMm, Number((targetDepthMm + halfH).toFixed(1))));
+                  handleDepthSyncFromScan(targetDepthMm);
+                }}
+                className={`w-full h-44 sm:h-52 rounded-xl bg-slate-950 border border-slate-800 select-none cursor-crosshair ${
+                  decayReadoutAnimSeq > 0
+                    ? decayReadoutAnimSeq % 2 === 1
+                      ? 'decay-canvas-spring-a'
+                      : 'decay-canvas-spring-b'
+                    : ''
+                } ${
+                  depthSyncSource === '3d' && decay3dEntranceSeq > 0
+                    ? decay3dEntranceSeq % 2 === 1
+                      ? 'decay-curve-entrance-a'
+                      : 'decay-curve-entrance-b'
+                    : ''
+                }`}
               />
 
               {/* Digital Readouts HUD */}
@@ -4149,6 +4755,133 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
                   <div className="text-slate-500 text-[10px]">{isAr ? 'المسافة السطحية (X):' : 'Surface Dist (X):'}</div>
                   <div className="text-base font-black text-slate-200">{calculatedSurfaceDistMm.toFixed(1)} mm</div>
                 </div>
+              </div>
+
+              {/* Bidirectional 3D Depth ⇄ Live A-Scan/S-Scan Decay Curve Sync Bar */}
+              <div
+                data-testid="ascan-decay-sync-bar"
+                className="mt-2.5 p-2.5 rounded-xl bg-slate-900/80 border border-cyan-500/30 flex flex-wrap items-center gap-2.5 text-[10.5px] font-mono tabular-nums"
+              >
+                <button
+                  type="button"
+                  data-testid="bidirectional-sync-toggle"
+                  aria-pressed={depthSyncEnabled}
+                  onClick={() => setDepthSyncEnabled((prev) => !prev)}
+                  className={`px-2 py-0.5 rounded border text-[9.5px] font-bold cursor-pointer transition ${
+                    depthSyncEnabled
+                      ? 'border-cyan-400/60 bg-cyan-950/70 text-cyan-200'
+                      : 'border-slate-700 bg-slate-950 text-slate-400'
+                  }`}
+                >
+                  {depthSyncEnabled
+                    ? isAr
+                      ? 'مزامنة 3D ⇄ A/S: مفعلة'
+                      : '3D ⇄ A/S Sync: ON'
+                    : isAr
+                    ? 'مزامنة 3D ⇄ A/S: متوقفة'
+                    : '3D ⇄ A/S Sync: OFF'}
+                </button>
+                <label className="flex items-center gap-2 flex-1 min-w-[180px]">
+                  <span className="text-cyan-300 font-bold whitespace-nowrap">
+                    {isAr ? 'عمق التلاشي (d):' : 'Decay Depth (d):'}
+                  </span>
+                  <input
+                    type="range"
+                    data-testid="ascan-depth-sync-slider"
+                    aria-label={
+                      isAr
+                        ? 'منزلق عمق التلاشي المتزامن مع العارض ثلاثي الأبعاد'
+                        : 'A-Scan/S-Scan Decay Depth Slider synced with 3D viewer'
+                    }
+                    min={1}
+                    max={Math.max(2, Number((plateThicknessMm - 0.5).toFixed(1)))}
+                    step={0.5}
+                    value={Math.max(1, Math.min(Math.max(2, plateThicknessMm - 0.5), flawNominalDepthMm))}
+                    onChange={(e) => {
+                      const nextD = Number(e.target.value);
+                      if (depthSyncEnabled) {
+                        handleDepthSyncFromScan(nextD);
+                        setPautFocalDepthMm(Math.max(5, Math.min(50, Math.round(nextD))));
+                      }
+                    }}
+                    className="flex-1 accent-cyan-400 cursor-pointer h-1.5 rounded bg-slate-800"
+                  />
+                </label>
+                <span
+                  data-testid="ascan-decay-readout"
+                  data-spring-seq={decayReadoutAnimSeq}
+                  data-spring-active={decayReadoutAnimSeq > 0 ? 'true' : 'false'}
+                  className={`text-slate-300 whitespace-nowrap inline-block px-1.5 py-0.5 rounded ${
+                    decayReadoutAnimSeq > 0
+                      ? decayReadoutAnimSeq % 2 === 1
+                        ? 'decay-curve-spring-a'
+                        : 'decay-curve-spring-b'
+                      : ''
+                  }`}
+                >
+                  <strong className="text-cyan-200">{flawNominalDepthMm.toFixed(1)}mm</strong> ·{' '}
+                  <strong className="text-emerald-300">{liveDecayAtCurrentDepth.echoPct}% FSH</strong>{' '}
+                  <span className="text-rose-300">(-{liveDecayAtCurrentDepth.attenuationDb.toFixed(1)} dB)</span>
+                </span>
+                <span
+                  data-testid="ascan-sync-direction-badge"
+                  data-sync-source={depthSyncSource}
+                  className={`px-1.5 py-0.5 rounded border text-[9px] font-bold whitespace-nowrap ${
+                    depthSyncSource === '3d'
+                      ? 'border-cyan-500/50 bg-cyan-950/60 text-cyan-200'
+                      : depthSyncSource === 'scan'
+                      ? 'border-amber-500/50 bg-amber-950/60 text-amber-200'
+                      : 'border-slate-700 bg-slate-950 text-slate-400'
+                  }`}
+                >
+                  {depthSyncSource === '3d'
+                    ? isAr
+                      ? '3D → A/S'
+                      : '3D → A/S'
+                    : depthSyncSource === 'scan'
+                    ? isAr
+                      ? 'A/S → 3D'
+                      : 'A/S → 3D'
+                    : isAr
+                    ? 'متزامن'
+                    : 'Idle'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="sync-dac-to-decay-btn"
+                  onClick={() => {
+                    const depths = [0.25, 0.5, 0.75, 0.98].map((r) => Math.max(1, plateThicknessMm * r));
+                    const nextPts = depths.map((dMm) => {
+                      const sample = computeEchoDecaySample({
+                        depthMm: dMm,
+                        baseDepthMm: baseFlawNominalDepthMm,
+                        beamAngleDeg: effectiveBeamAngleDeg,
+                        waveMode: waveMode === 'longitudinal' ? 'longitudinal' : 'shear',
+                        refEchoPct: baseRefEchoPct,
+                      });
+                      return {
+                        soundPathMm: Math.round(sample.soundPathMm),
+                        amplitudePct: sample.echoPct,
+                      };
+                    });
+                    setDacPoints(nextPts);
+                    setIsDacEnabled(true);
+                    setDepthSyncSource('scan');
+                  }}
+                  className="px-2 py-0.5 rounded border border-amber-500/45 bg-amber-950/40 text-amber-200 hover:bg-amber-900/50 text-[9px] font-bold cursor-pointer"
+                >
+                  {isAr ? 'مزامنة DAC' : 'Sync DAC'}
+                </button>
+                {syncedDepthMm !== null && (
+                  <button
+                    type="button"
+                    data-testid="ascan-depth-sync-reset-btn"
+                    onClick={() => handleDepthSyncFromScan(null)}
+                    className="px-2 py-0.5 rounded border border-slate-700 bg-slate-950 text-slate-300 hover:text-white hover:border-cyan-500/60 text-[9px] font-bold cursor-pointer"
+                  >
+                    {isAr ? 'إعادة' : 'Reset'}
+                  </button>
+                )}
               </div>
 
               {/* Interactive Hands-On -6 dB Drop Length Sizing Recorder */}
@@ -4346,11 +5079,18 @@ export const ComprehensiveWeldUtSimulator: React.FC<ComprehensiveWeldUtSimulator
                     </div>
                     <input
                       type="range"
+                      data-testid="paut-focal-depth-slider"
                       min="5"
                       max="50"
                       step="1"
                       value={pautFocalDepthMm}
-                      onChange={(e) => setPautFocalDepthMm(Number(e.target.value))}
+                      onChange={(e) => {
+                        const nextFocal = Number(e.target.value);
+                        setPautFocalDepthMm(nextFocal);
+                        if (depthSyncEnabled) {
+                          handleDepthSyncFromScan(nextFocal);
+                        }
+                      }}
                       className="w-full accent-amber-500 cursor-pointer"
                     />
                   </div>

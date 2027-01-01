@@ -1950,6 +1950,320 @@ body { overflow-wrap: break-word; }
   animation-name: volTableRowSlideInRtl;
 }
 
+@keyframes volVerdictFlashPass {
+  0% {
+    background-color: rgba(16, 185, 129, 0.28);
+    box-shadow: inset 3px 0 0 rgba(52, 211, 153, 0.95);
+  }
+  100% {
+    background-color: rgba(16, 185, 129, 0);
+    box-shadow: inset 3px 0 0 rgba(52, 211, 153, 0);
+  }
+}
+
+@keyframes volVerdictFlashFail {
+  0% {
+    background-color: rgba(244, 63, 94, 0.28);
+    box-shadow: inset 3px 0 0 rgba(251, 113, 133, 0.95);
+  }
+  100% {
+    background-color: rgba(244, 63, 94, 0);
+    box-shadow: inset 3px 0 0 rgba(251, 113, 133, 0);
+  }
+}
+
+@keyframes volVerdictFlashPassRtl {
+  0% {
+    background-color: rgba(16, 185, 129, 0.28);
+    box-shadow: inset -3px 0 0 rgba(52, 211, 153, 0.95);
+  }
+  100% {
+    background-color: rgba(16, 185, 129, 0);
+    box-shadow: inset -3px 0 0 rgba(52, 211, 153, 0);
+  }
+}
+
+@keyframes volVerdictFlashFailRtl {
+  0% {
+    background-color: rgba(244, 63, 94, 0.28);
+    box-shadow: inset -3px 0 0 rgba(251, 113, 133, 0.95);
+  }
+  100% {
+    background-color: rgba(244, 63, 94, 0);
+    box-shadow: inset -3px 0 0 rgba(251, 113, 133, 0);
+  }
+}
+
+.vol-row-verdict-pass {
+  animation: volVerdictFlashPass 950ms ease-out both;
+}
+
+.vol-row-verdict-fail {
+  animation: volVerdictFlashFail 950ms ease-out both;
+}
+
+[dir='rtl'] .vol-row-verdict-pass {
+  animation-name: volVerdictFlashPassRtl;
+}
+
+[dir='rtl'] .vol-row-verdict-fail {
+  animation-name: volVerdictFlashFailRtl;
+}
+
+@keyframes stdBadgeSpringInA {
+  0% {
+    opacity: 0.72;
+    transform: translateY(-4px) scale(0.86);
+    box-shadow: 0 0 0 0 rgba(var(--std-glow-rgb, 56, 189, 248), 0.5);
+  }
+  42% {
+    opacity: 1;
+    transform: translateY(1.5px) scale(1.08);
+    box-shadow: 0 0 16px 2px rgba(var(--std-glow-rgb, 56, 189, 248), 0.3);
+  }
+  70% {
+    transform: translateY(-0.5px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    box-shadow: 0 0 0 0 rgba(var(--std-glow-rgb, 56, 189, 248), 0);
+  }
+}
+
+@keyframes stdBadgeSpringInB {
+  0% {
+    opacity: 0.72;
+    transform: translateY(-4px) scale(0.86);
+    box-shadow: 0 0 0 0 rgba(var(--std-glow-rgb, 56, 189, 248), 0.5);
+  }
+  42% {
+    opacity: 1;
+    transform: translateY(1.5px) scale(1.08);
+    box-shadow: 0 0 16px 2px rgba(var(--std-glow-rgb, 56, 189, 248), 0.3);
+  }
+  70% {
+    transform: translateY(-0.5px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    box-shadow: 0 0 0 0 rgba(var(--std-glow-rgb, 56, 189, 248), 0);
+  }
+}
+
+@keyframes stdVerdictSpringPop {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.8);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.std-badge-spring-a {
+  transform-origin: center;
+  animation: stdBadgeSpringInA 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  will-change: transform, opacity;
+}
+
+.std-badge-spring-b {
+  transform-origin: center;
+  animation: stdBadgeSpringInB 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  will-change: transform, opacity;
+}
+
+.std-verdict-pop {
+  display: inline-block;
+  transform-origin: center;
+  animation: stdVerdictSpringPop 360ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.std-badge-spring-fail {
+  --std-glow-rgb: 244, 63, 94;
+  animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  filter: drop-shadow(0 0 6px rgba(244, 63, 94, 0.32));
+}
+
+.std-badge-spring-pass {
+  --std-glow-rgb: 16, 185, 129;
+  animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.3));
+}
+
+@keyframes stdTooltipEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.std-tooltip-enter {
+  animation: stdTooltipEnter 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes decayCurveSpringA {
+  0% {
+    transform: scale(0.955);
+    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.42);
+  }
+  42% {
+    transform: scale(1.035);
+    box-shadow: 0 0 10px 1px rgba(34, 211, 238, 0.24);
+  }
+  72% {
+    transform: scale(0.99);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0);
+  }
+}
+
+@keyframes decayCurveSpringB {
+  0% {
+    transform: scale(0.955);
+    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.42);
+  }
+  42% {
+    transform: scale(1.035);
+    box-shadow: 0 0 10px 1px rgba(34, 211, 238, 0.24);
+  }
+  72% {
+    transform: scale(0.99);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0);
+  }
+}
+
+.decay-curve-spring-a {
+  animation: decayCurveSpringA 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  will-change: transform;
+}
+
+.decay-curve-spring-b {
+  animation: decayCurveSpringB 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  will-change: transform;
+}
+
+@keyframes decayCanvasSpringA {
+  0% {
+    border-color: rgba(34, 211, 238, 0.85);
+    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.42);
+  }
+  40% {
+    border-color: rgba(56, 189, 248, 0.95);
+    box-shadow: 0 0 18px 2px rgba(34, 211, 238, 0.28);
+  }
+  100% {
+    border-color: rgb(30, 41, 59);
+    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0);
+  }
+}
+
+@keyframes decayCanvasSpringB {
+  0% {
+    border-color: rgba(34, 211, 238, 0.85);
+    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.42);
+  }
+  40% {
+    border-color: rgba(56, 189, 248, 0.95);
+    box-shadow: 0 0 18px 2px rgba(34, 211, 238, 0.28);
+  }
+  100% {
+    border-color: rgb(30, 41, 59);
+    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0);
+  }
+}
+
+.decay-canvas-spring-a {
+  animation: decayCanvasSpringA 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.decay-canvas-spring-b {
+  animation: decayCanvasSpringB 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes decayCurveEntranceA {
+  0% {
+    opacity: 0.86;
+    transform: translateY(4px) scale(0.985);
+    border-color: rgba(34, 211, 238, 0.92);
+    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.48);
+  }
+  42% {
+    opacity: 1;
+    transform: translateY(-1.5px) scale(1.012);
+    border-color: rgba(103, 232, 249, 0.98);
+    box-shadow: 0 0 22px 2px rgba(34, 211, 238, 0.34);
+  }
+  74% {
+    transform: translateY(0.5px) scale(0.996);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    border-color: rgb(30, 41, 59);
+    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0);
+  }
+}
+
+@keyframes decayCurveEntranceB {
+  0% {
+    opacity: 0.86;
+    transform: translateY(4px) scale(0.985);
+    border-color: rgba(34, 211, 238, 0.92);
+    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.48);
+  }
+  42% {
+    opacity: 1;
+    transform: translateY(-1.5px) scale(1.012);
+    border-color: rgba(103, 232, 249, 0.98);
+    box-shadow: 0 0 22px 2px rgba(34, 211, 238, 0.34);
+  }
+  74% {
+    transform: translateY(0.5px) scale(0.996);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    border-color: rgb(30, 41, 59);
+    box-shadow: 0 0 0 0 rgba(34, 211, 238, 0);
+  }
+}
+
+.decay-curve-entrance-a {
+  animation: decayCurveEntranceA 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  will-change: transform, opacity;
+}
+
+.decay-curve-entrance-b {
+  animation: decayCurveEntranceB 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  will-change: transform, opacity;
+}
+
+.decay-marker-spring {
+  transition: cx 380ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    cy 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.decay-bar-spring {
+  transition: width 400ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 220ms ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .flaw-orient-viewer,
   .flaw-orient-viewport,
@@ -1968,10 +2282,27 @@ body { overflow-wrap: break-word; }
 
   .vol-overlay-enter,
   .vol-gauge-band-enter,
-  .vol-table-row-enter {
+  .vol-table-row-enter,
+  .vol-row-verdict-pass,
+  .vol-row-verdict-fail,
+  .std-badge-spring-a,
+  .std-badge-spring-b,
+  .std-verdict-pop,
+  .std-tooltip-enter,
+  .decay-curve-spring-a,
+  .decay-curve-spring-b,
+  .decay-canvas-spring-a,
+  .decay-canvas-spring-b,
+  .decay-curve-entrance-a,
+  .decay-curve-entrance-b {
     animation: none;
     opacity: 1;
     transform: none;
+  }
+
+  .decay-marker-spring,
+  .decay-bar-spring {
+    transition: none;
   }
 
   .flaw-orient-viewer[data-orienting='true'] .flaw-orient-readout-angle,

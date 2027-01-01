@@ -26,6 +26,11 @@ import { V1V2CalibrationLab } from '../src/components/academy/virtuallab/V1V2Cal
 import { InteractiveBookExperiment } from '../src/components/academy/InteractiveBookExperiment';
 import { EducationalAcademy } from '../src/components/EducationalAcademy';
 import { generateWeldInspectionPdf } from '../src/utils/weldInspectionPdfGenerator';
+import {
+  buildDefectSizingCsv,
+  buildDefectSizingPdf,
+  evaluateDefectMultiCodeVerdicts,
+} from '../src/utils/defectSizingExport';
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.org/-Project-/#academy' });
 Object.assign(globalThis, {
@@ -865,6 +870,295 @@ test('3D flaw orientation cross-section viewer & volumetric defect sizing overla
   assert.equal(reopenedRows.length, 6);
   assert.equal((reopenedRows[0] as HTMLElement).style.getPropertyValue('--row-idx'), '0');
   assert.equal((reopenedRows[5] as HTMLElement).style.getPropertyValue('--row-idx'), '5');
+
+  // Interactive color-coding legend & key
+  const legend = ui.getByTestId('defect-sizing-legend');
+  assert.ok(legend.textContent?.includes('Color Key:'));
+  const criticalKeyBtn = ui.getByTestId('legend-key-critical');
+  assert.ok(ui.getByTestId('legend-key-moderate'));
+  assert.ok(ui.getByTestId('legend-key-geometry'));
+  assert.ok(ui.getByTestId('legend-key-safe'));
+  assert.equal(criticalKeyBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(ui.queryByTestId('defect-sizing-legend-detail'), null);
+
+  fireEvent.click(criticalKeyBtn);
+  assert.equal(criticalKeyBtn.getAttribute('aria-pressed'), 'true');
+  const legendDetail = ui.getByTestId('defect-sizing-legend-detail');
+  assert.ok(legendDetail.textContent?.includes('Critical / Planar'));
+  const allRowsAfterFilter = Array.from(
+    ui.getByTestId('defect-sizing-table-body').querySelectorAll('tbody tr'),
+  );
+  const highlightedRows = allRowsAfterFilter.filter((tr) => tr.getAttribute('data-highlighted') === 'true');
+  const dimmedRows = allRowsAfterFilter.filter((tr) => tr.className.includes('opacity-40'));
+  assert.ok(highlightedRows.length >= 1);
+  assert.ok(highlightedRows.every((tr) => tr.getAttribute('data-legend-key') === 'critical'));
+  assert.equal(highlightedRows.length + dimmedRows.length, 6);
+
+  const clearBtn = ui.getByTestId('legend-clear-btn');
+  fireEvent.click(clearBtn);
+  assert.equal(criticalKeyBtn.getAttribute('aria-pressed'), 'false');
+  assert.equal(ui.queryByTestId('defect-sizing-legend-detail'), null);
+  const resetRows = Array.from(ui.getByTestId('defect-sizing-table-body').querySelectorAll('tbody tr'));
+  assert.ok(resetRows.every((tr) => tr.getAttribute('data-highlighted') === 'false' && !tr.className.includes('opacity-40')));
+
+  // Live ASME / API / ISO verdict summary strip & per-row verdict pills (6 rows × 3 codes = 18)
+  const verdictStrip = ui.getByTestId('multi-code-verdict-strip');
+  assert.ok(verdictStrip.textContent?.includes('ASME VIII'));
+  assert.ok(verdictStrip.textContent?.includes('API 1104'));
+  assert.ok(verdictStrip.textContent?.includes('ISO 11666'));
+  assert.ok(ui.getByTestId('overall-verdict-asme_viii'));
+  assert.ok(ui.getByTestId('overall-verdict-api_1104'));
+  assert.ok(ui.getByTestId('overall-verdict-iso_11666'));
+  const verdictPills = ui.getByTestId('defect-sizing-table-body').querySelectorAll('[data-code-verdict]');
+  assert.equal(verdictPills.length, 18);
+
+  // Interactive ASME / API / ISO standard compliance legend & color-coding key
+  const complianceLegend = ui.getByTestId('standard-compliance-legend');
+  assert.ok(complianceLegend.textContent?.includes('Compliance Key:'));
+  const asmeLegendBtn = ui.getByTestId('compliance-legend-asme_viii');
+  assert.ok(ui.getByTestId('compliance-legend-api_1104'));
+  assert.ok(ui.getByTestId('compliance-legend-iso_11666'));
+  assert.equal(ui.queryByTestId('compliance-legend-detail'), null);
+
+  fireEvent.click(asmeLegendBtn);
+  assert.equal(asmeLegendBtn.getAttribute('aria-pressed'), 'true');
+  const compDetail = ui.getByTestId('compliance-legend-detail');
+  assert.ok(compDetail.textContent?.includes('ASME VIII'));
+  const focusedBadges = ui.getByTestId('defect-sizing-table-body').querySelectorAll('[data-code-focused="true"]');
+  assert.equal(focusedBadges.length, 6);
+  const dimmedBadges = Array.from(ui.getByTestId('defect-sizing-table-body').querySelectorAll('[data-code-focused="false"]')).filter(
+    (el) => el.className.includes('opacity-30'),
+  );
+  assert.equal(dimmedBadges.length, 12);
+
+  // Quick filter FAIL inside compliance detail syncs directly with verdictFilter dropdown
+  fireEvent.click(ui.getByTestId('compliance-quick-filter-fail'));
+  assert.equal((ui.getByTestId('verdict-filter-select') as HTMLSelectElement).value, 'asme_fail');
+  fireEvent.click(ui.getByTestId('verdict-filter-reset-btn'));
+  fireEvent.click(ui.getByTestId('compliance-legend-clear-btn'));
+  assert.equal(ui.queryByTestId('compliance-legend-detail'), null);
+
+  // Filter dropdown for ASME / API / ISO compliance verdicts
+  const filterSelect = ui.getByTestId('verdict-filter-select') as HTMLSelectElement;
+  const filterCount = ui.getByTestId('verdict-filter-count');
+  assert.equal(filterSelect.value, 'all');
+  assert.equal(filterCount.textContent?.trim(), '6/6');
+
+  fireEvent.change(filterSelect, { target: { value: 'asme_fail' } });
+  const asmeFailRows = Array.from(
+    ui.getByTestId('defect-sizing-table-body').querySelectorAll('tbody tr[data-legend-key]'),
+  );
+  assert.ok(asmeFailRows.length >= 1);
+  assert.ok(
+    asmeFailRows.every((tr) => tr.querySelector('[data-code-verdict="asme_viii:fail"]')),
+  );
+  assert.equal(filterCount.textContent?.trim(), `${asmeFailRows.length}/6`);
+
+  fireEvent.change(filterSelect, { target: { value: 'iso_pass' } });
+  const isoPassRows = Array.from(
+    ui.getByTestId('defect-sizing-table-body').querySelectorAll('tbody tr[data-legend-key]'),
+  );
+  if (isoPassRows.length === 0) {
+    assert.ok(ui.getByTestId('verdict-filter-empty'));
+  } else {
+    assert.ok(
+      isoPassRows.every((tr) => tr.querySelector('[data-code-verdict="iso_11666:pass"]')),
+    );
+  }
+
+  fireEvent.click(ui.getByTestId('verdict-filter-reset-btn'));
+  assert.equal(filterSelect.value, 'all');
+  assert.equal(filterCount.textContent?.trim(), '6/6');
+
+  // Compact CSV & PDF export buttons render inside table toolbar
+  const csvBtn = ui.getByTestId('export-sizing-csv-btn');
+  const pdfBtn = ui.getByTestId('export-sizing-pdf-btn');
+  assert.ok(csvBtn.textContent?.includes('CSV'));
+  assert.ok(pdfBtn.textContent?.includes('PDF'));
+
+  // Active ASME / API / AWS / ISO standard badge selector dropdown inside viewer header
+  const stdBadge = ui.getByTestId('viewer-standard-badge');
+  const stdSelect = ui.getByTestId('viewer-standard-selector') as HTMLSelectElement;
+  assert.equal(stdSelect.value, 'asme_viii');
+  assert.equal(stdBadge.getAttribute('data-active-code'), 'asme_viii');
+  assert.equal(ui.getByTestId('overall-verdict-asme_viii').getAttribute('data-active-standard'), 'true');
+  assert.equal(ui.getByTestId('overall-verdict-iso_11666').getAttribute('data-active-standard'), 'false');
+
+  assert.equal(stdBadge.getAttribute('data-spring-active'), 'false');
+  assert.equal(stdBadge.getAttribute('data-spring-seq'), '0');
+
+  fireEvent.change(stdSelect, { target: { value: 'iso_11666' } });
+  assert.equal(stdSelect.value, 'iso_11666');
+  assert.equal(stdBadge.getAttribute('data-active-code'), 'iso_11666');
+  assert.equal(stdBadge.getAttribute('data-spring-active'), 'true');
+  assert.equal(stdBadge.getAttribute('data-spring-seq'), '1');
+  assert.ok(stdBadge.className.includes('std-badge-spring-a'));
+  assert.ok(ui.getByTestId('viewer-standard-verdict-text').className.includes('std-verdict-pop'));
+  assert.ok(ui.getByTestId('overall-verdict-iso_11666').className.includes('std-badge-spring-a'));
+  assert.ok(stdBadge.getAttribute('title')?.includes('ISO 11666'));
+  assert.equal(ui.getByTestId('overall-verdict-iso_11666').getAttribute('data-active-standard'), 'true');
+  assert.equal(ui.getByTestId('overall-verdict-asme_viii').getAttribute('data-active-standard'), 'false');
+
+  fireEvent.change(stdSelect, { target: { value: 'api_1104' } });
+  assert.equal(stdBadge.getAttribute('data-active-code'), 'api_1104');
+  assert.equal(stdBadge.getAttribute('data-spring-seq'), '2');
+  assert.ok(stdBadge.className.includes('std-badge-spring-b'));
+  assert.ok(stdBadge.getAttribute('title')?.includes('API 1104'));
+
+  // Hover tooltip explaining governing ASME/API/ISO code rules
+  assert.equal(ui.queryByTestId('viewer-standard-tooltip'), null);
+  fireEvent.mouseEnter(stdBadge);
+  const stdTooltip = ui.getByTestId('viewer-standard-tooltip');
+  assert.equal(stdTooltip.getAttribute('role'), 'tooltip');
+  assert.ok(stdTooltip.textContent?.includes('API 1104'));
+  assert.ok(stdTooltip.textContent?.includes('Max Length:'));
+  assert.ok(stdTooltip.textContent?.includes('Amplitude Rule:'));
+  fireEvent.mouseLeave(stdBadge);
+  assert.equal(ui.queryByTestId('viewer-standard-tooltip'), null);
+
+  fireEvent.change(stdSelect, { target: { value: 'asme_viii' } });
+
+  // Interactive defect depth slider: wall penetration & ultrasonic echo amplitude decay
+  const depthSlider = ui.getByTestId('defect-depth-slider') as HTMLInputElement;
+  const depthReadout = ui.getByTestId('depth-penetration-readout');
+  const echoDecayReadout = ui.getByTestId('echo-decay-readout');
+  const initialDepthText = depthReadout.textContent || '';
+  const initialEchoText = echoDecayReadout.textContent || '';
+
+  fireEvent.change(depthSlider, { target: { value: '2' } });
+  const shallowEchoMatch = (echoDecayReadout.textContent || '').match(/(\d+)% FSH/);
+  fireEvent.change(depthSlider, { target: { value: '22' } });
+  const deepEchoMatch = (echoDecayReadout.textContent || '').match(/(\d+)% FSH/);
+  const flashedRows = ui
+    .getByTestId('defect-sizing-table-body')
+    .querySelectorAll('tbody tr[data-verdict-flash="fail"], tbody tr[data-verdict-flash="pass"]');
+  assert.ok(flashedRows.length >= 1, 'Changing depth across zone/ligament thresholds should highlight updated rows');
+  const firstFlashTone = flashedRows[0].getAttribute('data-verdict-flash');
+  assert.ok(
+    flashedRows[0].className.includes(`vol-row-verdict-${firstFlashTone}`),
+    'Flashed row should apply matching CSS highlight transition class',
+  );
+
+  assert.notEqual(depthReadout.textContent, initialDepthText);
+  assert.ok(depthReadout.textContent?.includes('22.0 mm'));
+  assert.ok(echoDecayReadout.textContent?.includes('dB'));
+  assert.ok(shallowEchoMatch && deepEchoMatch);
+  assert.ok(Number(deepEchoMatch[1]) < Number(shallowEchoMatch[1]), 'Echo amplitude should decay at deeper wall depth');
+  assert.notEqual(echoDecayReadout.textContent, initialEchoText);
+
+  fireEvent.click(ui.getByTestId('reset-defect-depth-btn'));
+  assert.equal(depthReadout.textContent, initialDepthText);
+
+  // Live dual-way A-Scan/S-Scan sync badge & real-time engineering alert banner for code violations
+  const syncBadge = ui.getByTestId('live-sync-status-badge');
+  assert.equal(syncBadge.getAttribute('data-synced'), 'false');
+  fireEvent.change(depthSlider, { target: { value: '20' } });
+  assert.equal(syncBadge.getAttribute('data-synced'), 'true');
+  assert.ok(syncBadge.textContent?.includes('A/S-Scan Synced'));
+  fireEvent.click(ui.getByTestId('reset-defect-depth-btn'));
+  assert.equal(syncBadge.getAttribute('data-synced'), 'false');
+
+  // Bidirectional 3D Depth <-> A-Scan/S-Scan Decay Curve Synchronization
+  const ascanSyncSlider = ui.getByTestId('ascan-depth-sync-slider') as HTMLInputElement;
+  const ascanSyncBadge = ui.getByTestId('ascan-sync-direction-badge');
+  const ascanDecayReadout = ui.getByTestId('ascan-decay-readout');
+  assert.ok(ui.getByTestId('depth-decay-sparkline'));
+  assert.ok(ui.getByTestId('depth-decay-sparkline-marker'));
+  assert.equal(ascanSyncBadge.getAttribute('data-sync-source'), 'idle');
+
+  // 3D -> A/S-Scan direction
+  fireEvent.change(depthSlider, { target: { value: '12' } });
+  assert.equal(ascanSyncSlider.value, '12');
+  assert.equal(ascanSyncBadge.getAttribute('data-sync-source'), '3d');
+  assert.ok(ascanDecayReadout.textContent?.includes('12.0mm'));
+  const sparklineEl = ui.getByTestId('depth-decay-sparkline');
+  const sparklineMarkerEl = ui.getByTestId('depth-decay-sparkline-marker');
+  assert.equal(sparklineEl.getAttribute('data-spring-active'), 'true');
+  assert.ok(
+    sparklineEl.getAttribute('class')?.includes('decay-curve-spring-'),
+    'Sparkline SVG should apply spring transition class on depth update',
+  );
+  assert.ok(
+    sparklineMarkerEl.getAttribute('class')?.includes('decay-marker-spring'),
+    'Sparkline marker should apply spring transition class',
+  );
+  assert.equal(ascanDecayReadout.getAttribute('data-spring-active'), 'true');
+  assert.ok(
+    ascanDecayReadout.className.includes('decay-curve-spring-'),
+    'A-Scan decay readout should pulse with spring class on depth update',
+  );
+  const echoAt12 = (echoDecayReadout.textContent || '').match(/(\d+)% FSH/)?.[1];
+  assert.ok(echoAt12 && ascanDecayReadout.textContent?.includes(`${echoAt12}% FSH`));
+  const ascanCanvasEl = ui.getByTestId('ascan-waveform-canvas');
+  assert.equal(ascanCanvasEl.getAttribute('data-synced-depth'), '12.0');
+  assert.equal(ascanCanvasEl.getAttribute('data-synced-echo-pct'), echoAt12);
+  assert.equal(ascanCanvasEl.getAttribute('data-spring-active'), 'true');
+  assert.equal(ascanCanvasEl.getAttribute('data-decay-entrance'), 'true');
+  assert.ok(Number(ascanCanvasEl.getAttribute('data-decay-entrance-seq')) >= 1);
+  assert.ok(ascanCanvasEl.className.includes('decay-canvas-spring-'));
+  assert.ok(ascanCanvasEl.className.includes('decay-curve-entrance-'));
+
+  // A/S-Scan -> 3D direction
+  fireEvent.change(ascanSyncSlider, { target: { value: '18.5' } });
+  assert.equal(depthSlider.value, '18.5');
+  assert.ok(depthReadout.textContent?.includes('18.5 mm'));
+  assert.equal(ascanCanvasEl.getAttribute('data-synced-depth'), '18.5');
+  assert.equal(ascanCanvasEl.getAttribute('data-decay-entrance'), 'false');
+  assert.equal(ascanSyncBadge.getAttribute('data-sync-source'), 'scan');
+  assert.equal(syncBadge.getAttribute('data-sync-source'), 'scan');
+  assert.ok(syncBadge.textContent?.includes('A/S → 3D Synced'));
+
+  // Re-trigger 3D spring entrance with PAUT S-Scan visible
+  const pautModeBtn = ui.queryByRole('button', { name: /PAUT/i });
+  if (pautModeBtn) {
+    fireEvent.click(pautModeBtn);
+    const sscanCanvasEl = ui.queryByTestId('paut-sscan-canvas');
+    if (sscanCanvasEl) {
+      fireEvent.change(depthSlider, { target: { value: '14' } });
+      assert.equal(sscanCanvasEl.getAttribute('data-synced-depth'), '14.0');
+      assert.equal(sscanCanvasEl.getAttribute('data-decay-entrance'), 'true');
+      assert.ok(sscanCanvasEl.className.includes('decay-curve-entrance-'));
+    }
+  }
+
+  // Sync DAC to live decay curve button
+  fireEvent.click(ui.getByTestId('sync-dac-to-decay-btn'));
+  assert.equal(ascanSyncBadge.getAttribute('data-sync-source'), 'scan');
+
+  // Reset from A/S-Scan clears both sides
+  fireEvent.click(ui.getByTestId('ascan-depth-sync-reset-btn'));
+  assert.equal(ascanSyncBadge.getAttribute('data-sync-source'), 'idle');
+  assert.equal(syncBadge.getAttribute('data-synced'), 'false');
+  assert.equal(depthReadout.textContent, initialDepthText);
+
+  // Sync toggle OFF decouples cross-updates
+  const syncToggle = ui.getByTestId('bidirectional-sync-toggle');
+  fireEvent.click(syncToggle);
+  assert.equal(syncToggle.getAttribute('aria-pressed'), 'false');
+  fireEvent.change(depthSlider, { target: { value: '8' } });
+  assert.notEqual(ascanSyncSlider.value, '8');
+  fireEvent.click(syncToggle);
+  assert.equal(syncToggle.getAttribute('aria-pressed'), 'true');
+  fireEvent.click(ui.getByTestId('reset-defect-depth-btn'));
+
+  const alertBanner = ui.getByTestId('code-violation-alert-banner');
+  assert.equal(alertBanner.getAttribute('data-severity'), 'critical');
+  assert.ok(alertBanner.textContent?.includes('Engineering Alert'));
+  fireEvent.click(ui.getByTestId('alert-banner-filter-fail-btn'));
+  assert.equal((ui.getByTestId('verdict-filter-select') as HTMLSelectElement).value, 'any_fail');
+  fireEvent.click(ui.getByTestId('verdict-filter-reset-btn'));
+
+  // Instant EN/AR language toggle flips viewer dir & labels in place
+  const langToggle = ui.getByTestId('viewer-lang-toggle');
+  assert.equal(viewer.getAttribute('dir'), 'ltr');
+  assert.ok(langToggle.textContent?.includes('عربي'));
+  fireEvent.click(langToggle);
+  assert.equal(viewer.getAttribute('dir'), 'rtl');
+  assert.ok(viewer.textContent?.includes('جدول التحجيم التفصيلي وتصنيف العمق'));
+  assert.ok(viewer.textContent?.includes('الأكواد:'));
+  assert.ok(langToggle.textContent?.includes('EN'));
+  fireEvent.click(langToggle);
+  assert.equal(viewer.getAttribute('dir'), 'ltr');
   cleanup();
 
   // Arabic RTL rendering parity
@@ -875,6 +1169,86 @@ test('3D flaw orientation cross-section viewer & volumetric defect sizing overla
   assert.ok(arViewer.textContent?.includes('حجم العيب'));
   const arTable = arUi.getByTestId('defect-sizing-classification-table');
   assert.ok(arTable.textContent?.includes('جدول التحجيم التفصيلي وتصنيف العمق'));
+  assert.ok(arTable.textContent?.includes('مفتاح الألوان:'));
+  assert.ok(arTable.textContent?.includes('تصدير CSV'));
+  assert.ok(arTable.textContent?.includes('تصدير PDF'));
+});
+
+test('evaluateDefectMultiCodeVerdicts, buildDefectSizingCsv, and buildDefectSizingPdf generate valid outputs', () => {
+  const evalResult = evaluateDefectMultiCodeVerdicts({
+    flawId: 'root_crack',
+    plateThicknessMm: 25,
+    lengthMm: 14,
+    effThroughWallHMm: 5.5,
+    wallLossPct: 22,
+    remainingLigamentMm: 2.0,
+    depthZoneCode: 'Z4-ROOT',
+    isVolumetric: false,
+    incidenceAngleDeg: 12,
+    echoAmplitudePct: 88,
+  });
+
+  assert.equal(evalResult.overall.asme.reject, true);
+  assert.equal(evalResult.overall.api.reject, true);
+  assert.equal(evalResult.overall.iso.reject, true);
+  assert.equal(evalResult.envelopeVerdicts.length, 3);
+  assert.equal(evalResult.heightVerdicts.length, 3);
+  assert.equal(evalResult.depthZoneVerdicts.every((v) => v.status === 'fail'), true);
+  assert.equal(evalResult.ligamentVerdicts.every((v) => v.status === 'fail'), true);
+
+  const meta = {
+    language: 'ar' as const,
+    flawId: 'root_crack' as const,
+    flawCodeSymbol: 'CR-R',
+    flawNameEn: 'Root Crack',
+    flawNameAr: 'شرخ الجذر',
+    specimenGeometry: 'curved' as const,
+    pipeOuterDiameterMm: 273,
+    plateThicknessMm: 25,
+    grooveType: 'single_v' as const,
+    beamAngleDeg: 60,
+    tiltDeg: 0,
+    yawDeg: 0,
+    incidenceAngleDeg: 12,
+    wallLossPct: 22,
+    volumeMm3: 154,
+    isVolumetric: false,
+    depthZoneCode: 'Z4-ROOT',
+    depthZoneLabel: 'Root Zone',
+    wallLossSeverityLabel: 'Moderate (10-25%)',
+    currentDepthMm: 22.0,
+    baseDepthMm: 12.5,
+    waveMode: 'shear' as const,
+    decayedEchoPct: 48,
+    attenuationDb: 4.6,
+    refEchoPct: 82,
+    overallVerdicts: evalResult.overall,
+  };
+
+  const rows = [
+    {
+      metric: 'Envelope (L x dH x W)',
+      value: '14.0 x 5.5 x 0.4 mm',
+      proportion: 'L/dH = 2.55',
+      classification: 'Compact',
+      verdicts: evalResult.envelopeVerdicts,
+    },
+  ];
+
+  const csv = buildDefectSizingCsv(meta, rows);
+  assert.ok(csv.startsWith('\uFEFF'), 'CSV should start with UTF-8 BOM for Arabic Excel support');
+  assert.ok(csv.includes('ASME VIII'));
+  assert.ok(csv.includes('API 1104'));
+  assert.ok(csv.includes('ISO 11666'));
+  assert.ok(csv.includes('شرخ الجذر'));
+
+  const doc = buildDefectSizingPdf(meta, rows);
+  const pdfOut = doc.output('arraybuffer');
+  const header = new TextDecoder().decode(new Uint8Array(pdfOut.slice(0, 5)));
+  assert.equal(header, '%PDF-');
+  const pdfLatin1 = new TextDecoder('latin1').decode(new Uint8Array(pdfOut));
+  assert.ok(pdfLatin1.includes('Echo Amplitude Decay Curve'), 'PDF should include the Echo Decay Curve chart');
+  assert.ok(pdfOut.byteLength > 2000);
 });
 
 test('3D flaw orientation viewer supports mouse drag, touch drag, Shift+drag, fine Alt precision, and double-click reset', () => {

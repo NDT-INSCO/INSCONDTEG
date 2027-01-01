@@ -1,10 +1,10 @@
 ## guardian cycle — breach
 
-- run: `2026-12-31T19:29:56.661Z` (37s)
+- run: `2027-01-01T05:16:25.600Z` (41s)
 - entry bundle: **593 KB** (`assets/index-DU3T83sR.js`)
 - largest chunk: **2172 KB** (`assets/AcademyContent-CQQ09reY.js`)
 - total JS: **13471 KB** · published site: **32195 KB** in 210 files
-- previous cycle: `2026-12-31T04:55:16.173Z`
+- previous cycle: `2026-12-31T19:29:19.165Z`
 
 ### Steps
 

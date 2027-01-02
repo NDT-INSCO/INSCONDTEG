@@ -456,3 +456,87 @@ test('an existing like is removed rather than added twice', async () => {
     assert.equal((getByTestId('network-like') as HTMLButtonElement).getAttribute('aria-pressed'), 'false');
   });
 });
+
+test('post form normalises uppercase HTTPS links up to 500 chars and catches invalid links and polls', async () => {
+  const { EMPTY_POST_DRAFT, normalizeHttpsUrl, toPostInput, validatePostDraft } = await import(
+    '../src/network/networkFeedForm'
+  );
+  const longValid = `https://cdn.example.com/${'a'.repeat(380)}.jpg`;
+  assert.equal(normalizeHttpsUrl(`  HTTPS://cdn.example.com/a.jpg  `), 'https://cdn.example.com/a.jpg');
+  assert.equal(normalizeHttpsUrl(longValid), longValid);
+  assert.equal(normalizeHttpsUrl('http://insecure.example.com/a.jpg'), null);
+  assert.equal(normalizeHttpsUrl(`https://cdn.example.com/${'a'.repeat(500)}`), null);
+
+  const badDraft = {
+    ...EMPTY_POST_DRAFT,
+    title: 'سؤال فني مهم',
+    body: 'تفاصيل الفحص بالموجات فوق الصوتية.',
+    postFormat: 'poll' as const,
+    pollOptionsText: 'خيار واحد فقط',
+    externalLink: 'http://example.com/spec.pdf',
+    mediaUrl: 'not-a-url',
+  };
+  const errs = validatePostDraft(badDraft);
+  assert.equal(errs.some(e => e.field === 'pollOptionsText'), true);
+  assert.equal(errs.some(e => e.field === 'externalLink'), true);
+  assert.equal(errs.some(e => e.field === 'mediaUrl'), true);
+
+  const validInput = toPostInput(
+    {
+      ...EMPTY_POST_DRAFT,
+      title: 'حالة فحص لحام',
+      body: 'توضيح عملي على أنبوب بقطر 12 بوصة.',
+      externalLink: `HTTPS://cdn.example.com/${'x'.repeat(350)}`,
+      mediaUrl: 'HTTPS://cdn.example.com/scan.webp',
+    },
+    { displayName: 'أحمد محمود', organizationName: 'إنسكو' }
+  );
+  assert.ok(validInput.externalLink?.startsWith('https://'));
+  assert.ok((validInput.externalLink?.length ?? 0) > 300);
+  assert.equal(validInput.mediaUrl, 'https://cdn.example.com/scan.webp');
+});
+
+test('nested and orphaned comment replies stay visible and submitted comment body is trimmed', async () => {
+  feedPosts = [
+    {
+      id: 'p-replies',
+      authorUid: 'uid-other',
+      authorName: 'خالد',
+      authorOrg: 'مقاول',
+      postType: 'discussion',
+      ndtMethod: 'UT',
+      title: 'مناقشة ردود متداخلة',
+      body: 'اختبار ثبات الردود والتعليقات.',
+      likesCount: 0,
+      commentsCount: 4,
+      visibility: 'public',
+      aiModerationStatus: 'approved',
+      isPinnedAnnouncement: false,
+    },
+  ];
+  feedComments = [
+    { id: 'root-1', postId: 'p-replies', authorUid: 'uid-a', authorName: 'أحمد', body: 'تعليق رئيسي', isAiAssisted: false },
+    { id: 'reply-1', postId: 'p-replies', authorUid: 'uid-b', authorName: 'سارة', parentCommentId: 'root-1', body: 'رد أول', isAiAssisted: false },
+    { id: 'reply-2', postId: 'p-replies', authorUid: 'uid-c', authorName: 'عمر', parentCommentId: 'reply-1', body: 'رد على الرد', isAiAssisted: false },
+    { id: 'orphan-1', postId: 'p-replies', authorUid: 'uid-d', authorName: 'منى', parentCommentId: 'deleted-parent', body: 'رد يتيم محفوظ', isAiAssisted: false },
+  ];
+
+  const { getByTestId, getByRole, getByLabelText, getByText } = mount();
+  await waitFor(() => assert.ok(getByTestId('network-feed-list')));
+  fireEvent.click(getByRole('button', { name: /التعليقات/ }));
+  await waitFor(() => assert.ok(getByTestId('network-comments')));
+  const text = getByTestId('network-comments').textContent ?? '';
+  assert.ok(text.includes('تعليق رئيسي'));
+  assert.ok(text.includes('رد أول'));
+  assert.ok(text.includes('رد على الرد'), 'nested reply must remain visible');
+  assert.ok(text.includes('رد يتيم محفوظ'), 'orphaned reply must remain visible');
+
+  fireEvent.change(getByLabelText('اكتب تعليقاً'), { target: { value: '   تعليق منظم   ' } });
+  fireEvent.click(getByText('إرسال'));
+  await waitFor(() => {
+    const call = calls.find(entry => entry.fn === 'addCommunityPostComment');
+    assert.ok(call);
+    const [, , payload] = call!.args as [typeof user, string, Record<string, unknown>];
+    assert.equal(payload.body, 'تعليق منظم');
+  });
+});

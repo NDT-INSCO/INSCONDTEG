@@ -214,11 +214,31 @@ export function linkedInProblemMessage(problem: LinkedInUrlProblem, isAr: boolea
 export interface MediaFileLike {
   type: string;
   size: number;
+  name?: string;
 }
 
 export interface MediaRejection {
   ar: string;
   en: string;
+}
+
+/**
+ * Normalise browser-reported image MIME types.
+ *
+ * Some Android WebViews, drag-and-drop sources, and older browsers report `image/jpg`,
+ * uppercase strings, or an empty string even for a real JPEG/PNG/WebP file.
+ */
+export function normaliseImageMime(file: Pick<MediaFileLike, 'type' | 'name'>): string {
+  const raw = (file.type ?? '').trim().toLowerCase();
+  if (raw === 'image/jpg' || raw === 'image/pjpeg') return 'image/jpeg';
+  if ((NETWORK_MEDIA_LIMITS.acceptedTypes as readonly string[]).includes(raw)) return raw;
+  if (raw === '' || raw === 'application/octet-stream') {
+    const name = (file.name ?? '').trim().toLowerCase();
+    if (name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'image/jpeg';
+    if (name.endsWith('.png')) return 'image/png';
+    if (name.endsWith('.webp')) return 'image/webp';
+  }
+  return raw;
 }
 
 /**
@@ -231,7 +251,8 @@ export function validateMediaFile(file: MediaFileLike, kind: NetworkMediaKind): 
   const isAr = true;
   const maxBytes = kind === 'photo' ? NETWORK_MEDIA_LIMITS.photoMaxBytes : NETWORK_MEDIA_LIMITS.bannerMaxBytes;
   const maxMb = Math.round(maxBytes / (1024 * 1024));
-  if (!(NETWORK_MEDIA_LIMITS.acceptedTypes as readonly string[]).includes(file.type)) {
+  const mime = normaliseImageMime(file);
+  if (!(NETWORK_MEDIA_LIMITS.acceptedTypes as readonly string[]).includes(mime)) {
     return {
       ar: 'الصيغة غير مدعومة. المقبول: JPG أو PNG أو WebP.',
       en: 'Unsupported format. Accepted: JPG, PNG or WebP.',
@@ -252,8 +273,9 @@ export function validateMediaFile(file: MediaFileLike, kind: NetworkMediaKind): 
 }
 
 export function extensionForMime(type: string): 'jpg' | 'png' | 'webp' {
-  if (type === 'image/png') return 'png';
-  if (type === 'image/webp') return 'webp';
+  const normalised = normaliseImageMime({ type });
+  if (normalised === 'image/png') return 'png';
+  if (normalised === 'image/webp') return 'webp';
   return 'jpg';
 }
 

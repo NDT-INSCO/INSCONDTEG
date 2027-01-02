@@ -22,6 +22,8 @@ import {
   NDT_METHOD_TAXONOMY,
 } from '../../network/networkTaxonomy';
 import { runCommunityAssist } from '../../ai/agentsClient';
+import { formatClientProfileError } from '../../client/errorFormatting';
+import { normalizeHttpsUrl } from '../../network/networkFeedForm';
 
 interface NetworkArticlesSectionProps {
   language: Language;
@@ -64,6 +66,7 @@ export const NetworkArticlesSection: React.FC<NetworkArticlesSectionProps> = ({
   const [aiError, setAiError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!serviceReady) {
@@ -81,10 +84,13 @@ export const NetworkArticlesSection: React.FC<NetworkArticlesSectionProps> = ({
         list => {
           if (!active) return;
           setPosts(list);
+          setLoadError(null);
           setLoading(false);
         },
-        () => {
-          if (active) setLoading(false);
+        err => {
+          if (!active) return;
+          setLoadError(formatClientProfileError(err, language));
+          setLoading(false);
         }
       );
       if (uid) {
@@ -103,7 +109,7 @@ export const NetworkArticlesSection: React.FC<NetworkArticlesSectionProps> = ({
       stopPosts?.();
       stopCard?.();
     };
-  }, [serviceReady, uid]);
+  }, [serviceReady, uid, language]);
 
   const articles = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -161,6 +167,16 @@ export const NetworkArticlesSection: React.FC<NetworkArticlesSectionProps> = ({
       e.preventDefault();
       const user = account?.user;
       if (!user || !card || title.trim().length < 3 || body.trim().length < 5) return;
+      const rawLink = linkUrl.trim();
+      const safeLink = rawLink ? normalizeHttpsUrl(rawLink) : null;
+      if (rawLink && !safeLink) {
+        setSubmitError(
+          isAr
+            ? 'الرابط المرجعي يجب أن يبدأ بـ https:// وألا يتجاوز 500 حرف.'
+            : 'The reference link must start with https:// and be at most 500 characters.'
+        );
+        return;
+      }
       setSubmitting(true);
       setSubmitError(null);
       try {
@@ -182,7 +198,7 @@ export const NetworkArticlesSection: React.FC<NetworkArticlesSectionProps> = ({
           title: title.trim(),
           body: body.trim(),
           tags,
-          ...(linkUrl.trim().startsWith('https://') ? { linkUrl: linkUrl.trim() } : {}),
+          ...(safeLink ? { linkUrl: safeLink } : {}),
           ...(course
             ? { academyCourseId: course.id, academyCourseTitle: isAr ? course.ar : course.en }
             : {}),
@@ -198,12 +214,12 @@ export const NetworkArticlesSection: React.FC<NetworkArticlesSectionProps> = ({
         setAiAssisted(false);
         setComposerOpen(false);
       } catch (err) {
-        setSubmitError(err instanceof Error ? err.message : String(err));
+        setSubmitError(formatClientProfileError(err, language));
       } finally {
         setSubmitting(false);
       }
     },
-    [academyCourseId, account?.user, aiAssisted, body, card, isAr, kind, linkUrl, ndtMethod, tagsText, title]
+    [academyCourseId, account?.user, aiAssisted, body, card, isAr, kind, language, linkUrl, ndtMethod, tagsText, title]
   );
 
   const canPublish = Boolean(uid && verified && card);
@@ -272,6 +288,12 @@ export const NetworkArticlesSection: React.FC<NetworkArticlesSectionProps> = ({
           </select>
         </div>
       </div>
+
+      {loadError ? (
+        <p role="alert" className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">
+          {loadError}
+        </p>
+      ) : null}
 
       {composerOpen && canPublish ? (
         <form onSubmit={publishArticle} className={`${s.card} space-y-2.5 p-3`}>

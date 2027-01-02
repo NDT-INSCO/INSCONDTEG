@@ -44,12 +44,18 @@ export const INLINE_MEDIA_ATTEMPTS: Record<NetworkMediaKind, InlineAttempt[]> = 
     { width: 960, height: 320, quality: 0.65, type: 'image/webp' },
     { width: 960, height: 320, quality: 0.5, type: 'image/jpeg' },
     { width: 720, height: 240, quality: 0.5, type: 'image/jpeg' },
+    { width: 720, height: 240, quality: 0.45, type: 'image/webp' },
+    { width: 600, height: 200, quality: 0.42, type: 'image/webp' },
+    { width: 600, height: 200, quality: 0.38, type: 'image/jpeg' },
+    { width: 480, height: 160, quality: 0.35, type: 'image/jpeg' },
   ],
   photo: [
     { width: NETWORK_MEDIA_LIMITS.photoWidth, height: NETWORK_MEDIA_LIMITS.photoHeight, quality: 0.75, type: 'image/webp' },
     { width: 384, height: 384, quality: 0.7, type: 'image/webp' },
     { width: 320, height: 320, quality: 0.6, type: 'image/jpeg' },
     { width: 256, height: 256, quality: 0.55, type: 'image/jpeg' },
+    { width: 256, height: 256, quality: 0.42, type: 'image/jpeg' },
+    { width: 192, height: 192, quality: 0.38, type: 'image/jpeg' },
   ],
 };
 

@@ -151,6 +151,19 @@ export interface NetworkPostFieldError {
 const trimmed = (value: string) => value.trim();
 
 /**
+ * Normalise an external HTTPS URL so uppercase schemes like `HTTPS://` satisfy
+ * Firestore's case-sensitive `matches('https://.*')` rule.
+ */
+export function normalizeHttpsUrl(value: string, maxLen = 500): string | null {
+  const clean = value.trim();
+  if (!clean) return null;
+  const normalised = clean.replace(/^https:\/\//i, 'https://');
+  if (!/^https:\/\/[^\s]+$/.test(normalised)) return null;
+  if (normalised.length > maxLen) return null;
+  return normalised;
+}
+
+/**
  * Split whatever the member typed into the tag list the rules accept.
  *
  * The rules only bound the first tag's length, so this bounds all of them; a
@@ -211,6 +224,38 @@ export function validatePostDraft(draft: NetworkPostDraft): NetworkPostFieldErro
     push('visibility', 'اختر نطاق الظهور.', 'Choose who can see this.');
   }
 
+  if (draft.postFormat === 'poll') {
+    const pollCount = (draft.pollOptionsText ?? '')
+      .split('\n')
+      .map(line => line.trim())
+      .filter(Boolean).length;
+    if (pollCount < 2) {
+      push(
+        'pollOptionsText',
+        'أضف خيارين على الأقل للاستطلاع (خيار في كل سطر).',
+        'Add at least two poll options (one per line).'
+      );
+    }
+  }
+
+  const extLink = trimmed(draft.externalLink ?? '');
+  if (extLink && !normalizeHttpsUrl(extLink)) {
+    push(
+      'externalLink',
+      'رابط المرجع يجب أن يبدأ بـ https:// وألا يتجاوز 500 حرف.',
+      'Reference link must start with https:// and be at most 500 characters.'
+    );
+  }
+
+  const mediaUrl = trimmed(draft.mediaUrl ?? '');
+  if (mediaUrl && !normalizeHttpsUrl(mediaUrl)) {
+    push(
+      'mediaUrl',
+      'رابط الصورة أو الفيديو يجب أن يبدأ بـ https:// وألا يتجاوز 500 حرف.',
+      'Media link must start with https:// and be at most 500 characters.'
+    );
+  }
+
   return errors;
 }
 
@@ -255,8 +300,8 @@ export function toPostInput(draft: NetworkPostDraft, author: NetworkPostAuthor) 
     .map(line => line.trim())
     .filter(Boolean)
     .slice(0, 5);
-  const extLink = trimmed(draft.externalLink ?? '');
-  const mediaUrl = trimmed(draft.mediaUrl ?? '');
+  const extLink = normalizeHttpsUrl(draft.externalLink ?? '');
+  const mediaUrl = normalizeHttpsUrl(draft.mediaUrl ?? '');
   const academyCourseId = trimmed(draft.academyCourseId ?? '');
   const academyLessonTitle = trimmed(draft.academyLessonTitle ?? '');
 
@@ -268,8 +313,8 @@ export function toPostInput(draft: NetworkPostDraft, author: NetworkPostAuthor) 
     postType: kind ? kind.stored : ('discussion' as const),
     ...(draft.postFormat && draft.postFormat !== 'standard' ? { postFormat: draft.postFormat } : {}),
     ...(pollOptions.length >= 2 && draft.postFormat === 'poll' ? { pollOptions } : {}),
-    ...(extLink && /^https:\/\//i.test(extLink) ? { externalLink: extLink.slice(0, 300) } : {}),
-    ...(mediaUrl && /^https:\/\//i.test(mediaUrl) ? { mediaUrl: mediaUrl.slice(0, 300) } : {}),
+    ...(extLink ? { externalLink: extLink } : {}),
+    ...(mediaUrl ? { mediaUrl } : {}),
     ...(academyCourseId ? { academyCourseId: academyCourseId.slice(0, 80) } : {}),
     ...(academyLessonTitle ? { academyLessonTitle: academyLessonTitle.slice(0, 140) } : {}),
     ...(draft.aiGenerated ? { aiGenerated: true } : {}),

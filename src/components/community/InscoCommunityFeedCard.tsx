@@ -32,6 +32,7 @@ import {
   updateCommunityPostModeration,
 } from '../../client/firestoreClientService';
 import { runCommunityAssist, submitAiFeedback } from '../../ai/agentsClient';
+import { formatClientProfileError } from '../../client/errorFormatting';
 import { MarkdownCanvasRenderer } from '../ai/MarkdownCanvasRenderer';
 import { RichMediaEmbed } from '../content/RichMediaEmbed';
 
@@ -89,24 +90,40 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [reacting, setReacting] = useState(false);
+  const [interactionError, setInteractionError] = useState<string | null>(null);
+  const [commentsError, setCommentsError] = useState<string | null>(null);
 
   useEffect(() => {
     setAiAnalysis(post.aiSummary ?? null);
     setAiCitations([]);
+    setInteractionError(null);
+    setCommentsError(null);
   }, [post.aiSummary, post.id]);
 
   useEffect(() => {
     if (!post.id) return;
-    const unsubReactions = subscribePostReactions(post.id, setReactions);
+    const unsubReactions = subscribePostReactions(post.id, setReactions, () => {
+      // Keep UI usable even if live reaction count fails to stream.
+    });
     let unsubComments: () => void = () => {};
     if (commentsOpen) {
-      unsubComments = subscribePostComments(post.id, setComments);
+      setCommentsError(null);
+      unsubComments = subscribePostComments(
+        post.id,
+        rows => {
+          setComments(rows);
+          setCommentsError(null);
+        },
+        err => {
+          setCommentsError(formatClientProfileError(err, language));
+        }
+      );
     }
     return () => {
       unsubReactions();
       unsubComments();
     };
-  }, [post.id, commentsOpen]);
+  }, [post.id, commentsOpen, language]);
 
   const myReaction = user ? reactions.find(r => r.uid === user.uid) ?? null : null;
   const displayLikesCount = Math.max(post.likesCount ?? 0, reactions.length);
@@ -120,8 +137,11 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
     }
     if (reacting) return;
     setReacting(true);
+    setInteractionError(null);
     try {
-      await setCommunityPostReaction(user, post.id, reactionType, myReaction);
+      await setCommunityPostReaction(user, post.id, reactionType, myReaction, post.likesCount ?? 0);
+    } catch (err) {
+      setInteractionError(formatClientProfileError(err, language));
     } finally {
       setReacting(false);
     }
@@ -135,16 +155,28 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
     }
     const clean = commentText.trim();
     if (!clean || submittingComment) return;
+    const safeAuthorName = currentAuthorName.trim();
+    if (safeAuthorName.length < 2) {
+      setInteractionError(
+        isAr
+          ? 'أكمل اسمك في بطاقتك المهنية قبل إضافة تعليق.'
+          : 'Complete your display name in your profile before commenting.'
+      );
+      return;
+    }
     setSubmittingComment(true);
+    setInteractionError(null);
     try {
       await addCommunityPostComment(user, post.id, {
-        authorName: currentAuthorName,
-        authorHeadline: currentAuthorHeadline,
+        authorName: safeAuthorName,
+        ...(currentAuthorHeadline?.trim() ? { authorHeadline: currentAuthorHeadline.trim() } : {}),
         body: clean,
         isAiAssisted,
       });
       setCommentText('');
       setCommentsOpen(true);
+    } catch (err) {
+      setInteractionError(formatClientProfileError(err, language));
     } finally {
       setSubmittingComment(false);
     }
@@ -246,11 +278,12 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
                 <button
                   type="button"
                   title={isAr ? 'تثبيت / إلغاء تثبيت الإعلان' : 'Toggle Pinned Announcement'}
-                  onClick={() =>
+                  onClick={() => {
+                    setInteractionError(null);
                     void updateCommunityPostModeration(post.id, {
                       isPinnedAnnouncement: !post.isPinnedAnnouncement,
-                    })
-                  }
+                    }).catch(err => setInteractionError(formatClientProfileError(err, language)));
+                  }}
                   className="p-1.5 rounded-lg border border-slate-800 bg-slate-950 text-slate-300 hover:text-amber-300 cursor-pointer"
                 >
                   <Pin className="w-3.5 h-3.5" aria-hidden="true" />
@@ -258,12 +291,13 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
                 <button
                   type="button"
                   title={isAr ? 'تمييز للمراجعة / اعتماد' : 'Toggle Moderation Flag'}
-                  onClick={() =>
+                  onClick={() => {
+                    setInteractionError(null);
                     void updateCommunityPostModeration(post.id, {
                       aiModerationStatus:
                         post.aiModerationStatus === 'flagged' ? 'approved' : 'flagged',
-                    })
-                  }
+                    }).catch(err => setInteractionError(formatClientProfileError(err, language)));
+                  }}
                   className="p-1.5 rounded-lg border border-slate-800 bg-slate-950 text-slate-300 hover:text-rose-300 cursor-pointer"
                 >
                   <Flag className="w-3.5 h-3.5" aria-hidden="true" />
@@ -273,7 +307,12 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
             <button
               type="button"
               title={isAr ? 'حذف المنشور' : 'Delete Post'}
-              onClick={() => void deleteCommunityPost(post.id)}
+              onClick={() => {
+                setInteractionError(null);
+                void deleteCommunityPost(post.id).catch(err =>
+                  setInteractionError(formatClientProfileError(err, language))
+                );
+              }}
               className="p-1.5 rounded-lg border border-slate-800 bg-slate-950 text-slate-400 hover:text-rose-400 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -438,10 +477,20 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
         </div>
       </div>
 
+      {interactionError && (
+        <div role="alert" className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+          {interactionError}
+        </div>
+      )}
+
       {/* Expandable Comments Thread */}
       {commentsOpen && (
         <div className="pt-3 border-t border-slate-800/60 space-y-3">
-          {comments.length === 0 ? (
+          {commentsError ? (
+            <p role="alert" className="text-xs text-rose-300">
+              {commentsError}
+            </p>
+          ) : comments.length === 0 ? (
             <p className="text-xs text-slate-400">
               {isAr
                 ? 'لا توجد تعليقات بعد. كن أول من يشارك برأيه الفني.'
@@ -473,6 +522,7 @@ export const InscoCommunityFeedCard: React.FC<InscoCommunityFeedCardProps> = ({
             <input
               type="text"
               value={commentText}
+              maxLength={1500}
               onChange={e => setCommentText(e.target.value)}
               placeholder={
                 user

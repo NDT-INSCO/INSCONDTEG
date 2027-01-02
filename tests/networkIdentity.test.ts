@@ -197,3 +197,16 @@ test('an existing card loads its own audience, and an old card without one reads
   assert.equal(privateCard.linkedInUrl, 'https://www.linkedin.com/in/x');
   assert.equal(identity.visibilityById('nonsense'), 'public', 'an unknown value is never a lockout');
 });
+
+test('image MIME quirks and extension fallbacks are normalised before validation', () => {
+  assert.equal(identity.normaliseImageMime({ type: 'image/jpg' }), 'image/jpeg');
+  assert.equal(identity.normaliseImageMime({ type: 'IMAGE/PNG' }), 'image/png');
+  assert.equal(identity.normaliseImageMime({ type: '', name: 'cover.webp' }), 'image/webp');
+  assert.equal(identity.normaliseImageMime({ type: 'application/octet-stream', name: 'BANNER.JPEG' }), 'image/jpeg');
+  assert.equal(identity.validateMediaFile({ type: 'image/jpg', size: 1024 }, 'banner'), null);
+  assert.equal(identity.validateMediaFile({ type: '', name: 'photo.png', size: 1024 }, 'photo'), null);
+  assert.equal(identity.extensionForMime('image/jpg'), 'jpg');
+  assert.equal(identity.extensionForMime('IMAGE/WEBP'), 'webp');
+  assert.ok(identity.validateMediaFile({ type: 'image/svg+xml', name: 'bad.svg', size: 1024 }, 'banner'));
+  assert.ok(identity.validateMediaFile({ type: '', name: 'notes.txt', size: 1024 }, 'banner'));
+});

@@ -53,11 +53,14 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
    * they see, and the status line says plainly that it is on this device only.
    */
   const [localPreview, setLocalPreview] = useState<string | null>(null);
+  const [pendingInlineRetry, setPendingInlineRetry] = useState<{ kind: NetworkMediaKind; file: File } | null>(null);
   const [availability, setAvailability] = useState<{ configured: boolean; bucket: string; mode: 'bucket' | 'inline' } | null>(
     null
   );
   const photoInput = useRef<HTMLInputElement>(null);
   const bannerInput = useRef<HTMLInputElement>(null);
+  const activePreviewUrl = useRef<string | null>(null);
+  const activeDownloadUrl = useRef<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -76,43 +79,78 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
     };
   }, []);
 
+  const replacePreviewUrl = useCallback((next: string | null) => {
+    if (activePreviewUrl.current && activePreviewUrl.current !== activeDownloadUrl.current) {
+      URL.revokeObjectURL(activePreviewUrl.current);
+    }
+    activePreviewUrl.current = next;
+    setLocalPreview(next);
+  }, []);
+
+  const replaceDownloadUrl = useCallback((next: string | null) => {
+    if (activeDownloadUrl.current && activeDownloadUrl.current !== activePreviewUrl.current) {
+      URL.revokeObjectURL(activeDownloadUrl.current);
+    }
+    activeDownloadUrl.current = next;
+    setDownloadUrl(next);
+  }, []);
+
   useEffect(
     () => () => {
-      if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+      if (activePreviewUrl.current) URL.revokeObjectURL(activePreviewUrl.current);
+      if (activeDownloadUrl.current && activeDownloadUrl.current !== activePreviewUrl.current) {
+        URL.revokeObjectURL(activeDownloadUrl.current);
+      }
     },
-    [downloadUrl]
+    []
   );
 
   const bannerSrc = localPreview ?? (draft.bannerURL || null);
 
   const upload = useCallback(
-    async (kind: NetworkMediaKind, file: File) => {
+    async (kind: NetworkMediaKind, file: File, options?: { preferInline?: boolean }) => {
       if (!user) {
         setStatus({ tone: 'error', text: isAr ? 'سجّل الدخول أولاً.' : 'Sign in first.' });
         return;
       }
       setBusy(kind);
       onBusyChange?.(true);
-      setStatus({ tone: 'busy', text: isAr ? 'جارٍ الرفع…' : 'Uploading…' });
+      setPendingInlineRetry(null);
+      if (kind === 'banner' && typeof URL.createObjectURL === 'function') {
+        try {
+          replacePreviewUrl(URL.createObjectURL(file));
+        } catch {
+          /* ignore preview error in restricted environments */
+        }
+      }
+      setStatus({
+        tone: 'busy',
+        text: options?.preferInline
+          ? isAr ? 'جارٍ ضغط الصورة وتجهيزها للبطاقة…' : 'Compressing image for your card…'
+          : isAr ? 'جارٍ الرفع…' : 'Uploading…',
+      });
       try {
         const api = await import('../../client/profileMediaService');
-        const url = await api.uploadProfileImage(user, kind, file);
+        const url = await api.uploadProfileImage(user, kind, file, options);
         onChange(kind === 'photo' ? 'photoURL' : 'bannerURL', url);
-        if (kind === 'banner') setLocalPreview(null);
+        if (kind === 'banner') replacePreviewUrl(null);
         setStatus({
           tone: 'ok',
-          text: isAr ? 'تم الرفع — احفظ البطاقة لتثبيت الصورة.' : 'Uploaded — save the card to keep it.',
+          text: isAr ? 'تم الرفع — اضغط «حفظ التعديلات» لتثبيت الصورة.' : 'Uploaded — press “Save changes” to keep it.',
         });
       } catch (error) {
         const message =
           error instanceof MediaUploadError ? (isAr ? error.ar : error.en) : isAr ? 'تعذّر الرفع.' : 'Upload failed.';
+        if (!options?.preferInline && error instanceof MediaUploadError && error.code === 'network') {
+          setPendingInlineRetry({ kind, file });
+        }
         setStatus({ tone: 'error', text: message });
       } finally {
         setBusy(null);
         onBusyChange?.(false);
       }
     },
-    [isAr, onChange, onBusyChange, user]
+    [isAr, onChange, onBusyChange, replacePreviewUrl, user]
   );
 
   const generate = useCallback(async () => {
@@ -122,6 +160,7 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
     }
     setBusy('generate');
     onBusyChange?.(true);
+    setPendingInlineRetry(null);
     setStatus({ tone: 'busy', text: isAr ? 'جارٍ توليد البانر…' : 'Generating the banner…' });
     try {
       const blob = await renderBannerBlob(bannerSpecFor(draft, isAr ? 'ar' : 'en'));
@@ -136,8 +175,8 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
       }
 
       const objectUrl = URL.createObjectURL(blob);
-      setLocalPreview(objectUrl);
-      setDownloadUrl(objectUrl);
+      replacePreviewUrl(objectUrl);
+      replaceDownloadUrl(objectUrl);
 
       if (!user) {
         setStatus({
@@ -154,7 +193,7 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
       try {
         const url = await api.uploadProfileImage(user, 'banner', file);
         onChange('bannerURL', url);
-        setLocalPreview(null);
+        replacePreviewUrl(null);
         setStatus({
           tone: 'ok',
           text: isAr
@@ -164,6 +203,9 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
       } catch (error) {
         // The drawing succeeded even though the upload did not: say both, and keep
         // the picture on screen instead of replacing it with a red sentence.
+        if (error instanceof MediaUploadError && error.code === 'network') {
+          setPendingInlineRetry({ kind: 'banner', file });
+        }
         const reason =
           error instanceof MediaUploadError ? (isAr ? error.ar : error.en) : isAr ? 'تعذّر الرفع.' : 'The upload failed.';
         setStatus({
@@ -181,13 +223,14 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
       setBusy(null);
       onBusyChange?.(false);
     }
-  }, [draft, isAr, onChange, onBusyChange, user]);
+  }, [draft, isAr, onChange, onBusyChange, replaceDownloadUrl, replacePreviewUrl, user]);
 
   const remove = (kind: NetworkMediaKind) => {
     onChange(kind === 'photo' ? 'photoURL' : 'bannerURL', '');
+    setPendingInlineRetry(null);
     if (kind === 'banner') {
-      setLocalPreview(null);
-      setDownloadUrl(null);
+      replacePreviewUrl(null);
+      replaceDownloadUrl(null);
     }
     setStatus({
       tone: 'ok',
@@ -482,21 +525,35 @@ export const NetworkIdentityFields: React.FC<NetworkIdentityFieldsProps> = ({
       ) : null}
 
       {status ? (
-        <p
-          role={status.tone === 'error' ? 'alert' : 'status'}
-          data-testid="network-identity-status"
-          className={`mt-2 text-[10px] leading-relaxed ${
-            status.tone === 'error'
-              ? 'text-rose-400'
-              : status.tone === 'ok'
-                ? 'text-emerald-400'
-                : status.tone === 'warn'
-                  ? 'text-amber-300'
-                  : s.muted
-          }`}
-        >
-          {status.text}
-        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <p
+            role={status.tone === 'error' ? 'alert' : 'status'}
+            data-testid="network-identity-status"
+            className={`text-[10px] leading-relaxed ${
+              status.tone === 'error'
+                ? 'text-rose-400'
+                : status.tone === 'ok'
+                  ? 'text-emerald-400'
+                  : status.tone === 'warn'
+                    ? 'text-amber-300'
+                    : s.muted
+            }`}
+          >
+            {status.text}
+          </p>
+          {pendingInlineRetry ? (
+            <button
+              type="button"
+              disabled={busy !== null}
+              data-testid="network-media-inline-retry"
+              onClick={() => void upload(pendingInlineRetry.kind, pendingInlineRetry.file, { preferInline: true })}
+              className="inline-flex items-center gap-1 rounded-lg border border-sky-400/60 bg-sky-500/15 px-2.5 py-1 text-[10px] font-bold text-sky-300 transition cursor-pointer hover:border-sky-300 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {busy !== null ? <Loader2 className="h-3 w-3 shrink-0 animate-spin" aria-hidden="true" /> : <Upload className="h-3 w-3 shrink-0" aria-hidden="true" />}
+              {isAr ? 'حفظ مضغوط مباشرة مع البطاقة' : 'Save compressed on card'}
+            </button>
+          ) : null}
+        </div>
       ) : null}
     </section>
   );

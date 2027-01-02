@@ -24,6 +24,7 @@ import {
   extensionForMime,
   inlineMediaMaxChars,
   mediaPath,
+  normaliseImageMime,
   validateMediaFile,
   type NetworkMediaKind,
 } from '../network/networkIdentity';
@@ -74,21 +75,29 @@ async function storeInline(_user: User, kind: NetworkMediaKind, file: File): Pro
   return compressed.dataUrl;
 }
 
-export async function uploadProfileImage(user: User, kind: NetworkMediaKind, file: File): Promise<string> {
+export async function uploadProfileImage(
+  user: User,
+  kind: NetworkMediaKind,
+  file: File,
+  options?: { preferInline?: boolean }
+): Promise<string> {
   const rejection = validateMediaFile(file, kind);
   if (rejection) throw new MediaUploadError('invalid', rejection.ar, rejection.en);
+
+  if (options?.preferInline) return storeInline(user, kind, file);
 
   const target = chooseMediaTarget({ bucketConfigured: isMediaUploadAvailable() });
   if (target === 'inline') return storeInline(user, kind, file);
 
+  const contentType = normaliseImageMime(file);
   const storage = getStorage(app!);
-  const path = mediaPath(user.uid, kind, extensionForMime(file.type));
+  const path = mediaPath(user.uid, kind, extensionForMime(contentType));
   const objectRef = ref(storage, path);
 
   try {
     // Cancel this upload rather than changing the shared Storage retry policy for
     // every other feature. A failed/slow network must not keep the form busy forever.
-    const task = uploadBytesResumable(objectRef, file, { contentType: file.type, cacheControl: 'public, max-age=86400' });
+    const task = uploadBytesResumable(objectRef, file, { contentType, cacheControl: 'public, max-age=86400' });
     const timer = setTimeout(() => task.cancel(), 20000);
     try {
       await task;

@@ -58,6 +58,7 @@ import {
   validatePostDraft,
   type NetworkPostDraft,
 } from '../../network/networkFeedForm';
+import { formatClientProfileError } from '../../client/errorFormatting';
 
 interface NetworkFeedSectionProps {
   language: Language;
@@ -123,6 +124,7 @@ export const NetworkFeedSection: React.FC<NetworkFeedSectionProps> = ({
   const s = networkSurface(isLight);
 
   const [posts, setPosts] = useState<CommunityPost[]>([]);
+  const [myPrivatePosts, setMyPrivatePosts] = useState<CommunityPost[]>([]);
   const [card, setCard] = useState<CommunityWorkspaceProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [slow, setSlow] = useState(false);
@@ -178,12 +180,13 @@ export const NetworkFeedSection: React.FC<NetworkFeedSectionProps> = ({
         next => {
           if (!active) return;
           setPosts(next);
+          setError(null);
           setLoading(false);
           setSlow(false);
         },
         nextError => {
           if (!active) return;
-          setError(nextError.message);
+          setError(formatClientProfileError(nextError, language));
           setLoading(false);
           setSlow(false);
         }
@@ -194,7 +197,7 @@ export const NetworkFeedSection: React.FC<NetworkFeedSectionProps> = ({
       clearTimeout(timer);
       stop?.();
     };
-  }, [serviceReady, slowAfterMs, account?.user]);
+  }, [serviceReady, slowAfterMs, account?.user, language]);
 
   useEffect(() => {
     setCard(null);
@@ -241,9 +244,16 @@ export const NetworkFeedSection: React.FC<NetworkFeedSectionProps> = ({
 
   const errors = useMemo(() => validatePostDraft(draft), [draft]);
   const canPublish = Boolean(uid) && verified && Boolean(card);
+  const mergedPosts = useMemo(() => {
+    if (myPrivatePosts.length === 0) return posts;
+    const seen = new Set(posts.map(p => p.id));
+    const extras = myPrivatePosts.filter(p => !seen.has(p.id) && p.authorUid === uid);
+    return extras.length > 0 ? [...extras, ...posts] : posts;
+  }, [myPrivatePosts, posts, uid]);
+
   const ownRecentPosts = useMemo(
-    () => (uid ? posts.filter(p => p.authorUid === uid).slice(0, 10) : []),
-    [posts, uid]
+    () => (uid ? mergedPosts.filter(p => p.authorUid === uid).slice(0, 10) : []),
+    [mergedPosts, uid]
   );
   const duplicateRisk = useMemo(
     () => detectDuplicatePostRisk(draft.title, draft.body, ownRecentPosts),
@@ -252,7 +262,7 @@ export const NetworkFeedSection: React.FC<NetworkFeedSectionProps> = ({
 
   const visiblePosts = useMemo(
     () =>
-      filterAndRankPosts(posts, {
+      filterAndRankPosts(mergedPosts, {
         tab: feedTab,
         followedUids,
         followedCompanyIds,
@@ -260,7 +270,7 @@ export const NetworkFeedSection: React.FC<NetworkFeedSectionProps> = ({
         methodFilter,
         searchText,
       }),
-    [posts, feedTab, followedUids, followedCompanyIds, card?.specialtyTrades, methodFilter, searchText]
+    [mergedPosts, feedTab, followedUids, followedCompanyIds, card?.specialtyTrades, methodFilter, searchText]
   );
 
   const update = useCallback(<K extends keyof NetworkPostDraft>(key: K, value: NetworkPostDraft[K]) => {
@@ -320,7 +330,7 @@ export const NetworkFeedSection: React.FC<NetworkFeedSectionProps> = ({
             : draft.postFormat === 'case_study'
               ? 'case_study'
               : draft.kind;
-        await api.createCommunityPost(
+        const created = await api.createCommunityPost(
           user,
           toPostInput(
             { ...draft, kind: nextKind },
@@ -332,17 +342,20 @@ export const NetworkFeedSection: React.FC<NetworkFeedSectionProps> = ({
             }
           )
         );
+        if (created && created.visibility === 'members_only') {
+          setMyPrivatePosts(prev => (prev.some(p => p.id === created.id) ? prev : [created, ...prev]));
+        }
         setDraft({ ...EMPTY_POST_DRAFT, method: draft.method, kind: draft.kind });
         setTouched(false);
         setShowAdvancedFields(false);
         setPublished(true);
       } catch (publishFailure) {
-        setPublishError(publishFailure instanceof Error ? publishFailure.message : String(publishFailure));
+        setPublishError(formatClientProfileError(publishFailure, language));
       } finally {
         setPublishing(false);
       }
     },
-    [account?.user, card, draft, errors.length]
+    [account?.user, card, draft, errors.length, language]
   );
 
   const toggleReaction = useCallback(
@@ -353,8 +366,9 @@ export const NetworkFeedSection: React.FC<NetworkFeedSectionProps> = ({
       setReactionError(null);
       try {
         const api = await import('../../client/firestoreClientService');
+        const targetPost = mergedPosts.find(p => p.id === postId);
         const mine = await api.getCommunityPostReaction(postId, user.uid);
-        await api.setCommunityPostReaction(user, postId, type, mine);
+        await api.setCommunityPostReaction(user, postId, type, mine, targetPost?.likesCount);
         setMyReactions(current => {
           const next = { ...current };
           if (mine && mine.reactionType === type) delete next[postId];
@@ -362,18 +376,19 @@ export const NetworkFeedSection: React.FC<NetworkFeedSectionProps> = ({
           return next;
         });
       } catch (failure) {
-        setReactionError(failure instanceof Error ? failure.message : String(failure));
+        setReactionError(formatClientProfileError(failure, language));
       } finally {
         setReacting(null);
       }
     },
-    [account?.user, reacting]
+    [account?.user, language, mergedPosts, reacting]
   );
 
   const handleToggleBookmark = useCallback(
     async (post: CommunityPost) => {
       const user = account?.user;
       if (!user) return;
+      setReactionError(null);
       try {
         const api = await import('../../client/networkPlatformService');
         const added = await api.toggleBookmark(user, post.id, post.title);
@@ -383,11 +398,11 @@ export const NetworkFeedSection: React.FC<NetworkFeedSectionProps> = ({
           else next.delete(post.id);
           return next;
         });
-      } catch {
-        /* ignore bookmark failures in offline builds */
+      } catch (failure) {
+        setReactionError(formatClientProfileError(failure, language));
       }
     },
-    [account?.user]
+    [account?.user, language]
   );
 
   const copyLink = useCallback(async (postId: string) => {
@@ -988,6 +1003,8 @@ const PostCard: React.FC<{
   const [reporting, setReporting] = useState(false);
   const [reportReason, setReportReason] = useState('');
   const [reported, setReported] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [voting, setVoting] = useState(false);
 
   const hasPoll = Array.isArray(post.pollOptions) && post.pollOptions.length >= 2;
   useEffect(() => {
@@ -1009,18 +1026,23 @@ const PostCard: React.FC<{
   }, [hasPoll, post.id]);
 
   const handleVote = async (idx: number) => {
-    if (!user) return;
+    if (!user || voting) return;
+    setVoting(true);
+    setActionError(null);
     try {
       const api = await import('../../client/networkPlatformService');
       await api.castPollVote(user, post.id, idx);
-    } catch {
-      /* ignore */
+    } catch (err) {
+      setActionError(formatClientProfileError(err, language));
+    } finally {
+      setVoting(false);
     }
   };
 
   const handleReport = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !reportReason.trim()) return;
+    setActionError(null);
     try {
       const api = await import('../../client/networkPlatformService');
       await api.submitModerationReport(user, {
@@ -1033,8 +1055,8 @@ const PostCard: React.FC<{
       setReported(true);
       setReporting(false);
       setReportReason('');
-    } catch {
-      /* ignore */
+    } catch (err) {
+      setActionError(formatClientProfileError(err, language));
     }
   };
 
@@ -1288,6 +1310,12 @@ const PostCard: React.FC<{
         ) : null}
       </div>
 
+      {actionError ? (
+        <p role="alert" className="mt-1 text-[10px] text-rose-400">
+          {actionError}
+        </p>
+      ) : null}
+
       {reported ? (
         <p className="mt-1 text-[10px] text-emerald-400">
           {isAr ? 'تم إرسال البلاغ للإدارة.' : 'Report submitted.'}
@@ -1355,28 +1383,40 @@ const QnAAnswersDrawer: React.FC<{
   const [sending, setSending] = useState(false);
   const [aiWorking, setAiWorking] = useState(false);
   const [aiUsed, setAiUsed] = useState(false);
+  const [answerError, setAnswerError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     let stop: (() => void) | undefined;
+    setAnswerError(null);
     void import('../../client/networkPlatformService')
       .then(api => {
         if (!active || !api.subscribePostAnswers) return;
-        stop = api.subscribePostAnswers(post.id, rows => {
-          if (active) setAnswers(rows);
-        });
+        stop = api.subscribePostAnswers(
+          post.id,
+          rows => {
+            if (active) {
+              setAnswers(rows);
+              setAnswerError(null);
+            }
+          },
+          err => {
+            if (active) setAnswerError(formatClientProfileError(err, language));
+          }
+        );
       })
       .catch(() => {});
     return () => {
       active = false;
       stop?.();
     };
-  }, [post.id]);
+  }, [post.id, language]);
 
   const submitAnswer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !author || body.trim().length < 5) return;
+    if (!user || !author || sending || body.trim().length < 5) return;
     setSending(true);
+    setAnswerError(null);
     try {
       const api = await import('../../client/networkPlatformService');
       await api.addPostAnswer(user, post.id, {
@@ -1389,8 +1429,8 @@ const QnAAnswersDrawer: React.FC<{
       setBody('');
       setRefs('');
       setAiUsed(false);
-    } catch {
-      /* ignore */
+    } catch (err) {
+      setAnswerError(formatClientProfileError(err, language));
     } finally {
       setSending(false);
     }
@@ -1399,6 +1439,7 @@ const QnAAnswersDrawer: React.FC<{
   const askAiAnswer = async () => {
     if (aiWorking) return;
     setAiWorking(true);
+    setAnswerError(null);
     try {
       const res = await runCommunityAssist({
         action: 'suggest_reply',
@@ -1410,7 +1451,11 @@ const QnAAnswersDrawer: React.FC<{
       setBody((res.body ?? res.reply ?? '').slice(0, 2800));
       setAiUsed(true);
     } catch {
-      /* ignore */
+      setAnswerError(
+        isAr
+          ? 'تعذّر توليد مسودة إجابة حالياً. أعد المحاولة.'
+          : 'Could not generate a draft answer right now. Please try again.'
+      );
     } finally {
       setAiWorking(false);
     }
@@ -1423,6 +1468,12 @@ const QnAAnswersDrawer: React.FC<{
       <h4 className={`text-[11px] font-bold ${s.heading}`}>
         {isAr ? 'الإجابات الهندسية المُنظّمة' : 'Structured Technical Answers'}
       </h4>
+
+      {answerError ? (
+        <p role="alert" className="text-[10px] text-rose-400">
+          {answerError}
+        </p>
+      ) : null}
 
       {answers.length === 0 ? (
         <p className={`text-[10px] ${s.muted}`}>
@@ -1471,9 +1522,10 @@ const QnAAnswersDrawer: React.FC<{
                   <button
                     type="button"
                     onClick={() => {
-                      void import('../../client/networkPlatformService').then(api =>
-                        api.toggleAnswerUpvote(user, post.id, ans.id)
-                      );
+                      setAnswerError(null);
+                      void import('../../client/networkPlatformService')
+                        .then(api => api.toggleAnswerUpvote(user, post.id, ans.id))
+                        .catch(err => setAnswerError(formatClientProfileError(err, language)));
                     }}
                     className={s.buttonSecondary}
                   >
@@ -1485,9 +1537,10 @@ const QnAAnswersDrawer: React.FC<{
                   <button
                     type="button"
                     onClick={() => {
-                      void import('../../client/networkPlatformService').then(api =>
-                        api.setAnswerAccepted(post.id, ans.id, !ans.isAccepted)
-                      );
+                      setAnswerError(null);
+                      void import('../../client/networkPlatformService')
+                        .then(api => api.setAnswerAccepted(post.id, ans.id, !ans.isAccepted))
+                        .catch(err => setAnswerError(formatClientProfileError(err, language)));
                     }}
                     className={s.buttonSecondary}
                   >
@@ -1500,9 +1553,12 @@ const QnAAnswersDrawer: React.FC<{
                   <button
                     type="button"
                     onClick={() => {
-                      void import('../../client/networkPlatformService').then(api =>
-                        api.toggleAnswerExpertReview(user, author.displayName, post.id, ans.id, !ans.expertReviewed)
-                      );
+                      setAnswerError(null);
+                      void import('../../client/networkPlatformService')
+                        .then(api =>
+                          api.toggleAnswerExpertReview(user, author.displayName, post.id, ans.id, !ans.expertReviewed)
+                        )
+                        .catch(err => setAnswerError(formatClientProfileError(err, language)));
                     }}
                     className={s.buttonSecondary}
                   >
@@ -1521,6 +1577,7 @@ const QnAAnswersDrawer: React.FC<{
         <form onSubmit={submitAnswer} className={`space-y-1.5 ${s.subCard} p-2`}>
           <textarea
             value={body}
+            maxLength={3000}
             onChange={e => setBody(e.target.value)}
             rows={2}
             placeholder={isAr ? 'أضف إجابة فنية موثقة بالمعايير…' : 'Write a technical answer grounded in codes…'}
@@ -1528,6 +1585,7 @@ const QnAAnswersDrawer: React.FC<{
           />
           <input
             value={refs}
+            maxLength={500}
             onChange={e => setRefs(e.target.value)}
             placeholder={isAr ? 'المرجع (مثل: ASME V T-434)' : 'Reference (e.g. ASME V T-434)'}
             className={s.input}
@@ -1574,6 +1632,7 @@ const Comments: React.FC<{
     let active = true;
     let stop: (() => void) | undefined;
     setLoading(true);
+    setError(null);
     void import('../../client/firestoreClientService').then(api => {
       if (!active) return;
       stop = api.subscribePostComments(
@@ -1581,11 +1640,12 @@ const Comments: React.FC<{
         next => {
           if (!active) return;
           setComments(next);
+          setError(null);
           setLoading(false);
         },
         nextError => {
           if (!active) return;
-          setError(nextError.message);
+          setError(formatClientProfileError(nextError, language));
           setLoading(false);
         }
       );
@@ -1594,11 +1654,11 @@ const Comments: React.FC<{
       active = false;
       stop?.();
     };
-  }, [postId]);
+  }, [postId, language]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!user || !author || errors.length > 0) return;
+    if (!user || !author || sending || errors.length > 0) return;
     setSending(true);
     setSendError(null);
     try {
@@ -1607,19 +1667,35 @@ const Comments: React.FC<{
         authorName: author.displayName,
         ...(author.headline ? { authorHeadline: author.headline } : {}),
         ...(replyTo ? { parentCommentId: replyTo.id } : {}),
-        body,
+        body: body.trim(),
       });
       setBody('');
       setReplyTo(null);
     } catch (failure) {
-      setSendError(failure instanceof Error ? failure.message : String(failure));
+      setSendError(formatClientProfileError(failure, language));
     } finally {
       setSending(false);
     }
   };
 
-  const topLevel = comments.filter(c => !c.parentCommentId);
-  const repliesFor = (parentId: string) => comments.filter(c => c.parentCommentId === parentId);
+  const commentIds = new Set(comments.map(c => c.id));
+  const topLevel = comments.filter(c => !c.parentCommentId || !commentIds.has(c.parentCommentId));
+  const repliesFor = (rootId: string): CommunityPostComment[] => {
+    const result: CommunityPostComment[] = [];
+    const seen = new Set<string>([rootId]);
+    const queue = [rootId];
+    while (queue.length > 0) {
+      const parentId = queue.shift()!;
+      for (const item of comments) {
+        if (item.parentCommentId === parentId && !seen.has(item.id)) {
+          seen.add(item.id);
+          result.push(item);
+          queue.push(item.id);
+        }
+      }
+    }
+    return result;
+  };
 
   return (
     <div data-testid="network-comments" className={`mt-2 border-t pt-2 ${s.divider}`}>
@@ -1636,7 +1712,9 @@ const Comments: React.FC<{
         <p className={`text-[10px] ${s.muted}`}>{isAr ? 'لا تعليقات بعد.' : 'No comments yet.'}</p>
       ) : (
         <ul className="space-y-1.5">
-          {topLevel.map(comment => (
+          {topLevel.map(comment => {
+            const threadReplies = repliesFor(comment.id);
+            return (
             <li key={comment.id} className={`min-w-0 ${s.subCard} px-2 py-1.5`}>
               <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 <span className={`min-w-0 truncate text-[10px] font-bold ${s.heading}`}>{comment.authorName}</span>
@@ -1655,11 +1733,23 @@ const Comments: React.FC<{
               <div className={`mt-0.5 text-[10px] leading-relaxed ${s.subtext}`}>
                 <MarkdownCanvasRenderer content={comment.body} isAr={isAr} />
               </div>
-              {repliesFor(comment.id).length > 0 ? (
+              {threadReplies.length > 0 ? (
                 <ul className={`mt-1.5 space-y-1 border-s-2 border-violet-500/30 ps-2`}>
-                  {repliesFor(comment.id).map(reply => (
+                  {threadReplies.map(reply => (
                     <li key={reply.id} className="text-[10px]">
-                      <span className={`font-bold ${s.heading}`}>{reply.authorName}: </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className={`font-bold ${s.heading}`}>{reply.authorName}</span>
+                        <span className={`shrink-0 text-[9px] ${s.muted}`}>{relativeTime(reply.createdAt, isAr)}</span>
+                        {canComment ? (
+                          <button
+                            type="button"
+                            onClick={() => setReplyTo(reply)}
+                            className="ms-auto text-[9px] font-bold text-violet-400 cursor-pointer hover:underline"
+                          >
+                            {isAr ? 'رد' : 'Reply'}
+                          </button>
+                        ) : null}
+                      </div>
                       <div className={`mt-0.5 ${s.subtext}`}>
                         <MarkdownCanvasRenderer content={reply.body} isAr={isAr} />
                       </div>
@@ -1668,7 +1758,8 @@ const Comments: React.FC<{
                 </ul>
               ) : null}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
 
@@ -1684,7 +1775,10 @@ const Comments: React.FC<{
           ) : null}
           <input
             value={body}
-            onChange={event => setBody(event.target.value)}
+            onChange={event => {
+              setSendError(null);
+              setBody(event.target.value);
+            }}
             maxLength={NETWORK_POST_LIMITS.commentMax}
             aria-label={isAr ? 'اكتب تعليقاً' : 'Write a comment'}
             placeholder={isAr ? 'اكتب تعليقاً فنياً…' : 'Write a technical comment…'}

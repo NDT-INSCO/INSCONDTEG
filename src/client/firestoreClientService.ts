@@ -1899,25 +1899,59 @@ export async function createCommunityPost(
     company_update: 'company_update',
     event_share: 'event',
   };
-  const resolvedCategoryTag =
+  const allowedCategoryTags = new Set([
+    'general',
+    'article',
+    'question',
+    'case_study',
+    'media',
+    'poll',
+    'job',
+    'company_update',
+    'academy',
+    'event',
+  ]);
+  const rawCategoryTag =
     input.categoryTag ?? (input.postFormat ? formatMap[input.postFormat] : undefined);
-  const resolvedLinkUrl = input.linkUrl ?? input.externalLink;
+  const resolvedCategoryTag =
+    rawCategoryTag && allowedCategoryTags.has(rawCategoryTag) ? rawCategoryTag : undefined;
+  const normalizePostHttpsUrl = (value?: string): string | undefined => {
+    if (!value) return undefined;
+    const clean = value.trim().replace(/^https:\/\//i, 'https://');
+    if (!/^https:\/\/[^\s]+$/.test(clean) || clean.length > 500) return undefined;
+    return clean;
+  };
+  const resolvedMediaUrl = normalizePostHttpsUrl(input.mediaUrl);
+  const resolvedDocumentUrl = normalizePostHttpsUrl(input.documentUrl);
+  const resolvedLinkUrl = normalizePostHttpsUrl(input.linkUrl ?? input.externalLink);
   const resolvedCourseTitle = input.academyCourseTitle ?? input.academyLessonTitle;
+
+  const cleanAuthorName = clampStr(input.authorName, BLUEPRINT_LIMITS.SHORT_NAME_MAX);
+  const cleanAuthorOrg = clampStr(input.authorOrg, 160);
+  const cleanTitle = clampStr(input.title, BLUEPRINT_LIMITS.COMMUNITY_POST_TITLE_MAX);
+  const cleanBody = clampStr(input.body, BLUEPRINT_LIMITS.COMMUNITY_POST_BODY_MAX);
+  const cleanCompanyCode = input.authorCompanyCode ? sanitizeUpperCode(input.authorCompanyCode) : '';
+
+  if (cleanAuthorName.length < 2 || cleanAuthorOrg.length < 2 || cleanTitle.length < 3 || cleanBody.length < 5) {
+    const err = new Error('invalid-argument: community post fields do not meet minimum length');
+    (err as { code?: string }).code = 'invalid-argument';
+    throw err;
+  }
 
   const payload: Omit<CommunityPost, 'id'> = {
     authorUid: user.uid,
-    authorName: clampStr(input.authorName, BLUEPRINT_LIMITS.SHORT_NAME_MAX),
+    authorName: cleanAuthorName,
     ...(input.authorHeadline && {
       authorHeadline: clampStr(input.authorHeadline, BLUEPRINT_LIMITS.COMMUNITY_HEADLINE_MAX),
     }),
-    authorOrg: clampStr(input.authorOrg, 160),
-    ...(input.authorCompanyCode && {
-      authorCompanyCode: sanitizeUpperCode(input.authorCompanyCode),
+    authorOrg: cleanAuthorOrg,
+    ...(cleanCompanyCode && {
+      authorCompanyCode: cleanCompanyCode,
     }),
     postType: input.postType,
     ndtMethod: input.ndtMethod,
-    title: clampStr(input.title, BLUEPRINT_LIMITS.COMMUNITY_POST_TITLE_MAX),
-    body: clampStr(input.body, BLUEPRINT_LIMITS.COMMUNITY_POST_BODY_MAX),
+    title: cleanTitle,
+    body: cleanBody,
     ...(cleanTags.length > 0 && { tags: cleanTags }),
     ...(input.technicalSnippet && {
       technicalSnippet: clampStr(input.technicalSnippet, BLUEPRINT_LIMITS.COMMUNITY_SNIPPET_MAX),
@@ -1928,15 +1962,9 @@ export async function createCommunityPost(
     ...(resolvedCategoryTag && {
       categoryTag: resolvedCategoryTag as CommunityPost['categoryTag'],
     }),
-    ...(input.mediaUrl && /^https:\/\//i.test(input.mediaUrl) && {
-      mediaUrl: clampStr(input.mediaUrl, 500),
-    }),
-    ...(input.documentUrl && /^https:\/\//i.test(input.documentUrl) && {
-      documentUrl: clampStr(input.documentUrl, 500),
-    }),
-    ...(resolvedLinkUrl && /^https:\/\//i.test(resolvedLinkUrl) && {
-      linkUrl: clampStr(resolvedLinkUrl, 500),
-    }),
+    ...(resolvedMediaUrl && { mediaUrl: resolvedMediaUrl }),
+    ...(resolvedDocumentUrl && { documentUrl: resolvedDocumentUrl }),
+    ...(resolvedLinkUrl && { linkUrl: resolvedLinkUrl }),
     ...(input.academyCourseId && {
       academyCourseId: clampStr(input.academyCourseId, 80),
     }),
@@ -2078,13 +2106,26 @@ export async function getCommunityPostReaction(
   }
 }
 
+const ALLOWED_REACTION_TYPES = new Set<CommunityReactionType>([
+  'like',
+  'insightful',
+  'verified',
+  'celebrate',
+]);
+
 export async function setCommunityPostReaction(
   user: User,
   postId: string,
   reactionType: CommunityReactionType,
-  existingReaction: CommunityPostReaction | null
+  existingReaction: CommunityPostReaction | null,
+  currentLikesCount?: number
 ): Promise<void> {
   if (!db) throw new Error('Firestore not initialized');
+  if (!ALLOWED_REACTION_TYPES.has(reactionType)) {
+    const err = new Error('invalid-argument: unsupported reaction type');
+    (err as { code?: string }).code = 'invalid-argument';
+    throw err;
+  }
   const path = `community_posts/${postId}/reactions/${user.uid}`;
   const postRef = doc(db, 'community_posts', postId);
   const reactRef = doc(db, 'community_posts', postId, 'reactions', user.uid);
@@ -2092,10 +2133,12 @@ export async function setCommunityPostReaction(
 
   if (existingReaction && existingReaction.reactionType === reactionType) {
     batch.delete(reactRef);
-    batch.update(postRef, {
-      likesCount: increment(-1),
-      updatedAt: serverTimestamp(),
-    });
+    if (currentLikesCount === undefined || currentLikesCount > 0) {
+      batch.update(postRef, {
+        likesCount: increment(-1),
+        updatedAt: serverTimestamp(),
+      });
+    }
   } else if (existingReaction) {
     batch.update(reactRef, {
       reactionType,
@@ -2159,6 +2202,15 @@ export async function addCommunityPostComment(
   }
 ): Promise<void> {
   if (!db) throw new Error('Firestore not initialized');
+  const cleanAuthorName = clampStr(input.authorName, BLUEPRINT_LIMITS.SHORT_NAME_MAX);
+  const cleanBody = clampStr(input.body, BLUEPRINT_LIMITS.COMMUNITY_COMMENT_MAX);
+  const cleanHeadline = clampStr(input.authorHeadline, BLUEPRINT_LIMITS.COMMUNITY_HEADLINE_MAX);
+  const cleanParentId = clampStr(input.parentCommentId, 128);
+  if (cleanAuthorName.length < 2 || cleanBody.length < 1) {
+    const err = new Error('invalid-argument: comment fields do not meet minimum length');
+    (err as { code?: string }).code = 'invalid-argument';
+    throw err;
+  }
   const commentRef = doc(collection(db, 'community_posts', postId, 'comments'));
   const path = `community_posts/${postId}/comments/${commentRef.id}`;
   const batch = writeBatch(db);
@@ -2166,14 +2218,10 @@ export async function addCommunityPostComment(
   batch.set(commentRef, {
     postId,
     authorUid: user.uid,
-    authorName: clampStr(input.authorName, BLUEPRINT_LIMITS.SHORT_NAME_MAX),
-    ...(input.authorHeadline && {
-      authorHeadline: clampStr(input.authorHeadline, BLUEPRINT_LIMITS.COMMUNITY_HEADLINE_MAX),
-    }),
-    ...(input.parentCommentId && {
-      parentCommentId: clampStr(input.parentCommentId, 128),
-    }),
-    body: clampStr(input.body, BLUEPRINT_LIMITS.COMMUNITY_COMMENT_MAX),
+    authorName: cleanAuthorName,
+    ...(cleanHeadline && { authorHeadline: cleanHeadline }),
+    ...(cleanParentId && { parentCommentId: cleanParentId }),
+    body: cleanBody,
     isAiAssisted: Boolean(input.isAiAssisted),
     createdAt: serverTimestamp(),
   });

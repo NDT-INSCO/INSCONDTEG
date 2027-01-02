@@ -480,7 +480,7 @@ export const CommunityWorkspacesHub: React.FC<CommunityWorkspacesHubProps> = ({
         body: postBody.trim(),
         tags,
         technicalSnippet: technicalSnippet.trim() || undefined,
-        mediaUrl: postMediaUrl.trim() || undefined,
+        mediaUrl: postMediaUrl.trim() ? postMediaUrl.trim().replace(/^https:\/\//i, 'https://') : undefined,
         visibility: 'public',
         isPinnedAnnouncement: isAdmin && postType === 'announcement',
       });

@@ -106,6 +106,13 @@ export async function addPostAnswer(
   }
 ): Promise<CommunityPostAnswer> {
   if (!db) throw new Error('Firestore not initialized');
+  const cleanAuthorName = clampStr(input.authorName, BLUEPRINT_LIMITS.SHORT_NAME_MAX);
+  const cleanBody = clampStr(input.body, 3000);
+  if (cleanAuthorName.length < 2 || cleanBody.length < 5) {
+    const err = new Error('invalid-argument: answer fields do not meet minimum length');
+    (err as { code?: string }).code = 'invalid-argument';
+    throw err;
+  }
   const ansRef = doc(collection(db, 'community_posts', postId, 'answers'));
   const path = `community_posts/${postId}/answers/${ansRef.id}`;
   const headline = clampStr(input.authorHeadline, BLUEPRINT_LIMITS.COMMUNITY_HEADLINE_MAX);
@@ -115,9 +122,9 @@ export async function addPostAnswer(
   const payload = {
     postId,
     authorUid: user.uid,
-    authorName: clampStr(input.authorName, BLUEPRINT_LIMITS.SHORT_NAME_MAX),
+    authorName: cleanAuthorName,
     ...(headline ? { authorHeadline: headline } : {}),
-    body: clampStr(input.body, 3000),
+    body: cleanBody,
     ...(refs ? { references: refs } : {}),
     ...(courseId ? { academyCourseId: courseId } : {}),
     upvotesCount: 0,
@@ -236,12 +243,18 @@ export async function toggleAnswerExpertReview(
   expertReviewed: boolean
 ): Promise<void> {
   if (!db) throw new Error('Firestore not initialized');
+  const cleanReviewerName = clampStr(reviewerName, BLUEPRINT_LIMITS.SHORT_NAME_MAX);
+  if (cleanReviewerName.length < 2) {
+    const err = new Error('invalid-argument: reviewer name must be at least 2 characters');
+    (err as { code?: string }).code = 'invalid-argument';
+    throw err;
+  }
   const path = `community_posts/${postId}/answers/${answerId}`;
   try {
     await updateDoc(doc(db, 'community_posts', postId, 'answers', answerId), {
       expertReviewed: Boolean(expertReviewed),
       reviewerUid: user.uid,
-      reviewerName: clampStr(reviewerName, BLUEPRINT_LIMITS.SHORT_NAME_MAX),
+      reviewerName: cleanReviewerName,
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
@@ -255,17 +268,20 @@ export async function castPollVote(
   optionIndex: number
 ): Promise<void> {
   if (!db) throw new Error('Firestore not initialized');
+  const targetIndex = Math.max(0, Math.min(5, Math.round(optionIndex)));
   const path = `community_posts/${postId}/poll_votes/${user.uid}`;
   const voteRef = doc(db, 'community_posts', postId, 'poll_votes', user.uid);
   try {
     const existing = await getDoc(voteRef);
     if (existing.exists()) {
+      const currentData = existing.data() as { optionIndex?: number };
+      if (currentData?.optionIndex === targetIndex) return;
       await deleteDoc(voteRef);
     }
     await setDoc(voteRef, {
       postId,
       uid: user.uid,
-      optionIndex: Math.max(0, Math.min(5, Math.round(optionIndex))),
+      optionIndex: targetIndex,
       createdAt: serverTimestamp(),
     });
   } catch (err) {

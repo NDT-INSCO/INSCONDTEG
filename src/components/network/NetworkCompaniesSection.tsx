@@ -45,6 +45,9 @@ import { AiGeneratedBadge } from './NetworkBadges';
 import { MarkdownCanvasRenderer } from '../ai/MarkdownCanvasRenderer';
 import { RichMediaEmbed } from '../content/RichMediaEmbed';
 import { runCommunityAssist } from '../../ai/agentsClient';
+import { formatClientProfileError } from '../../client/errorFormatting';
+import { MediaUploadError } from '../../client/mediaUploadError';
+import { normalizeHttpsUrl } from '../../network/networkFeedForm';
 import {
   ORG_HIERARCHY_LEVELS,
   buildCompanyCvHtml,
@@ -596,7 +599,11 @@ export const NetworkCompaniesSection: React.FC<NetworkCompaniesSectionProps> = (
         );
         return;
       } catch (err) {
-        setBannerStatus(err instanceof Error ? err.message : String(err));
+        const msg =
+          err instanceof MediaUploadError
+            ? isAr ? err.ar : err.en
+            : formatClientProfileError(err, language);
+        setBannerStatus(msg);
         return;
       }
     }
@@ -683,13 +690,33 @@ export const NetworkCompaniesSection: React.FC<NetworkCompaniesSectionProps> = (
       const user = account?.user;
       if (!user || !card || !activeCompany || !canPublishForCompany) return;
       if (postTitle.trim().length < 3 || postBody.trim().length < 5) return;
+      const rawMediaUrl = postMediaUrl.trim();
+      const safeMediaUrl = rawMediaUrl ? normalizeHttpsUrl(rawMediaUrl) : null;
+      if (rawMediaUrl && !safeMediaUrl) {
+        setPostNotice(
+          isAr
+            ? 'رابط الصورة أو الفيديو يجب أن يبدأ بـ https:// وألا يتجاوز 500 حرف.'
+            : 'Media link must start with https:// and be at most 500 characters.'
+        );
+        return;
+      }
+      const rawLinkUrl = postLinkUrl.trim();
+      const safeLinkUrl = rawLinkUrl ? normalizeHttpsUrl(rawLinkUrl) : null;
+      if (rawLinkUrl && !safeLinkUrl) {
+        setPostNotice(
+          isAr
+            ? 'الرابط المرفق يجب أن يبدأ بـ https:// وألا يتجاوز 500 حرف.'
+            : 'Reference link must start with https:// and be at most 500 characters.'
+        );
+        return;
+      }
       setPublishingPost(true);
       setPostNotice(null);
       const cleanTags = postTags
         .split(/[,،]+/)
         .map(t => t.replace(/^#/, '').trim())
         .filter(Boolean)
-        .slice(0, 8);
+        .slice(0, 6);
       const displayOrg = isAr && activeCompany.nameAr ? activeCompany.nameAr : activeCompany.name;
       try {
         const api = await import('../../client/firestoreClientService');
@@ -707,8 +734,8 @@ export const NetworkCompaniesSection: React.FC<NetworkCompaniesSectionProps> = (
           title: postTitle.trim(),
           body: postBody.trim(),
           ...(cleanTags.length > 0 ? { tags: cleanTags } : {}),
-          ...(postMediaUrl.trim().startsWith('https://') ? { mediaUrl: postMediaUrl.trim() } : {}),
-          ...(postLinkUrl.trim().startsWith('https://') ? { linkUrl: postLinkUrl.trim() } : {}),
+          ...(safeMediaUrl ? { mediaUrl: safeMediaUrl } : {}),
+          ...(safeLinkUrl ? { linkUrl: safeLinkUrl } : {}),
           ...(postAiUsed ? { isAiAssisted: true } : {}),
           visibility: 'public',
         });
@@ -721,7 +748,7 @@ export const NetworkCompaniesSection: React.FC<NetworkCompaniesSectionProps> = (
         setPostAiUsed(false);
         setPostNotice(isAr ? 'تم نشر تحديث الشركة بنجاح.' : 'Company update published.');
       } catch (err) {
-        setPostNotice(err instanceof Error ? err.message : String(err));
+        setPostNotice(formatClientProfileError(err, language));
       } finally {
         setPublishingPost(false);
       }
@@ -732,6 +759,7 @@ export const NetworkCompaniesSection: React.FC<NetworkCompaniesSectionProps> = (
       canPublishForCompany,
       card,
       isAr,
+      language,
       postAiUsed,
       postBody,
       postLinkUrl,

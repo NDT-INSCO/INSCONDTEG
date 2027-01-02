@@ -56,6 +56,8 @@ import {
 } from '../../network/networkTaxonomy';
 import { NETWORK_SKILLS, parseSkills } from '../../network/networkSkills';
 import { runCommunityAssist } from '../../ai/agentsClient';
+import { formatClientProfileError } from '../../client/errorFormatting';
+import { normalizeHttpsUrl } from '../../network/networkFeedForm';
 import { readAccountAcademyProgress } from '../../account/academyAccountProgress';
 import { MarkdownCanvasRenderer } from '../ai/MarkdownCanvasRenderer';
 import { RichMediaEmbed } from '../content/RichMediaEmbed';
@@ -198,6 +200,7 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
   const [wallVisibility, setWallVisibility] = useState<'public' | 'members_only'>('public');
   const [wallPosting, setWallPosting] = useState(false);
   const [wallNotice, setWallNotice] = useState<string | null>(null);
+  const [myPrivateWallPosts, setMyPrivateWallPosts] = useState<CommunityPost[]>([]);
 
   const serviceReady = account?.available ?? false;
   const myUid = account?.user?.uid ?? null;
@@ -210,6 +213,7 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
     setDenied(false);
     setError(null);
     setPosts([]);
+    setMyPrivateWallPosts([]);
     setPostsLoading(true);
     setSlow(false);
     setTab('posts');
@@ -411,16 +415,36 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
       const user = account?.user;
       if (!user || !profile || !isMine || !verified) return;
       if (wallTitle.trim().length < 3 || wallBody.trim().length < 5) return;
+      const rawWallLink = wallLinkUrl.trim();
+      const safeWallLink = rawWallLink ? normalizeHttpsUrl(rawWallLink) : null;
+      if (rawWallLink && !safeWallLink) {
+        setWallNotice(
+          isAr
+            ? 'الرابط المرجعي يجب أن يبدأ بـ https:// وألا يتجاوز 500 حرف.'
+            : 'The reference link must start with https:// and be at most 500 characters.'
+        );
+        return;
+      }
+      const rawWallMedia = wallMediaUrl.trim();
+      const safeWallMedia = rawWallMedia ? normalizeHttpsUrl(rawWallMedia) : null;
+      if (rawWallMedia && !safeWallMedia) {
+        setWallNotice(
+          isAr
+            ? 'رابط الصورة أو الفيديو يجب أن يبدأ بـ https:// وألا يتجاوز 500 حرف.'
+            : 'The media link must start with https:// and be at most 500 characters.'
+        );
+        return;
+      }
       setWallPosting(true);
       setWallNotice(null);
       const parsedTags = wallTags
         .split(/[,،]+/)
         .map(t => t.replace(/^#/, '').trim())
         .filter(Boolean)
-        .slice(0, 8);
+        .slice(0, 6);
       try {
         const api = await import('../../client/firestoreClientService');
-        await api.createCommunityPost(user, {
+        const created = await api.createCommunityPost(user, {
           authorName: profile.displayName,
           authorHeadline: profile.headline,
           authorOrg: profile.organizationName,
@@ -432,11 +456,14 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
           body: wallBody.trim(),
           ...(parsedTags.length > 0 ? { tags: parsedTags } : {}),
           ...(wallSnippet.trim() ? { technicalSnippet: wallSnippet.trim() } : {}),
-          ...(wallLinkUrl.trim().startsWith('https://') ? { linkUrl: wallLinkUrl.trim() } : {}),
-          mediaUrl: wallMediaUrl.trim().startsWith('https://') ? wallMediaUrl.trim() : undefined,
+          ...(safeWallLink ? { linkUrl: safeWallLink } : {}),
+          ...(safeWallMedia ? { mediaUrl: safeWallMedia } : {}),
           ...(wallAiUsed ? { isAiAssisted: true } : {}),
           visibility: wallVisibility,
         });
+        if (created && created.visibility === 'members_only') {
+          setMyPrivateWallPosts(prev => (prev.some(p => p.id === created.id) ? prev : [created, ...prev]));
+        }
         setWallTitle('');
         setWallBody('');
         setWallTags('');
@@ -454,7 +481,7 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
               : 'Published for confirmed members.'
         );
       } catch (err) {
-        setWallNotice(err instanceof Error ? err.message : String(err));
+        setWallNotice(formatClientProfileError(err, language));
       } finally {
         setWallPosting(false);
       }
@@ -463,6 +490,7 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
       account?.user,
       isAr,
       isMine,
+      language,
       profile,
       verified,
       wallAiUsed,
@@ -1319,6 +1347,34 @@ export const NetworkMemberProfile: React.FC<NetworkMemberProfileProps> = ({
                   </p>
                 ) : null}
               </form>
+            ) : null}
+
+            {isMine && myPrivateWallPosts.length > 0 ? (
+              <div className={`${s.card} p-3`}>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className={`text-xs font-black ${s.heading}`}>
+                    {isAr ? 'منشوراتك للأعضاء المؤكَّدين (مرئية لك هنا)' : 'Your members-only posts (shown to you here)'}
+                  </h3>
+                  <span className={`font-mono text-[10px] tabular-nums ${s.muted}`}>
+                    {myPrivateWallPosts.length}
+                  </span>
+                </div>
+                <ul className="mt-2.5 space-y-2.5">
+                  {myPrivateWallPosts.map(post => (
+                    <li key={post.id} className={`min-w-0 ${s.subCard} p-3`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className={`text-xs font-bold ${s.heading}`}>{post.title}</span>
+                        <span className="rounded-full border border-violet-500/40 bg-violet-500/10 px-2 py-0.5 text-[9px] font-bold text-violet-300">
+                          {isAr ? 'للأعضاء فقط' : 'Members only'}
+                        </span>
+                      </div>
+                      <p className={`mt-1 whitespace-pre-wrap text-[11px] leading-relaxed ${s.subtext}`}>
+                        {post.body}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
 
             <div className={`${s.card} p-3`}>
